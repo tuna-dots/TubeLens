@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Translate YouTube captions, comments and live chat on Android and desktop. Free, open-source software with a choice of translation providers.">
 <meta name="color-scheme" content="dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src 'self'; img-src 'self'; style-src 'unsafe-inline'; script-src 'sha256-S6I5wmj86m/0qY5P68MdOTyiLSWuDHZGuIZlMPwf9Cw='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src 'self'; img-src 'self'; style-src 'unsafe-inline'; script-src 'sha256-S6I5wmj86m/0qY5P68MdOTyiLSWuDHZGuIZlMPwf9Cw=' 'sha256-8ZFq5eXBUKqBoK/VR+svuGCdCwcGTPWlRd7xFLjommU='; base-uri 'none'; form-action 'none'; connect-src https://tubelens-metrics-yujen9d.bunho1.workers.dev">
 <link rel="icon" href="favicon.ico?v=30" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/svg+xml" sizes="any" href="TubeLens.svg?v=30">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=30">
@@ -60,7 +60,7 @@ body{word-break:normal}html:lang(ko) body{word-break:keep-all}h1{font-size:clamp
 <section class="row"><h2 data-i="21"></h2><div><p data-i="22"></p><p data-i="23"></p>
 <details><summary data-i="24"></summary><p>APK SHA-256</p><code>618d6d713bfeb9584a010cc3e7ddc2d2c21096d62b82002863d004ec6b310d13</code><p><span data-i="25"></span> · SHA-256</p><code>05c510eeacb60c71c943a4a8553292c4bc94b3e65c7d95a086f6b25cc0ba64a0</code><a href="SHA256SUMS.txt?v=30">SHA256SUMS.txt</a></details></div></section>
 <section class="row"><h2 data-i="26"></h2><div><p data-i="27"></p><a id="sponsor" class="btn" href="https://github.com/sponsors/tuna-dots" target="_blank" rel="noopener noreferrer"><bdi>GitHub Sponsors</bdi> · <span data-i="35"></span> ↗</a></div></section>
-<footer><b data-i="32"></b><div class="flex"><a href="https://github.com/tuna-dots/TubeLens">GitHub</a><a href="INSTALL.md?v=0.1.21" data-i="33"></a><a href="PC.md?v=0.1.3" data-i="34"></a><a href="PRIVACY.md?v=0.1.21">Android · <span data-i="29"></span></a><a href="PC-PRIVACY.md?v=0.1.3">PC · <span data-i="29"></span></a><a href="SECURITY.md" data-i="30"></a><a href="THIRD_PARTY_NOTICES.md?v=0.1.21" data-i="31"></a><a href="REDISTRIBUTION.md?v=0.1.21">Android · GPL / LGPL</a><a href="LICENSE">GPL-3.0-only</a></div></footer>
+<footer><b data-i="32"></b><div class="flex"><a href="https://github.com/tuna-dots/TubeLens">GitHub</a><a href="INSTALL.md?v=0.1.21" data-i="33"></a><a href="PC.md?v=0.1.3" data-i="34"></a><a href="PRIVACY.md?v=0.1.21">Android · <span data-i="29"></span></a><a href="PC-PRIVACY.md?v=0.1.3">PC · <span data-i="29"></span></a><a href="SECURITY.md" data-i="30"></a><a href="THIRD_PARTY_NOTICES.md?v=0.1.21" data-i="31"></a><a href="REDISTRIBUTION.md?v=0.1.21">Android · GPL / LGPL</a><a href="LICENSE">GPL-3.0-only</a></div><small id="tubelens-analytics-notice" style="flex-basis:100%"><span>이 페이지는 쿠키 없이 방문, 설치 파일 클릭, 후원 링크 클릭을 집계합니다. 유입 경로와 기기는 유형만 전송하며, 임의 세션 ID는 한국 시간 자정에 갱신됩니다. Cloudflare에서 요청의 국가를 확인해 국가별로 집계합니다. TubeLens는 IP 주소를 저장하지 않습니다.</span> <a href="#no-analytics">이 페이지에서 통계 수집 끄기</a></small></footer>
 </main>
 <script>(()=>{
 'use strict';
@@ -144,4 +144,106 @@ picker.onchange=()=>{
 window.addEventListener('languagechange',()=>{if(!picker.value)update();});
 update();
 })();
-</script></html>
+</script><script id="tubelens-analytics">
+(() => {
+'use strict';
+const endpoint = "https://tubelens-metrics-yujen9d.bunho1.workers.dev/event";
+const disclosures = {"ko":["이 페이지는 쿠키 없이 방문, 설치 파일 클릭, 후원 링크 클릭을 집계합니다. 유입 경로와 기기는 유형만 전송하며, 임의 세션 ID는 한국 시간 자정에 갱신됩니다. Cloudflare에서 요청의 국가를 확인해 국가별로 집계합니다. TubeLens는 IP 주소를 저장하지 않습니다.","이 페이지에서 통계 수집 끄기"],"en":["This page counts visits, installer clicks and sponsor link clicks without cookies. It sends broad referral and device categories and a random session ID that resets at midnight in Korea. Cloudflare determines the country for country-level counts. TubeLens does not store IP addresses.","Turn off analytics on this page"],"ja":["このページは Cookie を使わず、訪問、インストーラーと支援リンクのクリックを集計します。参照元と端末は分類のみを送信し、ランダムなセッション ID は韓国時間の午前0時に更新されます。 国別集計に使う国情報は Cloudflare が判定します。TubeLens は IP アドレスを保存しません。","このページのアクセス解析を停止する"],"zh-Hans":["此页面不使用 Cookie 来统计访问次数、安装包点击次数和赞助链接点击次数。仅发送来源与设备的大致类别，随机会话 ID 在韩国时间午夜重置。 Cloudflare 判定所属国家，以便按国家汇总。TubeLens 不存储 IP 地址。","停用此页面的统计"],"zh-Hant":["此頁面不使用 Cookie 來統計造訪、安裝檔點擊和贊助連結點擊。僅傳送來源和裝置的大致類別，隨機工作階段 ID 在韓國時間午夜重設。 Cloudflare 判定所屬國家，以便按國家彙總。TubeLens 不儲存 IP 位址。","停用此頁面的統計"],"es":["Esta página cuenta visitas y clics en instaladores y en el enlace de patrocinio sin usar cookies. Envía categorías generales de origen y dispositivo y un ID de sesión aleatorio que se renueva a medianoche en Corea. Cloudflare determina el país para generar recuentos por país. TubeLens no almacena direcciones IP.","Desactivar las estadísticas en esta página"],"pt":["Esta página conta visitas e cliques em instaladores e no link de patrocínio sem usar cookies. Envia categorias gerais de origem e dispositivo e um ID de sessão aleatório que é renovado à meia-noite na Coreia. A Cloudflare determina o país para que os dados sejam contabilizados por país. O TubeLens não armazena endereços IP.","Desativar as estatísticas nesta página"],"fr":["Cette page comptabilise les visites et les clics sur les programmes d’installation et le lien de parrainage sans utiliser de cookies. Elle envoie des catégories générales de provenance et d’appareil ainsi qu’un identifiant de session aléatoire renouvelé à minuit en Corée. Cloudflare détermine le pays pour produire des statistiques par pays. TubeLens ne conserve pas les adresses IP.","Désactiver les statistiques sur cette page"],"de":["Diese Seite zählt Besuche sowie Klicks auf Installationspakete und den Sponsoring-Link ohne Cookies. Sie sendet grobe Kategorien zur Herkunft und zum Gerät sowie eine zufällige Sitzungs-ID, die um Mitternacht koreanischer Zeit erneuert wird. Cloudflare ermittelt das Land für die Auswertung nach Ländern. TubeLens speichert keine IP-Adressen.","Statistik für diese Seite deaktivieren"],"it":["Questa pagina conta le visite e i clic sui pacchetti di installazione e sul link di sponsorizzazione senza usare cookie. Invia categorie generiche di provenienza e dispositivo e un ID di sessione casuale che viene rinnovato a mezzanotte in Corea. Cloudflare determina il paese per i conteggi per paese. TubeLens non memorizza gli indirizzi IP.","Disattiva le statistiche su questa pagina"],"ru":["Эта страница подсчитывает посещения и нажатия на установочные файлы и ссылку поддержки без файлов cookie. Она передаёт общие категории источника перехода и устройства, а также случайный идентификатор сеанса, обновляемый в полночь по корейскому времени. Cloudflare определяет страну для подсчёта по странам. TubeLens не хранит IP-адреса.","Отключить статистику на этой странице"],"tr":["Bu sayfa, çerez kullanmadan ziyaretleri ve kurulum dosyalarına ve sponsorluk bağlantısına yapılan tıklamaları sayar. Yönlendirme kaynağının ve cihazın genel kategorileri ile Kore saatiyle gece yarısı yenilenen rastgele bir oturum kimliği gönderilir. Ülke bazında sayım için ülkeyi Cloudflare belirler. TubeLens IP adreslerini saklamaz.","Bu sayfada istatistik toplamayı kapat"],"ar":["تحصي هذه الصفحة الزيارات والنقرات على حزم التثبيت ورابط الدعم دون استخدام ملفات تعريف الارتباط. تُرسَل فئات عامة لمصدر الزيارة والجهاز ومعرّف جلسة عشوائي يُجدّد عند منتصف الليل بتوقيت كوريا. تحدّد Cloudflare البلد لاحتساب الإحصاءات حسب البلد. لا يخزّن TubeLens عناوين IP.","إيقاف الإحصاءات في هذه الصفحة"],"hi":["यह पेज कुकी के बिना विज़िट, इंस्टॉलर पर क्लिक और प्रायोजन लिंक पर क्लिक गिनता है। यह विज़िट के स्रोत और डिवाइस की सामान्य श्रेणियाँ और एक रैंडम सेशन आईडी भेजता है, जो कोरिया के समय के अनुसार आधी रात को बदलती है। देशवार गिनती के लिए Cloudflare देश की पहचान करता है। TubeLens आईपी पते संग्रहीत नहीं करता है।","इस पेज पर आँकड़े जमा करना बंद करें"],"id":["Halaman ini menghitung kunjungan serta klik pada paket instalasi dan tautan sponsor tanpa kuki. Halaman hanya mengirim kategori umum sumber kunjungan dan perangkat serta ID sesi acak yang diperbarui pada tengah malam waktu Korea. Cloudflare menentukan negara untuk penghitungan per negara. TubeLens tidak menyimpan alamat IP.","Nonaktifkan statistik di halaman ini"],"vi":["Trang này đếm lượt truy cập và lượt nhấp vào trình cài đặt và liên kết tài trợ mà không dùng cookie. Trang gửi nhóm nguồn truy cập và thiết bị ở mức khái quát cùng mã phiên ngẫu nhiên được đổi vào nửa đêm theo giờ Hàn Quốc. Cloudflare xác định quốc gia để thống kê theo quốc gia. TubeLens không lưu địa chỉ IP.","Tắt thống kê trên trang này"],"th":["หน้านี้นับการเข้าชม การคลิกไฟล์ติดตั้ง และการคลิกลิงก์สนับสนุนโดยไม่ใช้คุกกี้ ระบบจะส่งเฉพาะประเภทกว้าง ๆ ของแหล่งที่มาและอุปกรณ์ พร้อมรหัสเซสชันแบบสุ่มที่เปลี่ยนเมื่อถึงเที่ยงคืนตามเวลาเกาหลี Cloudflare ระบุประเทศเพื่อจัดทำสถิติแยกตามประเทศ TubeLens ไม่จัดเก็บที่อยู่ IP","ปิดการเก็บสถิติในหน้านี้"]};
+const installers = {"https://github.com/tuna-dots/TubeLens/releases/download/android-v0.1.21/TubeLens-0.1.21-arm64-v8a.apk":"Android","https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.3/TubeLens-PC-Setup-0.1.3-win-x64.zip":"Windows","https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.3/TubeLens-PC-Setup-0.1.3-win-arm64.zip":"Windows","https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.3/TubeLens-PC-Setup-0.1.3-darwin-x64.zip":"macOS","https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.3/TubeLens-PC-Setup-0.1.3-darwin-arm64.zip":"macOS","https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.3/TubeLens-PC-Setup-0.1.3-linux-x64.tar.gz":"Linux","https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.3/TubeLens-PC-Setup-0.1.3-linux-arm64.tar.gz":"Linux"};
+const sponsor = "https://github.com/sponsors/tuna-dots";
+
+const notice = document.getElementById('tubelens-analytics-notice');
+const root = document.documentElement;
+function localize() {
+  const [description, optOut] = disclosures[root.lang] || disclosures.en;
+  notice.querySelector('span').textContent = description;
+  notice.querySelector('a').textContent = optOut;
+}
+localize();
+new MutationObserver(localize).observe(root, {attributes: true, attributeFilter: ['lang']});
+
+function optedOut() {
+  const signals = [navigator.doNotTrack, navigator.msDoNotTrack, window.doNotTrack];
+  return location.hash.toLowerCase() === '#no-analytics' || navigator.globalPrivacyControl === true ||
+    signals.some(value => ['1', 'yes'].includes(String(value).toLowerCase()));
+}
+if (optedOut()) return;
+
+function sourceCategory() {
+  if (!document.referrer) return 'Direct';
+  let referrer;
+  try { referrer = new URL(document.referrer); } catch { return 'Other'; }
+  if (referrer.origin === location.origin) return 'Direct';
+  const host = referrer.hostname.toLowerCase().replace(/\.$/, '');
+  const belongsTo = (...domains) => domains.some(domain => host === domain || host.endsWith('.' + domain));
+  if (belongsTo('reddit.com', 'redd.it')) return 'Reddit';
+  if (belongsTo('github.com', 'github.io')) return 'GitHub';
+  if (/^(?:[a-z0-9-]+\.)*google\.(?:com|[a-z]{2}|(?:co|com)\.[a-z]{2})$/.test(host) ||
+      belongsTo('bing.com', 'duckduckgo.com', 'search.yahoo.com', 'baidu.com', 'yandex.com', 'yandex.ru', 'ecosia.org', 'search.naver.com')) return 'Search';
+  if (belongsTo('facebook.com', 'instagram.com', 'threads.net', 'threads.com', 't.co', 'x.com', 'twitter.com', 'bsky.app', 'linkedin.com', 'tiktok.com', 'youtube.com', 'youtu.be', 'discord.com', 't.me')) return 'Social';
+  return 'Other';
+}
+
+function deviceCategory() {
+  const ua = navigator.userAgent || '';
+  if (/iPad|Tablet|Kindle|Silk|PlayBook/i.test(ua) ||
+      (/Android/i.test(ua) && !/Mobile/i.test(ua)) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'Tablet';
+  if (navigator.userAgentData?.mobile || /Mobi|iPhone|iPod|Android/i.test(ua)) return 'Mobile';
+  return 'Desktop';
+}
+
+const source = sourceCategory();
+const device = deviceCategory();
+const storageKey = 'tubelens.metrics.v1';
+let sessionDay, sessionId;
+function visitorId() {
+  const day = Math.floor((Date.now() + 9 * 60 * 60 * 1000) / (24 * 60 * 60 * 1000));
+  if (sessionDay === day && sessionId) return sessionId;
+  sessionDay = day;
+  sessionId = null;
+  try {
+    const saved = sessionStorage.getItem(storageKey) || '';
+    if (saved.startsWith(day + ':') && /^[a-f0-9]{32}$/.test(saved.slice(String(day).length + 1))) {
+      sessionId = saved.slice(String(day).length + 1);
+    }
+  } catch {}
+  if (sessionId) return sessionId;
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  sessionId = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  try { sessionStorage.setItem(storageKey, day + ':' + sessionId); } catch {}
+  return sessionId;
+}
+
+function record(event, platform) {
+  if (optedOut()) return;
+  try {
+    const payload = {event, source, device, visitor: visitorId()};
+    if (event === 'download') payload.platform = platform;
+    fetch(endpoint, {
+      method: 'POST',
+      headers: {'Content-Type': 'text/plain'},
+      body: JSON.stringify(payload),
+      keepalive: true,
+      mode: 'cors',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      redirect: 'error',
+    }).catch(() => {});
+  } catch {}
+}
+
+function recordLink(event) {
+  if (!event.isTrusted || event.defaultPrevented ||
+      (event.type === 'auxclick' && event.button !== 1)) return;
+  const link = event.target.closest?.('a[href]');
+  if (!link) return;
+  if (link.id === 'sponsor' && link.href === sponsor) record('sponsor');
+  if (Object.hasOwn(installers, link.href)) record('download', installers[link.href]);
+}
+document.addEventListener('click', recordLink);
+document.addEventListener('auxclick', recordLink);
+record('view');
+})();
+</script>
+</html>
