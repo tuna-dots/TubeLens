@@ -1,6 +1,6 @@
 # GeckoView Android 대응 소스와 빌드
 
-TubeLens 커뮤니티 0.1.19-rc1에는 Mozilla GeckoView `162.0.20261204170453`의 ARM64 바이너리가 들어 있다. 대응 소스는 Git 리비전 `28eab01ab96ba4885f9f693a946bf027b7d15658`에 있다. Firefox 소스 트리 전체에는 아래 라이브러리와 Gecko 빌드에 필요한 구성 파일 및 스크립트가 함께 있다. [Mozilla Git 리비전](https://github.com/mozilla-firefox/firefox/commit/28eab01ab96ba4885f9f693a946bf027b7d15658) · [해당 리비전 소스 ZIP](https://github.com/mozilla-firefox/firefox/archive/28eab01ab96ba4885f9f693a946bf027b7d15658.zip)
+TubeLens 커뮤니티 0.1.21에는 Mozilla GeckoView `162.0.20261204170453`의 ARM64 바이너리가 들어 있다. 대응 소스는 Git 리비전 `28eab01ab96ba4885f9f693a946bf027b7d15658`에 있다. Firefox 소스 트리 전체에는 아래 라이브러리와 Gecko 빌드에 필요한 구성 파일 및 스크립트가 함께 있다. [Mozilla Git 리비전](https://github.com/mozilla-firefox/firefox/commit/28eab01ab96ba4885f9f693a946bf027b7d15658) · [해당 리비전 소스 ZIP](https://github.com/mozilla-firefox/firefox/archive/28eab01ab96ba4885f9f693a946bf027b7d15658.zip)
 
 | Android 네이티브 파일 | 대응 소스와 라이선스 |
 | --- | --- |

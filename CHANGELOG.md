@@ -1,5 +1,9 @@
 # 변경 이력
 
+## 0.1.21 · 커뮤니티판 · 빌드 30
+
+- 공식 Android ARM64 배포판에 선택형 자동 업데이트를 추가했습니다. 기본값은 꺼짐이며, 데이터 제한이 없는 Wi-Fi에서 받은 APK를 검증하고 재생이 멈춘 뒤 백그라운드에서 설치를 요청합니다.
+
 ## 0.1.20 · 커뮤니티판 · 빌드 29
 
 - Android 번역에 개인 Anthropic Claude, Google Gemini Developer API, xAI Grok, OpenRouter 연결과 모델 선택을 추가했습니다. 기존 ChatGPT 로그인과 OpenAI API 키 연결도 지원합니다.

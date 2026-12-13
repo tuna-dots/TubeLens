@@ -1,4 +1,4 @@
-# TubeLens Desktop 0.1.2
+# TubeLens Desktop 0.1.3
 
 [한국어](#한국어) · [English](#english)
 
@@ -20,7 +20,7 @@
    이 설치 프로그램은 별도 배포 서명을 하지 않았습니다. 운영체제나 조직 정책에서 실행을 제한할 수 있습니다. 신뢰하는 출처에서 받은 압축 파일만 사용합니다. [번들 런타임 지원 환경](https://github.com/nodejs/node/blob/v24.24.0/BUILDING.md#platform-list)
 
 3. 설치 화면에서 사용할 브라우저를 고르고 **등록 또는 업데이트**를 선택합니다. 필요하면 먼저 브라우저를 완전히 종료합니다. 등록은 현재 OS 사용자 기준이며 관리자 권한이나 `sudo`가 필요 없습니다. 연결 프로그램과 런타임은 `~/.tubelens-desktop/` 하위에 복사됩니다.
-4. 브라우저에서 설치 화면에 표시된 확장 관리 주소를 엽니다. 기존 TubeLens 확장이 있으면 끄거나 제거합니다. **개발자 모드**를 켜고 **압축해제된 확장 프로그램 로드**에서 표시된 `extension` 폴더를 선택합니다. Firefox 140 이상에서는 **임시 부가 기능 로드**에서 `firefox/manifest.json`을 선택하고 Firefox를 재시작할 때마다 다시 로드합니다. 사용하는 동안 압축을 푼 폴더를 보관합니다. [Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) · [Edge](https://learn.microsoft.com/microsoft-edge/extensions-chromium/getting-started/extension-sideloading) · [Firefox](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Your_first_WebExtension#installing) · [Vivaldi](https://help.vivaldi.com/desktop/appearance-customization/extensions/) · [웨일](https://developers.whale.naver.com/tutorials/debugging/)
+4. 브라우저에서 설치 화면에 표시된 확장 관리 주소를 엽니다. 기존 TubeLens 확장이 있으면 끄거나 제거합니다. **개발자 모드**를 켜고 **압축해제된 확장 프로그램 로드**에서 설치 화면에 표시된 사용자 `extension` 폴더를 선택합니다. Firefox 140 이상에서는 **임시 부가 기능 로드**에서 압축을 푼 폴더의 `firefox/manifest.json`을 선택합니다. Firefox를 쓰는 동안에는 압축을 푼 폴더를 보관하고, 브라우저를 재시작할 때마다 부가 기능을 다시 로드합니다. [Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) · [Edge](https://learn.microsoft.com/microsoft-edge/extensions-chromium/getting-started/extension-sideloading) · [Firefox](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Your_first_WebExtension#installing) · [Vivaldi](https://help.vivaldi.com/desktop/appearance-customization/extensions/) · [웨일](https://developers.whale.naver.com/tutorials/debugging/)
 
 ### 브라우저 등록 경로
 
@@ -38,7 +38,7 @@ Windows에서는 Chrome, Brave, Vivaldi, Opera, 웨일이 Chrome 호스트 등�
 
 ### 소스 ZIP으로 수동 설치
 
-`TubeLens-PC-0.1.2.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
+`TubeLens-PC-0.1.3.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
 
 ### ChatGPT 연결
 
@@ -86,7 +86,7 @@ The primary desktop target is Chrome on Windows x64. Other browsers and platform
    This installer has no independent distribution signature. Your operating system or organization may restrict its launch. Use an archive from a source you trust. [Bundled runtime platform requirements](https://github.com/nodejs/node/blob/v24.24.0/BUILDING.md#platform-list)
 
 3. Select the browser and choose **Register or update**. Close the browser first if needed. This registers the Native Messaging helper for your OS user. Administrator privileges and `sudo` are unnecessary. The installer copies the helper and runtime under `~/.tubelens-desktop/`.
-4. Open the extensions page shown in the installer. Disable or remove an earlier TubeLens extension if present. Enable **Developer mode**, choose **Load unpacked**, and select the displayed `extension` folder. In Firefox 140 or later, choose **Load Temporary Add-on** and select `firefox/manifest.json`. Load the add-on again each time Firefox restarts. Keep the extracted files in place while you use TubeLens. [Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) · [Edge](https://learn.microsoft.com/microsoft-edge/extensions-chromium/getting-started/extension-sideloading) · [Firefox](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Your_first_WebExtension#installing) · [Vivaldi](https://help.vivaldi.com/desktop/appearance-customization/extensions/) · [Whale](https://developers.whale.naver.com/tutorials/debugging/)
+4. Open the extensions page shown in the installer. Disable or remove an earlier TubeLens extension if present. Enable **Developer mode**, choose **Load unpacked**, and select the per-user `extension` folder shown by the installer. In Firefox 140 or later, choose **Load Temporary Add-on** and select `firefox/manifest.json` from the extracted archive. Keep the extracted files and load the add-on again each time Firefox restarts. [Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) · [Edge](https://learn.microsoft.com/microsoft-edge/extensions-chromium/getting-started/extension-sideloading) · [Firefox](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Your_first_WebExtension#installing) · [Vivaldi](https://help.vivaldi.com/desktop/appearance-customization/extensions/) · [Whale](https://developers.whale.naver.com/tutorials/debugging/)
 
 ### Browser registration paths
 
@@ -104,7 +104,7 @@ On Windows, Chrome, Brave, Vivaldi, Opera, and Whale share the Chrome host regis
 
 ### Manual installation from source ZIP
 
-`TubeLens-PC-0.1.2.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
+`TubeLens-PC-0.1.3.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
 
 ### Connect ChatGPT
 
@@ -146,6 +146,14 @@ The helper keeps one API key in memory. Select **Delete API key** to clear the l
 
 ## 업데이트 · Updates
 
-배포 주소를 설정한 빌드에서 수동 확인 또는 선택한 경우 브라우저 시작 시 하루 한 번 GitHub 공개 릴리스 목록을 조회합니다. GitHub에 IP 주소 등 일반 접속 정보가 전달됩니다. 확인 요청에는 시청 내역과 인증 정보가 포함되지 않습니다. 설치는 직접 진행합니다.
+Chromium 계열 브라우저에서 설치 프로그램이 표시한 확장 폴더(`~/.tubelens-desktop/<브라우저 등록 폴더>/current/extension`)를 로드하면 TubeLens 설정에서 업데이트를 설치할 수 있습니다. 이전에 압축을 푼 폴더에서 확장을 로드했다면 0.1.3 설치 프로그램을 실행하고 화면에 표시된 새 폴더를 한 번 로드합니다. Firefox 임시 부가 기능과 소스에서 직접 로드한 확장은 **릴리스 다운로드**에서 새 버전을 받아 수동으로 설치합니다.
 
-A configured build can check public releases on GitHub manually or, if enabled, at browser startup at most once per day. GitHub receives normal connection data such as the IP address. The check excludes viewing history and credentials. Installation remains manual.
+- **업데이트 확인**으로 최신 버전을 확인합니다. 지원되는 설치에서 새 버전이 있으면 **업데이트 설치**를 선택할 수 있습니다.
+- **자동으로 업데이트 설치**는 기본적으로 꺼져 있습니다. 켜면 브라우저를 시작할 때 24시간에 최대 한 번 확인하고 검증된 업데이트를 설치합니다. **매일 GitHub에서 업데이트 확인**만 켜면 설치 없이 릴리스만 확인합니다. 이전의 매일 확인 설정은 그대로 사용합니다.
+- 업데이트를 설치하면 브라우저를 완전히 종료한 뒤 다시 엽니다. 브라우저를 계속 실행 중인 다른 프로필에도 업데이트를 적용하려면 함께 닫습니다.
+
+In a Chromium-based browser, load the unpacked extension folder shown by the installer (`~/.tubelens-desktop/<browser registration>/current/extension`) to install updates from TubeLens settings. If you previously loaded the extension from an extracted archive, run the 0.1.3 installer and load the new folder it shows once. For a temporary Firefox add-on or an extension loaded from source, use **Release downloads** and install the new version manually.
+
+- Select **Check for updates** to look for a new version. On a supported installation, choose **Install update** when one is available.
+- **Install updates automatically** defaults to off. When enabled, TubeLens checks for and installs verified updates at browser startup at most once every 24 hours. Enable only **Check GitHub daily** to keep the startup check without automatic installation. Any previous daily check preference still applies.
+- Once an update is installed, quit the browser completely and reopen it. Close any other running profiles of the same browser so they can pick up the update too.
