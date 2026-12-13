@@ -1,0 +1,26 @@
+Kotlin standard library 2.4.21 and bundled components
+
+The TubeLens Android application includes Kotlin standard library classes.
+Copyright 2010-2026 JetBrains s.r.o. and Kotlin Programming Language contributors.
+JetBrains code is licensed under the Apache License, Version 2.0.
+See ../Apache-2.0.txt and ../Kotlin-stdlib-COPYRIGHT.txt.
+
+  ThreeTenBP-derived Kotlin time code (including kotlin.time.Instant)
+  Copyright (c) 2007-present, Stephen Colebourne & Michael Nascimento Santos.
+  BSD 3-Clause License. See Kotlin-ThreeTenBP-BSD-3-Clause.txt.
+
+  Boost-derived functions in MathJVM.kt
+  Copyright Eric Ford & Hubert Holin 2001.
+  Boost Software License 1.0. See Kotlin-Boost-BSL-1.0.txt.
+
+  GWT-derived Kotlin collections code (including AbstractList)
+  Copyright 2007-08 Google Inc.
+  Apache License, Version 2.0. See ../Apache-2.0.txt.
+
+  Guava-derived unsigned arithmetic in UnsignedJVM.kt
+  Copyright 2011 The Guava Authors.
+  Apache License, Version 2.0. See ../Apache-2.0.txt.
+
+Original library notices and source:
+https://github.com/JetBrains/kotlin/blob/v2.4.21/license/README.md
+https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.21/kotlin-stdlib-2.4.21-sources.jar

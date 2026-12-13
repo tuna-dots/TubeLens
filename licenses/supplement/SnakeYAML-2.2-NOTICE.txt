@@ -1,0 +1,22 @@
+SnakeYAML 2.2 and bundled components
+
+The TubeLens Android application includes SnakeYAML 2.2.
+Copyright (c) 2008, SnakeYAML.
+
+SnakeYAML contains the following code in its org.yaml.snakeyaml.external package.
+
+  Base64Coder (biz.base64Coder)
+  Copyright 2003-2010 Christian d'Heureuse, Inventec Informatik AG, Zurich, Switzerland
+  https://www.source-code.biz/base64coder/java/
+
+  The author offers multiple licenses. This distribution uses the
+  Apache License, Version 2.0 option.
+
+  Google GData escaper (com.google.gdata.util.common.base)
+  Copyright (c) 2008 Google Inc.
+  Licensed under the Apache License, Version 2.0.
+
+The Apache License, Version 2.0 is provided in ../Apache-2.0.txt.
+
+Corresponding SnakeYAML 2.2 source archive, including the original headers:
+https://repo.maven.apache.org/maven2/org/yaml/snakeyaml/2.2/snakeyaml-2.2-sources.jar
