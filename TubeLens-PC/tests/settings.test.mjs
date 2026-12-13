@@ -13,14 +13,30 @@ async function panel({settings, language = 'en', respond} = {}) {
   const elements = new Map();
   const messages = [];
   const saves = [];
+  function createElement(tagName) {
+    return {
+      tagName, checked: false, disabled: false, hidden: false, value: '', textContent: '',
+      dataset: {}, children: [],
+      get lastElementChild() { return this.children.at(-1); },
+      add(child) { this.append(child); },
+      append(...children) { this.children.push(...children); },
+      replaceChildren(...children) {
+        this.children = children;
+        if (this.tagName === 'select') this.value = children[0]?.value ?? '';
+      },
+      querySelectorAll() {
+        return this.children.flatMap(node => node.tagName === 'button' ? [node] : node.querySelectorAll());
+      },
+      setAttribute(name, value) { this[name] = value; },
+      removeAttribute(name) { delete this[name]; },
+    };
+  }
   const document = {
     documentElement: {},
+    createElement,
     getElementById(id) {
       assert.ok(html.includes(`id="${id}"`), `Unknown settings element ${id}`);
-      if (!elements.has(id)) elements.set(id, {
-        checked: false, disabled: false, hidden: false, value: '', textContent: '',
-        dataset: {}, add() {}, replaceChildren() {},removeAttribute(name) {delete this[name];},
-      });
+      if (!elements.has(id)) elements.set(id, createElement(html.match(new RegExp(`<(\\w+)[^>]* id="${id}"`))[1]));
       return elements.get(id);
     },
     querySelectorAll(selector) {
@@ -34,12 +50,13 @@ async function panel({settings, language = 'en', respond} = {}) {
     },
   };
   let stored={enabled:false,...settings};
+  let storageListener;
   const chrome = {
     storage: {local: {
       get: async () => ({settings}),
       set: async value => { saves.push(structuredClone(value)); },
-    }},
-    runtime: {getManifest: () => ({version: '0.1.3'}), sendMessage: async message => {
+    }, onChanged: {addListener: listener => { storageListener=listener; }}},
+    runtime: {getManifest: () => ({version: '0.1.4'}), sendMessage: async message => {
       messages.push(structuredClone(message));
       if (message.type === 'saveSettings'){
         stored={...stored,...message.patch};
@@ -73,6 +90,11 @@ async function panel({settings, language = 'en', respond} = {}) {
       await element(id).onchange();
     },
     click: id => element(id).onclick(),
+    updateSettings: patch => {
+      const oldValue=stored;
+      stored={...stored,...patch};
+      storageListener({settings:{oldValue,newValue:stored}},'local');
+    },
   };
 }
 
@@ -82,7 +104,9 @@ test('automatic translation is a described switch with localized status and help
   assert.equal(Object.keys(strings).length, 17);
   for (const [language, ui] of Object.entries(strings)) {
     for (const key of ['autoTitle', 'autoOn', 'autoOff', 'autoPaused', 'autoHint', 'autoConnect','providerCost','routerPrivacy','getKey','updatesTitle','autoInstall','updateHint','applyUpdate',
-      'releaseDownloads','updateIdle','updateAvailable','updateRestart','updateManual','updateBusy','updateFailure','updateLastChecked']) {
+      'releaseDownloads','updateIdle','updateAvailable','updateRestart','updateManual','updateBusy','updateFailure','updateLastChecked',
+      'captionPriorityTitle','captionPriorityHint','captionAutomatic','captionLanguage','captionAdd','captionReset','captionUp','captionDown',
+      'captionRemove','captionSameLanguage','captionAutoLabel','captionAutoHint']) {
       assert.ok(ui[key]?.trim(), `${language} ${key}`);
     }
     const {element, document} = await panel({language});
@@ -91,6 +115,50 @@ test('automatic translation is a described switch with localized status and help
     assert.equal(element('autoStatus').textContent, ui.autoOff);
     assert.equal(element('autoConnect').textContent, ui.autoConnect);
   }
+});
+
+test('caption source preference adds, moves, removes and resets languages independently from target', async () => {
+  const {element,change,click,saves}=await panel({settings:{target:'ko'}});
+  const rows=()=>element('captionPriority').children;
+  const add=async code=>{
+    element('captionLanguage').value=code;
+    await click('captionAdd');
+  };
+  assert.equal(element('captionAutomatic').hidden,false);
+  assert.equal(element('allowAutoCaptions').checked,false);
+  await add('ja');
+  await add('ko');
+  assert.equal(element('captionLanguage').children.some(option=>option.value==='ko'),false);
+  await add('ko');
+  assert.equal(saves.length,2);
+  assert.equal(rows().length,2);
+  assert.equal(rows()[0].querySelectorAll('button')[0].disabled,true);
+  const up=rows()[1].querySelectorAll('button')[0];
+  assert.equal(up['aria-label'],'Move 한국어 up');
+  await up.onclick();
+  assert.deepEqual(saves.at(-1).settings.captionPriority,['ko','ja']);
+  await rows()[1].querySelectorAll('button')[2].onclick();
+  assert.deepEqual(saves.at(-1).settings.captionPriority,['ko']);
+  await change('allowAutoCaptions','checked',true);
+  assert.equal(saves.at(-1).settings.allowAutoCaptions,true);
+  assert.equal(saves.at(-1).settings.target,'ko');
+  await click('captionReset');
+  assert.deepEqual(saves.at(-1).settings.captionPriority,[]);
+  assert.equal(element('captionAutomatic').hidden,false);
+  assert.equal(element('allowAutoCaptions').checked,true);
+});
+
+test('stored caption preferences are sanitized and reflect live changes for the same provider', async () => {
+  const {element,updateSettings}=await panel({settings:{
+    target:'fr',captionPriority:['ja','ja','zh-Hant','zh','invalid',null],allowAutoCaptions:'true',
+  }});
+  const names=()=>Array.from(element('captionPriority').children,row=>row.children[0].children[0].textContent);
+  assert.deepEqual(names(),['日本語','繁體中文']);
+  assert.equal(element('allowAutoCaptions').checked,false);
+  updateSettings({captionPriority:['id','de'],allowAutoCaptions:true});
+  assert.deepEqual(names(),['Bahasa Indonesia','Deutsch']);
+  assert.equal(element('allowAutoCaptions').checked,true);
+  assert.equal(element('target').value,'fr');
 });
 
 test('connection and selected items leave the master off until explicitly enabled', async () => {
@@ -194,7 +262,7 @@ test('managed installations expose opt-in and manual install, then require a bro
       updateApply:{ok:true,state:'applied',managed:true,enabled:true,checkedAt,latestVersion:'0.2.0'},
     })[message.type],
   });
-  assert.equal(element('version').textContent,'Desktop · 0.1.3');
+  assert.equal(element('version').textContent,'Desktop · 0.1.4');
   assert.equal(element('autoInstall').checked,false);
   assert.equal(element('autoInstall').disabled,false);
   assert.equal(element('apply').hidden,true);

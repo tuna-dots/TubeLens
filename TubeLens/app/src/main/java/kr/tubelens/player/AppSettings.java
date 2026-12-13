@@ -13,6 +13,8 @@ import android.view.*;
 import android.widget.*;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.IntConsumer;
 
@@ -107,11 +109,14 @@ final class AppSettings extends Dialog {
         updateRow(mobileValue,text(R.string.lens_mobile_data),PlaybackQuality.MOBILE);
     }
     private Switch option(LinearLayout parent,String text,String key){
+        return option(parent,text,key,true);
+    }
+    private Switch option(LinearLayout parent,String text,String key,boolean fallback){
         Switch s=new Switch(host);s.setText(text);s.setTextSize(16);s.setTextColor(ink);
         s.setPadding(0,dp(8),0,dp(8));s.setSwitchPadding(dp(12));s.setMinHeight(dp(52));
         s.setThumbTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked},{}},new int[]{accent,muted}));
         s.setTrackTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked},{}},new int[]{(accent&0xffffff)|0x60000000,0x507f7f7f}));
-        s.setChecked(prefs.flag(key,true));
+        s.setChecked(prefs.flag(key,fallback));
         s.setOnCheckedChangeListener((v,value)->{
             prefs.putFlag(key,value);app.invalidate(false);
             if(key.equals("ads"))Toast.makeText(host,text(R.string.lens_ads_changed),Toast.LENGTH_SHORT).show();
@@ -187,7 +192,9 @@ final class AppSettings extends Dialog {
         label(ad,text(R.string.lens_ads_help),14,muted);
         LinearLayout types=section(options,text(R.string.lens_automatic_items));
         toggle=button(types,text(R.string.lens_automatic_on),true,this::toggle);
-        option(types,text(R.string.lens_creator_captions),"captions");
+        option(types,text(R.string.lens_captions),"captions");
+        option(types,text(R.string.lens_allow_auto_captions),Preferences.ALLOW_AUTO_CAPTIONS,false);
+        button(types,text(R.string.lens_caption_priority),false,this::selectCaptionPriority);
         label(types,text(R.string.lens_caption_help),14,muted);
         option(types,text(R.string.lens_comments),"comments");
         option(types,text(R.string.lens_live_chat),"chat");
@@ -238,6 +245,88 @@ final class AppSettings extends Dialog {
         choose(text(R.string.lens_target_language),labels,LanguageRules.index(prefs.targetSetting())+1,i->{
             prefs.putText("target",i==0?"":LanguageRules.CODES[i-1]);app.invalidate(true);
         });
+    }
+    private void selectCaptionPriority(){
+        new CaptionPriorityEditor().show();
+    }
+    private final class CaptionPriorityEditor {
+        private final List<String> original=prefs.captionPriority();
+        private final List<String> priority=new ArrayList<>(original);
+        private final LinearLayout content=column(null);
+        private final LinearLayout rows=column(null);
+        private final ScrollView list=new ScrollView(host);
+        private final Button add,reset;
+
+        CaptionPriorityEditor(){
+            content.setPadding(dp(20),dp(8),dp(20),dp(8));
+            add=button(content,text(R.string.lens_caption_add),false,this::addLanguage);
+            reset=button(content,text(R.string.lens_caption_reset),false,()->{
+                priority.clear();refresh();
+            });
+            list.addView(rows);
+            content.addView(list,new LinearLayout.LayoutParams(-1,-2,1));
+        }
+        void show(){
+            refresh();
+            dialog().setTitle(text(R.string.lens_caption_priority)).setView(content)
+                .setNegativeButton(text(R.string.lens_cancel),null)
+                .setPositiveButton(text(R.string.lens_done),(d,i)->{
+                    if(priority.equals(original))return;
+                    prefs.setCaptionPriority(priority);
+                    app.invalidate(false);
+                }).show();
+        }
+        private void addLanguage(){
+            List<String> available=new ArrayList<>();
+            List<String> names=new ArrayList<>();
+            for(int i=0;i<LanguageRules.CODES.length;i++){
+                if(priority.contains(LanguageRules.CODES[i]))continue;
+                available.add(LanguageRules.CODES[i]);names.add(LanguageRules.LABELS[i]);
+            }
+            dialog().setTitle(text(R.string.lens_caption_add))
+                .setItems(names.toArray(new String[0]),(d,i)->{
+                    priority.add(available.get(i));
+                    refresh();
+                    list.post(()->list.fullScroll(View.FOCUS_DOWN));
+                })
+                .setNegativeButton(text(R.string.lens_cancel),null).show();
+        }
+        private void refresh(){
+            add.setEnabled(priority.size()<LanguageRules.CODES.length);
+            reset.setEnabled(!priority.isEmpty());
+            add.setAlpha(add.isEnabled()?1f:.45f);
+            reset.setAlpha(reset.isEnabled()?1f:.45f);
+            rows.removeAllViews();
+            if(priority.isEmpty()){
+                label(rows,text(R.string.lens_caption_default),14,muted);
+                return;
+            }
+            for(int i=0;i<priority.size();i++){
+                int index=i;
+                String name=LanguageRules.LABELS[LanguageRules.index(priority.get(i))];
+                LinearLayout row=new LinearLayout(host);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                rows.addView(row,new LinearLayout.LayoutParams(-1,-2));
+                TextView language=label(row,name,16,ink);
+                language.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+                captionAction(row,"↑",text(R.string.lens_caption_move_up,name),i>0,()->{
+                    Collections.swap(priority,index,index-1);refresh();
+                });
+                captionAction(row,"↓",text(R.string.lens_caption_move_down,name),i<priority.size()-1,()->{
+                    Collections.swap(priority,index,index+1);refresh();
+                });
+                captionAction(row,"×",text(R.string.lens_caption_remove,name),true,()->{
+                    priority.remove(index);refresh();
+                });
+            }
+        }
+    }
+    private void captionAction(LinearLayout row,String symbol,String label,boolean enabled,Runnable action){
+        Button control=button(row,symbol,false,action);
+        control.setLayoutParams(new LinearLayout.LayoutParams(dp(48),-2));
+        control.setContentDescription(label);
+        control.setEnabled(enabled);
+        control.setAlpha(enabled?1f:.45f);
     }
     private void selectEffort(){
         String[] options=java.util.Arrays.stream(LanguageRules.efforts(prefs.model()))

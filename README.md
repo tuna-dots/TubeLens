@@ -1,6 +1,6 @@
 # <img src="artwork/TubeLens.svg" alt="" width="36" align="absmiddle"> TubeLens
 
-Translate creator-provided YouTube captions, comments and live chat. Translate titles and descriptions on demand. [Get TubeLens](https://tuna-dots.github.io/TubeLens/) · [All releases](https://github.com/tuna-dots/TubeLens/releases)
+Translate YouTube captions (including optional auto-generated captions), comments and live chat. Translate titles and descriptions on demand. [Get TubeLens](https://tuna-dots.github.io/TubeLens/) · [All releases](https://github.com/tuna-dots/TubeLens/releases)
 
 ## Pick a translation service
 
@@ -18,15 +18,15 @@ The Android player includes optional ad filtering and background playback. [YouT
 
 ## Download and verify
 
-Choose a matching platform and version in [Releases](https://github.com/tuna-dots/TubeLens/releases). Check the SHA-256 digest against the file published with that release. For Android also verify the signing certificate against a trusted copy. Other desktop browsers, Windows ARM64, macOS and Linux are experimental. Safari is provided as development source only. Automatic updates are optional on Android and supported desktop installations. The first upgrade from older releases is manual. Android may require confirmation and desktop browsers may require a restart. See the platform guides for setup.
+Choose a matching platform and version in [Releases](https://github.com/tuna-dots/TubeLens/releases). Check the SHA-256 digest against the file published with that release. For Android also verify the signing certificate against a trusted copy. Other desktop browsers, Windows ARM64, macOS and Linux are experimental. Safari is provided as development source only. Automatic updates are optional on Android and supported desktop installations. Versions before Android 0.1.21 or Desktop 0.1.3 require a manual upgrade. Android may require confirmation and desktop browsers may require a restart. See the platform guides for setup.
 
-For Windows, Linux and macOS helper packages, use Python 3.12+ on Windows with the .NET Framework C# compiler. Run `python make_installer.py TubeLens-PC-0.1.3.zip packages --download` with the desktop source ZIP. This fetches pinned Node.js archives and verifies their digests. Use a populated offline cache to omit `--download`.
+For Windows, Linux and macOS helper packages, use Python 3.12+ on Windows with the .NET Framework C# compiler. Run `python make_installer.py TubeLens-PC-0.1.4.zip packages --download` with the desktop source ZIP. This fetches pinned Node.js archives and verifies their digests. Use a populated offline cache to omit `--download`.
 
 ## 한국어
 
-튜브렌즈는 제작자가 올린 자막과 댓글, 실시간 채팅을 번역합니다. 제목과 설명은 버튼을 눌러 번역합니다. 본인 ChatGPT 계정으로 로그인하거나 OpenAI, Anthropic Claude, Google Gemini, xAI Grok, OpenRouter 중 하나를 선택하고 해당 서비스의 API 키를 입력하세요. 선택한 서비스에 번역할 문구가 전송되며 OpenRouter는 모델 제공사에도 문구를 전달할 수 있습니다. 사용량 한도나 별도 API 요금이 적용될 수 있습니다. 모든 기능은 후원 여부와 관계없이 무료입니다.
+튜브렌즈는 자막과 댓글, 실시간 채팅을 번역합니다. 원문 자막 우선순위는 출력 언어와 따로 설정할 수 있습니다. 자동 생성 자막은 허용한 경우에만 사용하며, 출력 언어와 같은 자막은 번역하지 않습니다. 제목과 설명은 버튼을 눌러 번역합니다. 본인 ChatGPT 계정으로 로그인하거나 OpenAI, Anthropic Claude, Google Gemini, xAI Grok, OpenRouter 중 하나를 선택하고 해당 서비스의 API 키를 입력하세요. 선택한 서비스에 번역할 문구가 전송되며 OpenRouter는 모델 제공사에도 문구를 전달할 수 있습니다. 사용량 한도나 별도 API 요금이 적용될 수 있습니다. 모든 기능은 후원 여부와 관계없이 무료입니다.
 
-자동 업데이트는 Android와 지원되는 PC 설치에서 선택할 수 있습니다. 기존 버전에서는 한 번 직접 업데이트해야 합니다. 기기 설정에 따라 설치 확인이나 브라우저 재시작이 필요할 수 있습니다.
+자동 업데이트는 Android와 지원되는 PC 설치에서 선택할 수 있습니다. Android 0.1.21 또는 PC 0.1.3보다 이전 버전은 한 번 직접 업데이트해야 합니다. 기기 설정에 따라 설치 확인이나 브라우저 재시작이 필요할 수 있습니다.
 
 [Android 설치](TubeLens/INSTALL.md) · [PC 설치](TubeLens-PC/README.md#한국어) · [Safari 개발 소스](TubeLens-Apple/README.md) · [개인정보 안내](PRIVACY.md)
 

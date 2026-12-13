@@ -22,8 +22,16 @@
     <string name="lens_block_ads">Blokir iklan</string>
     <string name="lens_ads_help">Menyaring iklan sebelum pemutaran dan melewati iklan yang tersisa saat pemutaran di latar belakang atau layar terkunci. Menyembunyikan iklan dan stiker produk di Shorts.</string>
     <string name="lens_automatic_items">Terjemahkan otomatis</string>
-    <string name="lens_creator_captions">Takarir yang disediakan kreator</string>
-    <string name="lens_caption_help">Memprioritaskan takarir kreator dalam bahasa tujuan, lalu bahasa Korea, Jepang, Inggris, dan lainnya. Takarir otomatis tidak digunakan. Terjemahan menggantikan takarir asli jika tersedia.</string>
+    <string name="lens_captions">Takarir</string>
+    <string name="lens_allow_auto_captions">Izinkan takarir yang dibuat otomatis</string>
+    <string name="lens_caption_priority">Prioritas bahasa takarir sumber</string>
+    <string name="lens_caption_add">Tambahkan bahasa</string>
+    <string name="lens_caption_reset">Pulihkan urutan default</string>
+    <string name="lens_caption_default">Urutan default aktif.</string>
+    <string name="lens_caption_move_up">Geser %1$s ke atas</string>
+    <string name="lens_caption_move_down">Geser %1$s ke bawah</string>
+    <string name="lens_caption_remove">Hapus %1$s</string>
+    <string name="lens_caption_help">Secara default, aplikasi mencari takarir dalam bahasa keluaran, lalu bahasa Korea, Jepang, Inggris, dan bahasa lain. Daftar khusus memprioritaskan bahasa dalam daftar itu. Takarir kreator diutamakan. Takarir yang dibuat otomatis digunakan saat takarir kreator tidak tersedia jika diizinkan. Jika bahasa takarir yang dipilih sama dengan bahasa keluaran, takarir asli ditampilkan tanpa diterjemahkan.</string>
     <string name="lens_comments">Komentar dan balasan</string>
     <string name="lens_live_chat">Live chat</string>
     <string name="lens_translation">Setelan terjemahan</string>
@@ -92,7 +100,7 @@
     <string name="lens_effort_title">Tingkat penalaran · %1$s</string>
     <string name="lens_rpm_title">Permintaan per menit · %1$d</string>
     <string name="lens_model_title">Model · %1$s</string>
-    <string name="lens_disclosure_content">TubeLens mengirimkan teks asli, informasi bahasa, model yang dipilih, dan opsi terjemahan langsung ke OpenAI untuk menerjemahkan ke bahasa pilihan. Judul dan deskripsi video dikirim saat Anda mengetuk Terjemahkan. Terjemahan otomatis mengirim item pilihan: takarir dari kreator pada posisi saat ini dan satu menit berikutnya, komentar dan balasan yang terlihat, serta live chat. Nama, sebutan, dan tautan dalam teks asli mungkin ikut dikirim.\n\nLogin ChatGPT berlangsung di situs OpenAI melalui browser. ID penginstalan aplikasi dan informasi untuk autentikasi dikirim ke OpenAI. Alamat email akun, ID akun, dan token autentikasi disimpan dalam penyimpanan terenkripsi di perangkat. Terjemahan menggunakan kuota atau kredit paket ChatGPT yang terhubung.\n\nHindari berbagi informasi sensitif milik orang lain atau data pribadi anak. Nonaktifkan terjemahan otomatis jika informasi tersebut mungkin muncul.\n\nAnda dapat menonton tanpa menyetujui. Nonaktifkan terjemahan otomatis di Setelan atau tarik persetujuan di Pemberitahuan privasi untuk menghentikan juga terjemahan judul dan deskripsi. Untuk memutus sambungan, pilih Logout di Kelola akun.</string>
+    <string name="lens_disclosure_content">TubeLens mengirimkan teks asli, informasi bahasa, model yang dipilih, dan opsi terjemahan langsung ke OpenAI untuk menerjemahkan ke bahasa pilihan. Judul dan deskripsi video dikirim saat Anda mengetuk Terjemahkan. Terjemahan otomatis mengirim item pilihan: takarir dari kreator pada posisi saat ini dan satu menit berikutnya, komentar dan balasan yang terlihat, serta live chat. Nama, sebutan, dan tautan dalam teks asli mungkin ikut dikirim. Jika Anda mengizinkan takarir yang dibuat otomatis, teksnya juga dapat dikirim untuk diterjemahkan.\n\nLogin ChatGPT berlangsung di situs OpenAI melalui browser. ID penginstalan aplikasi dan informasi untuk autentikasi dikirim ke OpenAI. Alamat email akun, ID akun, dan token autentikasi disimpan dalam penyimpanan terenkripsi di perangkat. Terjemahan menggunakan kuota atau kredit paket ChatGPT yang terhubung.\n\nHindari berbagi informasi sensitif milik orang lain atau data pribadi anak. Nonaktifkan terjemahan otomatis jika informasi tersebut mungkin muncul.\n\nAnda dapat menonton tanpa menyetujui. Nonaktifkan terjemahan otomatis di Setelan atau tarik persetujuan di Pemberitahuan privasi untuk menghentikan juga terjemahan judul dan deskripsi. Untuk memutus sambungan, pilih Logout di Kelola akun.</string>
     <string name="lens_privacy_details">Teks asli dan terjemahan di-cache dalam memori saat aplikasi berjalan. Lihat kebijakan privasi OpenAI untuk informasi pemrosesan datanya. Penarikan persetujuan menghentikan permintaan baru. Data yang telah dikirim tetap tunduk pada kebijakan OpenAI.\n\nData tontonan serta login YouTube ditangani oleh YouTube dan Google.</string>
     <string name="lens_service_notice">TubeLens adalah aplikasi independen tanpa afiliasi atau dukungan resmi dari YouTube, Google, atau OpenAI.\n\nYouTube menyatakan bahwa pemblokiran iklan melanggar Persyaratan Layanannya dan penggunaan berkelanjutan dapat membatasi pemutaran. Nonaktifkan pemblokiran di bagian Iklan pada Setelan.</string>
     <string name="lens_rate_limited">Batas penggunaan atau permintaan tercapai. Periksa penggunaan Anda lalu coba lagi.</string>

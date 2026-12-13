@@ -3,7 +3,7 @@
     <string name="dist_api_choose">API-Anbieter auswählen</string>
     <string name="dist_api_replace">API-Schlüssel ersetzen oder Anbieter wechseln</string>
     <string name="dist_api_key">Persönlicher API-Schlüssel</string>
-    <string name="dist_api_notice">Die manuelle Übersetzung sendet den ausgewählten Titel oder die Beschreibung an %1$s. Die automatische Übersetzung kann Untertitel des Erstellers, sichtbare Kommentare und Livechat senden. Vermeide sensible Daten und personenbezogene Daten von Kindern.</string>
+    <string name="dist_api_notice">Die manuelle Übersetzung sendet den ausgewählten Titel oder die Beschreibung an %1$s. Die automatische Übersetzung kann Untertitel des Erstellers, sichtbare Kommentare und Livechat senden. Vermeide sensible Daten und personenbezogene Daten von Kindern. Wenn du automatisch erzeugte Untertitel zulässt, kann auch ihr Text zur Übersetzung gesendet werden.</string>
     <string name="dist_api_consent">Wenn du fortfährst, stimmst du zu, dass dieser Text zur Übersetzung an %1$s gesendet wird.</string>
     <string name="dist_api_cost">API-Nutzung und mögliche Kosten werden über dein API-Konto bei %1$s abgerechnet. Verwende deinen eigenen Schlüssel.</string>
     <string name="dist_api_routing">OpenRouter leitet den Text an einen Anbieter weiter, der das ausgewählte Modell betreibt. Die Datenschutzregeln beider Dienste können gelten.</string>

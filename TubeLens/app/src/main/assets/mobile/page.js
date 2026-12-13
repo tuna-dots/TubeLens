@@ -218,7 +218,7 @@
 (() => {
   const marker = Symbol.for('tubelens.captionSource.1');
   if (window[marker]) { window[marker].resume(); return; }
-  let active = false, latest, sequence = 0;
+  let active = false, latest, sequence = 0, allowAuto = false;
   const maxSize = 6 * 1024 * 1024;
   const videoId = () => new URL(location.href).searchParams.get('v') ||
     location.pathname.match(/^\/(?:shorts|embed|live)\/([^/?]+)/)?.[1] || '';
@@ -237,7 +237,12 @@
   });
   document.addEventListener('tubelens-caption-pause', () => { active = false; sequence++; });
   document.addEventListener('tubelens-caption-off', () => { active = false; clear(); });
-  document.addEventListener('tubelens-caption-read', api.resume);
+  document.addEventListener('tubelens-caption-read', event => {
+    const next = event.detail === 'asr';
+    if (next !== allowAuto) { sequence++; if (latest?.auto) latest = null; }
+    allowAuto = next;
+    api.resume();
+  });
   document.addEventListener('tubelens-page-check',()=>document.dispatchEvent(new CustomEvent('tubelens-page-ready')));
   document.dispatchEvent(new CustomEvent('tubelens-page-ready'));
   function identify(input) {
@@ -247,16 +252,18 @@
       if (url.origin !== location.origin || url.pathname !== '/api/timedtext') return;
       const q = url.searchParams, id = q.get('v');
       if (!id || id !== videoId() || q.get('type') === 'list') return;
-      if(q.has('tlang') || /^asr$/i.test(q.get('kind')||'') || /^a\./i.test(q.get('vssId')||'')) return;
+      const auto = /^asr$/i.test(q.get('kind')||'') || /^a\./i.test(q.get('vssId')||q.get('vssid')||'');
+      if(q.has('tlang') || q.has('tlangCode') || (auto && !allowAuto)) return;
       const lang = (q.get('lang') || '').slice(0,32);
       if(!/^[a-z]{2,3}(?:-[a-z0-9]+)*$/i.test(lang))return;
-      return {id, lang, order:++sequence};
+      return {id, lang, auto, order:++sequence};
     } catch {}
   }
   function accept(meta, data) {
     if (!active || meta.order !== sequence || meta.id !== videoId()) return;
     if (typeof data !== 'string' || data.length > maxSize) data = '';
     latest = {id:meta.id, lang:meta.lang, data};
+    if(meta.auto) latest.auto=true;
     emit();
   }
   const fetchOriginal = window.fetch;

@@ -87,7 +87,8 @@ function browserFixture({releaseRepo, windows = false, stored = {}} = {}) {
     : source.replace(releaseSetting, () => `const releaseRepo=${JSON.stringify(releaseRepo)};`);
   vm.runInNewContext(script, {chrome, URL, crypto:globalThis.crypto, navigator:{userAgent:windows?'Windows NT':'Linux'}, setTimeout, clearTimeout}, {filename: 'extension/background.js'});
   return {
-    requests, tabs, connections, badges, setSettings, click: () => onClick.emit(),
+    requests, tabs, connections, badges, setSettings,
+    readSettings: () => structuredClone(settings), click: () => onClick.emit(),
     startup: async () => Promise.all(onStartup.emit()),
     installed: async reason => Promise.all(onInstalled.emit({reason})),
     setHandler: callback => { handle = callback; },
@@ -96,6 +97,22 @@ function browserFixture({releaseRepo, windows = false, stored = {}} = {}) {
     }),
   };
 }
+
+test('the settings page persists an ordered, deduplicated caption priority and explicit ASR opt-in',async()=>{
+  const browser=browserFixture({releaseRepo:''});
+  const save=patch=>browser.message({type:'saveSettings',provider:'chatgpt',binding:0,patch},settingsSender);
+  assert.equal((await save({captionPriority:['ja','zh-Hant','ja','en','invalid',null],allowAutoCaptions:true})).ok,true);
+  assert.deepEqual(browser.readSettings().captionPriority,['ja','zh-Hant','en']);
+  assert.equal(browser.readSettings().allowAutoCaptions,true);
+  assert.equal(browser.readSettings().target,'ko');
+  await save({captionPriority:'ko',allowAutoCaptions:'false'});
+  assert.deepEqual(browser.readSettings().captionPriority,['ja','zh-Hant','en']);
+  assert.equal(browser.readSettings().allowAutoCaptions,true);
+  await save({captionPriority:[],allowAutoCaptions:false});
+  assert.deepEqual(browser.readSettings().captionPriority,[]);
+  assert.equal(browser.readSettings().allowAutoCaptions,false);
+  assert.deepEqual(browser.requests,[]);
+});
 
 test('API credentials and update operations are restricted to the settings page',async()=>{
   const browser=browserFixture({releaseRepo:''});

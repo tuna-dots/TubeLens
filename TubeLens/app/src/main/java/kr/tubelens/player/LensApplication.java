@@ -4,6 +4,7 @@ import android.app.Application;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -149,6 +150,8 @@ public class LensApplication extends Application {
         try{
             return new JSONObject().put("op","config").put("epoch",revision.get())
                 .put("target",prefs.target()).put("uiLanguage",prefs.uiLanguage())
+                .put("captionPriority",new JSONArray(prefs.captionPriority()))
+                .put("allowAutoCaptions",prefs.flag(Preferences.ALLOW_AUTO_CAPTIONS,false))
                 .put("ads",prefs.flag("ads",true)).put("captions",allowed("captions"))
                 .put("comments",allowed("comments")).put("chat",allowed("chat"))
                 .put("dual",prefs.flag("dual",true)).put("on",!auth.signingOut()&&hasConsent()&&prefs.enabled()).put("manual",manualReady());

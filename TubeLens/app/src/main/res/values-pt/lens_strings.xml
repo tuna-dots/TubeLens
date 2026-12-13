@@ -22,8 +22,16 @@
     <string name="lens_block_ads">Bloquear anúncios</string>
     <string name="lens_ads_help">Filtra anúncios antes da reprodução e pula os restantes em segundo plano ou com a tela bloqueada. Oculta anúncios e adesivos de produtos no Shorts.</string>
     <string name="lens_automatic_items">Traduzir automaticamente</string>
-    <string name="lens_creator_captions">Legendas do criador</string>
-    <string name="lens_caption_help">Prioriza as legendas do criador no idioma de destino, seguidas de coreano, japonês, inglês e outros idiomas. Legendas geradas automaticamente são excluídas. Quando disponível, a tradução substitui a legenda original.</string>
+    <string name="lens_captions">Legendas</string>
+    <string name="lens_allow_auto_captions">Permitir legendas geradas automaticamente</string>
+    <string name="lens_caption_priority">Prioridade dos idiomas das legendas originais</string>
+    <string name="lens_caption_add">Adicionar idioma</string>
+    <string name="lens_caption_reset">Restaurar a ordem padrão</string>
+    <string name="lens_caption_default">A ordem padrão está ativa.</string>
+    <string name="lens_caption_move_up">Mover %1$s para cima</string>
+    <string name="lens_caption_move_down">Mover %1$s para baixo</string>
+    <string name="lens_caption_remove">Remover %1$s</string>
+    <string name="lens_caption_help">Por padrão, o app procura legendas no idioma de saída, depois em coreano, japonês, inglês e outros idiomas. Uma lista personalizada dá prioridade aos idiomas nela incluídos. As legendas do criador têm prioridade. As geradas automaticamente são usadas na falta delas, quando ativadas. Se o idioma das legendas escolhidas corresponder ao de saída, as legendas originais serão exibidas sem tradução.</string>
     <string name="lens_comments">Comentários e respostas</string>
     <string name="lens_live_chat">Chat ao vivo</string>
     <string name="lens_translation">Configurações de tradução</string>
@@ -92,7 +100,7 @@
     <string name="lens_effort_title">Nível de raciocínio · %1$s</string>
     <string name="lens_rpm_title">Solicitações por minuto · %1$d</string>
     <string name="lens_model_title">Modelo · %1$s</string>
-    <string name="lens_disclosure_content">O TubeLens envia à OpenAI o texto original, informações de idioma, modelo e opções para traduzir para o idioma escolhido. Títulos e descrições são enviados ao tocar em Traduzir. A tradução automática envia os itens selecionados: legendas do criador do momento atual e do próximo minuto, comentários e respostas visíveis e chat ao vivo. Nomes, menções e links do texto original podem ser incluídos.\n\nO login do ChatGPT é feito no site da OpenAI pelo navegador. O identificador da instalação e os dados necessários para autenticação são enviados à OpenAI. O e-mail, identificador e tokens da conta são armazenados de forma criptografada no dispositivo. As traduções usam os limites ou créditos do plano do ChatGPT conectado.\n\nEvite compartilhar informações sensíveis de terceiros ou dados pessoais de crianças. Desative a tradução automática se essas informações puderem aparecer.\n\nVocê pode assistir sem consentir. Desative a tradução automática nas Configurações ou retire o consentimento no Aviso de privacidade para interromper também a tradução de títulos e descrições. Para desconectar a conta, selecione Sair em Gerenciar contas.</string>
+    <string name="lens_disclosure_content">O TubeLens envia à OpenAI o texto original, informações de idioma, modelo e opções para traduzir para o idioma escolhido. Títulos e descrições são enviados ao tocar em Traduzir. A tradução automática envia os itens selecionados: legendas do criador do momento atual e do próximo minuto, comentários e respostas visíveis e chat ao vivo. Nomes, menções e links do texto original podem ser incluídos. Se você permitir legendas geradas automaticamente, o texto delas também poderá ser enviado para tradução.\n\nO login do ChatGPT é feito no site da OpenAI pelo navegador. O identificador da instalação e os dados necessários para autenticação são enviados à OpenAI. O e-mail, identificador e tokens da conta são armazenados de forma criptografada no dispositivo. As traduções usam os limites ou créditos do plano do ChatGPT conectado.\n\nEvite compartilhar informações sensíveis de terceiros ou dados pessoais de crianças. Desative a tradução automática se essas informações puderem aparecer.\n\nVocê pode assistir sem consentir. Desative a tradução automática nas Configurações ou retire o consentimento no Aviso de privacidade para interromper também a tradução de títulos e descrições. Para desconectar a conta, selecione Sair em Gerenciar contas.</string>
     <string name="lens_privacy_details">Os textos originais e as traduções ficam em cache na memória durante a execução do app. Consulte a política de privacidade da OpenAI para saber como ela trata os dados. A retirada do consentimento impede novos pedidos de tradução. Os dados já enviados continuam sujeitos à política da OpenAI.\n\nO YouTube e o Google processam o login e os dados de visualização do YouTube.</string>
     <string name="lens_service_notice">TubeLens é um app independente, sem afiliação com YouTube, Google ou OpenAI e sem suporte oficial dessas empresas.\n\nO YouTube informa que bloquear anúncios viola seus Termos de Serviço e que o uso contínuo pode restringir a reprodução. Desative o bloqueio na seção Anúncios das Configurações.</string>
     <string name="lens_rate_limited">Limite de uso ou de solicitações atingido. Confira o uso e tente novamente.</string>

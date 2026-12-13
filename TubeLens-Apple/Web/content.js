@@ -9,12 +9,27 @@
   const MAX_TEXT = 6000;
   const MAX_LINES = 12;
   const normalize = text => typeof text === 'string' ? text.normalize('NFC').replace(/[\u200b\ufeff]/g, '').replace(/\s+/g, ' ').trim() : '';
-  const rank = lang => ({ko: 0, ja: 1, en: 2})[lang.toLowerCase().split('-')[0]] ?? 3;
+  function language(tag) {
+    try {
+      const locale = new Intl.Locale(tag.replace(/_/g, '-'));
+      if (locale.language !== 'zh') return locale.language;
+      if (!locale.region && !locale.script) return 'zh';
+      return 'zh-' + locale.maximize().script;
+    } catch { return ''; }
+  }
+  function rank(lang, priority = [], auto = false) {
+    const order = priority.length ? priority : ['ko', 'ja', 'en'];
+    const i = order.indexOf(language(lang));
+    return (auto ? order.length + 1 : 0) + (i < 0 ? order.length : i);
+  }
 
   function settings(value) {
     return {
       enabled: value?.enabled === true,
       captions: value?.captions !== false,
+      captionPriority: Array.isArray(value?.captionPriority) ?
+        [...new Set(value.captionPriority.filter(code => LANGUAGES.has(code)))] : [],
+      allowAutoCaptions: value?.allowAutoCaptions === true,
       comments: value?.comments === true,
       chat: value?.chat === true,
       dual: value?.dual === true,
@@ -66,12 +81,12 @@
       if (track?.id !== id || typeof track.lang !== 'string' ||
           !/^[a-z]{2,3}(?:-[a-z0-9]{1,8}){0,3}$/i.test(track.lang)) return;
       const rows = decodeTrack(track.body);
-      if (rows.length) return {lang: track.lang, rows};
+      if (rows.length) return {lang: track.lang, auto: track.auto === true, rows};
     } catch {}
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = {decodeTrack, page, parseCapture, rank, settings, uniqueBatch};
+    module.exports = {decodeTrack, page, parseCapture, rank, settings, uniqueBatch, language};
     return;
   }
 
@@ -113,6 +128,7 @@
   let captures = 0;
   let lastTick = 0;
   let captureOn = false;
+  let selectedTrack = null;
   let pendingTick = false;
 
   function schedule() {
@@ -211,7 +227,9 @@
     if (enabled === captureOn && !force) return;
     captureOn = enabled;
     // String details cross Firefox's isolated-world boundary without object wrappers.
-    document.dispatchEvent(new CustomEvent('tubelens-pc-caption-config', {detail: enabled ? 'on' : 'off'}));
+    if (!enabled) selectedTrack = null;
+    const detail = enabled ? JSON.stringify({priority: current.captionPriority, auto: current.allowAutoCaptions}) : 'off';
+    document.dispatchEvent(new CustomEvent('tubelens-pc-caption-config', {detail}));
   }
 
   function clear(removeManual = true, keepTrack = false) {
@@ -353,7 +371,8 @@
   }
 
   function paintCaptions() {
-    if (!mode('captions') || !track) return removeOverlay();
+    if (!mode('captions') || !track || (track.auto && !current.allowAutoCaptions) ||
+        language(track.lang) === current.target) return removeOverlay();
     const players = document.querySelectorAll('#movie_player, #shorts-player, .html5-video-player, ytm-player');
     const player = [...players].find(node => node.querySelector('video') && visible(node) && !node.closest('[hidden]'));
     const video = player?.querySelector('video');
@@ -398,6 +417,22 @@
   }
 
   document.addEventListener('tubelens-pc-caption-ready', () => updateCapture(captureOn, true));
+  const matchesSelected = item => item.lang.toLowerCase() === selectedTrack.lang && item.auto === selectedTrack.auto;
+  document.addEventListener('tubelens-pc-caption-selected', event => {
+    if (!captureOn) return;
+    try {
+      const value = JSON.parse(event.detail);
+      if (value.id !== page(new URL(location.href)).id || typeof value.lang !== 'string') return;
+      selectedTrack = {lang: value.lang.toLowerCase(), auto: value.auto === true};
+      if (track && !matchesSelected(track)) {
+        track = null;
+        removeOverlay();
+      }
+      if (track || language(value.lang) === current.target) {
+        queueMicrotask(() => document.dispatchEvent(new CustomEvent('tubelens-pc-caption-loaded')));
+      }
+    } catch {}
+  });
   document.addEventListener('tubelens-pc-caption-data', event => {
     if (!captureOn || !mode('captions') || document.hidden) return;
     const now = Date.now();
@@ -410,22 +445,26 @@
     let detail;
     try { detail = event.detail; } catch { return; }
     const incoming = parseCapture(detail, page(new URL(location.href)).id);
-    if (!incoming || (track && rank(incoming.lang) > rank(track.lang))) return;
-    if (track?.lang === incoming.lang && incoming.rows.length < 250) {
+    if (!incoming || (incoming.auto && !current.allowAutoCaptions)) return;
+    const score = t => rank(t.lang, current.captionPriority, t.auto);
+    if (selectedTrack ? !matchesSelected(incoming) : track && score(incoming) > score(track)) return;
+    if (track?.lang === incoming.lang && track.auto === incoming.auto && incoming.rows.length < 250) {
       const rows = new Map(track.rows.map(row => [`${row.start}|${row.value}`, row]));
       for (const row of incoming.rows) rows.set(`${row.start}|${row.value}`, row);
       incoming.rows = [...rows.values()].sort((a, b) => a.start - b.start).slice(-MAX_CUES);
     }
     track = incoming;
+    document.dispatchEvent(new CustomEvent('tubelens-pc-caption-loaded'));
     schedule();
   });
 
   const applySettings = value => {
     const next = settings(value);
     if (JSON.stringify(next) === JSON.stringify(current)) return;
+    const sourceAllowed = !track?.auto || next.allowAutoCaptions;
     const sameConsent = next.provider === current.provider && next.connection === current.connection &&
       next.consentID === current.consentID;
-    clear(false, sameConsent && next.consent && next.enabled && next.captions && mode('captions'));
+    clear(false, sameConsent && sourceAllowed && next.consent && next.enabled && next.captions && mode('captions'));
     current = next;
     tick();
   };

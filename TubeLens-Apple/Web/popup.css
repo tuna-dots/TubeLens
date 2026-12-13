@@ -20,6 +20,19 @@ select {width:64%; margin-inline-start:auto; background:transparent;color:inheri
 button {width:100%; background:#cf1143;color:white;border:0;cursor:pointer;font-weight:600;padding:8px}
 button:disabled {opacity:.55}
 #withdraw {background:transparent;color:inherit;border:1px solid #8888}
+#captionSettings {border:1px solid #8888;border-radius:12px;padding:8px 10px;margin-block:10px}
+#captionPriorityLabel {cursor:pointer;padding-block:4px;font-weight:600}
+#captionPriorityList {margin-block:8px;padding-inline-start:24px}
+#captionPriorityList:empty {display:none}
+.caption-priority-row,.caption-priority-add {display:flex;align-items:center;gap:4px}
+.caption-priority-row {margin-block:4px}
+.caption-priority-row span {flex:1;min-width:0}
+.caption-priority-row button {flex:0 0 40px;padding:0}
+.caption-priority-add select {flex:1; min-width:0;margin-inline-start:0}
+.caption-priority-add button {max-width:50%}
+.caption-priority-row button,.caption-priority-add button,#captionReset {width:auto;background:transparent;color:inherit;border:1px solid #8888}
+#captionReset {margin-block-start:8px}
+#captionAutoHint {margin-block-start:0}
 p {font-size:13px;opacity:.8}
 #status {font-weight:550}
 @media(max-width:340px){body{padding:12px}select{font-size:16px;width:60%}}

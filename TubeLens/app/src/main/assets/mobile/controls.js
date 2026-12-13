@@ -273,7 +273,7 @@ const TouchPlayer=(()=>{
       }
     }
     function captionList(){
-      const menu=list(tr('creatorCaptions'),settings);
+      const menu=list(tr('captions'),settings);
       const s=cc.update();
       item(menu,null,tr('off'),()=>{cc.select('off');dismiss();},!s.enabled);
       if(!s.tracks.length)el('p','',menu,tr('noCaptions'));

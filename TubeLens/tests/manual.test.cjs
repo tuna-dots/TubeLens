@@ -328,6 +328,35 @@ for(const shorts of [false,true])for(const dual of [false,true])
     assert.ok(await native.isVisible());
     assert.equal(await native.textContent(),'こんにちは');
   });
+test('foreign generated captions are translated only while allowed',async t=>{
+  const p=await captionFixture(t,{code:'ko'});
+  await p.evaluate(()=>{
+    Object.assign(cc.state().tracks[0],{languageCode:'ja',kind:'asr'});
+    document.querySelector('.ytp-caption-segment').textContent='こんにちは';
+    reply({op:'config'});
+  });
+  assert.deepEqual(await msgs(p),[]);
+  await p.evaluate(()=>{TubeLens.options.allowAutoCaptions=true;reply({op:'config'});});
+  assert.deepEqual((await msgs(p)).map(m=>m.items),[['こんにちは']]);
+  await p.evaluate(()=>{
+    TubeLens.options.allowAutoCaptions=false;
+    reply({op:'config'});
+    const m=messages[0];reply({op:'result',batch:m.batch,epoch:m.epoch,items:['안녕하세요']});
+  });
+  assert.equal(await p.locator('#tubelens-subtitle').count(),0);
+  assert.equal((await msgs(p)).length,1);
+});
+test('regional target captions skip the model even with ASR enabled',async t=>{
+  const p=await captionFixture(t,{code:'ko-KR'});
+  await p.evaluate(()=>{
+    TubeLens.options.allowAutoCaptions=true;
+    cc.state().tracks[0].kind='asr';
+    reply({op:'config'});
+  });
+  await p.waitForTimeout(400);
+  assert.deepEqual(await msgs(p),[]);
+  assert.ok(await p.locator('.ytp-caption-segment').isVisible());
+});
 test('Korean authored captions stay visible and do not request translation',async t=>{
   const p=await captionFixture(t,{code:'ko'});
   assert.deepEqual(await msgs(p),[]);

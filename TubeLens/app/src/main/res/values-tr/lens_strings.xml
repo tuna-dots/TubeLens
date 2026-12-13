@@ -22,8 +22,16 @@
     <string name="lens_block_ads">Reklamları engelle</string>
     <string name="lens_ads_help">Oynatma öncesinde reklamları filtreler. Arka planda veya ekran kilitliyken kalan reklamları atlar. Shorts reklamlarını ve ürün etiketlerini gizler.</string>
     <string name="lens_automatic_items">Otomatik çevir</string>
-    <string name="lens_creator_captions">İçerik üreticisinin altyazıları</string>
-    <string name="lens_caption_help">Önce hedef dilde, sonra Korece, Japonca, İngilizce ve diğer dillerde içerik üreticisinin altyazıları tercih edilir. Otomatik oluşturulan altyazılar kullanılmaz. Çeviri hazır olduğunda orijinal altyazının yerini alır.</string>
+    <string name="lens_captions">Altyazılar</string>
+    <string name="lens_allow_auto_captions">Otomatik oluşturulan altyazılara izin ver</string>
+    <string name="lens_caption_priority">Kaynak altyazı dili önceliği</string>
+    <string name="lens_caption_add">Dil ekle</string>
+    <string name="lens_caption_reset">Varsayılan sırayı geri yükle</string>
+    <string name="lens_caption_default">Varsayılan sıra etkin.</string>
+    <string name="lens_caption_move_up">%1$s dilini yukarı taşı</string>
+    <string name="lens_caption_move_down">%1$s dilini aşağı taşı</string>
+    <string name="lens_caption_remove">%1$s dilini kaldır</string>
+    <string name="lens_caption_help">Varsayılan olarak önce çıktı dilinde, sonra Korece, Japonca, İngilizce ve diğer dillerde altyazı aranır. Özel liste, listedeki dillere öncelik verir. İçerik üreticisinin altyazıları önceliklidir. İzin verilirse bunlar bulunmadığında otomatik oluşturulan altyazılar kullanılır. Seçilen altyazının dili çıktı diliyle aynıysa orijinal altyazı çevrilmeden gösterilir.</string>
     <string name="lens_comments">Yorumlar ve yanıtlar</string>
     <string name="lens_live_chat">Canlı sohbet</string>
     <string name="lens_translation">Çeviri ayarları</string>
@@ -92,7 +100,7 @@
     <string name="lens_effort_title">Akıl yürütme düzeyi · %1$s</string>
     <string name="lens_rpm_title">Dakika başına istek · %1$d</string>
     <string name="lens_model_title">Model · %1$s</string>
-    <string name="lens_disclosure_content">TubeLens, seçtiğiniz dile çeviri için kaynak metni, dil bilgilerini, seçilen modeli ve çeviri seçeneklerini doğrudan OpenAI’ye gönderir. Video başlığı ve açıklaması Çevir’e dokunduğunuzda gönderilir. Otomatik çeviri seçilen öğeleri gönderir: mevcut konum ve sonraki dakikanın içerik üreticisi altyazıları, görünür yorum ve yanıtlar ile canlı sohbet. Metindeki adlar, bahsetmeler ve bağlantılar da gönderilebilir.\n\nChatGPT oturumu, tarayıcıdaki OpenAI sitesinde açılır. Uygulama kurulum kimliği ve kimlik doğrulama için gereken bilgiler OpenAI’ye gönderilir. E-posta, hesap kimliği ve doğrulama belirteçleri cihazda şifreli olarak saklanır. Çeviri, bağlı ChatGPT planının kotalarını veya kredilerini kullanır.\n\nBaşkalarının hassas bilgilerini veya çocuklara ait kişisel bilgileri paylaşmayın. Bu bilgiler görünebilecekse otomatik çeviriyi kapatın.\n\nOnay vermeden video izleyebilirsiniz. Ayarlardan otomatik çeviriyi kapatabilir veya Gizlilik bildirimi üzerinden onayı geri çekerek başlık ve açıklama çevirisini de durdurabilirsiniz. Hesabı ayırmak için Hesapları yönet bölümünde oturumu kapatın.</string>
+    <string name="lens_disclosure_content">TubeLens, seçtiğiniz dile çeviri için kaynak metni, dil bilgilerini, seçilen modeli ve çeviri seçeneklerini doğrudan OpenAI’ye gönderir. Video başlığı ve açıklaması Çevir’e dokunduğunuzda gönderilir. Otomatik çeviri seçilen öğeleri gönderir: mevcut konum ve sonraki dakikanın içerik üreticisi altyazıları, görünür yorum ve yanıtlar ile canlı sohbet. Metindeki adlar, bahsetmeler ve bağlantılar da gönderilebilir. Otomatik oluşturulan altyazılara izin verirseniz bunların metni de çeviri için gönderilebilir.\n\nChatGPT oturumu, tarayıcıdaki OpenAI sitesinde açılır. Uygulama kurulum kimliği ve kimlik doğrulama için gereken bilgiler OpenAI’ye gönderilir. E-posta, hesap kimliği ve doğrulama belirteçleri cihazda şifreli olarak saklanır. Çeviri, bağlı ChatGPT planının kotalarını veya kredilerini kullanır.\n\nBaşkalarının hassas bilgilerini veya çocuklara ait kişisel bilgileri paylaşmayın. Bu bilgiler görünebilecekse otomatik çeviriyi kapatın.\n\nOnay vermeden video izleyebilirsiniz. Ayarlardan otomatik çeviriyi kapatabilir veya Gizlilik bildirimi üzerinden onayı geri çekerek başlık ve açıklama çevirisini de durdurabilirsiniz. Hesabı ayırmak için Hesapları yönet bölümünde oturumu kapatın.</string>
     <string name="lens_privacy_details">Asıl metin ve çeviriler uygulama çalışırken bellekte önbelleğe alınır. OpenAI’nin veri işleme uygulamaları için gizlilik politikasına bakın. Onayı geri çektiğinizde yeni çeviri istekleri durur. Önceden gönderilen veriler OpenAI politikasına tabidir.\n\nYouTube izleme verileri ve oturum açma işlemleri YouTube ve Google tarafından işlenir.</string>
     <string name="lens_service_notice">TubeLens bağımsız geliştirilmiş bir uygulamadır. YouTube, Google veya OpenAI ile bağlantılı değildir ve bu şirketlerden resmî destek almaz.\n\nYouTube, reklam engellemenin Hizmet Şartlarını ihlal ettiğini ve kullanım sürerse oynatmanın kısıtlanabileceğini belirtir. Engellemeyi Ayarlar’ın Reklamlar bölümünden kapatabilirsiniz.</string>
     <string name="lens_rate_limited">Kullanım veya istek sınırına ulaşıldı. Kullanımınızı kontrol edip tekrar deneyin.</string>

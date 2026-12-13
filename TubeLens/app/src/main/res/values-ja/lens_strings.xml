@@ -22,8 +22,16 @@
     <string name="lens_block_ads">広告をブロック</string>
     <string name="lens_ads_help">再生前に広告を除外し、バックグラウンドやロック画面で再生中も残った広告をスキップします。ショート動画では広告と商品ステッカーを非表示にします。</string>
     <string name="lens_automatic_items">自動翻訳の対象</string>
-    <string name="lens_creator_captions">投稿者が作成した字幕</string>
-    <string name="lens_caption_help">翻訳先の言語、韓国語、日本語、英語、その他の順で投稿者の字幕を選びます。自動生成字幕は対象外です。翻訳できた字幕は翻訳文に置き換わります。</string>
+    <string name="lens_captions">字幕</string>
+    <string name="lens_allow_auto_captions">自動生成字幕を許可</string>
+    <string name="lens_caption_priority">元の字幕言語の優先順位</string>
+    <string name="lens_caption_add">言語を追加</string>
+    <string name="lens_caption_reset">既定の順序に戻す</string>
+    <string name="lens_caption_default">既定の順序を使用しています。</string>
+    <string name="lens_caption_move_up">%1$sを上へ移動</string>
+    <string name="lens_caption_move_down">%1$sを下へ移動</string>
+    <string name="lens_caption_remove">%1$sを削除</string>
+    <string name="lens_caption_help">既定では出力言語、韓国語、日本語、英語、その他の言語の順に字幕を探します。リストを設定すると、その順に優先します。投稿者の字幕が優先され、自動生成字幕は許可した場合に代わりに使われます。選ばれた字幕が出力言語と同じ場合は、翻訳せずに元の字幕を表示します。</string>
     <string name="lens_comments">コメントと返信</string>
     <string name="lens_live_chat">ライブチャット</string>
     <string name="lens_translation">翻訳設定</string>
@@ -92,7 +100,7 @@
     <string name="lens_effort_title">推論レベル · %1$s</string>
     <string name="lens_rpm_title">1 分あたりのリクエスト数 · %1$d</string>
     <string name="lens_model_title">モデル · %1$s</string>
-    <string name="lens_disclosure_content">TubeLens は選択した言語への翻訳のため、原文、言語情報、選択したモデルと翻訳オプションを OpenAI に直接送信します。動画のタイトルと説明は翻訳ボタンを押したときに送信します。自動翻訳では、選択した投稿者の字幕（現在から 1 分先まで）、画面に表示されたコメント・返信、ライブチャットを送信します。原文の名前、メンション、リンクも送信される場合があります。\n\nChatGPT へのログインはブラウザで OpenAI のサイトを開いて行います。アプリのインストール識別子と認証情報を OpenAI に送信します。メールアドレス、アカウント識別子、認証トークンは端末の暗号化された領域に保存します。翻訳は接続した ChatGPT プランの利用枠やクレジットを使用します。\n\n他人の機微な情報や子どもの個人情報を送信しないでください。そうした情報が表示される場合は自動翻訳をオフにしてください。\n\n同意なしでも動画を視聴できます。設定で自動翻訳をオフにするか、プライバシーのお知らせから同意を撤回してタイトル・説明の翻訳も停止できます。接続を解除するにはアカウント管理でログアウトしてください。</string>
+    <string name="lens_disclosure_content">TubeLens は選択した言語への翻訳のため、原文、言語情報、選択したモデルと翻訳オプションを OpenAI に直接送信します。動画のタイトルと説明は翻訳ボタンを押したときに送信します。自動翻訳では、選択した投稿者の字幕（現在から 1 分先まで）、画面に表示されたコメント・返信、ライブチャットを送信します。原文の名前、メンション、リンクも送信される場合があります。 自動生成字幕を許可すると、その字幕のテキストも翻訳のために送信される場合があります。\n\nChatGPT へのログインはブラウザで OpenAI のサイトを開いて行います。アプリのインストール識別子と認証情報を OpenAI に送信します。メールアドレス、アカウント識別子、認証トークンは端末の暗号化された領域に保存します。翻訳は接続した ChatGPT プランの利用枠やクレジットを使用します。\n\n他人の機微な情報や子どもの個人情報を送信しないでください。そうした情報が表示される場合は自動翻訳をオフにしてください。\n\n同意なしでも動画を視聴できます。設定で自動翻訳をオフにするか、プライバシーのお知らせから同意を撤回してタイトル・説明の翻訳も停止できます。接続を解除するにはアカウント管理でログアウトしてください。</string>
     <string name="lens_privacy_details">アプリの動作中は原文と翻訳をメモリにのみキャッシュします。OpenAI のデータ処理は同社のプライバシーポリシーをご確認ください。同意を撤回すると新規リクエストを停止します。送信済みデータには OpenAI のポリシーが適用されます。\n\nYouTube の視聴データとログインは YouTube および Google が処理します。</string>
     <string name="lens_service_notice">TubeLens は独自に開発されたアプリです。YouTube、Google、OpenAI との提携や公式サポートはありません。\n\nYouTube は広告ブロックが利用規約に違反するとし、継続すると再生が制限される場合があります。設定の広告項目でオフにできます。</string>
     <string name="lens_rate_limited">利用枠またはリクエスト上限に達しました。利用状況を確認して再試行してください。</string>

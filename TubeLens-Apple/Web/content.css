@@ -93,6 +93,6 @@
   color: #bfc2c7;
 }
 
-.tubelens-pc-captions-visible :is(.ytp-caption-window-container, ytm-caption-window-renderer) {
+:is(.tubelens-pc-captions-visible, .tubelens-pc-generated-off) :is(.ytp-caption-window-container, ytm-caption-window-renderer) {
   visibility: hidden !important;
 }

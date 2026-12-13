@@ -373,6 +373,10 @@ test('TubeLens PC translates only eligible visible fixture content and cleans up
         xhr.send();
       });
     });
+    await page.locator('.tubelens-pc-caption').waitFor({state:'detached'});
+    assert.equal(await page.locator('.ytp-caption-window-container').isVisible(),true);
+    assert.deepEqual(await page.evaluate(()=>window.requests.filter(r=>r.kind==='captions').flatMap(r=>r.texts)),['en fixture cue']);
+    await page.evaluate(()=>window.applyFixtureSettings({target:'fr'}));
     await page.getByText('Translated ko fixture cue', {exact: true}).waitFor();
     await page.locator('.ytp-subtitles-button').evaluate(button => button.setAttribute('aria-pressed', 'false'));
     await page.locator('.tubelens-pc-caption').waitFor({state: 'detached'});

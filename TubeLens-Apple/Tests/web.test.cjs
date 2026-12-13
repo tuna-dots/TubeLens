@@ -92,16 +92,17 @@ test('the popup uses the device language and reloads models only after consent',
   const {messages,targets}=JSON.parse(source('locale.json'));
   for(const [language,expected,direction] of [['ar-SA','ar','rtl'],['zh-TW','zh-Hant','ltr']]){
     class Element {
-      constructor(){this.options=[];}
-      add(option){this.options.push(option);}
-      replaceChildren(...options){this.options=options;}
+      constructor(){this.children=[];this.dataset={};}
+      append(child){this.children.push(child);}
+      replaceChildren(...children){this.children=children;}
+      setAttribute(){}
     }
     const elements=new Map();
     const element=id=>{
       if(!elements.has(id)) elements.set(id,new Element());
       return elements.get(id);
     };
-    const document={documentElement:{},getElementById:element,querySelector:element};
+    const document={documentElement:{},getElementById:element,querySelector:element,createElement:()=>new Element()};
     const modelRequests=[];
     const legacy = expected === 'ar';
     let stored=legacy ? {settings:{provider:'chatgpt', consent:true, enabled:true, connection:'legacy', model:'old'}} : {};
@@ -111,11 +112,12 @@ test('the popup uses the device language and reloads models only after consent',
       modelRequests.push(message);
       return {ok:true,provider:message.provider,connection:message.provider+'-session',models:[{name:'Fixture',slug:message.provider+'-model'}]};
     }}};
-    await vm.runInNewContext(source('popup.js'),{
+    const openPopup = () => vm.runInNewContext(source('popup.js'),{
       document,browser,crypto:webcrypto,navigator:{languages:[language]},
       Option:class { constructor(name,value){Object.assign(this,{name,value});} },
       fetch:async()=>({ok:true,json:async()=>({messages,targets})})
     });
+    await openPopup();
     assert.equal(document.documentElement.lang,expected);
     assert.equal(document.documentElement.dir,direction);
     assert.equal(element('notice').textContent,legacy ? messages[expected].chatNotice : '');
@@ -137,19 +139,54 @@ test('the popup uses the device language and reloads models only after consent',
     assert.equal(stored.settings.enabled,false);
     assert.equal(element('autoState').textContent,messages[expected].autoOff);
     assert.equal(element('captions').disabled,true);
+    assert.equal(element('allowAutoCaptions').checked,false);
+    assert.equal(element('captionLanguage').children.length,18);
+    assert.deepEqual(Array.from(stored.settings.captionPriority),[]);
     element('enabled').checked=true;
     await element('enabled').onchange();
     assert.equal(element('autoState').textContent,messages[expected].autoOn);
     assert.equal(element('comments').disabled,false);
+    for (const code of ['ja','en','zh-Hant']) {
+      element('captionLanguage').value=code;
+      element('captionLanguage').onchange();
+      await element('captionAdd').onclick();
+    }
+    assert.deepEqual(Array.from(stored.settings.captionPriority),['ja','en','zh-Hant']);
+    assert.equal(element('captionLanguage').children.length,15);
+    const priorityAction = (index,action) => element('captionPriorityList').children[index].children[0].children[action];
+    assert.equal(priorityAction(0,1).disabled,true);
+    assert.equal(priorityAction(2,2).disabled,true);
+    await priorityAction(2,1).onclick();
+    await priorityAction(0,3).onclick();
+    assert.deepEqual(Array.from(stored.settings.captionPriority),['zh-Hant','en']);
+    assert.equal(stored.settings.target,expected);
+    element('target').value='ja';
+    await element('target').onchange();
+    assert.deepEqual(Array.from(stored.settings.captionPriority),['zh-Hant','en']);
+    element('allowAutoCaptions').checked=true;
+    await element('allowAutoCaptions').onchange();
+    assert.equal(stored.settings.allowAutoCaptions,true);
+
+    const previousModelCalls = modelRequests.length;
+    stored.settings.captionPriority.push('bogus','zh-Hant',3);
+    await openPopup();
+    assert.equal(modelRequests.length,previousModelCalls + 1);
+    assert.deepEqual(Array.from(stored.settings.captionPriority),['zh-Hant','en']);
+    assert.equal(element('allowAutoCaptions').checked,true);
+    assert.equal(element('target').value,'ja');
+    await element('captionReset').onclick();
+    assert.deepEqual(Array.from(stored.settings.captionPriority),[]);
+    assert.equal(element('captionLanguage').children.length,18);
+    assert.equal(element('allowAutoCaptions').checked,true);
     const oldID = stored.settings.consentID;
     await element('provider').onchange({target:{value:'openrouter'}});
     assert.equal(element('notice').textContent,messages[expected].personalNotice.replace('%s','OpenRouter')+' '+messages[expected].routerNotice);
     assert.equal(stored.settings.enabled,false);
     assert.equal(stored.settings.consent,false);
     assert.equal(stored.settings.model,'');
-    assert.equal(modelRequests.length,1);
+    assert.equal(modelRequests.length,previousModelCalls + 1);
     await element('link').onclick();
-    assert.equal(modelRequests[1].provider,'openrouter');
+    assert.equal(modelRequests.at(-1).provider,'openrouter');
     assert.equal(stored.settings.model,'openrouter-model');
     assert.notEqual(stored.settings.consentID,oldID);
     await element('withdraw').onclick();

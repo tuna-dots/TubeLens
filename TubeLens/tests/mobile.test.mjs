@@ -22,6 +22,44 @@ test('player labels cover the device languages and fall back for fixtures and un
   assert.equal(labels.get('pause'),'Pause');
 });
 const manual=languageCode=>({languageCode,vssId:'.'+languageCode});
+for(const shorts of [false,true])test('live caption preferences switch the player and preserve CC off, shorts='+shorts,()=>{
+  const generated={languageCode:'es',kind:'asr',vssId:'a.es'};
+  let tracks=[generated],current=generated,on=true;
+  const options={target:'ko',captionPriority:['es','ja'],allowAutoCaptions:false};
+  const player={
+    getPlayerResponse:()=>({videoDetails:{videoId:'fixture'},captions:{playerCaptionsTracklistRenderer:{captionTracks:tracks}}}),
+    getOption:(_,k)=>k==='track'?current:tracks,
+    setOption:(_,k,value)=>{assert.equal(k,'track');current=value;on=true;},
+    loadModule:()=>{},unloadModule:()=>{current=null;on=false;},
+    isSubtitlesOn:()=>on,matches:()=>false,toggleAttribute(){},removeAttribute(){}
+  };
+  const location=new URL('https://www.youtube.com/'+(shorts?'shorts/fixture':'watch?v=fixture'));
+  const document={querySelector:()=>player,querySelectorAll:()=>[player]};
+  const cc=vm.runInNewContext(source('captions.js')+'\nCaptions.create('+shorts+')',
+    {URL,location,document,TubeLens:{options,log:msg=>assert.fail(msg)},setTimeout(){}});
+  cc.update();assert.equal(on,false);
+  options.allowAutoCaptions=true;
+  cc.update();assert.equal(current.kind,'asr');
+  assert.equal(cc.update().enabled,true);
+  tracks=[generated,manual('ko'),manual('ja')];
+  options.captionPriority=['ja','es'];
+  cc.update();assert.equal(current.languageCode,'ja');
+  options.captionPriority=[];
+  cc.update();assert.equal(current.languageCode,'ko');
+  cc.select('off');options.allowAutoCaptions=false;
+  cc.update();assert.equal(on,false);
+});
+test('custom source order is independent of target and generated captions are opt-in fallback',()=>{
+  const generated={languageCode:'ja',kind:'asr',vssId:'a.ja'};
+  const translated={...generated,tlang:'ko'};
+  const rows=[generated,manual('fr'),manual('ko'),manual('en-GB'),manual('ja'),translated];
+  const codes=auto=>Array.from(C.sorted(rows,'ko',['en','ja'],auto),x=>x.vssId);
+  assert.deepEqual(codes(false),['.en-GB','.ja','.fr','.ko']);
+  assert.deepEqual(codes(true),['.en-GB','.ja','.fr','.ko','a.ja']);
+  assert.equal(C.sorted([generated,translated],'ko',[],true)[0],generated);
+  assert.equal(C.allowed({...generated,baseUrl:'https://x/?tlangCode=de'},true),false);
+  assert.equal(C.allowed(generated,'true'),false);
+});
 test('manual priority incl. regional languages and sole non-preferred tracks',()=>{
   const rows=['es','en-GB','fr','ja','ko-KR'].map(manual);
   assert.deepEqual(Array.from(C.sorted(rows),x=>x.languageCode),['ko-KR','ja','en-GB','es','fr']);
@@ -246,6 +284,18 @@ test('autoplay prefetch cleans only embedded player payloads before handoff',asy
   fire('shield','off');
   assert.equal(xhr.response,xhr.raw);
   assert.equal(await (await fetchResponse(path,raw)).text(),raw);
+});
+test('auto-generated timedtext is forwarded only during opt-in, never translated YouTube tracks',async()=>{
+  const {doc,fire,send}=page();
+  const seen=[];doc.addEventListener('tubelens-caption-data',e=>seen.push(JSON.parse(e.detail)));
+  const base='/api/timedtext?v=abcdefghijk&lang=en&kind=asr';
+  fire('caption-read','asr');
+  await send(base+'&tlang=ko',{});
+  await send(base+'&tlangCode=zh',{});
+  await send(base,{});
+  fire('caption-read','');
+  await send(base,{});
+  assert.deepEqual(seen,[{id:'abcdefghijk',lang:'en',data:'{}',auto:true}]);
 });
 test('observes only selected authored player responses, no URL or request metadata crosses worlds',async()=>{
   const {doc,fire,send,requests}=page();

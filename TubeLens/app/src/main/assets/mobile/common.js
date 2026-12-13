@@ -45,7 +45,7 @@ const TubeLens=(()=>{
     if(msg.op==='init'||msg.op==='resize'){
       options.dark=!!msg.dark;options.scale=msg.textScale||1;options.tablet=!!msg.tablet;apply();
     }
-    if(msg.op==='config')for(const k of ['on','manual','dual','ads','epoch','captions','comments','chat','target','uiLanguage']){
+    if(msg.op==='config')for(const k of ['on','manual','dual','ads','epoch','captions','comments','chat','target','uiLanguage','captionPriority','allowAutoCaptions']){
       if(k in msg)options[k]=msg[k];
     }
     if(msg.op==='silence'){

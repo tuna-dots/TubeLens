@@ -4,6 +4,17 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {decodeTrack, page, parseCapture, rank, settings, uniqueBatch} = require('../extension/content.js');
+test('custom order keeps scripts distinct and generated tracks last', () => {
+  const {language} = require('../extension/content.js');
+  const opts = settings({captionPriority:['es','ja','ja','zh-Hant',null,'not-an-option'],allowAutoCaptions:'true'});
+  assert.deepEqual(opts.captionPriority,['es','ja','zh-Hant']);
+  assert.equal(opts.allowAutoCaptions,false);
+  assert.equal(language('ko-KR'),'ko');
+  assert.equal(language('zh-TW'),'zh-Hant');
+  assert.equal(language('zh-CN'),'zh-Hans');
+  assert.equal(rank('zh-HK',opts.captionPriority),2);
+  assert.ok(rank('ko',opts.captionPriority)<rank('es',opts.captionPriority,true));
+});
 
 test('translation requires explicit consent and automatic enablement', () => {
   assert.equal(settings({enabled: 'yes', consent: 1}).enabled, false);

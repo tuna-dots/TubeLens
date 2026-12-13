@@ -6,6 +6,7 @@ let port=null,serial=0,session=0;
 let readyProfile,restoring,signingIn,signingOut;
 const providers=new Set(['chatgpt','api','anthropic','gemini','xai','openrouter']);
 const legacyProviders=new Set(['chatgpt','api']);
+const captionLanguages=new Set(['ko','en','ja','zh-Hans','zh-Hant','es','pt','fr','de','it','ru','tr','ar','hi','id','vi','th']);
 const providerOf=settings=>settings.provider??'chatgpt';
 const bindingOf=settings=>settings.binding??0;
 const hasConsent=settings=>settings.consent===true&&
@@ -255,11 +256,14 @@ async function changeSettings(message){
     const patch=message.patch;
     if(!patch||typeof patch!=='object')return failure('invalid');
     const next={...settings};
-    for(const key of ['enabled','captions','comments','chat','dual','consent']){
+    for(const key of ['enabled','captions','comments','chat','dual','consent','allowAutoCaptions']){
       if(typeof patch[key]==='boolean')next[key]=patch[key];
     }
     for(const key of ['target','model']){
       if(typeof patch[key]==='string'&&patch[key].length<=240)next[key]=patch[key];
+    }
+    if(Array.isArray(patch.captionPriority)){
+      next.captionPriority=[...new Set(patch.captionPriority.filter(code=>captionLanguages.has(code)))];
     }
     if(patch.consent===true){
       next.consentProvider=providerOf(settings);

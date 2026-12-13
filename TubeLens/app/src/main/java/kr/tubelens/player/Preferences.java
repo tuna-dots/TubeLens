@@ -6,6 +6,8 @@ import android.content.res.Resources;
 import java.util.*;
 
 public final class Preferences {
+    static final String ALLOW_AUTO_CAPTIONS="allowAutoCaptions";
+    private static final String CAPTION_PRIORITY="captionPriority";
     final SharedPreferences store;
     public Preferences(Context c){store=c.getSharedPreferences("settings",Context.MODE_PRIVATE);}
     public boolean enabled(){return store.getBoolean("enabled",false);}
@@ -27,6 +29,16 @@ public final class Preferences {
         return selected.isEmpty()?deviceLanguage():selected;
     }
     public String targetSetting(){return LanguageRules.supported(text("target",""));}
+    List<String> captionPriority(){
+        Set<String> languages=new LinkedHashSet<>();
+        for(String code:text(CAPTION_PRIORITY,"").split(",")){
+            if(LanguageRules.index(code)>=0)languages.add(code);
+        }
+        return new ArrayList<>(languages);
+    }
+    void setCaptionPriority(List<String> languages){
+        putText(CAPTION_PRIORITY,String.join(",",languages));
+    }
     public String uiLanguage(){return deviceLanguage();}
     private static String deviceLanguage(){
         Locale locale=Resources.getSystem().getConfiguration().getLocales().get(0);

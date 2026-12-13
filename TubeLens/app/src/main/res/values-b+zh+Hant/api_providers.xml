@@ -3,7 +3,7 @@
     <string name="dist_api_choose">選擇 API 供應商</string>
     <string name="dist_api_replace">更換 API 金鑰或供應商</string>
     <string name="dist_api_key">個人 API 金鑰</string>
-    <string name="dist_api_notice">手動翻譯會將所選標題或說明傳送給 %1$s。自動翻譯可能傳送創作者字幕、可見留言及即時聊天。請勿翻譯敏感資訊或兒童個人資料。</string>
+    <string name="dist_api_notice">手動翻譯會將所選標題或說明傳送給 %1$s。自動翻譯可能傳送創作者字幕、可見留言及即時聊天。請勿翻譯敏感資訊或兒童個人資料。 如果允許自動產生字幕，其文字也可能傳送以供翻譯。</string>
     <string name="dist_api_consent">繼續即表示同意將這些文字傳送給 %1$s 以供翻譯。</string>
     <string name="dist_api_cost">API 用量及費用由你的 %1$s API 帳戶負擔。請使用自己的金鑰。</string>
     <string name="dist_api_routing">OpenRouter 會將待翻譯文字轉交給運行所選模型的上游供應商。兩方的資料政策均可能適用。</string>

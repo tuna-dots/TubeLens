@@ -3,7 +3,7 @@
     <string name="dist_api_choose">Pilih penyedia API</string>
     <string name="dist_api_replace">Ganti kunci API atau ubah penyedia</string>
     <string name="dist_api_key">Kunci API pribadi</string>
-    <string name="dist_api_notice">Terjemahan manual mengirim judul atau deskripsi yang dipilih ke %1$s. Terjemahan otomatis dapat mengirim subtitle kreator, komentar yang terlihat, dan chat langsung. Hindari informasi sensitif dan data pribadi anak.</string>
+    <string name="dist_api_notice">Terjemahan manual mengirim judul atau deskripsi yang dipilih ke %1$s. Terjemahan otomatis dapat mengirim subtitle kreator, komentar yang terlihat, dan chat langsung. Hindari informasi sensitif dan data pribadi anak. Jika Anda mengizinkan takarir yang dibuat otomatis, teksnya juga dapat dikirim untuk diterjemahkan.</string>
     <string name="dist_api_consent">Dengan melanjutkan, Anda menyetujui pengiriman teks ini ke %1$s untuk diterjemahkan.</string>
     <string name="dist_api_cost">Penggunaan API dan biaya dikenakan pada akun API Anda di %1$s. Gunakan kunci Anda sendiri.</string>
     <string name="dist_api_routing">OpenRouter meneruskan teks ke penyedia yang menjalankan model terpilih. Kebijakan data kedua layanan dapat berlaku.</string>

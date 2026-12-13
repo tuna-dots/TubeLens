@@ -7,7 +7,7 @@
   function applyPageSettings(){
     if(!TubeLens.options.epoch)return;
     send('shield',TubeLens.options.ads?'on':'off');
-    send(TubeLens.options.captions?'caption-read':'caption-off');
+    send(TubeLens.options.captions?'caption-read':'caption-off',TubeLens.options.allowAutoCaptions===true?'asr':'');
   }
   document.addEventListener('tubelens-page-ready',()=>{main=true;applyPageSettings();});
   document.addEventListener('tubelens-slot-filtered',()=>{slots++;});

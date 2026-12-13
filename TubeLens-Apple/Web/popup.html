@@ -21,6 +21,18 @@
 <label><input type="checkbox" id="comments"><span id="comment"></span></label>
 <label><input type="checkbox" id="chat"><span id="live"></span></label>
 </div>
+<details id="captionSettings">
+<summary id="captionPriorityLabel"></summary>
+<p id="captionPriorityHint"></p>
+<ol id="captionPriorityList" aria-labelledby="captionPriorityLabel"></ol>
+<div class="caption-priority-add">
+<select id="captionLanguage" aria-labelledby="captionPriorityLabel" aria-describedby="captionPriorityHint"></select>
+<button type="button" id="captionAdd" disabled></button>
+</div>
+<button type="button" id="captionReset"></button>
+</details>
+<label><input type="checkbox" id="allowAutoCaptions" aria-describedby="captionAutoHint"><span id="captionAutoLabel"></span></label>
+<p id="captionAutoHint"></p>
 <label><input type="checkbox" id="dual"><span id="original"></span></label>
 <p id="hint"></p>
 </fieldset>

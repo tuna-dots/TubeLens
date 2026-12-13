@@ -95,6 +95,8 @@ public class JSONObject extends java.util.HashMap<String,Object>{
 'org/json/JSONException.java':'package org.json; public class JSONException extends RuntimeException {}',
 'org/json/JSONArray.java':`package org.json;
 public class JSONArray extends java.util.ArrayList<Object>{
+ public JSONArray(){}
+ public JSONArray(java.util.Collection<?> entries){super(entries);}
  public int length(){return size();}
  public JSONArray put(Object o){add(o);return this;}
  public JSONObject getJSONObject(int i){return (JSONObject)get(i);}
@@ -112,6 +114,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class Check {
  public static void main(String[] a) throws Exception {
   consent();
+  captionOptions();
   errors();
   logout();
   ProviderChecks.run();
@@ -134,6 +137,21 @@ public class Check {
     l.prefs.setEnabled(true);
     l.prefs.putText("model","mock");
    }
+  }finally{l.io.shutdownNow();}
+ }
+ static void captionOptions(){
+  LensApplication l=new LensApplication(); l.onCreate();
+  try {
+   JSONObject defaults=l.config();
+   assert defaults.getJSONArray("captionPriority").length()==0;
+   assert !defaults.optBoolean("allowAutoCaptions");
+   l.prefs.priority=List.of("ja","zh-Hant","ko");
+   l.prefs.putFlag(Preferences.ALLOW_AUTO_CAPTIONS,true);
+   JSONObject custom=l.config();
+   assert custom.getJSONArray("captionPriority").equals(l.prefs.priority);
+   assert custom.optBoolean("allowAutoCaptions");
+   assert custom.get("target").equals(defaults.get("target"));
+   assert !custom.optBoolean("captions");
   }finally{l.io.shutdownNow();}
  }
  static void errors(){
@@ -225,6 +243,7 @@ class R {static class string {
 }}
 class BuildConfig {static final String APPLICATION_ID="test";}
 class Preferences {
+ static final String ALLOW_AUTO_CAPTIONS="allowAutoCaptions";
  Map<String,Boolean> flags=new HashMap<>(); Preferences(LensApplication a){}
  boolean flag(String k,boolean d){return flags.getOrDefault(k,d);}
  void putFlag(String k,boolean v){flags.put(k,v);}
@@ -235,6 +254,8 @@ class Preferences {
  void putText(String k,String v){values.put(k,v);}
  boolean clearTranslationConnection(){putFlag(TranslationConsent.LEGACY_KEY,false);values.remove(TranslationConsent.SCOPE_KEY);putText("model","");setEnabled(false);return true;}
  String target(){return "tr";} String uiLanguage(){return "ja";}
+ List<String> priority=List.of();
+ List<String> captionPriority(){return priority;}
 }
 class Credentials {
  volatile JSONObject active=new JSONObject().put("access_token","access-fixture")

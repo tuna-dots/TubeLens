@@ -64,15 +64,16 @@ const TubeLensTranslate=(()=>{
     nextRows=0;
     if(!msg.wait)tick();
   }
-  // Use the player's selected creator track without making a transcript request.
+  // Use the player's selected track without making a transcript request.
   document.addEventListener('tubelens-caption-data',event=>{
     if(!opts.captions||typeof event.detail!=='string'||event.detail.length>7*1024*1024)return;
     try{
       const msg=JSON.parse(event.detail);
       if(msg.id!==pathId()||!/^[a-z]{2,3}(?:-[a-z0-9]+)*$/i.test(msg.lang)||!msg.data)return;
+      if(msg.auto&&opts.allowAutoCaptions!==true)return;
       const rows=decodeTrack(msg.data).slice(0,40000);
       if(!rows.length)return;
-      timeline={id:msg.id,lang:msg.lang.toLowerCase(),rows};
+      timeline={id:msg.id,lang:msg.lang.toLowerCase(),auto:!!msg.auto,rows};
       TubeLens.log('llm track '+timeline.lang+' rows='+rows.length);
     }catch{}
   });
@@ -121,15 +122,16 @@ const TubeLensTranslate=(()=>{
       refreshAt=0;original();
     }
     if(!v||!opts.captions||!track||!player||!player.contains(v)||
-        !Captions.manual(track)||Captions.lang(track)===target()||player.matches('.ad-showing,.ad-interrupting')||
+        !Captions.allowed(track)||Captions.lang(track)===Captions.language(target())||player.matches('.ad-showing,.ad-interrupting')||
         v.ended||v.seeking){original();return;}
     const time=v.currentTime;
     if(!Number.isFinite(time))return;
-    let ready=timeline?.id===identity&&timeline?.lang===code;
+    const auto=Captions.generated(track);
+    let ready=timeline?.id===identity&&timeline?.lang===code&&timeline.auto===auto;
     if(!ready){
       const native=nativeTrack(v);
       if(native&&native.language?.toLowerCase()===code){
-        timeline={id:identity,lang:code,rows:nativeRows(native).slice(0,40000)};ready=true;
+        timeline={id:identity,lang:code,auto,rows:nativeRows(native).slice(0,40000)};ready=true;
       }else if(now-trackSince>1800&&!refreshAt){
         refreshAt=now;
         // Translation may have been enabled after the player loaded a track.
@@ -308,7 +310,8 @@ const TubeLensTranslate=(()=>{
   TubeLens.on(m=>{
     if(m.op==='config'){
       forget();cache.clear();original();restoreAll();status();
-      if(!opts.captions)timeline=null;
+      if(!opts.captions||timeline?.auto&&opts.allowAutoCaptions!==true)timeline=null;
+      cc?.update?.();
       activeTrack='';nextRows=0;
     }
     if(m.op==='show')visible=!!m.value||TubeLens.watch&&!!m.inline;

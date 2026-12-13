@@ -3,7 +3,7 @@
     <string name="dist_api_choose">Escolher provedor de API</string>
     <string name="dist_api_replace">Substituir chave de API ou trocar de provedor</string>
     <string name="dist_api_key">Chave de API pessoal</string>
-    <string name="dist_api_notice">A tradução manual envia o título ou a descrição selecionada para %1$s. A tradução automática pode enviar legendas do criador, comentários visíveis e mensagens do chat ao vivo. Evite dados sensíveis e dados pessoais de crianças.</string>
+    <string name="dist_api_notice">A tradução manual envia o título ou a descrição selecionada para %1$s. A tradução automática pode enviar legendas do criador, comentários visíveis e mensagens do chat ao vivo. Evite dados sensíveis e dados pessoais de crianças. Se você permitir legendas geradas automaticamente, o texto delas também poderá ser enviado para tradução.</string>
     <string name="dist_api_consent">Ao continuar, você concorda com o envio deste texto para %1$s para tradução.</string>
     <string name="dist_api_cost">O uso da API e eventuais cobranças são aplicados à sua conta de API em %1$s. Use sua própria chave.</string>
     <string name="dist_api_routing">O OpenRouter encaminha o texto para um provedor que executa o modelo selecionado. As políticas de dados dos dois serviços podem se aplicar.</string>

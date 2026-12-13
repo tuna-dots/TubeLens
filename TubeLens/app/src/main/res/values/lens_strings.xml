@@ -22,8 +22,16 @@
     <string name="lens_block_ads">Block ads</string>
     <string name="lens_ads_help">Filters ads before playback and skips remaining ads during background or lock-screen playback. Hides ads and product stickers in Shorts.</string>
     <string name="lens_automatic_items">Translate automatically</string>
-    <string name="lens_creator_captions">Creator-provided captions</string>
-    <string name="lens_caption_help">Prefers creator-provided captions in the output language, then Korean, Japanese, English and other languages. Automatically generated captions are excluded. When available, the translation replaces the original caption.</string>
+    <string name="lens_captions">Captions</string>
+    <string name="lens_allow_auto_captions">Allow auto-generated captions</string>
+    <string name="lens_caption_priority">Source caption language priority</string>
+    <string name="lens_caption_add">Add a language</string>
+    <string name="lens_caption_reset">Restore default order</string>
+    <string name="lens_caption_default">Default order is active.</string>
+    <string name="lens_caption_move_up">Move %1$s up</string>
+    <string name="lens_caption_move_down">Move %1$s down</string>
+    <string name="lens_caption_remove">Remove %1$s</string>
+    <string name="lens_caption_help">By default, captions are chosen in the output language, then Korean, Japanese, English, and other languages. A custom list puts those languages first. Creator captions take priority. Auto-generated captions are used as a fallback when enabled. If the chosen caption language matches the output language, the original captions are shown without translation.</string>
     <string name="lens_comments">Comments and replies</string>
     <string name="lens_live_chat">Live chat</string>
     <string name="lens_translation">Translation settings</string>
@@ -92,7 +100,7 @@
     <string name="lens_effort_title">Reasoning effort · %1$s</string>
     <string name="lens_rpm_title">Requests per minute · %1$d</string>
     <string name="lens_model_title">Model · %1$s</string>
-    <string name="lens_disclosure_content">TubeLens sends the original text, language information, selected model, and translation options directly to OpenAI to translate into your selected output language. Video titles and descriptions are sent when you tap Translate. Automatic translation sends the selected items: creator-provided captions for the current position and next minute, visible comments and replies, and live chat. Names, mentions, and links in the original text may be included.\n\nChatGPT sign-in takes place on the OpenAI website in your browser. Your app installation identifier and information needed to sign in are sent to OpenAI. The account email, identifier, and authentication tokens are stored in encrypted storage on your device. Translation uses the limits or credits of the connected ChatGPT plan.\n\nAvoid sharing other people’s sensitive information or children’s personal information. Turn off automatic translation if that information might appear.\n\nYou can watch videos without consenting. In Settings, you can turn off automatic translation or withdraw consent in the Privacy notice to also stop title and description translation. To disconnect the account, select Sign out in Manage accounts.</string>
+    <string name="lens_disclosure_content">TubeLens sends the original text, language information, selected model, and translation options directly to OpenAI to translate into your selected output language. Video titles and descriptions are sent when you tap Translate. Automatic translation sends the selected items: creator-provided captions for the current position and next minute, visible comments and replies, and live chat. Names, mentions, and links in the original text may be included. If you allow auto-generated captions, their text can also be sent for translation.\n\nChatGPT sign-in takes place on the OpenAI website in your browser. Your app installation identifier and information needed to sign in are sent to OpenAI. The account email, identifier, and authentication tokens are stored in encrypted storage on your device. Translation uses the limits or credits of the connected ChatGPT plan.\n\nAvoid sharing other people’s sensitive information or children’s personal information. Turn off automatic translation if that information might appear.\n\nYou can watch videos without consenting. In Settings, you can turn off automatic translation or withdraw consent in the Privacy notice to also stop title and description translation. To disconnect the account, select Sign out in Manage accounts.</string>
     <string name="lens_privacy_details">The app caches original text and translations in memory while it is running. See the OpenAI privacy policy for details about its data processing. Withdrawing consent stops new translation requests. OpenAI’s policy applies to data already sent to OpenAI.\n\nYouTube and Google handle YouTube viewing data and sign-in.</string>
     <string name="lens_service_notice">TubeLens is an independently developed app. It is unaffiliated with YouTube, Google, or OpenAI and receives no official support from them.\n\nYouTube says ad blocking violates its Terms of Service and may restrict playback after continued use. You can turn off ad blocking in the Ads section of Settings.</string>
     <string name="lens_rate_limited">Usage or request limit reached. Check your usage and try again.</string>

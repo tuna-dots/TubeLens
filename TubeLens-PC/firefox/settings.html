@@ -28,7 +28,22 @@
 <label><input id="comments" type="checkbox"><span data-key="comments"></span></label>
 <label><input id="chat" type="checkbox"><span data-key="chat"></span></label></div>
 </div>
-<label for="target" data-key="target"></label><select id="target"></select>
+<label for="target" data-key="target"></label><select id="target" aria-describedby="captionSameLanguage"></select>
+<p id="captionSameLanguage" data-key="captionSameLanguage"></p>
+<fieldset id="captionSource" aria-describedby="captionPriorityHint" disabled>
+<legend id="captionPriorityTitle" data-key="captionPriorityTitle"></legend>
+<p id="captionPriorityHint" data-key="captionPriorityHint"></p>
+<p id="captionAutomatic" data-key="captionAutomatic"></p>
+<ol id="captionPriority" aria-labelledby="captionPriorityTitle" hidden></ol>
+<label for="captionLanguage" data-key="captionLanguage"></label>
+<div class="caption-add">
+<select id="captionLanguage"></select>
+<button type="button" id="captionAdd" data-key="captionAdd"></button>
+<button type="button" class="secondary" id="captionReset" data-key="captionReset" hidden></button>
+</div>
+<label><input id="allowAutoCaptions" type="checkbox" aria-describedby="captionAutoHint"><span data-key="captionAutoLabel"></span></label>
+<p id="captionAutoHint" data-key="captionAutoHint"></p>
+</fieldset>
 <label><input id="dual" type="checkbox"><span data-key="dual"></span></label>
 <p data-key="cc"></p></section>
 <section id="updates"><h2 data-key="updatesTitle"></h2>

@@ -23,3 +23,16 @@
 #updates .buttons{margin-block:12px 8px}
 #newVersion{text-underline-offset:.18em;overflow-wrap:anywhere}
 #autoInstall:disabled+span{opacity:.65}
+
+#captionSameLanguage{margin-block-start:5px}
+#captionSource{min-inline-size:0;margin:16px 0 0;padding:10px 12px 12px;border:1px solid #565665;border-radius:12px}
+#captionSource legend{padding-inline:5px;font-weight:600}
+#captionSource label{margin-block-start:10px}
+#captionAutomatic{margin-block-start:6px}
+.caption-add{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.caption-add select{flex:1 1 10rem;width:auto}
+#captionPriority{margin-block:8px 0;padding-inline-start:25px}
+#captionPriority li+li{margin-block-start:4px}
+.caption-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px}
+.caption-actions{display:flex;gap:4px}
+.caption-actions button{min-inline-size:32px;min-block-size:30px;padding:0 5px;font-size:16px}

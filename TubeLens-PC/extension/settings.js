@@ -16,7 +16,7 @@ if(typeof ui.sponsorUrl==='string'&&/^https:\/\/github\.com\/sponsors\/[a-z0-9]+
  sponsor.hidden=false;
 }
 for(const [code,name] of Object.entries(targets))el('target').add(new Option(name,code));
-const checks=['enabled','captions','comments','chat','dual','consent'];
+const checks=['enabled','captions','comments','chat','dual','consent','allowAutoCaptions'];
 const providers=new Map([['chatgpt','OpenAI'],['api','OpenAI'],['anthropic','Anthropic'],
  ['gemini','Google'],['xai','xAI'],['openrouter','OpenRouter']]);
 const apiKeyPages=new Map([
@@ -31,6 +31,8 @@ let state,connected=false,attempt=0,working=false;
 const scope=()=>({provider:state.provider,binding:state.binding});
 const sameScope=value=>value.provider===state.provider&&value.binding===state.binding;
 const save=patch=>extApi.runtime.sendMessage({type:'saveSettings',...scope(),patch});
+const readCaptionPriority=value=>Array.isArray(value)
+  ? [...new Set(value.filter(code=>typeof code==='string'&&Object.hasOwn(targets,code)))] : [];
 function readSettings(settings={}){
  const provider=providers.has(settings.provider)?settings.provider:'chatgpt';
  const binding=Number.isSafeInteger(settings.binding)?settings.binding:0;
@@ -39,7 +41,81 @@ function readSettings(settings={}){
  return {provider,binding,consent,enabled:consent&&settings.enabled===true,
    model:consent&&typeof settings.model==='string'?settings.model:'',
    captions:settings.captions!==false,comments:settings.comments===true,chat:settings.chat===true,dual:settings.dual!==false,
-   target:Object.hasOwn(targets,settings.target)?settings.target:language};
+   target:Object.hasOwn(targets,settings.target)?settings.target:language,
+   captionPriority:readCaptionPriority(settings.captionPriority),allowAutoCaptions:settings.allowAutoCaptions===true};
+}
+let renderedPriority,prioritySaving=false;
+async function saveCaptionPriority(captionPriority,origin,focusAfter){
+ if(prioritySaving||working)return;
+ const focused=document.activeElement===origin;
+ const before=scope();
+ prioritySaving=true;
+ const result=await save({captionPriority}).catch(()=>({error:'host'}));
+ prioritySaving=false;
+ if(result.ok&&sameScope(before))state.captionPriority=captionPriority;
+ else if(!result.ok)show(result.error);
+ renderCaptionPriority();
+ if(focused&&(document.activeElement===origin||document.activeElement===document.body)){
+   const next=focusAfter();
+   if(next&&!next.disabled)next.focus();
+ }
+}
+function renderCaptionPriority(){
+ const priority=state.captionPriority;
+ const key=priority.join(',');
+ if(renderedPriority===key)return;
+ renderedPriority=key;
+ const list=el('captionPriority');
+ const add=el('captionAdd'),picker=el('captionLanguage');
+ const pick=picker.value;
+ const rows=priority.map((code,index)=>{
+   const row=document.createElement('li');
+   const wrapper=document.createElement('div');
+   wrapper.className='caption-row';
+   const name=document.createElement('bdi');
+   name.textContent=targets[code];
+   name.lang=code;
+   const actions=document.createElement('div');
+   actions.className='caption-actions';
+   for(const [action,symbol,delta] of [['captionUp','↑',-1],['captionDown','↓',1],['captionRemove','×',0]]){
+     const button=document.createElement('button');
+     button.type='button';
+     button.className='secondary';
+     button.textContent=symbol;
+     button.setAttribute('aria-label',ui[action].replace('{language}',targets[code]));
+     const destination=index+delta;
+     button.disabled=destination<0||destination>=priority.length;
+     button.onclick=()=>{
+       const next=priority.filter((_,i)=>i!==index);
+       if(delta)next.splice(destination,0,code);
+       return saveCaptionPriority(next,button,()=>{
+         const row=list.children[Math.min(destination,list.children.length-1)];
+         const buttons=row?.querySelectorAll('button');
+         if(!buttons)return picker;
+         const nextButton=buttons[delta===0?2:delta<0?0:1];
+         return nextButton.disabled?buttons[delta<0?1:0]:nextButton;
+       });
+     };
+     actions.append(button);
+   }
+   wrapper.append(name,actions);
+   row.append(wrapper);
+   return row;
+ });
+ list.replaceChildren(...rows);
+ list.hidden=!priority.length;
+ el('captionAutomatic').hidden=!!priority.length;
+ el('captionReset').hidden=!priority.length;
+ const available=Object.entries(targets).filter(([code])=>!priority.includes(code));
+ picker.replaceChildren(...available.map(([code,name])=>new Option(name,code)));
+ if(available.some(([code])=>code===pick))picker.value=pick;
+ picker.disabled=add.disabled=!available.length;
+}
+function addCaptionLanguage(){
+ const code=el('captionLanguage').value;
+ if(!Object.hasOwn(targets,code)||state.captionPriority.includes(code))return;
+ return saveCaptionPriority([...state.captionPriority,code],el('captionAdd'),()=>
+   el('captionLanguage').disabled?el('captionPriority').lastElementChild?.querySelector('button:not(:disabled)'):el('captionLanguage'));
 }
 function render(){
  const api=state.provider!=='chatgpt';
@@ -49,6 +125,8 @@ function render(){
  el('provider').value=state.provider;
  el('provider').disabled=working;
  el('target').value=state.target;
+ el('captionSource').disabled=working;
+ renderCaptionPriority();
  el('model').value=state.model;
  el('notice').textContent=ui.notice.replace('OpenAI',recipient);
  el('consentText').textContent=ui.consent.replace('OpenAI',recipient);
@@ -179,7 +257,15 @@ async function start(){
    if(changes.updateCache||!preferenceLoading&&(changes.autoUpdateEnabled||changes.daily))void refreshUpdate();
    if(!changes.settings)return;
    const next=readSettings(changes.settings.newValue);
-   if(sameScope(next))return;
+   if(sameScope(next)){
+     state.target=next.target;
+     state.captionPriority=next.captionPriority;
+     state.allowAutoCaptions=next.allowAutoCaptions;
+     el('target').value=state.target;
+     el('allowAutoCaptions').checked=state.allowAutoCaptions;
+     renderCaptionPriority();
+     return;
+   }
    state=next;
    el('key').value='';
    el('model').replaceChildren();
@@ -196,6 +282,8 @@ async function start(){
    render();
  };
  el('provider').onchange=()=>request('switchProvider',el('provider').value);
+ el('captionAdd').onclick=addCaptionLanguage;
+ el('captionReset').onclick=()=>saveCaptionPriority([],el('captionReset'),()=>el('captionLanguage'));
  el('key').oninput=render;
  for(const [id,type] of [['login','login'],['logout','logout'],['reload','models'],['useKey','apiConnect']])
    el(id).onclick=()=>request(type);
