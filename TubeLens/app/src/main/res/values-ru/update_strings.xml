@@ -1,0 +1,8 @@
+<resources>
+    <string name="dist_auto">Автоматически обновлять по Wi-Fi без лимита</string>
+    <string name="dist_auto_wifi">Ожидание Wi-Fi без лимита.</string>
+    <string name="dist_auto_wait">Установка начнётся после остановки воспроизведения, когда TubeLens будет в фоне.</string>
+    <string name="dist_auto_failed">Не удалось завершить автообновление. Проверьте ещё раз или откройте страницу выпуска.</string>
+    <string name="dist_auto_permission">Разрешить TubeLens устанавливать обновления</string>
+    <string name="dist_auto_confirm">Подтвердить установку TubeLens</string>
+</resources>

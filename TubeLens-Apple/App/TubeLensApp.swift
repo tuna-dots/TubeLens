@@ -200,7 +200,7 @@ private struct SystemBrowser: UIViewControllerRepresentable {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 HStack {
-                    Image(systemName: "captions.bubble.fill").font(.largeTitle).foregroundStyle(.pink)
+                    Image("TubeLensMark").resizable().frame(width: 32, height: 32).accessibilityHidden(true)
                     Text("TubeLens").font(.largeTitle.bold())
                     Spacer()
                     Text("Safari").foregroundStyle(.secondary)

@@ -19,3 +19,7 @@
   #enabled{appearance:auto;inline-size:20px;block-size:20px}
   #enabled::after{content:none}
 }
+
+#updates .buttons{margin-block:12px 8px}
+#newVersion{text-underline-offset:.18em;overflow-wrap:anywhere}
+#autoInstall:disabled+span{opacity:.65}

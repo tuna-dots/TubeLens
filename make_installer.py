@@ -129,6 +129,7 @@ def build_windows_launcher(working_directory, compiler):
         str(compiler), "/nologo", "/codepage:65001", "/target:winexe", "/platform:anycpu",
         "/optimize+", "/reference:System.Windows.Forms.dll", "/reference:System.Drawing.dll",
         "/win32manifest:" + str(INSTALL / "SetupWindow.manifest"),
+        "/win32icon:" + str(INSTALL / "TubeLens.ico"),
         "/out:" + str(executable), str(INSTALL / "SetupWindow.cs")
     ], check=True)
     return executable.read_bytes()

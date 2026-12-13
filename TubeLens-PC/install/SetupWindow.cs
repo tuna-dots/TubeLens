@@ -9,8 +9,8 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-[assembly: AssemblyVersion("0.1.2.0")]
-[assembly: AssemblyFileVersion("0.1.2.0")]
+[assembly: AssemblyVersion("0.1.3.0")]
+[assembly: AssemblyFileVersion("0.1.3.0")]
 
 internal sealed class SetupWindow : Form
 {
@@ -54,6 +54,7 @@ internal sealed class SetupWindow : Form
     private SetupWindow()
     {
         Text = Tr("TubeLens Setup", "TubeLens 설치");
+        Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         ClientSize = new Size(626, 400);
         MinimumSize = new Size(590, 410);
         StartPosition = FormStartPosition.CenterScreen;
@@ -117,8 +118,13 @@ internal sealed class SetupWindow : Form
         });
         AddButton(files, Tr("Open folder", "폴더 열기"), delegate {
             var browser = browserPicker.SelectedItem as Browser;
-            if (browser == null) return;
+            if (browser == null || extensionPath.Text.Length == 0) return;
             var folder = browser.Id == "firefox" ? Path.GetDirectoryName(extensionPath.Text) : extensionPath.Text;
+            if (!Directory.Exists(folder))
+            {
+                status.Text = Tr("Register TubeLens to create the installed extension folder.", "TubeLens를 등록하면 확장 프로그램 설치 폴더가 만들어져요.");
+                return;
+            }
             Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
         });
         layout.Controls.Add(files);
@@ -154,22 +160,31 @@ internal sealed class SetupWindow : Form
         }
     }
 
-    private void RefreshGuidance()
+    private async void RefreshGuidance()
     {
         var browser = browserPicker.SelectedItem as Browser;
         if (browser == null) return;
         var firefox = browser.Id == "firefox";
-        extensionPath.Text = Path.Combine(bundle, firefox ? @"firefox\manifest.json" : "extension");
+        extensionPath.Clear();
         var steps = firefox
             ? Tr("Choose Load Temporary Add-on and select the file below. Repeat after restarting Firefox.",
                 "임시 부가 기능 로드를 눌러 아래 파일을 선택해 주세요. Firefox를 다시 시작하면 반복해야 해요.")
-            : Tr("Enable Developer mode, choose Load unpacked, and select the folder below. Keep the extracted files in place.",
-                "개발자 모드를 켜고 압축해제된 확장 프로그램을 로드한 뒤 아래 폴더를 선택해 주세요. 압축을 푼 파일은 그대로 두세요.");
+            : Tr("Register TubeLens, enable Developer mode, choose Load unpacked, and select the installed folder shown here.",
+                "TubeLens를 등록하고 개발자 모드를 켠 뒤 압축해제된 확장 프로그램을 로드해 표시된 설치 폴더를 선택해 주세요.");
         instructions.Text = browser.Page + "\r\n\r\n" + steps;
         if (browser.Experimental)
         {
             instructions.AppendText(Tr("\r\n\r\nUses Chrome's registration path. A live connection with this browser has yet to be verified.",
                 "\r\n\r\nChrome 등록 경로를 사용해요. 이 브라우저의 실제 연결은 검증 전이에요."));
+        }
+        try
+        {
+            var location = await RunNode("--extension-path " + browser.Id);
+            if (browserPicker.SelectedItem == browser) extensionPath.Text = location;
+        }
+        catch (Exception error)
+        {
+            if (browserPicker.SelectedItem == browser) ShowError(error);
         }
     }
 

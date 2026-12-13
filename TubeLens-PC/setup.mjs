@@ -6,13 +6,17 @@ import os from 'node:os';
 import {createHash, randomUUID} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {
+  activePayload, bundlePayload, compareVersions, currentDirectory, extensionVersion, nativeParts,
+  registrationLock, replacePayload, restorePayload, stagePayload
+} from './native/payload.mjs';
 
 const setupFile = fileURLToPath(import.meta.url);
 const base = path.dirname(setupFile);
 const product = 'kr.tubelens.translate';
 const extensionId = 'lhihngininnhkoioglgmgdkkaonffomb';
 const geckoId = 'tubelens@extension.invalid';
-const parts = ['host.mjs', 'engine.mjs', 'auth.mjs'];
+const parts = [...nativeParts, 'launch.mjs'];
 const windowsChrome = 'Google\\Chrome';
 const browsers = {
   chrome: {label: 'Google Chrome', page: 'chrome://extensions', win: windowsChrome, mac: 'Google/Chrome', linux: 'google-chrome'},
@@ -65,6 +69,13 @@ export function registrationFor(browser, {platform, home, env = {}}) {
     registry: win ? 'HKCU\\Software\\' + target + '\\NativeMessagingHosts\\' + product : null,
     owners
   };
+}
+
+export function installerExtensionPath(browser, {bundle = base, platform = process.platform,
+  home = os.homedir(), env = process.env} = {}) {
+  if (browser === 'firefox') return path.join(bundle, 'firefox', 'manifest.json');
+  const {dir} = registrationFor(browser, {platform, home: path.resolve(home), env});
+  return path.join(dir, currentDirectory, 'extension');
 }
 
 function registryCommand(executable, args) {
@@ -138,6 +149,7 @@ export function runSetup(mode, browser, {
   uid = process.getuid?.(),
   bundle = base,
   portableRuntime,
+  manageExtension = false,
   registryAdapter
 } = {}) {
   if (Number(process.versions.node.split('.')[0]) < 22) throw Error('Use Node.js 22 or newer');
@@ -166,6 +178,7 @@ export function runSetup(mode, browser, {
     throw Error('Unsupported Windows path');
   }
   const bundled = mode === 'install' && portableRuntime;
+  const managed = bundled && manageExtension && !firefox;
   const runtimeData = bundled && fs.readFileSync(execPath);
   const licenseData = bundled && fs.readFileSync(portableRuntime.license);
   if (bundled && (digest(runtimeData) !== portableRuntime.sha256 || !licenseData.length ||
@@ -184,9 +197,10 @@ export function runSetup(mode, browser, {
   directory(manifestDir, home, false, uid);
   directory(dir, home, mode === 'install', uid);
   if (!fs.existsSync(dir) && mode === 'remove') return 'Not registered';
+  let unlock;
   if (mode !== 'check') {
     try {
-      fs.mkdirSync(lock, {mode: 0o700});
+      unlock = registrationLock(dir);
     } catch (error) {
       if (error.code === 'EEXIST') throw Error('Registration is busy: ' + lock);
       throw error;
@@ -266,6 +280,20 @@ export function runSetup(mode, browser, {
 
     directory(manifestDir, home, true, uid);
     const nativeFiles = sources.map(file => fs.readFileSync(file));
+    if (managed) {
+      restorePayload(dir);
+      const version = extensionVersion(JSON.stringify(ext));
+      const current = activePayload(dir);
+      // Registering an additional shared browser with an older installer keeps the newer files.
+      if (!current || compareVersions(version, current.version) > 0) {
+        const stage = stagePayload(dir, bundlePayload(bundle), version);
+        try {
+          replacePayload(dir, stage);
+        } finally {
+          fs.rmSync(stage, {recursive: true, force: true});
+        }
+      }
+    }
     const ownerList = [...new Set([...active, browser])];
     writeFile(ownership, JSON.stringify(ownerList), 0o600, existingOwnerFile);
     if (bundled) {
@@ -284,10 +312,11 @@ export function runSetup(mode, browser, {
     const quote = value => "'" + value.replaceAll("'", "'\\''") + "'";
     const argument = firefox ? '2' : '1';
     const launcherExecutable = bundled ? runtimeFile : execPath;
+    const launcherEntry = managed ? path.join(dir, 'launch.mjs') : dest;
     const launcher = win
       ? '@echo off\r\nsetlocal DisableDelayedExpansion\r\nset "NODE_OPTIONS="\r\nset "NODE_PATH="\r\nchcp 65001 >nul\r\n"' +
-        launcherExecutable + '" "' + dest + '" "%~' + argument + '"\r\n'
-      : '#!/bin/sh\nunset NODE_OPTIONS NODE_PATH\nexec ' + quote(launcherExecutable) + ' ' + quote(dest) + ' "$' + argument + '"\n';
+        launcherExecutable + '" "' + launcherEntry + '" "%~' + argument + '"\r\n'
+      : '#!/bin/sh\nunset NODE_OPTIONS NODE_PATH\nexec ' + quote(launcherExecutable) + ' ' + quote(launcherEntry) + ' "$' + argument + '"\n';
     writeFile(bin, launcher, 0o700, present[0]);
     writeFile(manifest, JSON.stringify(json, null, 2), 0o600, registered);
     if (adapter) adapter.install(registry, manifest);
@@ -302,7 +331,7 @@ export function runSetup(mode, browser, {
     }
     return 'Registered for ' + browser + '. Open TubeLens in the browser. No background service installed.';
   } finally {
-    if (mode !== 'check') fs.rmdirSync(lock);
+    unlock?.();
   }
 }
 

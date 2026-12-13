@@ -29,7 +29,7 @@
 
 ### 업데이트와 문의
 
-릴리스 저장소가 설정된 빌드는 수동으로 또는 사용자가 허용한 경우 브라우저 시작 시 최대 하루 한 번 GitHub 공개 릴리스를 확인합니다. GitHub에는 IP 주소 등 일반 접속 정보가 전달됩니다. 확인 요청의 대상은 공개 릴리스 목록이며, 설치는 사용자가 직접 합니다.
+릴리스 저장소가 설정된 빌드는 수동으로 또는 사용자가 허용한 경우 브라우저 시작 시 24시간에 최대 한 번 GitHub 공개 릴리스를 확인합니다. 자동 설치는 기본적으로 꺼져 있습니다. 사용자가 수동 또는 자동 설치를 선택하면 지원되는 설치의 연결 프로그램이 GitHub에서 공개 업데이트 파일과 검증 자료를 내려받습니다. GitHub에는 IP 주소 등 일반 접속 정보가 전달됩니다. 업데이트 확인과 다운로드에 시청 내역, 번역 텍스트, 로그인 정보 또는 API 키를 첨부하지 않습니다. 업데이트 선택과 확인 시각 및 상태는 브라우저의 로컬 저장소에 보관합니다.
 
 개인정보 열람·정정·삭제나 보안 문제를 문의하려면 **anonsteamer139@gmail.com**로 비공개로 보내 주세요. 보안 제보에는 TubeLens 버전, OS·브라우저, 문제를 발견한 조건과 영향을 적고, 토큰·키·쿠키·개인정보는 가려 주세요.
 
@@ -60,6 +60,6 @@ Effective date **2026-12-14** · TubeLens Desktop 0.1.2
 
 ### Updates and contact
 
-Builds with a configured release repository can check the public GitHub releases manually or, if enabled, at most once per day when the browser starts. GitHub receives normal connection information such as your IP address. The request is for the public release list. Installation is manual.
+Builds with a configured release repository check public GitHub releases on request or, with user permission, at browser startup at most once every 24 hours. Automatic installation is off by default. If you choose manual or automatic installation, the helper on supported installations downloads public update files and verification material from GitHub. GitHub receives ordinary connection information such as your IP address. Update checks and downloads exclude viewing history, translation text, login information and API keys. Update preferences, check times and status are stored locally in the browser.
 
 To ask about access, correction or deletion of personal data, or to report a security issue privately, contact **anonsteamer139@gmail.com**. For security reports, include the TubeLens version, OS, browser, conditions and impact. Redact tokens, keys, cookies and personal information.

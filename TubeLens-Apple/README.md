@@ -1,4 +1,4 @@
-# TubeLens for Safari · 0.1.1-dev (빌드 2)
+# TubeLens for Safari · 0.1.2-dev (빌드 3)
 
 개발용 소스입니다. 설치 가능한 IPA나 서명된 앱은 포함하지 않습니다.
 

@@ -358,7 +358,10 @@ final class AppSettings extends Dialog {
         prefs.setEnabled(true);app.invalidate(false);app.message(text(R.string.lens_translating));
     }
     private static void show(View view,boolean visible){view.setVisibility(visible?View.VISIBLE:View.GONE);}
+    Runnable releaseAutoUi;
+    void updateRelease(){if(releaseAutoUi!=null)releaseAutoUi.run();}
     void update(){
+        updateRelease();
         boolean pending=app.auth.pending();
         boolean signingOut=app.auth.signingOut();
         JSONObject a=null;boolean saved=false;

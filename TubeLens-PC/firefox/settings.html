@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TubeLens</title><link rel="stylesheet" href="settings.css">
+<title>TubeLens</title><link rel="icon" href="icons/32.png"><link rel="stylesheet" href="settings.css">
 <main>
-<header><svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><path fill="#ff315d" d="M3 12Q3 4 12 4H36Q45 4 45 12V29Q45 37 36 37H21L10 45V37Q3 37 3 29Z"/><path fill="white" d="M18 11L33 20L18 29Z"/></svg><h1>TubeLens</h1><small>Desktop · 0.1.2</small></header>
+<header><img src="icons/96.png" width="44" height="44" alt=""><h1>TubeLens</h1><small id="version"></small></header>
 <div role="status" id="status"></div>
 <section><h2 id="providerLabel" data-key="provider"></h2>
 <select id="provider" aria-labelledby="providerLabel" disabled><option value="chatgpt">ChatGPT</option><option value="api">OpenAI API</option><option value="anthropic">Anthropic Claude API</option><option value="gemini">Google Gemini Developer API</option><option value="xai">xAI Grok API</option><option value="openrouter">OpenRouter API</option></select>
@@ -31,8 +31,14 @@
 <label for="target" data-key="target"></label><select id="target"></select>
 <label><input id="dual" type="checkbox"><span data-key="dual"></span></label>
 <p data-key="cc"></p></section>
-<section id="updates"><div class="buttons"><button class="secondary" id="check" data-key="update"></button><a target="_blank" rel="noreferrer noopener" id="newVersion" hidden></a></div>
-<label><input type="checkbox" id="daily"><span data-key="daily"></span></label>
-<p id="updateStatus" role="status"></p></section>
+<section id="updates"><h2 data-key="updatesTitle"></h2>
+<label><input type="checkbox" id="autoInstall" aria-describedby="updateHint" disabled><span data-key="autoInstall"></span></label>
+<p id="updateHint" data-key="updateHint"></p>
+<label><input type="checkbox" id="daily" disabled><span data-key="daily"></span></label>
+<div class="buttons"><button class="secondary" id="check" data-key="update" disabled></button>
+<button id="apply" data-key="applyUpdate" hidden></button>
+<a target="_blank" rel="noreferrer noopener" id="newVersion" data-key="releaseDownloads" hidden></a></div>
+<p id="updateStatus" role="status" aria-atomic="true"></p>
+<p id="updateLastChecked" hidden></p></section>
 <footer><p data-key="help"></p><a id="sponsor" target="_blank" rel="noreferrer noopener" hidden></a></footer>
 </main><script src="locales.js"></script><script src="settings.js"></script></html>

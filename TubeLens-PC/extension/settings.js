@@ -7,6 +7,7 @@ const isWindows=/\bWindows NT\b/i.test(globalThis.navigator?.userAgent??'');
 document.documentElement.lang=language;
 document.documentElement.dir=language==='ar'?'rtl':'ltr';
 const el=id=>document.getElementById(id);
+el('version').textContent='Desktop · '+extApi.runtime.getManifest().version;
 for(const node of document.querySelectorAll('[data-key]'))node.textContent=ui[node.dataset.key];
 if(typeof ui.sponsorUrl==='string'&&/^https:\/\/github\.com\/sponsors\/[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(ui.sponsorUrl)&&typeof ui.support==='string'&&ui.support.trim()){
  const sponsor=el('sponsor');
@@ -120,29 +121,63 @@ async function request(type,choice){
  }
  render();
 }
-async function checkUpdate(cached){
- el('check').disabled=true;
- el('newVersion').hidden=true;
- el('updateStatus').textContent='…';
- const result=cached||await extApi.runtime.sendMessage({type:'update'}).catch(()=>null);
+const trustedReleases='https://github.com/tuna-dots/TubeLens/releases';
+let updateState,updateLoading=false,preferenceLoading=false;
+function renderUpdate(){
+ const result=updateState;
+ const runningVersion=extApi.runtime.getManifest().version;
+ const knownVersion=typeof result?.latestVersion==='string'&&/^\d+\.\d+\.\d+$/.test(result.latestVersion);
  const link=el('newVersion');
- el('check').disabled=false;
- if(!result?.ok){el('updateStatus').textContent=result?.error==='host'?ui.host:ui.failed;return;}
- if(!result.configured){
-   el('updateStatus').textContent=ui.notReady;
-   el('daily').disabled=true;
-   return;
+ const expected=knownVersion?trustedReleases+'/tag/desktop-v'+result.latestVersion:trustedReleases;
+ link.href=result?.manualUrl===expected?expected:trustedReleases;
+ link.hidden=result?.state==='unconfigured'||!result;
+ el('check').disabled=updateLoading||!result||result.state==='unconfigured';
+ el('apply').hidden=result?.state!=='available'||result.managed!==true;
+ el('apply').disabled=updateLoading;
+ el('daily').checked=result?.daily===true;
+ el('daily').disabled=preferenceLoading||!result||result.state==='unconfigured';
+ el('autoInstall').checked=result?.enabled===true;
+ el('autoInstall').disabled=preferenceLoading||!result||(!result.managed&&!result.enabled);
+ const messages={idle:'updateIdle',current:'latest',available:'updateAvailable',applied:'updateRestart',
+   restart:'updateRestart',manual:'updateManual',busy:'updateBusy',unavailable:'updateFailure',
+   host:'host',unconfigured:'notReady'};
+ const status=ui[messages[result?.state]]??'';
+ const displayVersion=knownVersion&&result.latestVersion!==runningVersion?' · '+result.latestVersion:'';
+ el('updateStatus').textContent=updateLoading?'…':status+displayVersion;
+ const last=el('updateLastChecked');
+ last.hidden=!Number.isSafeInteger(result?.checkedAt)||result.checkedAt<=0||result.checkedAt>Date.now();
+ if(!last.hidden){
+  const date=new Intl.DateTimeFormat(language,{dateStyle:'medium',timeStyle:'short'}).format(result.checkedAt);
+  last.textContent=ui.updateLastChecked.replace('{date}',date);
  }
- if(result.url&&/^https:\/\/github\.com\/[\w-]+\/[\w.-]+\/releases\/tag\/desktop-v\d+\.\d+\.\d+$/.test(result.url)){
-   link.href=result.url;link.textContent=ui.available+' · '+result.version;link.hidden=false;
-   el('updateStatus').textContent='';
- }else el('updateStatus').textContent=ui.latest;
+}
+async function refreshUpdate(type='updateInfo'){
+ if(updateLoading)return;
+ updateLoading=true;
+ renderUpdate();
+ const result=await extApi.runtime.sendMessage({type}).catch(()=>null);
+ updateLoading=false;
+ updateState=result?.ok?result:{...updateState,state:'unavailable'};
+ renderUpdate();
+}
+async function changeUpdatePreference(id,preference){
+ const enabled=el(id).checked;
+ preferenceLoading=true;
+ el('daily').disabled=el('autoInstall').disabled=true;
+ const result=await extApi.runtime.sendMessage({type:'updatePreference',preference,enabled}).catch(()=>null);
+ preferenceLoading=false;
+ if(!result?.ok)updateState={...updateState,state:'unavailable'};
+ else if(preference==='daily')updateState={...updateState,daily:result.daily};
+ else updateState={...updateState,enabled:result.enabled};
+ renderUpdate();
 }
 async function start(){
- const {settings={},daily=false}=await extApi.storage.local.get(['settings','daily']);
+ const {settings={}}=await extApi.storage.local.get('settings');
  state=readSettings(settings);
  extApi.storage.onChanged?.addListener((changes,area)=>{
-   if(area!=='local'||!changes.settings)return;
+   if(area!=='local')return;
+   if(changes.updateCache||!preferenceLoading&&(changes.autoUpdateEnabled||changes.daily))void refreshUpdate();
+   if(!changes.settings)return;
    const next=readSettings(changes.settings.newValue);
    if(sameScope(next))return;
    state=next;
@@ -164,13 +199,12 @@ async function start(){
  el('key').oninput=render;
  for(const [id,type] of [['login','login'],['logout','logout'],['reload','models'],['useKey','apiConnect']])
    el(id).onclick=()=>request(type);
- el('daily').checked=daily===true;
- el('daily').onchange=()=>extApi.storage.local.set({daily:el('daily').checked});
- el('check').onclick=()=>checkUpdate();
+ el('daily').onchange=()=>changeUpdatePreference('daily','daily');
+ el('autoInstall').onchange=()=>changeUpdatePreference('autoInstall','autoUpdateEnabled');
+ el('check').onclick=()=>refreshUpdate('updateCheck');
+ el('apply').onclick=()=>refreshUpdate('updateApply');
  render();
- const info=await extApi.runtime.sendMessage({type:'releaseInfo'}).catch(()=>null);
- if(!info?.configured){el('updateStatus').textContent=ui.notReady;el('daily').disabled=true;el('check').disabled=true;}
- else if(info.available)await checkUpdate({...info.available,ok:true,configured:true});
+ void refreshUpdate();
  if(state.consent)await request('models');
 }
 start().catch(()=>show('failed'));

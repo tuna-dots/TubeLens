@@ -1,3 +1,6 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M4,3 H20 Q22,3 22,6 V16 Q22,19 19,19 H11 L5,23 V19 Q2,19 2,16 V6 Q2,3 4,3 Z M9,6 V16 L17,11 Z"/>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="24dp" android:height="24dp" android:viewportWidth="128" android:viewportHeight="128">
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M56 16 A40 40 0 0 1 89.2 78.3 L110 99.1 C117.5 106.6 106.6 117.5 99.1 110 L78.3 89.2 A40 40 0 1 1 56 16 Z M56 29 A27 27 0 1 0 56 83 A27 27 0 1 0 56 29 Z"/>
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M47 43 C47 39.9 49.7 38.8 52.2 40.3 L73 53 C75.6 54.5 75.6 57.5 73 59 L52.2 71.7 C49.7 73.2 47 72.1 47 69 Z"/>
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M101.9 12.2 Q103.5 6.5 105.1 12.2 C107.5 20.9 109.3 22.5 117.1 24.8 Q122.5 26.5 117.1 28.2 C109.3 30.5 107.5 32.1 105.1 40.8 Q103.5 46.5 101.9 40.8 C99.5 32.1 97.7 30.5 89.9 28.2 Q84.5 26.5 89.9 24.8 C97.7 22.5 99.5 20.9 101.9 12.2 Z"/>
 </vector>

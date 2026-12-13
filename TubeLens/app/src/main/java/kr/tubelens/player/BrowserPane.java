@@ -398,6 +398,10 @@ final class BrowserPane extends FrameLayout {
     }
     @Override public boolean dispatchTouchEvent(MotionEvent e){return !blocked&&super.dispatchTouchEvent(e);}
     int navigationInset(){return host.dp(navHeight);}
+    boolean updatePlaybackPossible(){
+        URI uri=Routes.parse(address);
+        return shorts || (Routes.youtube(uri) && (uri.getPath().startsWith("/shorts") || Routes.id(uri,false)!=null));
+    }
     boolean hideDock(){return login.active()||shorts||modal;}
     boolean dismissShortsComments(){
         if(!shortsComments||disposed||port==null)return false;

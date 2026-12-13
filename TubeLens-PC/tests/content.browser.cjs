@@ -19,8 +19,11 @@ test('settings localize in 17 languages and switching providers forgets consent 
       const storage={};
       window.stored=storage;
       window.browser={storage:{local:{get:async()=>structuredClone(storage),set:async data=>Object.assign(storage,structuredClone(data))}},
-        runtime:{sendMessage:async m=>{
-          if(m.type==='releaseInfo')return {ok:true,configured:false};
+        runtime:{getManifest:()=>({version:'0.1.3'}),sendMessage:async m=>{
+          if(m.type==='updateInfo')return {ok:true,state:window.managed?'idle':'unconfigured',managed:!!window.managed};
+          if(m.type==='updatePreference')return {ok:true,enabled:m.enabled};
+          if(m.type==='updateCheck')return {ok:true,state:'available',latestVersion:'0.1.4',managed:true};
+          if(m.type==='updateApply')return {ok:true,state:'applied',latestVersion:'0.1.4',managed:true};
           if(m.type==='saveSettings'){
             storage.settings={...storage.settings,...m.patch};
             if(m.patch.consent)storage.settings.consentProvider=m.provider;
@@ -42,11 +45,22 @@ test('settings localize in 17 languages and switching providers forgets consent 
       assert.equal(await page.locator('#target').inputValue(),lang);
       assert.equal(await page.evaluate(()=>[...document.querySelectorAll('[data-key]')].every(node=>node.textContent.trim())),true);
       assert.ok(await page.locator('#check').isDisabled());
+      assert.ok(await page.locator('#autoInstall').isDisabled());
+      assert.equal(await page.locator('header img').evaluate(el=>el.naturalWidth),96);
       assert.equal(await page.locator('#autoStatus').getAttribute('data-state'),'off');
       assert.equal(await page.locator('#enabled').isDisabled(),true);
       assert.equal(await page.locator('#autoHint').isVisible(),true);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),360);
     }
+    await page.addInitScript(()=>{window.managed=true});
+    await page.reload();
+    assert.equal(await page.locator('#autoInstall').isChecked(),false);
+    await page.check('#autoInstall');
+    assert.equal(await page.locator('#autoInstall').isChecked(),true);
+    await page.click('#check');
+    await page.click('#apply');
+    assert.equal(await page.locator('#apply').isHidden(),true);
+    assert.match(await page.locator('#updateStatus').textContent(),/0\.1\.4/);
     const keyPages = new Map([
       ['api','https://platform.openai.com/api-keys'],
       ['anthropic','https://platform.claude.com/keys/api-keys'],
@@ -119,7 +133,7 @@ test('settings show a valid Sponsors link without sending requests before a clic
     await context.addInitScript(() => {
       window.browser = {
         storage: {local: {get: async () => ({})}},
-        runtime: {sendMessage: async () => ({configured: false})},
+        runtime: {getManifest: () => ({version:'0.1.3'}), sendMessage: async () => ({ok:true,state:'unconfigured'})},
       };
     });
     const resources = new Map([
@@ -132,6 +146,9 @@ test('settings show a valid Sponsors link without sending requests before a clic
       if (origin !== settingsOrigin) {
         external.push(request);
         return route.fulfill({contentType: 'text/plain', body: 'Sponsor page fixture'});
+      }
+      if (['/icons/32.png','/icons/96.png'].includes(pathname)) {
+        return route.fulfill({contentType:'image/png',body:fs.readFileSync(path.join(__dirname,'..','extension',pathname.slice(1)))});
       }
       const contentType = resources.get(pathname);
       if (!contentType) return route.fulfill({status: 404});

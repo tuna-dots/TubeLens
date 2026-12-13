@@ -310,6 +310,7 @@ public final class MainActivity extends Activity {
         player.browser.setKeepScreenOn(value&&(!minimized||inlineVideo()));
         if(changed){
             trace("playing="+playing);
+            if(!playing&&!visible)ReleaseCheck.stopped(this);
             if(playing && minimized)feed.send("silence",0);
             if(value)startPoll();
             refreshBar();
@@ -562,10 +563,16 @@ public final class MainActivity extends Activity {
         if(app.prefs.enabled())app.refreshModels(false);
         sync();
     }
-    @Override protected void onResume(){super.onResume();app.auth.foreground(true);}
+    boolean updatePlaybackIdle(){
+        return !playing && (player==null || mediaReady) && pending==null && !feedFull
+            && (feed==null || !feed.updatePlaybackPossible())
+            && !getSystemService(android.media.AudioManager.class).isMusicActive();
+    }
+    @Override protected void onResume(){super.onResume();app.auth.foreground(true);if(settings!=null)settings.updateRelease();}
     @Override protected void onPause(){app.auth.foreground(false);super.onPause();}
     @Override protected void onStop(){
         visible=false;
+        ReleaseCheck.stopped(this);
         stack.abort();motion.abortScreen();
         if(motion.departing())closeVideo();
         if(player!=null)player.send("background",1);

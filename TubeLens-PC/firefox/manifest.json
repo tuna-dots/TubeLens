@@ -1,14 +1,23 @@
 {
   "manifest_version": 3,
   "name": "TubeLens · YouTube Translator",
-  "version": "0.1.2",
-  "description": "Translate creator captions, video titles, descriptions, comments and live chat with your own ChatGPT account.",
+  "version": "0.1.3",
+  "description": "Translate YouTube captions, titles, descriptions, comments and live chat using ChatGPT or your own API key.",
   "permissions": [
     "storage",
     "nativeMessaging"
   ],
   "action": {
-    "default_title": "TubeLens"
+    "default_title": "TubeLens",
+    "default_icon": {
+      "16": "icons/16.png",
+      "20": "icons/20.png",
+      "24": "icons/24.png",
+      "32": "icons/32.png",
+      "40": "icons/40.png",
+      "48": "icons/48.png",
+      "64": "icons/64.png"
+    }
   },
   "content_scripts": [
     {
@@ -85,5 +94,18 @@
         ]
       }
     }
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "20": "icons/20.png",
+    "24": "icons/24.png",
+    "32": "icons/32.png",
+    "40": "icons/40.png",
+    "48": "icons/48.png",
+    "64": "icons/64.png",
+    "96": "icons/96.png",
+    "128": "icons/128.png",
+    "256": "icons/256.png",
+    "512": "icons/512.png"
   }
 }

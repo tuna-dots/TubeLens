@@ -1,0 +1,8 @@
+<resources>
+    <string name="dist_auto">従量制でない Wi-Fi で自動更新</string>
+    <string name="dist_auto_wifi">従量制でない Wi-Fi への接続を待っています。</string>
+    <string name="dist_auto_wait">再生が停止し、TubeLens がバックグラウンドに移るとインストールします。</string>
+    <string name="dist_auto_failed">自動更新を完了できませんでした。再度確認するか、リリースページを開いてください。</string>
+    <string name="dist_auto_permission">TubeLens の更新インストールを許可</string>
+    <string name="dist_auto_confirm">TubeLens のインストールを確認</string>
+</resources>

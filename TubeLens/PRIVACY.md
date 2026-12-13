@@ -31,7 +31,7 @@
 
 ### 업데이트와 문의
 
-릴리스 저장소가 설정된 빌드는 수동으로 또는 사용자가 허용한 경우 앱을 열 때 최대 하루 한 번 GitHub 공개 릴리스를 확인합니다. GitHub에는 IP 주소 등 일반 접속 정보가 전달됩니다. 확인 요청의 대상은 공개 릴리스 목록이며, 설치는 사용자가 직접 합니다.
+릴리스 저장소가 설정된 빌드는 수동으로 또는 사용자가 설정에서 허용한 경우 앱을 열 때 최대 하루 한 번 GitHub 공개 릴리스를 확인합니다. 자동 업데이트는 기본적으로 꺼져 있습니다. 공식 Android ARM64 배포판에서 켜면 데이터 제한이 없는 Wi-Fi에서 GitHub의 공개 APK를 다운로드하고 앱 전용 캐시에 저장합니다. GitHub에는 IP 주소 등 일반 접속 정보가 전달됩니다. 요청에는 계정 정보, API 키, 시청 내역이 포함되지 않습니다. 설치를 완료하거나 자동 업데이트를 끄면 앱이 저장한 업데이트 파일을 삭제합니다.
 
 개인정보 처리 및 열람·정정·삭제 문의는 **anonsteamer139@gmail.com**로 보내세요. [보안 제보 안내](SECURITY.md)
 
@@ -64,6 +64,6 @@ TubeLens connects directly to YouTube in its embedded browser. Google and YouTub
 
 ### Updates and contact
 
-Builds with a configured release repository can check the public GitHub releases manually or, if enabled, at most once per day when TubeLens opens. GitHub receives normal connection information such as your IP address. The request is for the public release list. Installation is manual.
+Builds with a configured release repository can check public GitHub releases manually or, if enabled, at most once per day when TubeLens opens. Automatic updates are off by default. When enabled on the official Android ARM64 build, TubeLens downloads the public APK from GitHub over unmetered Wi-Fi and stores it in its private cache. GitHub receives ordinary connection information such as your IP address. The requests include no account information, API keys or watch history. TubeLens deletes its cached update when installation finishes or automatic updates are turned off.
 
 For privacy inquiries, including requests to access, correct or delete personal data, contact **anonsteamer139@gmail.com**. [Security reporting](SECURITY.md)

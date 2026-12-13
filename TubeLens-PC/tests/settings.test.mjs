@@ -39,9 +39,8 @@ async function panel({settings, language = 'en', respond} = {}) {
       get: async () => ({settings}),
       set: async value => { saves.push(structuredClone(value)); },
     }},
-    runtime: {sendMessage: async message => {
+    runtime: {getManifest: () => ({version: '0.1.3'}), sendMessage: async message => {
       messages.push(structuredClone(message));
-      if (message.type === 'releaseInfo') return {configured: false};
       if (message.type === 'saveSettings'){
         stored={...stored,...message.patch};
         if(message.patch.consent)stored.consentProvider=message.provider;
@@ -54,7 +53,10 @@ async function panel({settings, language = 'en', respond} = {}) {
         saves.push({settings:structuredClone(stored)});
         return {ok:true,settings:structuredClone(stored)};
       }
-      return respond?.(message) ?? (message.type === 'logout' ? {ok: true} : modelList);
+      const custom = respond?.(message);
+      if(custom) return custom;
+      if(message.type==='updateInfo')return {ok:true,state:'unconfigured'};
+      return modelList;
     }},
   };
   const context = {
@@ -79,7 +81,8 @@ test('automatic translation is a described switch with localized status and help
   assert.match(html, /<span id="autoStatus" role="status" aria-atomic="true">/);
   assert.equal(Object.keys(strings).length, 17);
   for (const [language, ui] of Object.entries(strings)) {
-    for (const key of ['autoTitle', 'autoOn', 'autoOff', 'autoPaused', 'autoHint', 'autoConnect','providerCost','routerPrivacy','getKey']) {
+    for (const key of ['autoTitle', 'autoOn', 'autoOff', 'autoPaused', 'autoHint', 'autoConnect','providerCost','routerPrivacy','getKey','updatesTitle','autoInstall','updateHint','applyUpdate',
+      'releaseDownloads','updateIdle','updateAvailable','updateRestart','updateManual','updateBusy','updateFailure','updateLastChecked']) {
       assert.ok(ui[key]?.trim(), `${language} ${key}`);
     }
     const {element, document} = await panel({language});
@@ -177,4 +180,51 @@ test('new API services require fresh consent and explicit model selection',async
   assert.equal(element('consent').checked,false);
   assert.equal(element('model').value,'');
   assert.deepEqual(messages.at(-1),{type:'switchProvider',provider:'openrouter',binding:1,choice:'gemini'});
+});
+
+test('managed installations expose opt-in and manual install, then require a browser restart', async () => {
+  const releasePage='https://github.com/tuna-dots/TubeLens/releases';
+  const checkedAt=Date.UTC(2026, 0, 1);
+  const {element,change,click,messages,saves}=await panel({
+    respond: message => ({
+      updateInfo:{ok:true,state:'idle',managed:true,enabled:false,manualUrl:releasePage},
+      updatePreference:{ok:true,enabled:message.enabled},
+      updateCheck:{ok:true,state:'available',managed:true,enabled:true,checkedAt,latestVersion:'0.2.0',
+        manualUrl:releasePage+'/tag/desktop-v0.2.0'},
+      updateApply:{ok:true,state:'applied',managed:true,enabled:true,checkedAt,latestVersion:'0.2.0'},
+    })[message.type],
+  });
+  assert.equal(element('version').textContent,'Desktop · 0.1.3');
+  assert.equal(element('autoInstall').checked,false);
+  assert.equal(element('autoInstall').disabled,false);
+  assert.equal(element('apply').hidden,true);
+  assert.deepEqual(messages,[{type:'updateInfo'}]);
+  await change('autoInstall','checked',true);
+  assert.deepEqual(messages.at(-1),{type:'updatePreference',preference:'autoUpdateEnabled',enabled:true});
+  assert.equal(element('autoInstall').checked,true);
+  assert.deepEqual(saves,[]);
+  await click('check');
+  assert.deepEqual(messages.at(-1),{type:'updateCheck'});
+  assert.equal(element('apply').hidden,false);
+  assert.equal(element('updateLastChecked').hidden,false);
+  assert.equal(element('newVersion').href,releasePage+'/tag/desktop-v0.2.0');
+  await click('apply');
+  assert.deepEqual(messages.at(-1),{type:'updateApply'});
+  assert.equal(element('apply').hidden,true);
+  assert.ok(element('updateStatus').textContent.includes(strings.en.updateRestart));
+});
+
+test('manual updates keep a pinned download link and offer no automatic install', async () => {
+  const {element,click}=await panel({respond: message => {
+    if(message.type==='updateInfo')return {ok:true,state:'manual',managed:false,enabled:false};
+    if(message.type==='updateCheck')return {ok:true,state:'manual',managed:false,enabled:false,latestVersion:'0.2.0',
+      manualUrl:'https://example.test/trojan'};
+  }});
+  assert.equal(element('autoInstall').disabled,true);
+  assert.equal(element('check').disabled,false);
+  await click('check');
+  assert.equal(element('newVersion').href,'https://github.com/tuna-dots/TubeLens/releases');
+  assert.equal(element('newVersion').hidden,false);
+  assert.equal(element('updateStatus').textContent,strings.en.updateManual+' · 0.2.0');
+  assert.equal(element('apply').hidden,true);
 });

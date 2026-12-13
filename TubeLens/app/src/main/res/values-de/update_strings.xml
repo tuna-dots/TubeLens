@@ -1,0 +1,8 @@
+<resources>
+    <string name="dist_auto">Automatisch über WLAN ohne Datenlimit aktualisieren</string>
+    <string name="dist_auto_wifi">Warten auf WLAN ohne Datenlimit.</string>
+    <string name="dist_auto_wait">Die Installation wartet, bis die Wiedergabe beendet ist und TubeLens im Hintergrund läuft.</string>
+    <string name="dist_auto_failed">Das automatische Update konnte nicht abgeschlossen werden. Erneut prüfen oder die Versionsseite öffnen.</string>
+    <string name="dist_auto_permission">TubeLens die Installation von Updates erlauben</string>
+    <string name="dist_auto_confirm">TubeLens-Installation bestätigen</string>
+</resources>

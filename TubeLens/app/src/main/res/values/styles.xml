@@ -1,5 +1,5 @@
 <resources>
-    <color name="launcher_background">#14121A</color>
+    <color name="launcher_background">#141126</color>
     <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowBackground">#101014</item>

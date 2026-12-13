@@ -1,0 +1,8 @@
+<resources>
+    <string name="dist_auto">在非按流量计费的 Wi-Fi 上自动更新</string>
+    <string name="dist_auto_wifi">正在等待非按流量计费的 Wi-Fi。</string>
+    <string name="dist_auto_wait">停止播放且 TubeLens 转入后台后安装。</string>
+    <string name="dist_auto_failed">无法完成自动更新。请重新检查或打开发布页面。</string>
+    <string name="dist_auto_permission">允许 TubeLens 安装更新</string>
+    <string name="dist_auto_confirm">确认安装 TubeLens</string>
+</resources>

@@ -29,8 +29,8 @@ function hook() {
 }
 
 function browserFixture({releaseRepo, windows = false, stored = {}} = {}) {
-  const onMessage = hook(), onChanged = hook(), onClick = hook();
-  const requests = [], tabs = [], connections = [];
+  const onMessage = hook(), onChanged = hook(), onClick = hook(), onStartup = hook(), onInstalled = hook();
+  const requests = [], tabs = [], connections = [], badges = [];
   let settings = {...baseSettings};
   let handle = (message, answer) => {
     const {id, type} = message;
@@ -50,12 +50,12 @@ function browserFixture({releaseRepo, windows = false, stored = {}} = {}) {
     onChanged.emit({settings: {oldValue, newValue: settings}}, 'local');
   };
   const chrome = {
-    action: {onClicked: onClick},
+    action: {onClicked: onClick, setBadgeText: async ({text}) => badges.push(text)},
     runtime: {
       id: extensionId,
       getURL: name => origin + name,
       openOptionsPage: () => tabs.push(`${origin}settings.html`),
-      onMessage,
+      onMessage, onStartup, onInstalled, getManifest: () => manifest,
       connectNative: name => {
         assert.equal(name, 'kr.tubelens.translate');
         const response = hook(), onDisconnect = hook();
@@ -87,7 +87,9 @@ function browserFixture({releaseRepo, windows = false, stored = {}} = {}) {
     : source.replace(releaseSetting, () => `const releaseRepo=${JSON.stringify(releaseRepo)};`);
   vm.runInNewContext(script, {chrome, URL, crypto:globalThis.crypto, navigator:{userAgent:windows?'Windows NT':'Linux'}, setTimeout, clearTimeout}, {filename: 'extension/background.js'});
   return {
-    requests, tabs, connections, setSettings, click: () => onClick.emit(),
+    requests, tabs, connections, badges, setSettings, click: () => onClick.emit(),
+    startup: async () => Promise.all(onStartup.emit()),
+    installed: async reason => Promise.all(onInstalled.emit({reason})),
     setHandler: callback => { handle = callback; },
     message: (message, sender = pageSender) => new Promise(resolve => {
       assert.deepEqual(onMessage.emit(message, sender, response => resolve(structuredClone(response))), [true]);
@@ -100,8 +102,11 @@ test('API credentials and update operations are restricted to the settings page'
   const msg={type:'apiConnect',key:'sk-'+'x'.repeat(24)};
   assert.equal((await browser.message(msg)).ok,false);
   assert.equal((await browser.message(msg,settingsSender)).ok,false);
-  assert.equal((await browser.message({type:'update'})).ok,false);
-  assert.equal((await browser.message({type:'update'},settingsSender)).configured,false);
+  for(const type of ['updateInfo','updatePreference','updateCheck','updateApply']){
+    assert.equal((await browser.message({type,preference:'autoUpdateEnabled',enabled:true})).ok,false);
+    assert.equal((await browser.message({type}, {...settingsSender,tab:{incognito:true}})).ok,false);
+  }
+  assert.equal((await browser.message({type:'updateInfo'},settingsSender)).state,'unconfigured');
   browser.setSettings({provider:'api',consent:false});
   assert.equal((await browser.message(msg,settingsSender)).error,'consent');
   assert.equal(browser.connections.length,0);
@@ -141,19 +146,136 @@ test('a different API service requires fresh consent and rejects queued requests
   assert.deepEqual(outbound.map(m=>[m.provider,m.model,m.key]),[['gemini','gemini-fixture',undefined]]);
 });
 
-test('configured update requests reach the helper only from settings and store the available version', async () => {
-  const browser = browserFixture({releaseRepo: 'example/demo'});
-  const update = {type: 'update'};
-  const available = {url: 'https://github.com/example/demo/releases/tag/desktop-v0.2.0', version: '0.2.0'};
-  browser.setHandler((message, reply) => {
-    assert.equal(message.type, 'update');
-    reply({id: message.id, ok: true, configured: true, ...available});
+test('settings-only update actions validate preferences and isolate native update fields', async () => {
+  const stored={daily:true};
+  const browser=browserFixture({stored});
+  const checkedAt=Date.now();
+  const releasePage='https://github.com/tuna-dots/TubeLens/releases';
+  browser.setHandler((message,reply)=>{
+    const state={updateStatus:'current',updateCheck:'available',updateApply:'applied'}[message.type];
+    assert.ok(state);
+    assert.equal(message.version,manifest.version);
+    assert.deepEqual(Object.keys(message).sort(),['id','type','version']);
+    reply({id:message.id,ok:true,state,managed:true,latestVersion:message.type==='updateStatus'?null:'0.2.0',
+      manualUrl:'https://example.test/untrusted',
+      ...(message.type==='updateStatus'?{}:{checkedAt})});
   });
-  assert.equal((await browser.message(update)).ok, false);
-  assert.deepEqual(browser.requests, []);
-  assert.equal((await browser.message(update, settingsSender)).version, available.version);
-  assert.deepEqual(browser.requests.map(request => request.type), ['update']);
-  assert.deepEqual(await browser.message({type: 'releaseInfo'}, settingsSender), {ok: true, configured: true, available});
+  const panel=message=>browser.message(message,settingsSender);
+  const preference={type:'updatePreference',preference:'autoUpdateEnabled',enabled:true};
+  assert.equal((await browser.message(preference)).ok,false);
+  assert.equal((await panel({...preference,preference:'settings'})).ok,false);
+  assert.equal((await panel({...preference,enabled:'true'})).ok,false);
+  assert.deepEqual(browser.requests,[]);
+  assert.deepEqual(await panel({type:'updateInfo'}),{ok:true,state:'idle',managed:true,version:manifest.version,
+    daily:true,enabled:false,manualUrl:releasePage});
+  assert.equal((await panel(preference)).enabled,true);
+  assert.equal(stored.daily,true);
+  const check=await panel({type:'updateCheck',url:'https://example.test/',version:'9.0.0',key:'ignored'});
+  assert.deepEqual(check,{ok:true,state:'available',managed:true,version:manifest.version,enabled:true,daily:true,
+    latestVersion:'0.2.0',checkedAt,manualUrl:releasePage+'/tag/desktop-v0.2.0'});
+  assert.deepEqual(await panel({type:'updateInfo'}),check);
+  assert.equal((await panel({type:'updateApply'})).state,'applied');
+  assert.equal(browser.badges.at(-1),'↑');
+});
+
+test('startup opt-in preserves check-only and throttles checks and automatic installs separately from manual actions',async()=>{
+  const stored={};
+  const browser=browserFixture({stored});
+  browser.setHandler((message,reply)=>{
+    reply({id:message.id,ok:true,state:message.type==='updateApply'?'restart':'current',managed:true,
+      latestVersion:message.type==='updateApply'?'0.2.0':undefined});
+  });
+  await browser.startup();
+  assert.deepEqual(browser.requests,[]);
+  stored.daily=true;
+  stored.lastCheck=Date.now();
+  await browser.startup();
+  assert.deepEqual(browser.requests,[]);
+  stored.lastCheck-=86400001;
+  await browser.startup();
+  await browser.startup();
+  assert.deepEqual(browser.requests.map(m=>m.type),['updateCheck']);
+  assert.equal(stored.autoUpdateEnabled,undefined);
+  stored.lastCheck-=86400001;
+  stored.updateLastStartup-=86400001;
+  stored.autoUpdateEnabled=true;
+  await Promise.all([browser.startup(),browser.startup()]);
+  assert.deepEqual(browser.requests.map(m=>m.type),['updateCheck','updateApply']);
+  assert.equal(browser.badges.at(-1),'↑');
+  assert.equal((await browser.message({type:'updateCheck'},settingsSender)).state,'current');
+  assert.equal(browser.requests.at(-1).type,'updateCheck');
+});
+
+test('unpacked reload honors opt-in and shares the daily limit with normal startup',async()=>{
+  const stored={};
+  const browser=browserFixture({stored});
+  browser.setHandler((m,reply)=>reply({id:m.id,ok:true,managed:true,state:'current'}));
+  await browser.installed('install');
+  assert.equal(browser.requests.length,0);
+  stored.autoUpdateEnabled=true;
+  await browser.installed('chrome_update');
+  assert.equal(browser.requests.length,0);
+  await Promise.all([browser.installed('update'),browser.startup()]);
+  await browser.installed('install');
+  assert.deepEqual(browser.requests.map(r=>r.type),['updateApply']);
+  stored.updateLastStartup=0;
+  stored.autoUpdateEnabled=false;
+  stored.daily=true;
+  await browser.installed('install');
+  assert.deepEqual(browser.requests.map(r=>r.type),['updateApply','updateCheck']);
+});
+
+test('cold native port retries once and preserves a completed update if the reply was lost',async()=>{
+  const stored={autoUpdateEnabled:true};
+  const browser=browserFixture({stored});
+  browser.setHandler((m,reply,port)=>{
+    if(browser.requests.length===1||m.type==='updateApply')return port.disconnect();
+    reply({id:m.id,ok:true,managed:true,state:browser.requests.length>2?'restart':'current',
+      latestVersion:browser.requests.length>2?'0.2.0':undefined});
+  });
+  const info=await browser.message({type:'updateInfo'},settingsSender);
+  assert.equal(info.managed,true);
+  await browser.startup();
+  assert.deepEqual(browser.requests.map(r=>r.type),['updateStatus','updateStatus','updateApply','updateStatus']);
+  assert.equal(stored.updateCache.result.state,'restart');
+});
+
+test('startup retries a failed port only after checking both disk and opt-in again',async()=>{
+  const stored={autoUpdateEnabled:true};
+  const browser=browserFixture({stored});
+  browser.setHandler((m,reply,port)=>{
+    if(browser.requests.length===1)return port.disconnect();
+    reply({id:m.id,ok:true,managed:true,state:m.type==='updateStatus'?'current':'applied'});
+  });
+  await browser.startup();
+  assert.deepEqual(browser.requests.map(r=>r.type),['updateApply','updateStatus','updateApply']);
+  assert.equal(stored.updateCache.result.state,'applied');
+  stored.updateLastStartup=0;
+  browser.setHandler((m,reply,port)=>{
+    if(m.type==='updateApply'){stored.autoUpdateEnabled=false;return port.disconnect();}
+    reply({id:m.id,ok:true,managed:true,state:'current'});
+  });
+  await browser.startup();
+  assert.deepEqual(browser.requests.slice(3).map(r=>r.type),['updateApply','updateStatus']);
+  assert.equal(stored.updateLastStartup,0);
+});
+
+test('legacy helper checks stay manual and cannot enable automatic installation',async()=>{
+  const browser=browserFixture();
+  const panel=message=>browser.message(message,settingsSender);
+  browser.setHandler((message,reply)=>{
+    if(message.type==='update')reply({id:message.id,ok:true,configured:true,version:'0.2.0',
+      url:'https://example.test/untrusted'});
+    else reply({id:message.id,ok:false,error:'invalid'});
+  });
+  assert.equal((await panel({type:'updateInfo'})).state,'manual');
+  assert.equal((await panel({type:'updateApply'})).managed,false);
+  assert.equal((await panel({type:'updatePreference',preference:'autoUpdateEnabled',enabled:true})).ok,false);
+  const check=await panel({type:'updateCheck'});
+  assert.equal(check.state,'manual');
+  assert.equal(check.latestVersion,'0.2.0');
+  assert.equal(check.manualUrl,'https://github.com/tuna-dots/TubeLens/releases/tag/desktop-v0.2.0');
+  assert.ok(!browser.requests.some(m=>m.type==='updateApply'));
 });
 
 test('background rejects untrusted senders, commands, page context and translation inputs before transport', {timeout: 3000}, async () => {
@@ -368,7 +490,7 @@ test('separate Windows helper processes restore, rotate, translate and remove th
   const home=await mkdtemp(join(resolve(tmpdir()),'tubelens-restart-'));
   t.after(async()=>{if(dirname(resolve(home))===resolve(tmpdir())&&basename(home).startsWith('tubelens-restart-'))
     await rm(home,{recursive:true,force:true});});
-  for(const name of ['host.mjs','auth.mjs','engine.mjs'])await copyFile(join(dirname(nativeEntry),name),join(home,name));
+  for(const name of ['host.mjs','auth.mjs','engine.mjs','update.mjs','payload.mjs'])await copyFile(join(dirname(nativeEntry),name),join(home,name));
   const dir=join(home,'.tubelens-desktop'),profile=crypto.randomUUID();
   const store=new WindowsSessionStore(home,profile);
   await mkdir(dir);

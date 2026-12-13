@@ -1,0 +1,8 @@
+<resources>
+    <string name="dist_auto">Kotasız Wi-Fi üzerinden otomatik güncelle</string>
+    <string name="dist_auto_wifi">Kotasız Wi-Fi bağlantısı bekleniyor.</string>
+    <string name="dist_auto_wait">Oynatma durduğunda ve TubeLens arka plana geçtiğinde yükleme yapılır.</string>
+    <string name="dist_auto_failed">Otomatik güncelleme tamamlanamadı. Yeniden kontrol edin veya sürüm sayfasını açın.</string>
+    <string name="dist_auto_permission">TubeLens uygulamasının güncellemeleri yüklemesine izin ver</string>
+    <string name="dist_auto_confirm">TubeLens kurulumunu onayla</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="dist_auto">Perbarui otomatis lewat Wi-Fi tak berkuota</string>
+    <string name="dist_auto_wifi">Menunggu Wi-Fi tak berkuota.</string>
+    <string name="dist_auto_wait">Pemasangan menunggu hingga pemutaran berhenti dan TubeLens berada di latar belakang.</string>
+    <string name="dist_auto_failed">Pembaruan otomatis tidak selesai. Periksa lagi atau buka halaman rilis.</string>
+    <string name="dist_auto_permission">Izinkan TubeLens memasang pembaruan</string>
+    <string name="dist_auto_confirm">Konfirmasi pemasangan TubeLens</string>
+</resources>

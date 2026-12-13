@@ -1,0 +1,8 @@
+<resources>
+    <string name="dist_auto">อัปเดตอัตโนมัติผ่าน Wi-Fi แบบไม่จำกัด</string>
+    <string name="dist_auto_wifi">กำลังรอ Wi-Fi แบบไม่จำกัด</string>
+    <string name="dist_auto_wait">ระบบจะติดตั้งเมื่อหยุดเล่นและ TubeLens ทำงานอยู่เบื้องหลัง</string>
+    <string name="dist_auto_failed">อัปเดตอัตโนมัติไม่สำเร็จ ลองตรวจสอบอีกครั้งหรือเปิดหน้ารุ่นที่เผยแพร่</string>
+    <string name="dist_auto_permission">อนุญาตให้ TubeLens ติดตั้งอัปเดต</string>
+    <string name="dist_auto_confirm">ยืนยันการติดตั้ง TubeLens</string>
+</resources>

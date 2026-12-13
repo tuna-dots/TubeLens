@@ -1,0 +1,8 @@
+<resources>
+    <string name="dist_auto">Mettre à jour automatiquement sur un Wi-Fi non limité</string>
+    <string name="dist_auto_wifi">En attente d’un réseau Wi-Fi non limité.</string>
+    <string name="dist_auto_wait">L’installation attend que la lecture soit arrêtée et que TubeLens soit en arrière-plan.</string>
+    <string name="dist_auto_failed">Impossible de terminer la mise à jour automatique. Vérifiez à nouveau ou ouvrez la page de la version.</string>
+    <string name="dist_auto_permission">Autoriser TubeLens à installer les mises à jour</string>
+    <string name="dist_auto_confirm">Confirmer l’installation de TubeLens</string>
+</resources>

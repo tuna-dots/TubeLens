@@ -1,0 +1,8 @@
+<resources>
+    <string name="dist_auto">बिना डेटा सीमा वाले Wi-Fi पर अपने-आप अपडेट करें</string>
+    <string name="dist_auto_wifi">बिना डेटा सीमा वाले Wi-Fi का इंतज़ार है।</string>
+    <string name="dist_auto_wait">प्लेबैक रुकने और TubeLens के बैकग्राउंड में जाने पर इंस्टॉल होगा।</string>
+    <string name="dist_auto_failed">अपने-आप अपडेट पूरा नहीं हुआ। फिर से जाँचें या रिलीज़ पेज खोलें।</string>
+    <string name="dist_auto_permission">TubeLens को अपडेट इंस्टॉल करने की अनुमति दें</string>
+    <string name="dist_auto_confirm">TubeLens इंस्टॉल करने की पुष्टि करें</string>
+</resources>

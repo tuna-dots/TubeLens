@@ -1,0 +1,8 @@
+<resources>
+    <string name="dist_auto">Tự động cập nhật qua Wi-Fi không giới hạn</string>
+    <string name="dist_auto_wifi">Đang chờ mạng Wi-Fi không giới hạn.</string>
+    <string name="dist_auto_wait">Ứng dụng sẽ cài đặt khi đã dừng phát và TubeLens chạy trong nền.</string>
+    <string name="dist_auto_failed">Không thể hoàn tất cập nhật tự động. Hãy kiểm tra lại hoặc mở trang phát hành.</string>
+    <string name="dist_auto_permission">Cho phép TubeLens cài đặt bản cập nhật</string>
+    <string name="dist_auto_confirm">Xác nhận cài đặt TubeLens</string>
+</resources>

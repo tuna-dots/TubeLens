@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import {homedir} from 'node:os';
-import {join} from 'node:path';
+import {dirname,join} from 'node:path';
 import {Account,WindowsSessionStore} from './auth.mjs';
 import {Engine,Failure,isApiService} from './engine.mjs';
 import {mkdirSync} from 'node:fs';
+import {isUpdateCommand,runUpdate} from './update.mjs';
+import {validVersion} from './payload.mjs';
 
 if(process.argv[2]!=='tubelens@extension.invalid'&&process.argv[2]!=='chrome-extension://lhihngininnhkoioglgmgdkkaonffomb/')process.exit(1);
 const directory=join(homedir(),'.tubelens-desktop');
+const registrationDir=dirname(process.argv[1]);
+const managed=process.argv[1]===join(registrationDir,'launch.mjs')&&
+  process.argv[2]==='chrome-extension://lhihngininnhkoioglgmgdkkaonffomb/';
 mkdirSync(directory,{recursive:true,mode:0o700});
 let account=new Account(directory),engine=new Engine(account),boundProfile;
 let buf=Buffer.alloc(0),running=0;
@@ -21,12 +26,17 @@ async function dispatch(m){
   if(running>12)return send({id,ok:false,error:'busy'});
   running++;
   try{
+    if(isUpdateCommand(m.type)){
+      if(!validVersion(m.version)||m.profile!==undefined)throw new Failure('invalid');
+      const result=await runUpdate(m,{dir:registrationDir,managed});
+      return send({id,ok:true,...result});
+    }
     // Each port belongs to one browser profile. An update check may precede sign-in.
     if(process.platform==='win32'&&m.profile!==undefined){
       if(!['login','models','logout'].includes(m.type)||isApiService(m.provider)||
           (boundProfile&&boundProfile!==m.profile))throw new Failure('invalid');
       if(!boundProfile){
-        const store=new WindowsSessionStore(import.meta.dirname,m.profile);
+        const store=new WindowsSessionStore(registrationDir,m.profile);
         if(account.connected||engine.models.length)throw new Failure('invalid');
         engine.cancel();
         account.close();

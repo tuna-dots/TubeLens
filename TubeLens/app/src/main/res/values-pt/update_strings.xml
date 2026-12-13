@@ -1,0 +1,8 @@
+<resources>
+    <string name="dist_auto">Atualizar automaticamente por Wi-Fi sem medição</string>
+    <string name="dist_auto_wifi">Aguardando uma rede Wi-Fi sem medição.</string>
+    <string name="dist_auto_wait">A instalação aguarda o fim da reprodução e que o TubeLens esteja em segundo plano.</string>
+    <string name="dist_auto_failed">Não foi possível concluir a atualização automática. Verifique novamente ou abra a página da versão.</string>
+    <string name="dist_auto_permission">Permitir que o TubeLens instale atualizações</string>
+    <string name="dist_auto_confirm">Confirmar instalação do TubeLens</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="dist_auto">Automatically update on unmetered Wi-Fi</string>
+    <string name="dist_auto_wifi">Waiting for unmetered Wi-Fi.</string>
+    <string name="dist_auto_wait">Installation waits until TubeLens is in the background and playback has stopped.</string>
+    <string name="dist_auto_failed">Automatic update could not finish. Check again or open the release page.</string>
+    <string name="dist_auto_permission">Allow TubeLens to install updates</string>
+    <string name="dist_auto_confirm">Confirm TubeLens installation</string>
+</resources>

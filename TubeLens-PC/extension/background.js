@@ -17,21 +17,161 @@ let settingsWrite=Promise.resolve();
 extApi.action.onClicked.addListener(()=>extApi.runtime.openOptionsPage());
 const failure=error=>({ok:false,error});
 const releaseRepo="tuna-dots/TubeLens";
-async function checkUpdates(){
-  if(!releaseRepo)return {ok:true,configured:false};
-  await extApi.storage.local.set({lastCheck:Date.now()});
-  const result=await request('update');
-  if(result.ok&&result.configured){
-    const available=result.url?{url:result.url,version:result.version}:null;
-    await extApi.storage.local.set({available});
-    await extApi.action.setBadgeText?.({text:available?'↑':''});
-  }
+const releasePage=releaseRepo?'https://github.com/'+releaseRepo+'/releases':null;
+const version=extApi.runtime.getManifest().version;
+const updateStates=new Set(['current','available','manual','applied','restart','busy','unavailable']);
+const updateTypes=new Set(['updateInfo','updateCheck','updateApply','updatePreference']);
+const versionPattern=/^(?:0|[1-9][0-9]{0,8})(?:\.(?:0|[1-9][0-9]{0,8})){2}$/;
+const updateDay=86400000;
+let updateJob;
+function isNewer(candidate){
+  if(typeof candidate!=='string'||!versionPattern.test(candidate))return false;
+  const running=version.split('.').map(Number);
+  const parts=candidate.split('.').map(Number);
+  const difference=parts.findIndex((part,i)=>part!==running[i]);
+  return difference!==-1&&parts[difference]>running[difference];
+}
+function nativeUpdate(type){
+  // A dedicated port outlives a slow update and keeps it separate from sign-in.
+  return new Promise(resolve=>{
+    let updatePort,finished=false;
+    const finish=answer=>{
+      if(finished)return;
+      finished=true;
+      clearTimeout(timer);
+      try{updatePort?.disconnect();}catch{}
+      resolve(answer);
+    };
+    const timer=setTimeout(()=>finish(failure('timeout')),type==='updateApply'?300000:30000);
+    try{
+      updatePort=extApi.runtime.connectNative(host);
+      updatePort.onMessage.addListener(answer=>{if(answer?.id===1)finish(answer);});
+      updatePort.onDisconnect.addListener(()=>{
+        void extApi.runtime.lastError;
+        finish(failure('host'));
+      });
+      updatePort.postMessage({id:1,type,version});
+    }catch{finish(failure('host'));}
+  });
+}
+function updateResult(answer){
+  if(!answer?.ok||!updateStates.has(answer.state))return null;
+  const result={state:answer.state,managed:answer.managed===true};
+  if(isNewer(answer.latestVersion))result.latestVersion=answer.latestVersion;
+  if(Number.isSafeInteger(answer.checkedAt)&&answer.checkedAt>0&&answer.checkedAt<=Date.now())
+    result.checkedAt=answer.checkedAt;
   return result;
 }
-extApi.runtime.onStartup?.addListener(async()=>{
-  if(!releaseRepo)return;
-  const {daily,lastCheck=0}=await extApi.storage.local.get(['daily','lastCheck']);
-  if(daily===true&&(Date.now()-lastCheck>=86400000||lastCheck>Date.now()))await checkUpdates();
+function updateView(result,{autoUpdateEnabled,daily}){
+  const {latestVersion}=result;
+  return {ok:true,version,enabled:autoUpdateEnabled===true,daily:daily===true,...result,
+    manualUrl:releasePage&&latestVersion?releasePage+'/tag/desktop-v'+latestVersion:releasePage};
+}
+// A native port can disconnect during browser startup before the first reply.
+// Probe the installed version before retrying an interrupted installation.
+async function updateRequest(type,automatic=false){
+  const first=await nativeUpdate(type);
+  if(first?.error!=='host')return first;
+  await new Promise(resolve=>setTimeout(resolve,850));
+  if(type==='updateStatus')return nativeUpdate(type);
+  if(type==='updateApply'){
+    const status=await nativeUpdate('updateStatus');
+    if(!status?.ok||status.state!=='current'||!status.managed)return status;
+  }
+  if(automatic){
+    const {autoUpdateEnabled,daily}=await extApi.storage.local.get(['autoUpdateEnabled','daily']);
+    if(type==='updateApply'?autoUpdateEnabled!==true:daily!==true)return first;
+  }
+  return nativeUpdate(type);
+}
+async function inspectUpdate(){
+  if(!releasePage)return {state:'unconfigured',managed:false};
+  const answer=await updateRequest('updateStatus');
+  return updateResult(answer)??{state:answer?.error==='host'?'host':'manual',managed:false};
+}
+async function updateBadge(result){
+  const needsAttention=['available','applied','restart'].includes(result.state)||
+    result.state==='manual'&&Boolean(result.latestVersion);
+  try{await extApi.action.setBadgeText?.({text:needsAttention?'↑':''});}catch{}
+}
+async function updateInfo(){
+  if(updateJob)await updateJob;
+  const local=await inspectUpdate();
+  const stored=await extApi.storage.local.get(['autoUpdateEnabled','daily','updateCache']);
+  const {updateCache}=stored;
+  const previous=updateCache?.version===version?updateCache.result:null;
+  if(previous&&local.managed===previous.managed&&!['applied','restart'].includes(previous.state)&&
+     ['current','manual','unavailable'].includes(local.state)){
+    return updateView({...previous,checkedAt:local.checkedAt??previous.checkedAt},stored);
+  }
+  if(local.state==='restart')await updateBadge(local);
+  const state=local.state==='current'&&!local.checkedAt&&!previous?.checkedAt?'idle':local.state;
+  const checkedAt=local.checkedAt??previous?.checkedAt;
+  return updateView({...local,state,...(checkedAt&&{checkedAt})},stored);
+}
+async function runUpdate(type,automatic){
+  const stored=await extApi.storage.local.get(['autoUpdateEnabled','daily','lastCheck','updateLastStartup','updateCache']);
+  if(!releasePage)return updateView({state:'unconfigured',managed:false},stored);
+  const now=Date.now();
+  if(automatic){
+    const recent=stamp=>Number.isSafeInteger(stamp)&&stamp<=now&&now-stamp<updateDay;
+    if((stored.autoUpdateEnabled!==true&&stored.daily!==true)||recent(stored.updateLastStartup)||recent(stored.lastCheck))return;
+    await extApi.storage.local.set({updateLastStartup:now});
+    const {autoUpdateEnabled,daily}=await extApi.storage.local.get(['autoUpdateEnabled','daily']);
+    if(autoUpdateEnabled!==true&&daily!==true)return;
+    type=autoUpdateEnabled===true?'updateApply':'updateCheck';
+  }
+  if(type==='updateCheck')await extApi.storage.local.set({lastCheck:now});
+  const answer=await updateRequest(type,automatic);
+  if(automatic&&answer?.error==='host'){
+    // A failed local connection did not check GitHub. Allow the next startup to retry.
+    await extApi.storage.local.set({updateLastStartup:0,...(type==='updateCheck'?{lastCheck:0}:{})});
+  }
+  let result=updateResult(answer);
+  if(!result&&type==='updateCheck'&&answer?.error==='invalid'){
+    const legacy=await nativeUpdate('update');
+    const latestVersion=isNewer(legacy?.version)?legacy.version:undefined;
+    if(legacy?.ok&&legacy.configured)result={state:latestVersion?'manual':'current',managed:false,latestVersion,checkedAt:now};
+    else if(!legacy?.ok)result={state:'unavailable',managed:false};
+  }
+  const previous=stored.updateCache?.version===version?stored.updateCache.result:null;
+  result??={state:answer?.error==='host'?'host':answer?.error==='invalid'?'manual':'unavailable',
+    managed:answer?.error!=='invalid'&&previous?.managed===true};
+  if(!result.checkedAt&&['current','available','applied'].includes(result.state))result.checkedAt=Date.now();
+  result.checkedAt??=previous?.checkedAt;
+  await extApi.storage.local.set({updateCache:{version,result}});
+  await updateBadge(result);
+  const preferences=await extApi.storage.local.get(['autoUpdateEnabled','daily']);
+  return updateView(result,preferences);
+}
+async function performUpdate(type,automatic=false){
+  if(updateJob){
+    if(automatic)return;
+    const stored=await extApi.storage.local.get(['autoUpdateEnabled','daily']);
+    return updateView({state:'busy'},stored);
+  }
+  updateJob=runUpdate(type,automatic).finally(()=>{updateJob=undefined;});
+  return updateJob;
+}
+async function dispatchUpdate(message){
+  if(message.type==='updateInfo')return updateInfo();
+  if(message.type==='updatePreference'){
+    const {preference,enabled}=message;
+    if(!['autoUpdateEnabled','daily'].includes(preference)||typeof enabled!=='boolean')return failure('invalid');
+    if(enabled&&(!releasePage||preference==='autoUpdateEnabled'&&!(await inspectUpdate()).managed))
+      return failure('invalid');
+    await extApi.storage.local.set({[preference]:enabled});
+    return {ok:true,[preference==='daily'?'daily':'enabled']:enabled};
+  }
+  if(message.type==='updateApply'&&!(await inspectUpdate()).managed)return updateInfo();
+  return performUpdate(message.type);
+}
+const checkAtStartup=()=>performUpdate('updateApply',true).catch(()=>{});
+extApi.runtime.onStartup?.addListener(checkAtStartup);
+// Some browsers reload unpacked extensions as installations during startup.
+// The opt-in, in-flight job and daily limit are shared by both events.
+extApi.runtime.onInstalled?.addListener(({reason})=>{
+  if(reason==='install'||reason==='update')return checkAtStartup();
 });
 function connection(){
   if(port)return port;
@@ -140,6 +280,7 @@ async function changeSettings(message){
 async function dispatch(m,s){
   if(s.id!==extApi.runtime.id||!m||typeof m.type!=='string')return failure('invalid');
   const panel=s.url===extApi.runtime.getURL('settings.html')&&!s.tab?.incognito;
+  if(updateTypes.has(m.type))return panel?dispatchUpdate(m):failure('invalid');
   if(panel&&['logout','switchProvider','saveSettings'].includes(m.type)){
     const operation=settingsWrite.then(()=>changeSettings(m));
     settingsWrite=operation.catch(()=>{});
@@ -151,11 +292,6 @@ async function dispatch(m,s){
   const provider=providerOf(settings);
   if(!providers.has(provider))return failure('invalid');
   if(panel){
-    if(m.type==='releaseInfo'){
-      const {available}=await extApi.storage.local.get('available');
-      return {ok:true,configured:!!releaseRepo,available:releaseRepo?available:null};
-    }
-    if(m.type==='update')return checkUpdates();
     if(!matchesBinding(m,settings))return failure('disabled');
     if(!hasConsent(settings))return failure('consent');
     if(provider!=='chatgpt'){

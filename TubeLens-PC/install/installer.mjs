@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {availableBrowsers, runSetup} from '../setup.mjs';
+import {availableBrowsers, installerExtensionPath, runSetup} from '../setup.mjs';
 
 const bundle = fileURLToPath(new URL('../', import.meta.url));
 const runtimeDir = path.join(bundle, 'runtime');
@@ -20,6 +20,7 @@ function setup(mode, browser) {
   }
   return runSetup(mode, browser, {
     bundle,
+    manageExtension: true,
     portableRuntime: {...runtime, license: path.join(runtimeDir, 'LICENSE')}
   });
 }
@@ -83,12 +84,12 @@ function dialogs() {
 
 function guidance(browser) {
   const firefox = browser.id === 'firefox';
-  const extension = path.join(bundle, firefox ? 'firefox/manifest.json' : 'extension');
+  const extension = installerExtensionPath(browser.id, {bundle});
   const instructions = firefox
     ? tr('Choose Load Temporary Add-on and select the file below. Repeat after restarting Firefox.',
       '임시 부가 기능 로드를 눌러 아래 파일을 선택해 주세요. Firefox를 다시 시작하면 반복해야 해요.')
-    : tr('Enable Developer mode, choose Load unpacked, and select the folder below. Keep the extracted files in place.',
-      '개발자 모드를 켜고 압축해제된 확장 프로그램을 로드한 뒤 아래 폴더를 선택해 주세요. 압축을 푼 파일은 그대로 두세요.');
+    : tr('Register TubeLens, enable Developer mode, choose Load unpacked, and select the installed folder below.',
+      'TubeLens를 등록하고 개발자 모드를 켠 뒤 압축해제된 확장 프로그램을 로드해 아래 설치 폴더를 선택해 주세요.');
   return [browser.page, instructions, extension].join('\n\n');
 }
 
@@ -98,6 +99,9 @@ try {
     for (const browser of browsers) {
       console.log([browser.id, browser.label, browser.page, Number(browser.experimental)].join('\t'));
     }
+  } else if (mode === '--extension-path') {
+    if (!browsers.some(browser => browser.id === id)) throw Error('Unsupported browser');
+    console.log(installerExtensionPath(id, {bundle}));
   } else if (mode) {
     console.log(setup(mode, id));
   } else {

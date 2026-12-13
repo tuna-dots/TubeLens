@@ -1,0 +1,8 @@
+<resources>
+    <string name="dist_auto">التحديث تلقائيًا عبر شبكة Wi-Fi غير محدودة</string>
+    <string name="dist_auto_wifi">بانتظار شبكة Wi-Fi غير محدودة.</string>
+    <string name="dist_auto_wait">ينتظر التثبيت حتى يتوقف التشغيل ويعمل TubeLens في الخلفية.</string>
+    <string name="dist_auto_failed">تعذر إكمال التحديث التلقائي. تحقّق مجددًا أو افتح صفحة الإصدار.</string>
+    <string name="dist_auto_permission">السماح لتطبيق TubeLens بتثبيت التحديثات</string>
+    <string name="dist_auto_confirm">تأكيد تثبيت TubeLens</string>
+</resources>

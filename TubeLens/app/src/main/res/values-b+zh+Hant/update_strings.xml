@@ -1,0 +1,8 @@
+<resources>
+    <string name="dist_auto">在非計量付費的 Wi-Fi 上自動更新</string>
+    <string name="dist_auto_wifi">正在等待非計量付費的 Wi-Fi。</string>
+    <string name="dist_auto_wait">停止播放且 TubeLens 切換至背景後安裝。</string>
+    <string name="dist_auto_failed">無法完成自動更新。請重新檢查或開啟發行頁面。</string>
+    <string name="dist_auto_permission">允許 TubeLens 安裝更新</string>
+    <string name="dist_auto_confirm">確認安裝 TubeLens</string>
+</resources>
