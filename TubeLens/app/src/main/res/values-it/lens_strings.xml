@@ -6,7 +6,6 @@
     <string name="lens_done">Fine</string>
     <string name="lens_quality">Qualità predefinita</string>
     <string name="lens_quality_help">La qualità predefinita dipende dalla connessione. Se la risoluzione scelta manca, viene usata quella inferiore più vicina.</string>
-    <string name="lens_chatgpt_connection">Connessione a ChatGPT</string>
     <string name="lens_continue_chatgpt">Continua con ChatGPT</string>
     <string name="lens_resume">Autorizza di nuovo la traduzione con ChatGPT</string>
     <string name="lens_allow_translate">Accetta e consenti la traduzione</string>

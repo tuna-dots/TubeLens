@@ -7,9 +7,6 @@
     <string name="dist_latest">최신 버전입니다.</string>
     <string name="dist_available">새 버전 보기</string>
     <string name="dist_cancel">취소</string>
-    <string name="dist_notice">제목과 설명은 번역 버튼을 누르면 OpenAI로 보냅니다. 자동 번역을 켜면 선택한 제작자 자막과 화면에 보이는 댓글·채팅도 보냅니다. 민감한 정보와 아동 개인정보는 보내지 마세요.</string>
-    <string name="dist_consent">번역할 글을 OpenAI로 보내는 데 동의합니다.</string>
-    <string name="dist_cost">OpenAI API는 ChatGPT와 별도로 과금됩니다. 본인 키만 사용하세요.</string>
     <string name="dist_encrypted">키는 이 기기에 암호화해 저장합니다. 키를 삭제하면 연결이 해제됩니다.</string>
     <string name="dist_failed">연결 상태와 인증 정보, 모델 권한을 확인하세요.</string>
     <string name="dist_support">개발 후원하기</string>

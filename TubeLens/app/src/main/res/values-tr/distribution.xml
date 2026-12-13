@@ -7,9 +7,6 @@
     <string name="dist_latest">Güncel</string>
     <string name="dist_available">Yeni sürümü gör</string>
     <string name="dist_cancel">İptal</string>
-    <string name="dist_notice">Başlıklar ve açıklamalar istek üzerine OpenAI’a gönderilir. Otomatik çeviri seçilen üretici altyazılarını, görünen yorumları ve sohbeti gönderir. Hassas bilgileri ve çocukların kişisel verilerini göndermeyin.</string>
-    <string name="dist_consent">Çeviri için bu metinlerin OpenAI’a gönderilmesini kabul ediyorum.</string>
-    <string name="dist_cost">OpenAI API, ChatGPT’den ayrı ücretlendirilir. Yalnız kendi anahtarınızı kullanın.</string>
     <string name="dist_encrypted">Anahtar cihazda şifrelenir. Bağlantıyı kesmek için silin.</string>
     <string name="dist_failed">Bağlantıyı, kimlik bilgilerini ve model izinlerini kontrol edin.</string>
     <string name="dist_support">Geliştirmeyi destekle</string>

@@ -6,7 +6,6 @@
     <string name="lens_done">Готово</string>
     <string name="lens_quality">Качество по умолчанию</string>
     <string name="lens_quality_help">Качество по умолчанию зависит от подключения. Если выбранное разрешение недоступно, используется ближайшее меньшее.</string>
-    <string name="lens_chatgpt_connection">Подключение ChatGPT</string>
     <string name="lens_continue_chatgpt">Продолжить с ChatGPT</string>
     <string name="lens_resume">Снова разрешить перевод через ChatGPT</string>
     <string name="lens_allow_translate">Согласиться и разрешить перевод</string>

@@ -1,0 +1,15 @@
+<resources>
+    <string name="dist_connection">Connessione per la traduzione</string>
+    <string name="dist_api_choose">Scegli il fornitore API</string>
+    <string name="dist_api_replace">Sostituisci la chiave API o cambia fornitore</string>
+    <string name="dist_api_key">Chiave API personale</string>
+    <string name="dist_api_notice">La traduzione manuale invia a %1$s il titolo o la descrizione selezionati. La traduzione automatica può inviare i sottotitoli del creatore, i commenti visibili e la chat in diretta. Evita dati sensibili e dati personali dei minori.</string>
+    <string name="dist_api_consent">Continuando, acconsenti all’invio di questo testo a %1$s per la traduzione.</string>
+    <string name="dist_api_cost">L’uso dell’API e gli eventuali costi sono a carico del tuo account API presso %1$s. Usa una chiave di tua proprietà.</string>
+    <string name="dist_api_routing">OpenRouter inoltra il testo a un fornitore che esegue il modello scelto. Possono applicarsi le politiche sui dati di entrambi i servizi.</string>
+    <string name="dist_api_remove">La chiave %1$s salvata su questo dispositivo verrà eliminata, la selezione del modello verrà azzerata e la traduzione automatica verrà disattivata.</string>
+    <string name="dist_api_privacy">Gli originali e le traduzioni vengono conservati in memoria mentre l’app è in esecuzione. La revoca del consenso blocca le nuove richieste ed elimina la chiave salvata. I servizi destinatari trattano i dati già inviati secondo le proprie politiche.</string>
+    <string name="dist_api_policy">Informativa sulla privacy del fornitore</string>
+    <string name="dist_no_models">Nessun modello compatibile disponibile. Controlla l’accesso dell’account connesso.</string>
+    <string name="dist_api_get_key">Ottieni una chiave API</string>
+</resources>

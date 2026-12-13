@@ -7,9 +7,6 @@
     <string name="dist_latest">Версия актуальна</string>
     <string name="dist_available">Открыть новую версию</string>
     <string name="dist_cancel">Отмена</string>
-    <string name="dist_notice">Заголовки и описания отправляются в OpenAI по запросу. Автоперевод отправляет выбранные авторские субтитры, видимые комментарии и чат. Не отправляйте конфиденциальные данные и личные данные детей.</string>
-    <string name="dist_consent">Я согласен на отправку этих текстов в OpenAI для перевода.</string>
-    <string name="dist_cost">API OpenAI оплачивается отдельно от ChatGPT. Используйте только свой ключ.</string>
     <string name="dist_encrypted">Ключ хранится на устройстве в зашифрованном виде. Удалите его для отключения.</string>
     <string name="dist_failed">Проверьте подключение, учетные данные и доступ к модели.</string>
     <string name="dist_support">Поддержать разработку</string>

@@ -1,0 +1,15 @@
+<resources>
+    <string name="dist_connection">번역 연결</string>
+    <string name="dist_api_choose">API 제공업체 선택</string>
+    <string name="dist_api_replace">API 키 교체 또는 제공업체 변경</string>
+    <string name="dist_api_key">개인 API 키</string>
+    <string name="dist_api_notice">수동 번역은 선택한 영상 제목이나 설명을 %1$s에 보냅니다. 자동 번역은 제작자 자막, 화면에 보이는 댓글과 실시간 채팅을 보낼 수 있습니다. 민감한 정보와 아동의 개인정보는 번역하지 마세요.</string>
+    <string name="dist_api_consent">계속하면 번역할 텍스트를 %1$s에 보내는 데 동의합니다.</string>
+    <string name="dist_api_cost">API 사용량과 요금은 %1$s의 API 계정에 반영됩니다. 본인의 키를 사용하세요.</string>
+    <string name="dist_api_routing">OpenRouter는 번역할 텍스트를 선택한 모델의 실제 운영업체에 전달합니다. 두 서비스의 데이터 정책이 적용될 수 있습니다.</string>
+    <string name="dist_api_remove">이 기기에 저장된 %1$s 키와 모델 선택을 지우고 자동 번역을 끕니다.</string>
+    <string name="dist_api_privacy">원문과 번역문은 앱이 실행되는 동안 메모리에 캐시됩니다. 동의를 철회하면 새 요청이 중지되고 저장된 API 키를 지웁니다. 이미 보낸 요청의 데이터에는 수신 서비스의 정책이 적용됩니다.</string>
+    <string name="dist_api_policy">제공업체 개인정보 처리방침</string>
+    <string name="dist_no_models">사용 가능한 모델이 없습니다. 연결한 계정의 모델 사용 권한을 확인하세요.</string>
+    <string name="dist_api_get_key">API 키 발급</string>
+</resources>

@@ -47,7 +47,8 @@ private actor TranslationSession {
             guard let op = message["type"] as? String, op == "models" || op == "translate" else {
                 throw EngineError.invalid
             }
-            guard let provider = TranslationProvider(rawValue: message["provider"] as? String ?? "chatgpt") else {
+            guard let name = message["provider"] as? String,
+                  let provider = TranslationProvider(rawValue: name) else {
                 throw EngineError.invalid
             }
             let expected = message["connection"] as? String
@@ -59,8 +60,8 @@ private actor TranslationSession {
                 id = item.id
                 try Self.checkExpected(expected, id: id, required: op == "translate")
                 token = try await self.token(for: item)
-            case .api:
-                guard let item = try Vault.readAPI() else { throw EngineError.signed_out }
+            default:
+                guard let item = try Vault.readAPI(), item.provider == provider else { throw EngineError.signed_out }
                 id = item.id
                 try Self.checkExpected(expected, id: id, required: op == "translate")
                 token = item.key
@@ -70,11 +71,12 @@ private actor TranslationSession {
             if op == "translate", let known = lists[provider], known.id == id, known.expires > Date() {
                 models = known.models
             } else {
+                try Self.requireConnection(id, provider: provider)
                 models = try await ChatEngine.models(token: token, provider: provider)
                 try Self.requireConnection(id, provider: provider)
                 lists[provider] = (id, Date().addingTimeInterval(900), models)
             }
-            if op == "models" { return ["ok": true, "models": models, "connection": id] }
+            if op == "models" { return ["ok": true, "models": models, "connection": id, "provider": provider.rawValue] }
             guard let model = message["model"] as? String, models.contains(where: { $0["slug"] == model }),
                   let kind = message["kind"] as? String, let target = message["target"] as? String,
                   let texts = message["texts"] as? [String] else { throw EngineError.invalid }
@@ -99,7 +101,9 @@ private actor TranslationSession {
         let current: String?
         switch provider {
         case .chatgpt: current = try Vault.read()?.id
-        case .api: current = try Vault.readAPI()?.id
+        default:
+            let item = try Vault.readAPI()
+            current = item?.provider == provider ? item?.id : nil
         }
         guard current == id else { throw EngineError.signed_out }
     }

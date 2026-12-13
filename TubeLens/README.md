@@ -1,4 +1,4 @@
-# 튜브렌즈 0.1.19
+# 튜브렌즈 0.1.20
 
 Android용 독립 영상 플레이어입니다. 패키지는 `kr.tubelens.community`이며 개발판은 끝에 `.debug`가 붙습니다. 기기용 설치판과 개발판은 계정·데이터를 공유하지 않습니다.
 
@@ -65,7 +65,7 @@ Android 11 이상 ARM64 스마트폰과 태블릿용입니다. [설치와 업데
 
 **YouTube 로그인**은 홈 오른쪽 아래 **내 페이지 → 로그인**에서 진행합니다. Google의 계정 선택과 2단계 인증은 사용자가 직접 완료합니다. 네트워크 연결이 끊겼다면 연결을 복구한 뒤 **로그인 다시 시도**를 누릅니다. 기존 계정 정보와 앱 설정을 유지하려면 같은 서명의 업데이트를 설치합니다. 앱을 삭제하거나 저장공간을 지울 필요가 없습니다.
 
-**번역용 ChatGPT 연결**은 홈 오른쪽 위 돋보기 왼쪽의 번역 아이콘(文A) 또는 영상 톱니바퀴의 **번역 및 광고 차단**에서 진행합니다. **Continue with ChatGPT**를 선택하고 브라우저에서 계정과 사용 권한을 확인한 뒤 **튜브렌즈로 돌아가기**를 누릅니다. 모델 목록에서 하나를 선택합니다. 개인 PC 서버나 OpenAI API 키는 필요하지 않습니다.
+**번역용 ChatGPT 연결**은 홈 오른쪽 위 돋보기 왼쪽의 번역 아이콘(文A) 또는 영상 톱니바퀴의 **번역 및 광고 차단**에서 진행합니다. **Continue with ChatGPT**를 선택하고 브라우저에서 계정과 사용 권한을 확인한 뒤 **튜브렌즈로 돌아가기**를 누릅니다. 모델 목록에서 하나를 선택합니다. 개인 PC 서버나 OpenAI API 키는 필요하지 않습니다. **API 제공업체 선택**에서 개인 OpenAI API, Anthropic Claude, Google Gemini Developer API, xAI Grok 또는 OpenRouter 키로 연결할 수도 있습니다. 전송·과금 안내를 확인하고 키를 입력한 다음 번역 모델을 선택하세요. OpenRouter는 선택한 모델을 운영하는 제공업체에 번역할 텍스트를 전달합니다.
 
 - **수동**은 영상 제목 또는 설명 옆의 번역 버튼을 누른 항목에만 적용됩니다. 자동 번역을 켤 필요가 없습니다. 항목을 원래대로 보려면 원문을 누릅니다. 설명은 해당 영상의 전체 설명을 우선 사용합니다. 검색과 추천 목록에는 제목 버튼이 표시됩니다. 쇼츠는 재생 화면의 제목과 펼친 설명 창에서 사용할 수 있습니다.
 - **자동 번역**은 기본값이 꺼짐입니다. 원하는 항목을 선택하고 자동 번역 켜기를 누릅니다. 한국어·일본어·영어·나머지 제공 언어 순으로 제작자 자막을 고르고 YouTube의 자동 생성·기계 번역 트랙은 제외합니다. 번역 대상 언어와 같은 자막은 그대로 표시합니다. 일반 영상과 쇼츠에서 자막 번역이 준비되면 번역문만 표시합니다. 번역을 기다리거나 사용할 수 없는 동안은 제작자 자막을 유지합니다. 댓글과 채팅은 읽고 있는 영역을 대상으로 합니다.
@@ -101,7 +101,7 @@ Android SDK Platform 37.2, Build Tools 36.0.0, JDK, Gradle 9.5.0, Android Gradle
 .\gradlew.bat :app:assembleDebug :app:lintDebug
 javac -encoding UTF-8 -d app/build/kinetics-test app/src/main/java/kr/tubelens/player/MiniKinetics.java tests/MiniKineticsTest.java
 java -cp app/build/kinetics-test kr.tubelens.player.MiniKineticsTest
-node --test tests/mobile.test.mjs tests/manual.test.cjs tests/gestures.test.cjs tests/tablet.test.cjs tests/quality.test.cjs tests/shorts.test.cjs tests/player-service.test.mjs tests/consent.test.mjs
+node --test tests/mobile.test.mjs tests/manual.test.cjs tests/gestures.test.cjs tests/tablet.test.cjs tests/quality.test.cjs tests/shorts.test.cjs tests/player-service.test.mjs tests/consent.test.mjs tests/distribution.test.mjs
 ```
 
 ARM64 기기는 `app/build/outputs/apk/debug/app-arm64-v8a-debug.apk`, x86-64 에뮬레이터는 같은 폴더의 `app-x86_64-debug.apk`를 사용합니다. macOS·Linux에서는 `sh gradlew`로 실행할 수 있습니다.
@@ -175,4 +175,4 @@ PC나 연결이 갑자기 끊겨도 마지막 요청 후 30초 이내에 Android
 
 튜브렌즈 자체 코드는 [GNU GPL 버전 3](LICENSE) (GPL-3.0-only) 조건으로 제공합니다. 외부 구성 요소에는 각각의 라이선스가 적용됩니다. 자세한 내용은 [외부 구성 요소 고지](THIRD_PARTY_NOTICES.md)와 [재배포 조건](REDISTRIBUTION.md)을 참조하세요.
 
-기기 언어 기반 설정, 번역 대상 언어 17개, 개인 OpenAI API 키와 업데이트 확인은 [설치 안내](INSTALL.md)를 참고하세요. API 사용료는 ChatGPT와 별도입니다.
+기기 언어 기반 설정, 번역 대상 언어 17개, 개인 API 키와 업데이트 확인은 [설치 안내](INSTALL.md)를 참고하세요. API 사용량과 요금은 선택한 제공업체의 API 계정에 반영됩니다. 연결을 바꾸면 이전 API 키와 모델 선택을 지우고 자동 번역을 끕니다.

@@ -81,7 +81,12 @@ struct TranslationStream {
     }
 
     func translations(count: Int) throws -> [String] {
-        guard completed, (1...12).contains(count),
+        guard completed else { throw EngineError.response }
+        return try Self.decodeTranslations(output, count: count)
+    }
+
+    static func decodeTranslations(_ output: String, count: Int) throws -> [String] {
+        guard output.utf16.count <= 100_000, (1...12).contains(count),
               let result = try? JSONDecoder().decode(Result.self, from: Data(output.utf8)),
               result.translations.count == count else { throw EngineError.response }
 

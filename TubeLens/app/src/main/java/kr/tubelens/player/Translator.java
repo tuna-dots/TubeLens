@@ -32,6 +32,14 @@ final class Translator {
         generation++;busy=0;app.api.cancel();
         if(reset){cache.clear();plain=false;}
     }
+    synchronized void resetConnection() {
+        cancel(true);
+        starts.clear();
+        calls.set(0);
+        hits.set(0);
+        lines.set(0);
+        millis = 0;
+    }
     static boolean manualRequest(JSONObject msg){
         String type=msg.optString("category");
         JSONArray items=msg.optJSONArray("items");
@@ -70,7 +78,9 @@ final class Translator {
         JSONArray incoming=in.optJSONArray("items");
         if(incoming==null||incoming.length()<1||incoming.length()>12)return;
         final String model=app.prefs.model(),target=app.prefs.target(),style=app.prefs.style(),effort=app.prefs.reasoning();
-        final String identity=model+"|"+target+"|"+style+"|"+effort;
+        final ApiProvider provider = app.provider();
+        final boolean responses = provider == null || provider == ApiProvider.OPENAI;
+        final String identity=provider+"|"+model+"|"+target+"|"+style+"|"+effort;
         final boolean targetTrack=type.equals("captions")&&target.equals(LanguageRules.supported(language));
         List<String> source=new ArrayList<>(),result=new ArrayList<>();
         Map<String,Integer> unique=new LinkedHashMap<>();
@@ -101,13 +111,13 @@ final class Translator {
                 if(!ok.getAsBoolean())return;
                 List<ResponseCodec.Item> translated;
                 try{
-                    translated=request(model,target,style,effort,missing,type,language,ok,!plain);
+                    translated=request(provider,model,target,style,effort,missing,type,language,ok,responses&&!plain);
                 }catch(Net.ApiException e){
                     boolean format=e.status==400&&(e.param.equals("text")||e.param.startsWith("text.format"));
-                    if(!format||plain||!ok.getAsBoolean())throw e;
+                    if(!responses||!format||plain||!ok.getAsBoolean())throw e;
                     plain=true;
                     if(acquire()!=0)throw e;
-                    translated=request(model,target,style,effort,missing,type,language,ok,false);
+                    translated=request(provider,model,target,style,effort,missing,type,language,ok,false);
                 }
                 synchronized(this){
                     if(!ok.getAsBoolean())return;
@@ -135,7 +145,7 @@ final class Translator {
                     for(int i=0;i<source.size();i++)if(result.get(i).isEmpty())result.set(i,source.get(i));
                     note="refused";
                 }else{delay=15000;note="error";}
-                app.failure(e);
+                app.main.post(()->{if(ok.getAsBoolean())app.failure(e);});
             }finally{
                 synchronized(this){if(gen==generation)busy--;}
             }
@@ -143,7 +153,7 @@ final class Translator {
             app.main.post(()->{if(ok.getAsBoolean())answer.accept(out);});
         });
     }
-    private List<ResponseCodec.Item> request(String model,String target,String style,String effort,List<String> lines,
+    private List<ResponseCodec.Item> request(ApiProvider provider,String model,String target,String style,String effort,List<String> lines,
                                             String type,String language,BooleanSupplier ok,boolean structured) throws Exception{
         String targetName=LanguageRules.targetName(target)+" ("+target+")";
         String detail=switch(type){
@@ -171,7 +181,7 @@ final class Translator {
             .put(new JSONObject().put("role","user").put("content",payload.toString())));
         if(Set.of("none","low","medium","high").contains(effort))body.put("reasoning",new JSONObject().put("effort",effort));
         if(structured)body.put("text",new JSONObject().put("format",ResponseCodec.format()));
-        String response=app.api.complete(body,ok);
+        String response=app.api.complete(provider,body,ok);
         return ResponseCodec.parse(response,lines.size());
     }
 }

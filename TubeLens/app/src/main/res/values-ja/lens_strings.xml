@@ -6,7 +6,6 @@
     <string name="lens_done">完了</string>
     <string name="lens_quality">既定の画質</string>
     <string name="lens_quality_help">接続に応じて既定の画質を適用します。選択した解像度に対応していない動画は、直近の低い画質で再生します。</string>
-    <string name="lens_chatgpt_connection">ChatGPT との接続</string>
     <string name="lens_continue_chatgpt">ChatGPT で続行</string>
     <string name="lens_resume">ChatGPT 翻訳を再度許可</string>
     <string name="lens_allow_translate">同意して翻訳を許可</string>

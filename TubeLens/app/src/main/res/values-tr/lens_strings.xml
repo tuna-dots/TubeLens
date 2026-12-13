@@ -6,7 +6,6 @@
     <string name="lens_done">Bitti</string>
     <string name="lens_quality">Varsayılan kalite</string>
     <string name="lens_quality_help">Bağlantıya göre varsayılan kalite uygulanır. Seçilen çözünürlük yoksa en yakın düşük çözünürlük kullanılır.</string>
-    <string name="lens_chatgpt_connection">ChatGPT bağlantısı</string>
     <string name="lens_continue_chatgpt">ChatGPT ile devam et</string>
     <string name="lens_resume">ChatGPT çevirisine yeniden izin ver</string>
     <string name="lens_allow_translate">Kabul et ve çeviriye izin ver</string>

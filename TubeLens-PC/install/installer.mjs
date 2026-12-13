@@ -9,7 +9,8 @@ const bundle = fileURLToPath(new URL('../', import.meta.url));
 const runtimeDir = path.join(bundle, 'runtime');
 const isKorean = Intl.DateTimeFormat().resolvedOptions().locale.startsWith('ko');
 const tr = (en, ko) => isKorean ? ko : en;
-const title = tr('TubeLens Setup', 'TubeLens 설치');
+const version = JSON.parse(fs.readFileSync(path.join(bundle,'extension','manifest.json'),'utf8')).version;
+const title = tr('TubeLens Setup', 'TubeLens 설치') + ' · ' + version;
 const browsers = availableBrowsers();
 
 function setup(mode, browser) {

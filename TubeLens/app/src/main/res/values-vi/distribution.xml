@@ -7,9 +7,6 @@
     <string name="dist_latest">Đã cập nhật</string>
     <string name="dist_available">Xem phiên bản mới</string>
     <string name="dist_cancel">Hủy</string>
-    <string name="dist_notice">Tiêu đề và mô tả được gửi đến OpenAI khi bạn yêu cầu. Dịch tự động gửi phụ đề đã chọn của tác giả, bình luận và trò chuyện đang hiển thị. Tránh dữ liệu nhạy cảm và thông tin cá nhân của trẻ em.</string>
-    <string name="dist_consent">Tôi đồng ý gửi văn bản này đến OpenAI để dịch.</string>
-    <string name="dist_cost">OpenAI API tính phí riêng với ChatGPT. Chỉ dùng khóa của bạn.</string>
     <string name="dist_encrypted">Khóa được mã hóa trên thiết bị. Xóa khóa để ngắt kết nối.</string>
     <string name="dist_failed">Kiểm tra kết nối, thông tin xác thực và quyền dùng mô hình.</string>
     <string name="dist_support">Hỗ trợ phát triển</string>

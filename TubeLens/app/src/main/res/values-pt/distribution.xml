@@ -7,9 +7,6 @@
     <string name="dist_latest">Versão atualizada</string>
     <string name="dist_available">Ver nova versão</string>
     <string name="dist_cancel">Cancelar</string>
-    <string name="dist_notice">Títulos e descrições são enviados à OpenAI sob demanda. A tradução automática envia as legendas selecionadas do criador, comentários visíveis e chat. Evite dados sensíveis e informações pessoais de crianças.</string>
-    <string name="dist_consent">Concordo em enviar esses textos à OpenAI para tradução.</string>
-    <string name="dist_cost">A API da OpenAI é cobrada separadamente do ChatGPT. Use apenas sua chave.</string>
     <string name="dist_encrypted">A chave é criptografada no dispositivo. Exclua para desconectar.</string>
     <string name="dist_failed">Confira a conexão, credenciais e permissões do modelo.</string>
     <string name="dist_support">Apoiar o desenvolvimento</string>

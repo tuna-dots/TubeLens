@@ -6,7 +6,6 @@
     <string name="lens_done">完成</string>
     <string name="lens_quality">默认画质</string>
     <string name="lens_quality_help">根据当前连接应用默认画质。所选分辨率不可用时，将采用最接近的较低画质。</string>
-    <string name="lens_chatgpt_connection">ChatGPT 连接</string>
     <string name="lens_continue_chatgpt">使用 ChatGPT 继续</string>
     <string name="lens_resume">重新允许 ChatGPT 翻译</string>
     <string name="lens_allow_translate">同意并允许翻译</string>

@@ -1,0 +1,15 @@
+<resources>
+    <string name="dist_connection">اتصال الترجمة</string>
+    <string name="dist_api_choose">اختر مزود واجهة API</string>
+    <string name="dist_api_replace">استبدل مفتاح API أو غيّر المزود</string>
+    <string name="dist_api_key">مفتاح API شخصي</string>
+    <string name="dist_api_notice">ترسل الترجمة اليدوية العنوان أو الوصف المحدد إلى %1$s. قد ترسل الترجمة التلقائية ترجمات منشئ الفيديو والتعليقات الظاهرة والدردشة المباشرة. تجنّب المعلومات الحساسة والبيانات الشخصية للأطفال.</string>
+    <string name="dist_api_consent">بالمتابعة، توافق على إرسال هذا النص إلى %1$s للترجمة.</string>
+    <string name="dist_api_cost">يُحتسب استخدام واجهة API وأي رسوم على حسابك لدى %1$s. استخدم مفتاحك الشخصي.</string>
+    <string name="dist_api_routing">ترسل OpenRouter نص الترجمة إلى المزود الذي يشغّل النموذج المختار. قد تنطبق سياسات البيانات لدى كلتا الخدمتين.</string>
+    <string name="dist_api_remove">يؤدي هذا إلى حذف مفتاح %1$s المحفوظ من هذا الجهاز ومسح النموذج المختار وإيقاف الترجمة التلقائية.</string>
+    <string name="dist_api_privacy">يُخزّن النص الأصلي والترجمات مؤقتًا في الذاكرة أثناء تشغيل التطبيق. يؤدي سحب الموافقة إلى إيقاف الطلبات الجديدة وحذف المفتاح المحفوظ. تعالج الخدمات المستلمة الطلبات السابقة وفق سياساتها.</string>
+    <string name="dist_api_policy">سياسة خصوصية المزوّد</string>
+    <string name="dist_no_models">لا تتوفر نماذج متوافقة. تحقّق من صلاحيات حسابك المتصل.</string>
+    <string name="dist_api_get_key">احصل على مفتاح API</string>
+</resources>

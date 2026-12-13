@@ -1,7 +1,6 @@
 <resources>
     <string name="dist_repository" translatable="false">tuna-dots/TubeLens</string>
     <string name="dist_sponsor_url" translatable="false">https://github.com/sponsors/tuna-dots</string>
-    <string name="dist_api" translatable="false">OpenAI API</string>
     <string name="dist_version" translatable="false">%1$s · %2$s</string>
     <string name="dist_connect">Connect</string>
     <string name="dist_erase">Delete API key</string>
@@ -11,9 +10,6 @@
     <string name="dist_latest">Up to date</string>
     <string name="dist_available">View new version</string>
     <string name="dist_cancel">Cancel</string>
-    <string name="dist_notice">Titles and descriptions go to OpenAI when requested. Auto-translation sends selected creator captions, visible comments and live chat. Avoid sensitive data and children’s personal information.</string>
-    <string name="dist_consent">I agree to send this text to OpenAI for translation.</string>
-    <string name="dist_cost">OpenAI API usage is billed separately from ChatGPT. Use only your own key.</string>
     <string name="dist_encrypted">The key is encrypted on this device. Delete it to disconnect.</string>
     <string name="dist_failed">Check your connection, credentials and model permissions.</string>
     <string name="dist_support">Support development</string>

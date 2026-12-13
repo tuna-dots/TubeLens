@@ -11,6 +11,99 @@ export class Failure extends Error{
   constructor(message,retryAfterMs=0){super(message);this.retryAfterMs=retryAfterMs;}
 }
 const releaseRepo="tuna-dots/TubeLens";
+const openAI='https://api.openai.com/v1/';
+const anthropic='https://api.anthropic.com/v1/';
+const gemini='https://generativelanguage.googleapis.com/v1beta/';
+const xai='https://api.x.ai/v1/';
+const openrouter='https://openrouter.ai/api/v1/';
+const bearer=token=>({Authorization:'Bearer '+token});
+const idPattern=/^[A-Za-z0-9][\w.-]{0,127}$/;
+const routerIdPattern=/^[A-Za-z0-9][\w.-]{0,79}\/[A-Za-z0-9][\w.:-]{0,159}$/;
+
+const apiServices=new Map([
+  ['api',{
+    modelsUrl:openAI+'models',translateUrl:()=>openAI+'responses',headers:bearer,readModels:apiModels,
+    key:/^sk-(?!ant-|or-)[A-Za-z0-9_-]{16,512}$/
+  }],
+  ['anthropic',{
+    modelsUrl:anthropic+'models?limit=100', translateUrl:()=>anthropic+'messages',
+    key:/^sk-ant-[A-Za-z0-9_-]{16,512}$/,
+    headers:key=>({'x-api-key':key,'anthropic-version':'2026-10-21'}),
+    readModels:info=>modelList(info?.data,m=>m?.id?.startsWith?.('claude-')?m.id:null,m=>m.display_name),
+    build:({model,instructions,input})=>({model,system:instructions,messages:input,max_tokens:8192}),
+    read:info=>info?.stop_reason==='end_turn'&&textParts(info.content,p=>p?.type==='text')
+  }],
+  ['gemini',{
+    modelsUrl:gemini+'models?pageSize=1000',
+    translateUrl:model=>gemini+'models/'+encodeURIComponent(model)+':generateContent',
+    key:/^(?!sk-|xai-)[A-Za-z0-9_.-]{16,515}$/,
+    headers:key=>({'x-goog-api-key':key}),
+    readModels:info=>modelList(info?.models,m=>
+      m?.supportedGenerationMethods?.includes?.('generateContent')&&typeof m.name==='string'&&
+      /^models\/gemini-/.test(m.name)&&!/(?:^|-)(tts|audio|image|robotics|live|computer-use)(?:-|$)/i.test(m.name)
+        ?m.name.slice(7):null,m=>m.displayName),
+    build:({instructions,input})=>({
+      systemInstruction:{parts:[{text:instructions}]},
+      contents:[{role:'user',parts:[{text:input[0].content}]}],
+      generationConfig:{responseMimeType:'application/json',maxOutputTokens:8192}
+    }),
+    read:info=>{
+      const candidate=info?.candidates?.[0];
+      return candidate?.finishReason==='STOP'&&textParts(candidate.content?.parts,p=>!p?.thought);
+    }
+  }],
+  ['xai',{
+    modelsUrl:xai+'language-models',translateUrl:()=>xai+'chat/completions',
+    key:/^xai-[A-Za-z0-9_-]{16,512}$/,headers:bearer,
+    readModels:info=>modelList(info?.models,m=>
+      m?.input_modalities?.includes?.('text')&&m.output_modalities?.includes?.('text')?m.id:null),
+    build:req=>({...chatPayload(req),max_completion_tokens:8192}),read:chatText
+  }],
+  ['openrouter',{
+    modelsUrl:openrouter+'models',keyUrl:openrouter+'key',translateUrl:()=>openrouter+'chat/completions',
+    key:/^sk-or-[A-Za-z0-9_-]{16,512}$/,headers:bearer,
+    readModels:info=>modelList(info?.data,m=>
+      m?.architecture?.input_modalities?.includes?.('text')&&m.architecture.output_modalities?.includes?.('text')&&
+      (!Array.isArray(m.endpoints)||m.endpoints.includes('/api/v1/chat/completions'))&&
+      !m.id?.startsWith?.('openrouter/')?m.id:null,m=>m.name,routerIdPattern),
+    build:req=>({...chatPayload(req),max_tokens:8192,provider:{allow_fallbacks:false}}),read:chatText
+  }]
+]);
+export const isApiService=provider=>apiServices.has(provider);
+
+function modelList(rows,slugOf,nameOf=m=>m.id,pattern=idPattern){
+  requireValue(Array.isArray(rows),'response');
+  const found=new Map();
+  for(const row of rows){
+    const slug=slugOf(row);
+    if(typeof slug!=='string'||!pattern.test(slug)||found.has(slug))continue;
+    const name=nameOf(row);
+    found.set(slug,{slug,name:typeof name==='string'&&name.trim()?name.slice(0,120):slug});
+  }
+  return [...found.values()].slice(0,500);
+}
+function chatPayload({model,instructions,input}){
+  return {model,stream:false,messages:[{role:'system',content:instructions},...input]};
+}
+function chatText(info){
+  const choice=info?.choices?.[0];
+  return !info?.error&&choice?.finish_reason==='stop'&&!choice.message?.refusal&&choice.message?.content;
+}
+function textParts(parts,include){
+  requireValue(Array.isArray(parts),'response');
+  return parts.filter(p=>typeof p?.text==='string'&&include(p)).map(p=>p.text).join('');
+}
+async function readJson(body){
+  let bytes=0,text='';
+  const decoder=new TextDecoder();
+  requireValue(body,'response');
+  for await(const chunk of body){
+    bytes+=chunk.length;
+    requireValue(bytes<=4*1024*1024,'response');
+    text+=decoder.decode(chunk,{stream:true});
+  }
+  return JSON.parse(text+decoder.decode());
+}
 export async function releaseStatus(repo,installed,transport=fetch){
   if(!repo)return {configured:false};
   requireValue(/^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9][a-z0-9_.-]{0,99}$/i.test(repo)&&!repo.includes('..'));
@@ -77,11 +170,18 @@ export async function receive(body,length){
     if(done)break;
   }
   if(!done)line(carry+decoder.decode());
-  requireValue(done&&result.length<=100000,'response');
-  const rows=JSON.parse(result).translations;
+  requireValue(done,'response');
+  return parseTranslations(result,length);
+}
+function parseTranslations(result,length){
+  requireValue(typeof result==='string'&&result.length<=100000,'response');
+  // Some chat models wrap the requested JSON in a Markdown code block.
+  const fenced=/^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i.exec(result.trim());
+  const rows=JSON.parse(fenced?.[1]??result)?.translations;
   requireValue(Array.isArray(rows)&&rows.length===length,'response');
   const values=new Array(length);
-  for(const {id,text} of rows){
+  for(const row of rows){
+    const {id,text}=row??{};
     requireValue(Number.isInteger(id)&&id>=0&&id<length&&values[id]===undefined&&typeof text==='string'&&text.trim()&&text.length<=24000,'response');
     values[id]=text.trim();
   }
@@ -89,34 +189,42 @@ export async function receive(body,length){
 }
 export class Engine{
   #key='';
+  #provider;
   #quotaUntil=0;
   models=[];tasks=new Set();calls=[];generation=0;
   constructor(account,transport=fetch){this.account=account;this.transport=transport;}
   cancel(){this.generation++;for(const c of this.tasks)c.abort();}
   async run(msg,openUrl){
     const {type}=msg;
-    if(type==='update')return releaseStatus(releaseRepo,'0.1.1',this.transport);
+    if(type==='update')return releaseStatus(releaseRepo,'0.1.2',this.transport);
     if(type==='cancel'){this.cancel();return {};}
-    if(type==='logout'){this.cancel();this.models=[];this.#key='';this.#quotaUntil=0;await this.account.logout();return {};}
-    const byKey=msg.provider==='api';
+    if(type==='logout'){
+      const apiOnly=this.#provider!==undefined||isApiService(msg.provider);
+      this.cancel();this.models=[];this.#key='';this.#provider=undefined;this.#quotaUntil=0;this.calls=[];
+      if(!apiOnly)await this.account.logout();
+      return {};
+    }
+    const provider=msg.provider??'chatgpt';
+    const service=apiServices.get(provider);
+    requireValue(service||provider==='chatgpt');
     const entering=type==='apiConnect';
     if(entering){
-      requireValue(byKey&&!this.account.connected&&typeof msg.key==='string'&&/^sk-[A-Za-z0-9_-]{16,512}$/.test(msg.key),'invalid');
-      this.cancel();this.models=[];this.#key='';this.#quotaUntil=0;
-    }else requireValue(byKey===!!this.#key,'signed_out');
+      requireValue(service&&!this.account.connected&&typeof msg.key==='string'&&service.key.test(msg.key),'invalid');
+      this.cancel();this.models=[];this.#key='';this.#provider=provider;this.#quotaUntil=0;this.calls=[];
+    }else requireValue(service?this.#provider===provider&&this.#key:this.#provider===undefined,'signed_out');
     if(type==='login'){
-      requireValue(!byKey);
+      requireValue(!service);
       this.cancel();this.models=[];this.#quotaUntil=0;
       await this.account.login(openUrl);
     }
     requireValue(entering||['models','login','translate'].includes(type));
-    if(!byKey&&type==='models'&&!this.account.connected){
+    if(!service&&type==='models'&&!this.account.connected){
       const before=this.generation;
       await this.account.restore?.();
       requireValue(this.account.connected,'signed_out');
       requireValue(before===this.generation,'disabled');
     }
-    requireValue(byKey||this.account.connected,'signed_out');
+    requireValue(service||this.account.connected,'signed_out');
     const translating=type==='translate';
     const req=translating?payload(msg,this.models):null;
     if(translating){
@@ -130,30 +238,49 @@ export class Engine{
     this.tasks.add(c);
     const timeout=setTimeout(()=>c.abort(),55000);
     try{
-      const token=byKey?(entering?msg.key:this.#key):await this.account.token();
-      const headers={Authorization:'Bearer '+token};
-      const opts={headers,redirect:'error',signal:c.signal};
-      if(req){opts.method='POST';headers['Content-Type']='application/json';opts.body=JSON.stringify(req);}
+      const token=service?(entering?msg.key:this.#key):await this.account.token();
+      const headers=service?service.headers(token):bearer(token);
+      const opts={headers,redirect:'error',credentials:'omit',cache:'no-store',signal:c.signal};
+      if(req){
+        opts.method='POST';
+        headers['Content-Type']='application/json';
+        opts.body=JSON.stringify(service?.build?service.build(req):req);
+      }
       requireValue(!c.signal.aborted,'disabled');
-      const res=await this.transport('https://api.openai.com/v1/'+(req?'responses':'models'),opts);
+      if(entering&&service.keyUrl){
+        const credential=await this.transport(service.keyUrl,opts);
+        await credential.body?.cancel();
+        requireValue(credential.ok,credential.status===429?'quota':credential.status===401?'signed_out':'permission');
+        requireValue(!c.signal.aborted,'disabled');
+      }
+      const url=service
+        ?(req?service.translateUrl(req.model):service.modelsUrl)
+        :openAI+(req?'responses':'models');
+      const res=await this.transport(url,opts);
       if(res.status===429){
         const now=Date.now(),wait=retryDelay(res.headers.get('Retry-After'),now);
         if(wait&&this.generation===generation)this.#quotaUntil=Math.max(this.#quotaUntil,now+wait);
         throw new Failure('quota',wait);
       }
-      if(!res.ok)throw new Failure(res.status===401?'signed_out':res.status===403?'permission':'response');
+      if(!res.ok)throw new Failure(res.status===401?'signed_out':[402,403].includes(res.status)?'permission':'response');
       if(req){
-        const translations=await receive(res.body,msg.texts.length);
+        const translations=service?.read
+          ?parseTranslations(service.read(await readJson(res.body)),msg.texts.length)
+          :await receive(res.body,msg.texts.length);
         requireValue(this.generation===generation,'disabled');
         return {translations};
       }
-      const info=await res.json();
-      requireValue(this.generation===generation&&(byKey||Array.isArray(info.models)),'response');
-      this.models=byKey?apiModels(info):info.models.filter(m=>m.visibility==='list'&&typeof m.slug==='string'&&/^[\w.:/-]{1,128}$/.test(m.slug)).slice(0,150)
+      const info=await readJson(res.body);
+      requireValue(this.generation===generation,'disabled');
+      requireValue(service||Array.isArray(info?.models),'response');
+      this.models=service?service.readModels(info):info.models.filter(m=>m?.visibility==='list'&&typeof m.slug==='string'&&/^[\w.:/-]{1,128}$/.test(m.slug)).slice(0,150)
         .map(m=>({slug:m.slug,name:String(m.display_name||m.slug).slice(0,120)}));
       requireValue(this.models.length,'permission');
       if(entering)this.#key=token;
       return {models:this.models};
-    }finally{clearTimeout(timeout);this.tasks.delete(c);}
+    }finally{
+      if(entering&&this.generation===generation&&!this.#key)this.#provider=undefined;
+      clearTimeout(timeout);this.tasks.delete(c);
+    }
   }
 }

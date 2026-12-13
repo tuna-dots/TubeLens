@@ -107,9 +107,38 @@ test('API credentials and update operations are restricted to the settings page'
   assert.equal(browser.connections.length,0);
   browser.setSettings({consent:true});
   assert.equal((await browser.message(msg,settingsSender)).ok,true);
-  await browser.message({...translation,key:'ignored',provider:'chatgpt'});
+  assert.equal((await browser.message({...translation,provider:'chatgpt'})).error,'consent');
+  await browser.message({...translation,key:'ignored',provider:'api'});
   assert.equal(browser.requests.at(-1).provider,'api');
   assert.equal('key' in browser.requests.at(-1),false);
+});
+
+test('a different API service requires fresh consent and rejects queued requests and settings from the old binding',async()=>{
+  const browser=browserFixture();
+  const panel=(message)=>browser.message(message,settingsSender);
+  const scope=provider=>({provider,binding:provider==='anthropic'?1:2});
+  const select=async(choice,previous)=>{
+    const result=await panel({type:'switchProvider',...previous,choice});
+    assert.equal(result.ok,true);
+    assert.deepEqual([result.settings.provider,result.settings.enabled,result.settings.consent,result.settings.model],[choice,false,false,'']);
+  };
+  await select('anthropic',{provider:'chatgpt',binding:0});
+  const claude={type:'apiConnect',...scope('anthropic'),key:'sk-ant-'+'x'.repeat(24)};
+  assert.equal((await panel(claude)).error,'consent');
+  await panel({type:'saveSettings',...scope('anthropic'),patch:{consent:true,model:'claude-fixture'}});
+  assert.equal((await panel(claude)).ok,true);
+  await select('gemini',scope('anthropic'));
+  assert.equal((await panel(claude)).error,'disabled');
+  assert.equal((await panel({type:'saveSettings',...scope('anthropic'),patch:{consent:true}})).error,'disabled');
+  const google={type:'apiConnect',...scope('gemini'),key:'AIza'+'y'.repeat(24)};
+  assert.equal((await panel(google)).error,'consent');
+  await panel({type:'saveSettings',...scope('gemini'),patch:{consent:true,model:'gemini-fixture'}});
+  assert.equal((await panel(google)).ok,true);
+  const manual={...translation,kind:'title'};
+  assert.equal((await browser.message({...manual,...scope('anthropic')})).error,'consent');
+  assert.equal((await browser.message({...manual,...scope('gemini')})).ok,true);
+  const outbound=browser.requests.filter(m=>m.type==='translate');
+  assert.deepEqual(outbound.map(m=>[m.provider,m.model,m.key]),[['gemini','gemini-fixture',undefined]]);
 });
 
 test('configured update requests reach the helper only from settings and store the available version', async () => {

@@ -6,7 +6,6 @@
     <string name="lens_done">완료</string>
     <string name="lens_quality">기본 화질</string>
     <string name="lens_quality_help">연결이 바뀌면 해당 기본 화질을 적용합니다. 영상에서 지원하지 않는 해상도는 가장 가까운 낮은 화질로 재생합니다.</string>
-    <string name="lens_chatgpt_connection">ChatGPT 연결</string>
     <string name="lens_continue_chatgpt">ChatGPT로 계속</string>
     <string name="lens_resume">ChatGPT 번역 다시 허용</string>
     <string name="lens_allow_translate">동의하고 번역 허용</string>

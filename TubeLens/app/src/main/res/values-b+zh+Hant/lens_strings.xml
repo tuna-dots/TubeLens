@@ -6,7 +6,6 @@
     <string name="lens_done">完成</string>
     <string name="lens_quality">預設畫質</string>
     <string name="lens_quality_help">依目前連線套用預設畫質。影片若不支援所選解析度，會採用最接近的較低畫質。</string>
-    <string name="lens_chatgpt_connection">ChatGPT 連線</string>
     <string name="lens_continue_chatgpt">透過 ChatGPT 繼續</string>
     <string name="lens_resume">重新允許 ChatGPT 翻譯</string>
     <string name="lens_allow_translate">同意並允許翻譯</string>

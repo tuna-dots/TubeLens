@@ -1,6 +1,12 @@
 # TubeLens
 
-Translate creator-provided YouTube captions, comments and live chat. Translate titles and descriptions on demand. Choose your own ChatGPT account or an OpenAI API key. Translation is optional. Your plan limits or API charges apply. A donation does not unlock features or buy usage.
+Translate creator-provided YouTube captions, comments and live chat. Translate titles and descriptions on demand. [Get TubeLens](https://tuna-dots.github.io/TubeLens/) · [All releases](https://github.com/tuna-dots/TubeLens/releases)
+
+## Pick a translation service
+
+Sign in with ChatGPT or choose an API service and enter your own key. The API options are **OpenAI, Anthropic Claude, Google Gemini Developer API, xAI Grok and OpenRouter**. Select an available text model and a target language. You can try the Translate button on a single title before enabling automatic translation.
+
+Selected text goes to your chosen service. OpenRouter can forward it to a provider hosting the selected model. Check the model price and data policy before enabling automatic translation, especially for busy live chats. ChatGPT plan limits or separate API charges may apply. Sponsorship is optional and does not buy usage.
 
 | Platform | Installation and limits | Privacy |
 | --- | --- | --- |
@@ -14,11 +20,11 @@ The Android player includes optional ad filtering and background playback. [YouT
 
 Choose a matching platform and version in [Releases](https://github.com/tuna-dots/TubeLens/releases). Check the SHA-256 digest against the file published with that release. For Android also verify the signing certificate against a trusted copy. Other desktop browsers, Windows ARM64, macOS and Linux are experimental. Safari is provided as development source only. Updates are installed manually.
 
-For Windows, Linux and macOS helper packages, use Python 3.12+ on Windows with the .NET Framework C# compiler. Run `python make_installer.py TubeLens-PC-0.1.1.zip packages --download` with the desktop source ZIP. This fetches pinned Node.js archives and verifies their digests. Use a populated offline cache to omit `--download`.
+For Windows, Linux and macOS helper packages, use Python 3.12+ on Windows with the .NET Framework C# compiler. Run `python make_installer.py TubeLens-PC-0.1.2.zip packages --download` with the desktop source ZIP. This fetches pinned Node.js archives and verifies their digests. Use a populated offline cache to omit `--download`.
 
 ## 한국어
 
-튜브렌즈는 제작자가 올린 자막과 댓글, 실시간 채팅을 번역합니다. 제목과 설명은 버튼을 눌러 번역합니다. 번역에는 본인 ChatGPT 계정 또는 OpenAI API 키가 필요하며 사용량 한도나 별도 요금이 적용됩니다. 모든 기능은 후원 여부와 관계없이 무료입니다.
+튜브렌즈는 제작자가 올린 자막과 댓글, 실시간 채팅을 번역합니다. 제목과 설명은 버튼을 눌러 번역합니다. 본인 ChatGPT 계정으로 로그인하거나 OpenAI, Anthropic Claude, Google Gemini, xAI Grok, OpenRouter 중 하나를 선택하고 해당 서비스의 API 키를 입력하세요. 선택한 서비스에 번역할 문구가 전송되며 OpenRouter는 모델 제공사에도 문구를 전달할 수 있습니다. 사용량 한도나 별도 API 요금이 적용될 수 있습니다. 모든 기능은 후원 여부와 관계없이 무료입니다.
 
 [Android 설치](TubeLens/INSTALL.md) · [PC 설치](TubeLens-PC/README.md#한국어) · [Safari 개발 소스](TubeLens-Apple/README.md) · [개인정보 안내](PRIVACY.md)
 

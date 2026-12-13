@@ -6,7 +6,6 @@
     <string name="lens_done">Selesai</string>
     <string name="lens_quality">Kualitas bawaan</string>
     <string name="lens_quality_help">Kualitas bawaan mengikuti koneksi. Jika resolusi yang dipilih tidak tersedia, resolusi lebih rendah yang terdekat akan digunakan.</string>
-    <string name="lens_chatgpt_connection">Koneksi ChatGPT</string>
     <string name="lens_continue_chatgpt">Lanjutkan dengan ChatGPT</string>
     <string name="lens_resume">Izinkan kembali terjemahan ChatGPT</string>
     <string name="lens_allow_translate">Setujui dan izinkan terjemahan</string>

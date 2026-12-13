@@ -4,8 +4,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const {webcrypto} = require('node:crypto');
 const source = name => fs.readFileSync(path.join(__dirname,'../Web',name),'utf8');
-const settings = {enabled:true,consent:true,captions:true,comments:true,chat:true,dual:true,target:'ko',model:'example',connection:'session'};
+const settings = {enabled:true,consent:true,captions:true,comments:true,chat:true,dual:true,target:'ko',
+  model:'example',connection:'session',provider:'chatgpt',consentProvider:'chatgpt',consentID:'chatgpt-consent'};
 const watch = 'https://m.youtube.com/watch?v=example';
 function bridge(){
   const requests = [];
@@ -18,18 +20,19 @@ function bridge(){
   }}};
   vm.runInNewContext(source('background.js'),{URL,browser});
   const call = (msg={},sender={})=>new Promise(resolve=>dispatch({
-    type:'translate',kind:'title',target:'ko',texts:['hello'],...msg
+    type:'translate',kind:'title',target:'ko',texts:['hello'],provider:settings.provider,
+    connection:settings.connection,model:settings.model,consentID:settings.consentID,...msg
   },{id:'test-id',url:watch,frameId:0,tab:{url:watch},...sender},resolve));
   return {call,requests,browser,update:v=>browser.storage.local.set({settings:{...value,...v}})};
 }
 test('only approved YouTube messages cross the native boundary',async()=>{
   const {call,requests,update,browser}=bridge();
-  assert.deepEqual(JSON.parse(JSON.stringify(await call({model:'unexpected',connection:'fake'}))),{ok:true,translations:['T hello']});
+  assert.deepEqual(JSON.parse(JSON.stringify(await call())),{ok:true,translations:['T hello']});
   assert.equal(requests[0].model,'example');
   assert.equal(requests[0].connection,'session');
   assert.equal(requests[0].provider,'chatgpt');
   for(const bad of [{type:'models'},{kind:'settings'},{texts:Array(13).fill('text')},{texts:['a','b']},
-     {kind:'chat'},{target:'en'},{texts:['a'.repeat(6001)]}])assert.equal((await call(bad)).ok,false);
+     {kind:'chat'},{target:'en'},{model:'unexpected'},{connection:'fake'},{texts:['a'.repeat(6001)]}])assert.equal((await call(bad)).ok,false);
   for(const bad of [{frameId:2},{id:'bad'},{tab:{incognito:true}},{tab:{url:'https://www.youtube.com/consent'}},
     {url:'https://m.youtube.com.example.org/watch?v=test'},{url:'https://accounts.google.com/login'}])
       assert.equal((await call({},bad)).ok,false);
@@ -48,20 +51,33 @@ test('only approved YouTube messages cross the native boundary',async()=>{
   assert.equal((await call()).ok,false);
   assert.equal((await browser.storage.local.get()).settings.connection,'');
 });
-test('API provider comes from consented settings and native replies are filtered', async()=>{
+test('provider changes reject old consent, models, credentials and queued requests', async()=>{
   const {call,requests,update,browser}=bridge();
-  await update({provider:'api',consent:false});
-  assert.equal((await call({provider:'api'})).ok,false);
-  assert.equal(requests.length,0);
-  await update({consent:true,connection:'api-paired'});
   const send=browser.runtime.sendNativeMessage;
   browser.runtime.sendNativeMessage=async(...args)=>({...await send(...args),key:'sk-fake-test-key'});
-  const reply=await call({provider:'chatgpt',key:'sk-fake-test-key'});
-  assert.equal(requests[0].provider,'api');
-  assert.equal(requests[0].connection,'api-paired');
-  assert.equal(requests[0].key,undefined);
-  assert.equal(reply.key,undefined);
-  assert.deepEqual(Object.keys(reply).sort(),['ok','translations']);
+  let approved = settings;
+  for (const provider of ['api','anthropic','gemini','xai','openrouter','chatgpt']) {
+    const queued = approved;
+    await update({provider});
+    assert.equal((await call({...queued})).ok,false);
+    approved = {provider, consentProvider:provider, consentID:provider+'-fresh',
+      connection:provider === 'chatgpt' ? 'session' : provider+'-paired', model:provider+'-model'};
+    await update({...approved,enabled:false});
+    const count = requests.length;
+    assert.equal((await call({...queued})).ok,false);
+    assert.equal((await call({...approved, kind:'captions'})).ok,false);
+    assert.equal(requests.length,count);
+    const reply = await call({...approved,key:'sk-fake-test-key'});
+    assert.equal(requests.at(-1).provider,provider);
+    assert.equal(requests.at(-1).connection,approved.connection);
+    assert.equal(requests.at(-1).model,approved.model);
+    assert.equal(requests.at(-1).key,undefined);
+    assert.deepEqual(Object.keys(reply).sort(),['ok','translations']);
+  }
+  await update({provider:'unknown',consentProvider:'unknown'});
+  assert.equal((await call({...approved,provider:'unknown'})).ok,false);
+  await update({provider:'chatgpt',consentProvider:'',consentID:''});
+  assert.equal((await call({consentID:''})).ok,false);
 });
 test('all 17 popup languages contain the same translations as English',()=>{
   const {targets,messages}=JSON.parse(source('locale.json'));
@@ -87,21 +103,29 @@ test('the popup uses the device language and reloads models only after consent',
     };
     const document={documentElement:{},getElementById:element,querySelector:element};
     const modelRequests=[];
-    let stored={};
+    const legacy = expected === 'ar';
+    let stored=legacy ? {settings:{provider:'chatgpt', consent:true, enabled:true, connection:'legacy', model:'old'}} : {};
     const browser={storage:{local:{
       get:async()=>stored,set:async value=>{stored=value;}
     }},runtime:{sendNativeMessage:async(_,message)=>{
       modelRequests.push(message);
-      return {ok:true,connection:'fake-session',models:[{name:'Fixture',slug:'gpt-5-mini'}]};
+      return {ok:true,provider:message.provider,connection:message.provider+'-session',models:[{name:'Fixture',slug:message.provider+'-model'}]};
     }}};
     await vm.runInNewContext(source('popup.js'),{
-      document,browser,navigator:{languages:[language]},
+      document,browser,crypto:webcrypto,navigator:{languages:[language]},
       Option:class { constructor(name,value){Object.assign(this,{name,value});} },
       fetch:async()=>({ok:true,json:async()=>({messages,targets})})
     });
     assert.equal(document.documentElement.lang,expected);
     assert.equal(document.documentElement.dir,direction);
-    assert.equal(element('notice').textContent,messages[expected].chatNotice);
+    assert.equal(element('notice').textContent,legacy ? messages[expected].chatNotice : '');
+    if (legacy) {
+      assert.equal(stored.settings.consent,false);
+      assert.equal(stored.settings.enabled,false);
+      assert.equal(stored.settings.model,'');
+    } else {
+      assert.equal(element('link').disabled,true);
+    }
     assert.equal(modelRequests.length,0);
     await element('provider').onchange({target:{value:'api'}});
     assert.equal(element('notice').textContent,messages[expected].apiNotice);
@@ -117,6 +141,17 @@ test('the popup uses the device language and reloads models only after consent',
     await element('enabled').onchange();
     assert.equal(element('autoState').textContent,messages[expected].autoOn);
     assert.equal(element('comments').disabled,false);
+    const oldID = stored.settings.consentID;
+    await element('provider').onchange({target:{value:'openrouter'}});
+    assert.equal(element('notice').textContent,messages[expected].personalNotice.replace('%s','OpenRouter')+' '+messages[expected].routerNotice);
+    assert.equal(stored.settings.enabled,false);
+    assert.equal(stored.settings.consent,false);
+    assert.equal(stored.settings.model,'');
+    assert.equal(modelRequests.length,1);
+    await element('link').onclick();
+    assert.equal(modelRequests[1].provider,'openrouter');
+    assert.equal(stored.settings.model,'openrouter-model');
+    assert.notEqual(stored.settings.consentID,oldID);
     await element('withdraw').onclick();
     assert.equal(stored.settings.enabled,false);
     assert.equal(stored.settings.consent,false);
@@ -167,11 +202,12 @@ if(process.env.TL_WEBKIT){
             set:async v=>{window.stored=v.settings;}},onChanged:{addListener:f=>{window.changeSettings=f;}}},
             runtime:{sendNativeMessage:async(_,message)=>{
                 window.nativeCalls.push(message);
-                return {ok:true,connection:message.provider==='api'?'api-paired':'paired',models:[{slug:'x',name:'Demo'}]};
+                return {ok:true,provider:message.provider,connection:message.provider==='api'?'api-paired':'paired',models:[{slug:'x',name:'Demo'}]};
               },
               sendMessage:async m=>{window.calls.push(m);return {ok:true,translations:m.texts.map(t=>'T '+t)};}}};
         },settings);
         await page.goto('https://fixture.invalid/popup.html');
+        await page.selectOption('#provider','chatgpt');
         await page.click('#link');
         await page.waitForSelector('fieldset:enabled');
         assert.equal(await page.locator('#target option').count(),17);

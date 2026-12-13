@@ -6,7 +6,6 @@
     <string name="lens_done">تم</string>
     <string name="lens_quality">الجودة الافتراضية</string>
     <string name="lens_quality_help">تُطبّق الجودة الافتراضية لاتصالك. إذا لم تتوفر الدقة المختارة، تُستخدم أقرب دقة أقل منها.</string>
-    <string name="lens_chatgpt_connection">الاتصال بـ ChatGPT</string>
     <string name="lens_continue_chatgpt">المتابعة باستخدام ChatGPT</string>
     <string name="lens_resume">السماح مجددًا بالترجمة عبر ChatGPT</string>
     <string name="lens_allow_translate">الموافقة والسماح بالترجمة</string>

@@ -6,7 +6,6 @@
     <string name="lens_done">Done</string>
     <string name="lens_quality">Default quality</string>
     <string name="lens_quality_help">The app applies the default quality for your connection. If the selected resolution is unavailable, it uses the closest lower quality.</string>
-    <string name="lens_chatgpt_connection">ChatGPT connection</string>
     <string name="lens_continue_chatgpt">Continue with ChatGPT</string>
     <string name="lens_resume">Allow ChatGPT translation again</string>
     <string name="lens_allow_translate">Agree and allow translation</string>

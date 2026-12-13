@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 
 /** The web content is never given an account identifier, a model token or an auth endpoint. */
 public class LensApplication extends Application {
@@ -28,6 +29,7 @@ public class LensApplication extends Application {
     volatile List<ModelGateway.Model> models=List.of();
     private final AtomicInteger catalogVersion=new AtomicInteger();
     private volatile long loadedAt;
+    private volatile boolean switchingConnection;
 
     @Override public void onCreate(){
         super.onCreate();
@@ -44,7 +46,7 @@ public class LensApplication extends Application {
     void error(String msg){lastError=status=msg;changed();}
     void failure(Exception e){
         if(e instanceof Net.ApiException err){
-            quota=err.status==429||err.code.contains("usage_");
+            quota=err.status==402||err.status==429||err.code.contains("usage_");
             if(err.halt())stop();
             if(quota)error(getString(R.string.lens_rate_limited));
             else if(err.status==401||err.code.equals("invalid_grant"))
@@ -62,28 +64,60 @@ public class LensApplication extends Application {
             refreshModels(true);
         }else error("ChatGPT 요금제 사용 권한이 필요합니다. 다시 로그인해 권한을 확인하세요.");
     }
-    boolean keyMode(){return credentials.keyMode();}
+    ApiProvider provider() {
+        try { return credentials.apiProvider(); }
+        catch (Exception e) { return null; }
+    }
+    boolean keyMode(){return provider()!=null;}
+    boolean hasConsent(ApiProvider expected) {
+        if (switchingConnection) return false;
+        try {
+            return credentials.apiProvider() == expected && TranslationConsent.accepted(prefs, expected);
+        } catch (Exception e) { return false; }
+    }
+    boolean chatGptConsent(){return hasConsent(null);}
+    boolean hasConsent(){return hasConsent(provider());}
+
+    void changeConnection(ApiProvider provider, String key) throws Exception {
+        switchingConnection = true;
+        try {
+            auth.cancel();
+            boolean cleared = prefs.clearTranslationConnection();
+            resetTranslations();
+            translator.resetConnection();
+            lastError = status = "";
+            if (!cleared) throw new java.io.IOException("Could not save translation settings");
+            if (provider != null || credentials.apiProvider() != null) credentials.setApiKey(provider, key);
+            if (key != null) TranslationConsent.setAccepted(prefs, provider);
+        } finally {
+            switchingConnection = false;
+            changed();
+        }
+    }
+
     void refreshModels(boolean force){
-        if(!TranslationConsent.accepted(prefs))return;
-        if(auth.signingOut())return;
+        ApiProvider provider = provider();
+        if(!hasConsent(provider)||auth.signingOut())return;
         if(loading||(!force&&!models.isEmpty()&&SystemClock.elapsedRealtime()-loadedAt<300000))return;
         int generation=catalogVersion.incrementAndGet();
+        BooleanSupplier valid=()->generation==catalogVersion.get()&&hasConsent(provider)&&!auth.signingOut();
         loading=true;changed();
         io.execute(()->{
             try{
-                if(!TranslationConsent.accepted(prefs)||auth.signingOut()||generation!=catalogVersion.get())return;
-                JSONObject active=credentials.active();
-                if(!keyMode()&&!usable(active))throw new Net.ApiException("authentication",401,"");
-                List<ModelGateway.Model> catalog=api.models();
-                if(generation!=catalogVersion.get())return;
-                models=new ArrayList<>(catalog);
-                loadedAt=SystemClock.elapsedRealtime();
-                if(catalog.isEmpty()){stop();error("사용 가능한 모델이 없습니다. ChatGPT 권한을 확인하세요.");}
-                else if(!prefs.model().isEmpty()&&!hasModel(prefs.model())){
-                    stop();prefs.putText("model","");error("현재 계정에서 사용할 모델을 다시 선택하세요.");
-                }else{lastError="";quota=false;changed();}
-            }catch(Exception e){if(generation==catalogVersion.get())failure(e);}
-            finally{if(generation==catalogVersion.get()){loading=false;changed();}}
+                if(!valid.getAsBoolean())return;
+                if(provider==null&&!usable(credentials.active()))throw new Net.ApiException("authentication",401,"");
+                List<ModelGateway.Model> catalog=api.models(provider,valid);
+                main.post(()->{
+                    if(!valid.getAsBoolean())return;
+                    models=new ArrayList<>(catalog);
+                    loadedAt=SystemClock.elapsedRealtime();
+                    if(catalog.isEmpty()){stop();error(getString(R.string.dist_no_models));}
+                    else if(!prefs.model().isEmpty()&&!hasModel(prefs.model())){
+                        stop();prefs.putText("model","");error(getString(R.string.lens_choose_model));
+                    }else{lastError="";quota=false;changed();}
+                });
+            }catch(Exception e){main.post(()->{if(valid.getAsBoolean())failure(e);});}
+            finally{main.post(()->{if(generation==catalogVersion.get()){loading=false;changed();}});}
         });
     }
     boolean hasModel(String slug){
@@ -103,11 +137,11 @@ public class LensApplication extends Application {
         invalidate(true);
     }
     boolean allowed(String category){
-        return !auth.signingOut()&&TranslationConsent.accepted(prefs)&&prefs.enabled()&&!prefs.model().isEmpty()&&
+        return !auth.signingOut()&&hasConsent()&&prefs.enabled()&&!prefs.model().isEmpty()&&
             ("captions".equals(category)||"comments".equals(category)||"chat".equals(category))&&prefs.flag(category,true);
     }
     boolean manualReady(){
-        if(auth.signingOut()||!TranslationConsent.accepted(prefs)||prefs.model().isEmpty())return false;
+        if(auth.signingOut()||!hasConsent()||prefs.model().isEmpty())return false;
         try{return keyMode()||usable(credentials.active());}
         catch(Exception e){return false;}
     }
@@ -117,7 +151,7 @@ public class LensApplication extends Application {
                 .put("target",prefs.target()).put("uiLanguage",prefs.uiLanguage())
                 .put("ads",prefs.flag("ads",true)).put("captions",allowed("captions"))
                 .put("comments",allowed("comments")).put("chat",allowed("chat"))
-                .put("dual",prefs.flag("dual",true)).put("on",!auth.signingOut()&&TranslationConsent.accepted(prefs)&&prefs.enabled()).put("manual",manualReady());
+                .put("dual",prefs.flag("dual",true)).put("on",!auth.signingOut()&&hasConsent()&&prefs.enabled()).put("manual",manualReady());
         }catch(Exception impossible){throw new AssertionError(impossible);}
     }
 }

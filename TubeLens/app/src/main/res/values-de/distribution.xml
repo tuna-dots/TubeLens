@@ -7,9 +7,6 @@
     <string name="dist_latest">Aktuell</string>
     <string name="dist_available">Neue Version ansehen</string>
     <string name="dist_cancel">Abbrechen</string>
-    <string name="dist_notice">Titel und Beschreibungen werden auf Wunsch an OpenAI gesendet. Die automatische Übersetzung sendet ausgewählte Untertitel des Kanals, sichtbare Kommentare und Livechat. Keine sensiblen Daten oder Kinderdaten senden.</string>
-    <string name="dist_consent">Ich stimme der Übermittlung dieser Texte an OpenAI zur Übersetzung zu.</string>
-    <string name="dist_cost">Die OpenAI API wird getrennt von ChatGPT abgerechnet. Nur eigene Schlüssel nutzen.</string>
     <string name="dist_encrypted">Der Schlüssel wird lokal verschlüsselt. Zum Trennen bitte löschen.</string>
     <string name="dist_failed">Verbindung, Anmeldedaten und Modellrechte prüfen.</string>
     <string name="dist_support">Entwicklung unterstützen</string>

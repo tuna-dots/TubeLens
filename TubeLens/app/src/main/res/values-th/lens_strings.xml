@@ -6,7 +6,6 @@
     <string name="lens_done">เสร็จสิ้น</string>
     <string name="lens_quality">คุณภาพเริ่มต้น</string>
     <string name="lens_quality_help">ใช้คุณภาพเริ่มต้นตามการเชื่อมต่อ หากไม่มีความละเอียดที่เลือก จะใช้ระดับที่ต่ำกว่าและใกล้ที่สุด</string>
-    <string name="lens_chatgpt_connection">การเชื่อมต่อ ChatGPT</string>
     <string name="lens_continue_chatgpt">ดำเนินการต่อด้วย ChatGPT</string>
     <string name="lens_resume">อนุญาตการแปลด้วย ChatGPT อีกครั้ง</string>
     <string name="lens_allow_translate">ยอมรับและอนุญาตการแปล</string>

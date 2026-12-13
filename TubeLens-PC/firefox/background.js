@@ -4,6 +4,16 @@ const extApi=globalThis.browser??globalThis.chrome;
 const host='kr.tubelens.translate', pending=new Map();
 let port=null,serial=0,session=0;
 let readyProfile,restoring,signingIn,signingOut;
+const providers=new Set(['chatgpt','api','anthropic','gemini','xai','openrouter']);
+const legacyProviders=new Set(['chatgpt','api']);
+const providerOf=settings=>settings.provider??'chatgpt';
+const bindingOf=settings=>settings.binding??0;
+const hasConsent=settings=>settings.consent===true&&
+  (settings.consentProvider===providerOf(settings)||
+    (!settings.consentProvider&&!bindingOf(settings)&&legacyProviders.has(providerOf(settings))));
+const matchesBinding=(message,settings)=>bindingOf(message)===bindingOf(settings)&&
+  (message.provider===providerOf(settings)||(message.provider===undefined&&!bindingOf(settings)));
+let settingsWrite=Promise.resolve();
 extApi.action.onClicked.addListener(()=>extApi.runtime.openOptionsPage());
 const failure=error=>({ok:false,error});
 const releaseRepo="tuna-dots/TubeLens";
@@ -48,7 +58,7 @@ function connection(){
   return port=p;
 }
 function request(type,data={}){
-  if(pending.size>=10&&type!=='logout')return Promise.resolve(failure('busy'));
+  if(pending.size>=10&&!['cancel','logout'].includes(type))return Promise.resolve(failure('busy'));
   return new Promise(resolve=>{
     const id=++serial;
     const finish=answer=>{pending.delete(id);clearTimeout(timer);resolve(answer);};
@@ -80,40 +90,78 @@ async function login(profile){
   if(port===current&&!signingOut&&answer.ok)readyProfile=profile;
   return answer;
 }
-async function logout(settings,profile){
+async function logout(settings,profile,nextProvider){
   session++;
   readyProfile=undefined;
-  await extApi.storage.local.set({settings:{...settings,enabled:false,consent:false,model:''}});
-  if(!port&&!profile)return {ok:true};
-  const result=request('logout',profile?{profile}:{});
+  if(port)void request('cancel');
+  const previousProvider=providerOf(settings);
+  const next={...settings,provider:nextProvider,enabled:false,consent:false,consentProvider:null,model:'',
+    binding:bindingOf(settings)+1};
+  await extApi.storage.local.set({settings:next});
+  if(!port&&!profile)return {ok:true,settings:next};
+  const result=request('logout',previousProvider==='chatgpt'?(profile?{profile}:{}):{provider:previousProvider});
   const current=port,answer=await result;
   if(current&&port===current)current.disconnect();
   if(port===current)port=null;
   restoring=undefined;
   for(const w of pending.values())w.finish(failure('signed_out'));
   if(profile)await extApi.storage.local.set({sessionProfile:null});
-  return answer;
+  return {...answer,settings:next};
+}
+async function changeSettings(message){
+  const {settings={},sessionProfile:profile}=await extApi.storage.local.get(['settings','sessionProfile']);
+  if(!matchesBinding(message,settings))return {...failure('disabled'),settings};
+  if(message.type==='saveSettings'){
+    const patch=message.patch;
+    if(!patch||typeof patch!=='object')return failure('invalid');
+    const next={...settings};
+    for(const key of ['enabled','captions','comments','chat','dual','consent']){
+      if(typeof patch[key]==='boolean')next[key]=patch[key];
+    }
+    for(const key of ['target','model']){
+      if(typeof patch[key]==='string'&&patch[key].length<=240)next[key]=patch[key];
+    }
+    if(patch.consent===true){
+      next.consentProvider=providerOf(settings);
+      next.captions??=true;
+      next.dual??=true;
+    }
+    if(patch.consent===false)return failure('invalid');
+    if(!hasConsent(next)){next.enabled=false;next.model='';}
+    await extApi.storage.local.set({settings:next});
+    return {ok:true};
+  }
+  const nextProvider=message.type==='switchProvider'?message.choice:providerOf(settings);
+  if(!providers.has(nextProvider))return failure('invalid');
+  if(message.type==='switchProvider'&&nextProvider===providerOf(settings))return {ok:true,settings};
+  signingOut=logout(settings,profile,nextProvider).finally(()=>{signingOut=undefined;});
+  return signingOut;
 }
 async function dispatch(m,s){
   if(s.id!==extApi.runtime.id||!m||typeof m.type!=='string')return failure('invalid');
   const panel=s.url===extApi.runtime.getURL('settings.html')&&!s.tab?.incognito;
+  if(panel&&['logout','switchProvider','saveSettings'].includes(m.type)){
+    const operation=settingsWrite.then(()=>changeSettings(m));
+    settingsWrite=operation.catch(()=>{});
+    return operation;
+  }
+  const before=session;
   const {settings={},sessionProfile:profile}=await extApi.storage.local.get(['settings','sessionProfile']);
-  if(signingOut)return m.type==='logout'&&panel?signingOut:failure('disabled');
+  if(signingOut||!panel&&before!==session)return failure('disabled');
+  const provider=providerOf(settings);
+  if(!providers.has(provider))return failure('invalid');
   if(panel){
     if(m.type==='releaseInfo'){
       const {available}=await extApi.storage.local.get('available');
       return {ok:true,configured:!!releaseRepo,available:releaseRepo?available:null};
     }
     if(m.type==='update')return checkUpdates();
-    if(m.type==='logout'){
-      signingOut=logout(settings,profile).finally(()=>{signingOut=undefined;});
-      return signingOut;
-    }
-    if(!settings.consent)return failure('consent');
-    if(settings.provider==='api'){
-      if(m.type==='models')return request('models',{provider:'api'});
-      if(m.type==='apiConnect'&&typeof m.key==='string'&&/^sk-[A-Za-z0-9_-]{16,512}$/.test(m.key))
-        return request('apiConnect',{provider:'api',key:m.key});
+    if(!matchesBinding(m,settings))return failure('disabled');
+    if(!hasConsent(settings))return failure('consent');
+    if(provider!=='chatgpt'){
+      if(m.type==='models')return request('models',{provider});
+      if(m.type==='apiConnect'&&typeof m.key==='string'&&/^[A-Za-z0-9_.-]{16,520}$/.test(m.key))
+        return request('apiConnect',{provider,key:m.key});
       return failure('invalid');
     }
     if(m.type==='login'){
@@ -131,11 +179,10 @@ async function dispatch(m,s){
       s.frameId!==0||!/^[\w-]{1,32}$/.test(watch||''))return failure('invalid');
   if(!Array.isArray(m.texts)||!m.texts.length||m.texts.length>12||
      m.texts.some(t=>typeof t!=='string'||!t.trim()||t.length>6000)||m.texts.join('').length>6000)return failure('invalid');
-  if(!settings.consent||!settings.model||settings.target!==m.target)return failure('consent');
+  if(!matchesBinding(m,settings)||!hasConsent(settings)||!settings.model||settings.target!==m.target)return failure('consent');
   const manual=['title','description'].includes(m.kind);
   if(!manual&&(!['captions','comments','chat'].includes(m.kind)||settings.enabled!==true||settings[m.kind]!==true))return failure('disabled');
-  const before=session;
-  if(profile&&settings.provider!=='api'&&readyProfile!==profile){
+  if(profile&&provider==='chatgpt'&&readyProfile!==profile){
     if(signingIn)return failure('signed_out');
     const restored=await loadModels(profile);
     if(before!==session||signingOut)return failure('disabled');
@@ -143,7 +190,7 @@ async function dispatch(m,s){
   }
   if(!port)return failure('signed_out');
   const reply=await request('translate',{kind:m.kind,texts:m.texts,target:m.target,model:settings.model,
-    ...(settings.provider==='api'?{provider:'api'}:{})});
+    ...(provider==='chatgpt'?{}:{provider})});
   return before===session?reply:failure('disabled');
 }
 extApi.runtime.onMessage.addListener((msg,sender,reply)=>{

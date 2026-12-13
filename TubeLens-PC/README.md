@@ -1,4 +1,4 @@
-# TubeLens Desktop 0.1.1
+# TubeLens Desktop 0.1.2
 
 [한국어](#한국어) · [English](#english)
 
@@ -38,7 +38,7 @@ Windows에서는 Chrome, Brave, Vivaldi, Opera, 웨일이 Chrome 호스트 등�
 
 ### 소스 ZIP으로 수동 설치
 
-`TubeLens-PC-0.1.1.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
+`TubeLens-PC-0.1.2.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
 
 ### ChatGPT 연결
 
@@ -104,7 +104,7 @@ On Windows, Chrome, Brave, Vivaldi, Opera, and Whale share the Chrome host regis
 
 ### Manual installation from source ZIP
 
-`TubeLens-PC-0.1.1.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
+`TubeLens-PC-0.1.2.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
 
 ### Connect ChatGPT
 
@@ -134,12 +134,18 @@ Sign in to ChatGPT once after updating on Windows. After restarting the browser 
 
 TubeLens Desktop source is licensed under the GNU General Public License v3.0 only (`GPL-3.0-only`). TubeLens is an independent project without affiliation with YouTube, Google, or OpenAI. The Node.js license and third-party notices are included in the installer at `runtime/LICENSE`. [TubeLens license](LICENSE)
 
-## OpenAI API · Updates
+## 개인 API 키 · Personal API keys
 
-설정에서 번역 서비스를 OpenAI API로 바꾸고 전송과 별도 과금 안내를 확인한 후 본인 키를 입력합니다. 브라우저의 확장 설정에서 로컬 연결 프로그램으로만 키를 전달합니다. 연결 프로그램은 키를 메모리에만 보관하고 OpenAI의 모델 목록 및 번역 요청을 인증할 때 사용합니다. 연결을 끊거나 프로그램이 종료되면 다시 입력해야 합니다. 서비스 전환 시 기존 세션을 종료하고 모델, 동의 및 자동 번역을 초기화합니다. 키 자체를 폐기하려면 OpenAI 계정에서 직접 삭제하세요.
+설정에서 **OpenAI API**, **Anthropic Claude API**, **Google Gemini Developer API**, **xAI Grok API**, **OpenRouter API** 중 하나를 선택합니다. 전송 대상과 공급자의 사용 요금을 확인하고 동의한 뒤 본인 키를 입력해 연결합니다. 모델 목록에서 텍스트 번역 모델을 선택하세요. API 사용량은 해당 공급자가 청구하거나 한도에 반영합니다. OpenRouter는 선택한 모델을 호스팅하는 서비스에 번역 텍스트를 전달합니다. [개인정보 처리 안내](PRIVACY.md)
 
-저장소가 공개되기 전에는 업데이트 확인이 실패할 수 있습니다. 배포 주소를 설정한 빌드에서 수동 확인 또는 선택한 경우 브라우저 시작 시 하루 한 번 GitHub 공개 릴리스 목록을 조회합니다. GitHub에 IP 주소 등 일반 접속 정보가 전달됩니다. 확인 요청에는 시청 내역과 인증 정보가 포함되지 않습니다. 설치는 직접 진행합니다.
+연결 프로그램은 키 하나를 메모리에만 보관합니다. **API 키 삭제**로 기기의 키를 지우고 전송 동의를 철회할 수 있습니다. 연결 프로그램을 다시 시작하면 키를 다시 입력합니다. 공급자를 바꾸면 기존 연결·모델·동의가 초기화되고 자동 번역이 꺼집니다. 새 공급자에 동의한 뒤 다시 연결하세요. 키 자체를 폐기하려면 발급한 공급자의 계정에서 삭제합니다.
 
-Select OpenAI API under translation service, review the data and separate billing notice and enter your own key in the extension settings. The local helper keeps it in memory only, for model listing and translation requests to OpenAI. Reconnect after disconnecting or exiting the helper. Switching services ends the previous session and resets the model, consent and automatic translation. Revoke a key in your OpenAI account to invalidate it.
+In settings, choose **OpenAI API**, **Anthropic Claude API**, **Google Gemini Developer API**, **xAI Grok API**, or **OpenRouter API**. Review who will receive your text and how they bill, consent to transmission, and connect with your own API key. Choose a text model from the model list. API usage counts toward the selected provider’s billing or quota. OpenRouter sends translation text to a service that hosts the selected model. [Privacy notice](PRIVACY.md)
 
-Update checks may fail until the repository is public. A configured build can check public releases on GitHub manually or, if enabled, at browser startup at most once per day. GitHub receives normal connection data such as the IP address. The check excludes viewing history and credentials. Installation remains manual.
+The helper keeps one API key in memory. Select **Delete API key** to clear the local copy and withdraw consent. Enter the key again after the helper restarts. Switching services disconnects the previous service, clears its model and consent, and turns automatic translation off. Consent to the new service before reconnecting. Revoke the key with its issuer to invalidate it.
+
+## 업데이트 · Updates
+
+배포 주소를 설정한 빌드에서 수동 확인 또는 선택한 경우 브라우저 시작 시 하루 한 번 GitHub 공개 릴리스 목록을 조회합니다. GitHub에 IP 주소 등 일반 접속 정보가 전달됩니다. 확인 요청에는 시청 내역과 인증 정보가 포함되지 않습니다. 설치는 직접 진행합니다.
+
+A configured build can check public releases on GitHub manually or, if enabled, at browser startup at most once per day. GitHub receives normal connection data such as the IP address. The check excludes viewing history and credentials. Installation remains manual.

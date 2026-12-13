@@ -11,19 +11,21 @@ test('consent is required before browser login, token access and model requests'
   const auth=read('AuthManager.java');
   for(const method of ['void login(String accountId)','void completeLogin()','String token() throws Exception']){
     const body=auth.split(method+'{')[1];
-    assert.match(body,/^\s*if\(!TranslationConsent\.accepted\(app\.prefs\)\)/);
+    assert.match(body,/^\s*if\(!app\.chatGptConsent\(\)\)/);
   }
   const ui=read('AppSettings.java');
   assert.ok(ui.includes('.setNegativeButton(text(R.string.lens_decline),null)'));
   assert.match(ui,/requestConsent\(text\(R\.string\.lens_agree_connect\)[\s\S]*?app\.auth\.login\(accountId\)/);
-  assert.match(ui,/private void withdrawConsent\(\)\{\s*TranslationConsent.setAccepted\(prefs,false\);\s*app.auth.cancel\(\);\s*prefs.setEnabled\(false\);\s*app.resetTranslations\(\);/);
+  assert.match(ui,/private void withdrawConsent\(\)\{\s*if\(DistributionSettings.change\(this,null,null\)\)/);
 });
 test('translation permissions, offline sign-out, token revocation and quota handling', {skip:!process.env.JAVA_HOME},()=>{
   const scratch=mkdtempSync(join(tmpdir(),'tubelens-consent-'));
   try{
     const files=['TranslationConsent.java','TranslationCancelled.java','LensApplication.java',
-      'AuthManager.java','LoginCompletion.java','Net.java'];
+      'AuthManager.java','LoginCompletion.java','Net.java','ApiProvider.java','ProviderProtocol.java','ModelGateway.java','ResponseCodec.java'];
     for(const file of files)copyFileSync(new URL(file,java),join(scratch,file));
+    copyFileSync(new URL('ProviderChecks.java',import.meta.url),join(scratch,'ProviderChecks.java'));
+    files.push('ProviderChecks.java');
     for(const [file,text] of Object.entries(stubs)){
       mkdirSync(dirname(join(scratch,file)),{recursive:true});
       writeFileSync(join(scratch,file),text);
@@ -63,7 +65,18 @@ public class Uri {
 'org/json/JSONObject.java':`package org.json;
 public class JSONObject extends java.util.HashMap<String,Object>{
  public JSONObject(){}
- public JSONObject(String json){throw new UnsupportedOperationException();}
+ private static final java.util.concurrent.ConcurrentMap<String,JSONObject> fixtures=new java.util.concurrent.ConcurrentHashMap<>();
+ private static final java.util.concurrent.atomic.AtomicInteger next=new java.util.concurrent.atomic.AtomicInteger();
+ public JSONObject(String json){
+  JSONObject original=fixtures.get(json);
+  if(original==null)throw new UnsupportedOperationException(json);
+  putAll(original);
+ }
+ public String toString(){
+  String id="fixture:"+next.incrementAndGet();
+  fixtures.put(id,this);
+  return id;
+ }
  public JSONObject put(String k,Object v){super.put(k,v);return this;}
  public String optString(String k){return optString(k,"");}
  public String optString(String k,String fallback){return (String)getOrDefault(k,fallback);}
@@ -74,11 +87,18 @@ public class JSONObject extends java.util.HashMap<String,Object>{
  public long optLong(String k,long fallback){return ((Number)getOrDefault(k,fallback)).longValue();}
  public long getLong(String k){return optLong(k);}
  public JSONArray getJSONArray(String k){return (JSONArray)get(k);}
+ public JSONArray optJSONArray(String k){return (JSONArray)get(k);}
+ public JSONObject optJSONObject(String k){Object v=get(k);return v instanceof JSONObject o?o:null;}
+ public JSONObject getJSONObject(String k){return (JSONObject)get(k);}
+ public boolean optBoolean(String k){return Boolean.TRUE.equals(get(k));}
 }`,
+'org/json/JSONException.java':'package org.json; public class JSONException extends RuntimeException {}',
 'org/json/JSONArray.java':`package org.json;
 public class JSONArray extends java.util.ArrayList<Object>{
  public int length(){return size();}
+ public JSONArray put(Object o){add(o);return this;}
  public JSONObject getJSONObject(int i){return (JSONObject)get(i);}
+ public String getString(int i){return (String)get(i);}
  public String optString(int i){return (String)get(i);}
 }`,
 'Check.java':`package kr.tubelens.player;
@@ -94,6 +114,7 @@ public class Check {
   consent();
   errors();
   logout();
+  ProviderChecks.run();
  }
  static void expectConfig(LensApplication l, boolean automatic, boolean manual){
   JSONObject c=l.config();
@@ -106,17 +127,19 @@ public class Check {
   LensApplication l=new LensApplication(); l.onCreate();
   try {
    for(boolean enabled:new boolean[]{false,true,false}){
-    assert TranslationConsent.accepted(l.prefs)==enabled;
+    assert l.chatGptConsent()==enabled;
     expectConfig(l,enabled,enabled);
     if(!enabled){l.refreshModels(true); assert !l.loading;}
-    TranslationConsent.setAccepted(l.prefs,!enabled);
+    if(enabled)l.prefs.clearTranslationConnection();else TranslationConsent.setAccepted(l.prefs,null);
+    l.prefs.setEnabled(true);
+    l.prefs.putText("model","mock");
    }
   }finally{l.io.shutdownNow();}
  }
  static void errors(){
   LensApplication l=new LensApplication(); l.onCreate();
   try {
-   TranslationConsent.setAccepted(l.prefs,true);
+   TranslationConsent.setAccepted(l.prefs,null);
    l.failure(new UnknownHostException("offline"));
    assert l.lastError.equals(l.getString(R.string.lens_connection_failed));
    assert !l.quota;
@@ -132,14 +155,15 @@ public class Check {
    l.failure(new Net.ApiException("invalid_grant",400,""));
    assert !l.quota;
    assert l.lastError.equals(l.getString(R.string.lens_retry_sign_in));
-   l.credentials.keyMode=true;
+   l.credentials.provider=ApiProvider.OPENAI;
+   TranslationConsent.setAccepted(l.prefs,ApiProvider.OPENAI);
    l.credentials.active=null;
    assert l.manualReady();
    l.failure(new Net.ApiException("incorrect_api_key",401,""));
    assert l.lastError.equals(l.getString(R.string.lens_api_auth_failed));
-   TranslationConsent.setAccepted(l.prefs,false);
+   l.prefs.clearTranslationConnection();
    l.prefs.putText("model","");
-   l.credentials.keyMode=false;
+   l.credentials.provider=null;
    l.resetTranslations();
    assert l.models.isEmpty() && !l.quota;
    expectConfig(l,false,false);
@@ -151,6 +175,7 @@ public class Check {
   LensApplication[] current={null};
   URL.setURLStreamHandlerFactory(protocol->protocol.equals("https")?new URLStreamHandler(){
    protected URLConnection openConnection(URL url){
+    if(!url.getHost().equals("auth.openai.com"))return ProviderChecks.connect(url);
     assert url.toString().equals("https://auth.openai.com/revoke");
     LensApplication l=current[0];
     assert l.credentials.active()==null && l.auth.signingOut();
@@ -178,7 +203,7 @@ public class Check {
    var config=AuthManager.class.getDeclaredField("metadata");
    config.setAccessible(true);
    config.set(l.auth,new JSONObject().put("revocation_endpoint","https://auth.openai.com/revoke"));
-   TranslationConsent.setAccepted(l.prefs,true);
+   TranslationConsent.setAccepted(l.prefs,null);
    assert l.auth.token().equals("access-fixture");
    int count=revocations.get();
    l.auth.logout("account-fixture","Signing out");
@@ -196,7 +221,7 @@ public class Check {
  }
 }
 class R {static class string {
- static final int lens_rate_limited=1,lens_api_auth_failed=2,lens_retry_sign_in=3,lens_connection_failed=4;
+ static final int lens_rate_limited=1,lens_api_auth_failed=2,lens_retry_sign_in=3,lens_connection_failed=4,dist_no_models=5,lens_choose_model=6;
 }}
 class BuildConfig {static final String APPLICATION_ID="test";}
 class Preferences {
@@ -204,17 +229,22 @@ class Preferences {
  boolean flag(String k,boolean d){return flags.getOrDefault(k,d);}
  void putFlag(String k,boolean v){flags.put(k,v);}
  void setEnabled(boolean v){putFlag("enabled",v);} boolean enabled(){return flag("enabled",true);}
- String model="mock"; String model(){return model;}
- void putText(String k,String v){if(k.equals("model"))model=v;}
+ final Map<String,String> values=new HashMap<>();
+ String model(){return text("model","mock");}
+ String text(String k,String d){return values.getOrDefault(k,d);}
+ void putText(String k,String v){values.put(k,v);}
+ boolean clearTranslationConnection(){putFlag(TranslationConsent.LEGACY_KEY,false);values.remove(TranslationConsent.SCOPE_KEY);putText("model","");setEnabled(false);return true;}
  String target(){return "tr";} String uiLanguage(){return "ja";}
 }
 class Credentials {
  volatile JSONObject active=new JSONObject().put("access_token","access-fixture")
   .put("scope","chatgpt.tokens.use.direct").put("expires",Long.MAX_VALUE)
   .put("refresh_token","refresh-fixture").put("client_id","client-fixture");
- boolean keyMode;
+ ApiProvider provider; String key;
  Credentials(LensApplication a){}
- boolean keyMode(){return keyMode;}
+ ApiProvider apiProvider(){return provider;}
+ String apiKey(ApiProvider expected)throws TranslationCancelled{if(provider!=expected)throw new TranslationCancelled(); return key;}
+ void setApiKey(ApiProvider next,String value){provider=value==null?null:next;key=value;}
  JSONObject active(){return active;}
  JSONObject account(String id){return active;}
  void clearTokens(String id){assert id.equals("account-fixture");active=null;}
@@ -224,7 +254,6 @@ class Credentials {
  void save(){throw new AssertionError();}
  void savePending(String client){throw new AssertionError();}
 }
-class ModelGateway {ModelGateway(LensApplication a){} record Model(String slug){} List<Model> models(){throw new AssertionError();}}
-class Translator {Translator(LensApplication a){} void cancel(boolean clear){}}
+class Translator {Translator(LensApplication a){} void cancel(boolean clear){} void resetConnection(){}}
 `
 };

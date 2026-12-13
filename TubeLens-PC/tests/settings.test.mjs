@@ -19,7 +19,7 @@ async function panel({settings, language = 'en', respond} = {}) {
       assert.ok(html.includes(`id="${id}"`), `Unknown settings element ${id}`);
       if (!elements.has(id)) elements.set(id, {
         checked: false, disabled: false, hidden: false, value: '', textContent: '',
-        dataset: {}, add() {}, replaceChildren() {},
+        dataset: {}, add() {}, replaceChildren() {},removeAttribute(name) {delete this[name];},
       });
       return elements.get(id);
     },
@@ -33,6 +33,7 @@ async function panel({settings, language = 'en', respond} = {}) {
       });
     },
   };
+  let stored={enabled:false,...settings};
   const chrome = {
     storage: {local: {
       get: async () => ({settings}),
@@ -41,6 +42,18 @@ async function panel({settings, language = 'en', respond} = {}) {
     runtime: {sendMessage: async message => {
       messages.push(structuredClone(message));
       if (message.type === 'releaseInfo') return {configured: false};
+      if (message.type === 'saveSettings'){
+        stored={...stored,...message.patch};
+        if(message.patch.consent)stored.consentProvider=message.provider;
+        saves.push({settings:structuredClone(stored)});
+        return {ok:true};
+      }
+      if (message.type==='logout'||message.type==='switchProvider'){
+        stored={...stored,provider:message.choice??message.provider,binding:message.binding+1,consent:false,
+          consentProvider:null,enabled:false,model:''};
+        saves.push({settings:structuredClone(stored)});
+        return {ok:true,settings:structuredClone(stored)};
+      }
       return respond?.(message) ?? (message.type === 'logout' ? {ok: true} : modelList);
     }},
   };
@@ -66,7 +79,7 @@ test('automatic translation is a described switch with localized status and help
   assert.match(html, /<span id="autoStatus" role="status" aria-atomic="true">/);
   assert.equal(Object.keys(strings).length, 17);
   for (const [language, ui] of Object.entries(strings)) {
-    for (const key of ['autoTitle', 'autoOn', 'autoOff', 'autoPaused', 'autoHint', 'autoConnect']) {
+    for (const key of ['autoTitle', 'autoOn', 'autoOff', 'autoPaused', 'autoHint', 'autoConnect','providerCost','routerPrivacy','getKey']) {
       assert.ok(ui[key]?.trim(), `${language} ${key}`);
     }
     const {element, document} = await panel({language});
@@ -127,7 +140,7 @@ test('API quota errors clear the key field and logout clears consent, model and 
   await change('consent', 'checked', true);
   enterKey();
   await click('useKey');
-  assert.deepEqual(messages.at(-1), {type: 'apiConnect', key});
+  assert.deepEqual(messages.at(-1), {type: 'apiConnect', provider:'api', binding:0, key});
   assert.equal(element('status').textContent, strings.en.quota);
   assert.equal(element('key').value, '');
   assert.equal(element('enabled').disabled, true);
@@ -136,10 +149,32 @@ test('API quota errors clear the key field and logout clears consent, model and 
   await click('useKey');
   await change('enabled', 'checked', true);
   await click('logout');
-  assert.deepEqual(messages.at(-1), {type: 'logout'});
+  assert.deepEqual(messages.at(-1), {type: 'logout',provider:'api',binding:0});
   const {enabled, consent, model} = saves.at(-1).settings;
   assert.deepEqual({enabled, consent, model}, {enabled: false, consent: false, model: ''});
   assert.equal(element('key').value, '');
   assert.equal(element('autoStatus').textContent, strings.en.autoOff);
   assert.ok(!JSON.stringify(saves).includes(key));
+});
+
+test('new API services require fresh consent and explicit model selection',async()=>{
+  const {element,change,click,messages}=await panel({language:'ko'});
+  await change('provider','value','openrouter');
+  assert.equal(element('routing').hidden,false);
+  assert.match(element('consentText').textContent,/OpenRouter/);
+  assert.equal(element('consent').checked,false);
+  await change('consent','checked',true);
+  element('key').value='sk-or-fixture-only-key';
+  await click('useKey');
+  assert.equal(element('model').disabled,false);
+  assert.equal(element('model').value,'');
+  assert.equal(element('enabled').disabled,true);
+  await change('model','value','fixture');
+  assert.equal(element('enabled').disabled,false);
+  await change('provider','value','gemini');
+  assert.equal(element('routing').hidden,true);
+  assert.equal(element('key').value,'');
+  assert.equal(element('consent').checked,false);
+  assert.equal(element('model').value,'');
+  assert.deepEqual(messages.at(-1),{type:'switchProvider',provider:'openrouter',binding:1,choice:'gemini'});
 });

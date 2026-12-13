@@ -23,6 +23,79 @@ test('API session uses text models, never falls back to OAuth and forgets the cr
   await assert.rejects(engine.run(req),/signed_out/);
 });
 
+const textModes={input_modalities:['text','image'],output_modalities:['text']};
+const chatResponse=content=>({choices:[{finish_reason:'stop',message:{content}}]});
+const services=[
+  {
+    provider:'anthropic',keyPrefix:'sk-ant-',slug:'claude-fixture',header:'x-api-key',
+    modelUrl:'https://api.anthropic.com/v1/models?limit=100',url:'https://api.anthropic.com/v1/messages',
+    list:{data:[{id:'claude-fixture',display_name:'Fixture'},null,{id:'other'}]},
+    result:text=>({stop_reason:'end_turn',content:[{type:'thinking',thinking:'ignored'},{type:'text',text}]}),
+    prompt:req=>req.messages[0].content
+  },{
+    provider:'gemini',keyPrefix:'AIza',slug:'gemini-fixture',header:'x-goog-api-key',
+    modelUrl:'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000',
+    url:'https://generativelanguage.googleapis.com/v1beta/models/gemini-fixture:generateContent',
+    list:{models:[
+      {name:'models/gemini-fixture',displayName:'Fixture',supportedGenerationMethods:['generateContent']},
+      {name:'models/gemini-image-fixture',supportedGenerationMethods:['generateContent']},
+      {name:'models/gemini-fixture/../bad',supportedGenerationMethods:['generateContent']},
+    ]},
+    result:text=>({candidates:[{finishReason:'STOP',content:{parts:[{thought:true,text:'ignored'},{text}]}}]}),
+    prompt:req=>req.contents[0].parts[0].text
+  },{
+    provider:'xai',keyPrefix:'xai-',slug:'grok-fixture',header:'Authorization',
+    modelUrl:'https://api.x.ai/v1/language-models',url:'https://api.x.ai/v1/chat/completions',
+    list:{models:[{id:'grok-fixture',...textModes},{id:'grok-imagine',output_modalities:['image']}]},
+    result:chatResponse,prompt:req=>req.messages[1].content
+  },{
+    provider:'openrouter',keyPrefix:'sk-or-v1-',slug:'example/fixture:free',header:'Authorization',
+    modelUrl:'https://openrouter.ai/api/v1/models',url:'https://openrouter.ai/api/v1/chat/completions',
+    list:{data:[
+      {id:'example/fixture:free',name:'Fixture',architecture:textModes},
+      {id:'openrouter/auto',architecture:textModes},
+      {id:'example/embed',architecture:textModes,endpoints:['/api/v1/embeddings']},
+    ]},
+    result:chatResponse,prompt:req=>req.messages[1].content
+  }
+];
+
+for(const service of services)test(`${service.provider} uses its own authenticated models and translation protocol`,async()=>{
+  const {provider,keyPrefix,slug,header,modelUrl,url,list,result,prompt}=service;
+  const key=keyPrefix+'a'.repeat(24),calls=[];
+  const output=JSON.stringify({translations:[{id:1,text:'둘'},{id:0,text:'하나'}]});
+  const engine=new Engine({...account(),connected:false,token(){assert.fail('OAuth must stay isolated');}},async(target,options)=>{
+    calls.push(target);
+    assert.equal(options.redirect,'error');
+    assert.equal(options.credentials,'omit');
+    assert.equal(target.includes(key),false);
+    assert.equal(options.headers[header],header==='Authorization'?'Bearer '+key:key);
+    if(target==='https://openrouter.ai/api/v1/key'&&provider==='openrouter')return Response.json({data:{}});
+    if(target===modelUrl)return Response.json(list);
+    assert.equal(target,url);
+    assert.equal(options.method,'POST');
+    assert.equal(options.body.includes(key),false);
+    const body=JSON.parse(options.body);
+    assert.deepEqual(JSON.parse(prompt(body)),{items:[{id:0,text:'First'},{id:1,text:'Second'}]});
+    if(provider==='openrouter')assert.deepEqual(body.provider,{allow_fallbacks:false});
+    if(provider==='anthropic')assert.match(options.headers['anthropic-version'],/^\d{4}-\d\d-\d\d$/);
+    return Response.json(result(provider==='xai'?'\x60\x60\x60json\n'+output+'\n\x60\x60\x60':output));
+  });
+  const connect={type:'apiConnect',provider,key};
+  await assert.rejects(engine.run({...connect,key:'sk-'+'z'.repeat(24)}),/invalid/);
+  assert.equal(calls.length,0);
+  const {models}=await engine.run(connect);
+  assert.deepEqual(models.map(m=>m.slug),[slug]);
+  const req={...message,provider,model:slug};
+  await assert.rejects(engine.run({...req,provider:'api'}),/signed_out/);
+  await assert.rejects(engine.run({...req,model:'another-model'}),/invalid/);
+  assert.deepEqual((await engine.run(req)).translations,['하나','둘']);
+  await engine.run({type:'logout',provider});
+  await assert.rejects(engine.run(req),/signed_out/);
+  assert.deepEqual(calls,provider==='openrouter'?['https://openrouter.ai/api/v1/key',modelUrl,url]:[modelUrl,url]);
+  assert.equal(JSON.stringify(engine).includes(key),false);
+});
+
 test('release check is local-only until configured and accepts only increasing stable desktop tags',async()=>{
   const repo='example/demo',current='0.1.0-rc1';
   assert.deepEqual(await releaseStatus('',current,()=>assert.fail('network disabled')),{configured:false});

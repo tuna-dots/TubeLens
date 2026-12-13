@@ -7,9 +7,6 @@
     <string name="dist_latest">नवीनतम संस्करण</string>
     <string name="dist_available">नया संस्करण देखें</string>
     <string name="dist_cancel">रद्द करें</string>
-    <string name="dist_notice">आपके अनुरोध पर शीर्षक और विवरण OpenAI को भेजे जाते हैं। स्वचालित अनुवाद के लिए चुने गए क्रिएटर सबटाइटल, दिखाई देने वाली टिप्पणियाँ और चैट भेजी जाती हैं। संवेदनशील जानकारी और बच्चों का निजी डेटा न भेजें।</string>
-    <string name="dist_consent">मैं अनुवाद के लिए ये पाठ OpenAI को भेजने की सहमति देता हूँ।</string>
-    <string name="dist_cost">OpenAI API का शुल्क ChatGPT से अलग है। केवल अपनी कुंजी इस्तेमाल करें।</string>
     <string name="dist_encrypted">कुंजी इस डिवाइस पर एन्क्रिप्ट की जाती है। कनेक्शन हटाने के लिए इसे मिटाएँ।</string>
     <string name="dist_failed">कनेक्शन, लॉगिन और मॉडल की अनुमतियाँ जाँचें।</string>
     <string name="dist_support">डेवलपमेंट में सहयोग दें</string>

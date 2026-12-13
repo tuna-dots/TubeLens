@@ -1,0 +1,15 @@
+<resources>
+    <string name="dist_connection">Çeviri bağlantısı</string>
+    <string name="dist_api_choose">API sağlayıcısı seç</string>
+    <string name="dist_api_replace">API anahtarını veya sağlayıcısını değiştir</string>
+    <string name="dist_api_key">Kişisel API anahtarı</string>
+    <string name="dist_api_notice">Elle çeviri, seçilen başlığı veya açıklamayı %1$s hizmetine gönderir. Otomatik çeviri, içerik üreticisinin altyazılarını, görünür yorumları ve canlı sohbeti gönderebilir. Hassas bilgileri ve çocukların kişisel bilgilerini çevirmekten kaçının.</string>
+    <string name="dist_api_consent">Devam ederek bu metnin çeviri için %1$s hizmetine gönderilmesini kabul edersiniz.</string>
+    <string name="dist_api_cost">API kullanımı ve olası ücretler %1$s API hesabınıza yansıtılır. Kendi anahtarınızı kullanın.</string>
+    <string name="dist_api_routing">OpenRouter metni seçilen modeli çalıştıran sağlayıcıya iletir. Her iki hizmetin veri politikaları geçerli olabilir.</string>
+    <string name="dist_api_remove">Bu işlem, kaydedilen %1$s anahtarını bu cihazdan siler, model seçimini temizler ve otomatik çeviriyi kapatır.</string>
+    <string name="dist_api_privacy">Kaynak metin ve çeviriler uygulama çalışırken bellekte tutulur. Onayı geri çekmek yeni istekleri durdurur ve kayıtlı anahtarı siler. Daha önce gönderilen veriler, bunları alan hizmetlerin politikalarına göre işlenir.</string>
+    <string name="dist_api_policy">Sağlayıcının gizlilik politikası</string>
+    <string name="dist_no_models">Uyumlu model yok. Bağlı hesabın erişim izinlerini kontrol edin.</string>
+    <string name="dist_api_get_key">API anahtarı al</string>
+</resources>

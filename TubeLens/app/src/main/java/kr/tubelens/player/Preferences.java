@@ -16,6 +16,11 @@ public final class Preferences {
     public void putText(String name,String value){store.edit().putString(name,value).apply();}
     public void putFlag(String name,boolean value){store.edit().putBoolean(name,value).apply();}
     public void putNumber(String name,int value){store.edit().putInt(name,value).apply();}
+    boolean clearTranslationConnection() {
+        return store.edit().putBoolean(TranslationConsent.LEGACY_KEY, false)
+            .remove(TranslationConsent.SCOPE_KEY).putBoolean("enabled", false)
+            .remove("model").remove("reasoning").commit();
+    }
     public String model(){return text("model","");}
     public String target(){
         String selected=LanguageRules.supported(text("target",""));

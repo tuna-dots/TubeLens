@@ -1,0 +1,15 @@
+<resources>
+    <string name="dist_connection">翻譯連線</string>
+    <string name="dist_api_choose">選擇 API 供應商</string>
+    <string name="dist_api_replace">更換 API 金鑰或供應商</string>
+    <string name="dist_api_key">個人 API 金鑰</string>
+    <string name="dist_api_notice">手動翻譯會將所選標題或說明傳送給 %1$s。自動翻譯可能傳送創作者字幕、可見留言及即時聊天。請勿翻譯敏感資訊或兒童個人資料。</string>
+    <string name="dist_api_consent">繼續即表示同意將這些文字傳送給 %1$s 以供翻譯。</string>
+    <string name="dist_api_cost">API 用量及費用由你的 %1$s API 帳戶負擔。請使用自己的金鑰。</string>
+    <string name="dist_api_routing">OpenRouter 會將待翻譯文字轉交給運行所選模型的上游供應商。兩方的資料政策均可能適用。</string>
+    <string name="dist_api_remove">這將從此裝置刪除已儲存的 %1$s 金鑰、清除所選模型並關閉自動翻譯。</string>
+    <string name="dist_api_privacy">應用程式執行期間會在記憶體中快取原文及譯文。撤回同意會停止新請求並刪除已儲存的 API 金鑰。已送出的資料依接收服務的政策處理。</string>
+    <string name="dist_api_policy">供應商隱私權政策</string>
+    <string name="dist_no_models">目前沒有相容的模型。請檢查已連線帳戶的存取權限。</string>
+    <string name="dist_api_get_key">取得 API 金鑰</string>
+</resources>

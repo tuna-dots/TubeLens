@@ -2,7 +2,7 @@
 import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {Account,WindowsSessionStore} from './auth.mjs';
-import {Engine,Failure} from './engine.mjs';
+import {Engine,Failure,isApiService} from './engine.mjs';
 import {mkdirSync} from 'node:fs';
 
 if(process.argv[2]!=='tubelens@extension.invalid'&&process.argv[2]!=='chrome-extension://lhihngininnhkoioglgmgdkkaonffomb/')process.exit(1);
@@ -23,7 +23,7 @@ async function dispatch(m){
   try{
     // Each port belongs to one browser profile. An update check may precede sign-in.
     if(process.platform==='win32'&&m.profile!==undefined){
-      if(!['login','models','logout'].includes(m.type)||m.provider==='api'||
+      if(!['login','models','logout'].includes(m.type)||isApiService(m.provider)||
           (boundProfile&&boundProfile!==m.profile))throw new Failure('invalid');
       if(!boundProfile){
         const store=new WindowsSessionStore(import.meta.dirname,m.profile);

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "TubeLens · YouTube Translator",
   "version": "0.1.1",
-  "description": "Translate creator captions, video titles, descriptions, comments and live chat with your own ChatGPT account.",
+  "description": "Translate creator captions, video titles, descriptions, comments and live chat with ChatGPT or a personal API key.",
   "permissions": [
     "storage",
     "nativeMessaging"

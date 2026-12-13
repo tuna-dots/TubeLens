@@ -1,0 +1,15 @@
+<resources>
+    <string name="dist_connection">अनुवाद कनेक्शन</string>
+    <string name="dist_api_choose">API प्रदाता चुनें</string>
+    <string name="dist_api_replace">API कुंजी बदलें या प्रदाता बदलें</string>
+    <string name="dist_api_key">व्यक्तिगत API कुंजी</string>
+    <string name="dist_api_notice">मैन्युअल अनुवाद चुना गया शीर्षक या विवरण %1$s को भेजता है। स्वचालित अनुवाद में निर्माता के उपशीर्षक, दिख रही टिप्पणियाँ और लाइव चैट भेजी जा सकती हैं। संवेदनशील जानकारी और बच्चों की निजी जानकारी से बचें।</string>
+    <string name="dist_api_consent">आगे बढ़कर आप अनुवाद के लिए यह पाठ %1$s को भेजने की सहमति देते हैं।</string>
+    <string name="dist_api_cost">API उपयोग और शुल्क आपके %1$s API खाते से जुड़े हैं। अपनी कुंजी इस्तेमाल करें।</string>
+    <string name="dist_api_routing">OpenRouter पाठ को उस प्रदाता तक पहुँचाता है जो चुना गया मॉडल चलाता है। दोनों सेवाओं की डेटा नीतियाँ लागू हो सकती हैं।</string>
+    <string name="dist_api_remove">इससे इस डिवाइस पर सहेजी गई %1$s कुंजी और मॉडल का चयन हट जाएगा और स्वचालित अनुवाद बंद हो जाएगा।</string>
+    <string name="dist_api_privacy">ऐप चलते समय मूल पाठ और अनुवाद मेमोरी में कैश होते हैं। सहमति वापस लेने पर नए अनुरोध रुकते हैं और सहेजी गई API कुंजी हटती है। भेजे गए डेटा पर उसे पाने वाली सेवाओं की नीतियाँ लागू होती हैं।</string>
+    <string name="dist_api_policy">प्रदाता की निजता नीति</string>
+    <string name="dist_no_models">कोई संगत मॉडल उपलब्ध नहीं है। जुड़े हुए खाते की अनुमतियाँ जाँचें।</string>
+    <string name="dist_api_get_key">API कुंजी पाएँ</string>
+</resources>

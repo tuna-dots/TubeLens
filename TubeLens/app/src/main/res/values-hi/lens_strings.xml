@@ -6,7 +6,6 @@
     <string name="lens_done">हो गया</string>
     <string name="lens_quality">डिफ़ॉल्ट क्वालिटी</string>
     <string name="lens_quality_help">कनेक्शन के हिसाब से डिफ़ॉल्ट क्वालिटी लागू होती है। चुना गया रिज़ॉल्यूशन उपलब्ध न होने पर सबसे नज़दीकी कम क्वालिटी इस्तेमाल होती है।</string>
-    <string name="lens_chatgpt_connection">ChatGPT कनेक्शन</string>
     <string name="lens_continue_chatgpt">ChatGPT के साथ जारी रखें</string>
     <string name="lens_resume">ChatGPT अनुवाद की फिर से अनुमति दें</string>
     <string name="lens_allow_translate">सहमत हों और अनुवाद की अनुमति दें</string>

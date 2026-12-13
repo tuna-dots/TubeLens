@@ -7,9 +7,6 @@
     <string name="dist_latest">الإصدار محدّث</string>
     <string name="dist_available">عرض الإصدار الجديد</string>
     <string name="dist_cancel">إلغاء</string>
-    <string name="dist_notice">تُرسل العناوين والأوصاف إلى OpenAI عند الطلب. ترسل الترجمة التلقائية ما تختاره من ترجمات المنشئ والتعليقات والدردشة الظاهرة. تجنب البيانات الحساسة ومعلومات الأطفال الشخصية.</string>
-    <string name="dist_consent">أوافق على إرسال هذه النصوص إلى OpenAI للترجمة.</string>
-    <string name="dist_cost">تُحاسب واجهة OpenAI API بشكل منفصل عن ChatGPT. استخدم مفتاحك فقط.</string>
     <string name="dist_encrypted">يُشفّر المفتاح على هذا الجهاز. احذفه لقطع الاتصال.</string>
     <string name="dist_failed">تحقق من الاتصال وبيانات الدخول وأذونات النموذج.</string>
     <string name="dist_support">دعم التطوير</string>

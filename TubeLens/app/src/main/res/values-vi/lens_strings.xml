@@ -6,7 +6,6 @@
     <string name="lens_done">Xong</string>
     <string name="lens_quality">Chất lượng mặc định</string>
     <string name="lens_quality_help">Chất lượng mặc định tùy theo kết nối. Nếu không có độ phân giải đã chọn, video sẽ phát ở mức thấp hơn gần nhất.</string>
-    <string name="lens_chatgpt_connection">Kết nối ChatGPT</string>
     <string name="lens_continue_chatgpt">Tiếp tục với ChatGPT</string>
     <string name="lens_resume">Cho phép lại dịch bằng ChatGPT</string>
     <string name="lens_allow_translate">Đồng ý và cho phép dịch</string>

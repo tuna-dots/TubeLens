@@ -1,0 +1,15 @@
+<resources>
+    <string name="dist_connection">Kết nối dịch thuật</string>
+    <string name="dist_api_choose">Chọn nhà cung cấp API</string>
+    <string name="dist_api_replace">Thay khóa API hoặc đổi nhà cung cấp</string>
+    <string name="dist_api_key">Khóa API cá nhân</string>
+    <string name="dist_api_notice">Dịch thủ công gửi tiêu đề hoặc mô tả đã chọn tới %1$s. Dịch tự động có thể gửi phụ đề của người sáng tạo, bình luận đang hiển thị và nội dung trò chuyện trực tiếp. Tránh thông tin nhạy cảm và dữ liệu cá nhân của trẻ em.</string>
+    <string name="dist_api_consent">Khi tiếp tục, bạn đồng ý gửi văn bản này đến %1$s để dịch.</string>
+    <string name="dist_api_cost">Mức sử dụng API và các khoản phí được tính vào tài khoản API của bạn tại %1$s. Hãy dùng khóa của chính bạn.</string>
+    <string name="dist_api_routing">OpenRouter chuyển văn bản đến nhà cung cấp vận hành mô hình đã chọn. Chính sách dữ liệu của cả hai dịch vụ có thể được áp dụng.</string>
+    <string name="dist_api_remove">Thao tác này xóa khóa %1$s đã lưu trên thiết bị, bỏ chọn mô hình và tắt dịch tự động.</string>
+    <string name="dist_api_privacy">Văn bản gốc và bản dịch được lưu trong bộ nhớ khi ứng dụng chạy. Rút lại sự đồng ý sẽ dừng các yêu cầu mới và xóa khóa đã lưu. Dữ liệu đã gửi được các dịch vụ tiếp nhận xử lý theo chính sách của họ.</string>
+    <string name="dist_api_policy">Chính sách quyền riêng tư của nhà cung cấp</string>
+    <string name="dist_no_models">Không có mô hình tương thích. Hãy kiểm tra quyền của tài khoản đã kết nối.</string>
+    <string name="dist_api_get_key">Lấy khóa API</string>
+</resources>

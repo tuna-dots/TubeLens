@@ -1,0 +1,15 @@
+<resources>
+    <string name="dist_connection">翻訳の接続</string>
+    <string name="dist_api_choose">API プロバイダーを選択</string>
+    <string name="dist_api_replace">API キーを交換するかプロバイダーを変更</string>
+    <string name="dist_api_key">個人用 API キー</string>
+    <string name="dist_api_notice">手動翻訳では、選択したタイトルや説明を %1$s に送信します。自動翻訳では、投稿者の字幕、表示中のコメント、ライブチャットが送信される場合があります。機密情報や子どもの個人情報は翻訳しないでください。</string>
+    <string name="dist_api_consent">続行すると、翻訳のためにテキストを %1$s に送信することに同意したことになります。</string>
+    <string name="dist_api_cost">API の使用量と料金は %1$s の API アカウントに計上されます。ご自身のキーを使用してください。</string>
+    <string name="dist_api_routing">OpenRouter は、選択したモデルを運用するプロバイダーに翻訳対象のテキストを転送します。両サービスのデータポリシーが適用される場合があります。</string>
+    <string name="dist_api_remove">この端末に保存された %1$s のキーとモデル選択を削除し、自動翻訳をオフにします。</string>
+    <string name="dist_api_privacy">アプリの実行中は、原文と翻訳文がメモリに一時保存されます。同意を取り消すと、新しい要求を停止し、保存された API キーを削除します。すでに送信したデータは受信サービスのポリシーに従って処理されます。</string>
+    <string name="dist_api_policy">プロバイダーのプライバシーポリシー</string>
+    <string name="dist_no_models">利用できる対応モデルがありません。接続したアカウントのアクセス権を確認してください。</string>
+    <string name="dist_api_get_key">API キーを取得</string>
+</resources>

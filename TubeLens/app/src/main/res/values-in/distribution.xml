@@ -7,9 +7,6 @@
     <string name="dist_latest">Sudah terbaru</string>
     <string name="dist_available">Lihat versi baru</string>
     <string name="dist_cancel">Batal</string>
-    <string name="dist_notice">Judul dan deskripsi dikirim ke OpenAI atas permintaan. Terjemahan otomatis mengirim subtitel kreator yang dipilih, komentar dan chat yang terlihat. Hindari data sensitif dan data pribadi anak.</string>
-    <string name="dist_consent">Saya setuju mengirim teks ini ke OpenAI untuk diterjemahkan.</string>
-    <string name="dist_cost">API OpenAI ditagih terpisah dari ChatGPT. Gunakan kunci Anda sendiri.</string>
     <string name="dist_encrypted">Kunci dienkripsi di perangkat ini. Hapus untuk memutuskan koneksi.</string>
     <string name="dist_failed">Periksa koneksi, kredensial dan izin model.</string>
     <string name="dist_support">Dukung pengembangan</string>

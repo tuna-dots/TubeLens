@@ -111,48 +111,64 @@ private struct SystemBrowser: UIViewControllerRepresentable {
 
 @MainActor private struct APISettings: View {
     @State private var key = ""
-    @State private var saved = false
+    @State private var provider: TranslationProvider?
+    @State private var saved: TranslationProvider?
     @State private var accepted = false
     @State private var notice = ""
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
         VStack(alignment: .leading, spacing: 15) {
-            Label(tr("api"), systemImage: "key").font(.headline)
-            Text(tr("apiAppNotice"))
-            Toggle(tr("apiAccept"), isOn: $accepted)
-            SecureField(tr("apiKey"), text: $key)
-                #if os(iOS)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                #endif
-                .textFieldStyle(.roundedBorder)
-            HStack {
-                Button(tr(saved ? "replaceKey" : "saveKey")) { save() }
-                    .disabled(!accepted || key.isEmpty)
-                if saved { Button(tr("deleteKey"), role: .destructive) { remove() } }
+            Label(tr("apiKey"), systemImage: "key").font(.headline)
+            if let saved {
+                Text(tr("savedKey").replacingOccurrences(of: "%s", with: saved.displayName))
             }
+            Picker(tr("providerLabel"), selection: $provider) {
+                Text(tr("chooseProvider")).tag(Optional<TranslationProvider>.none)
+                ForEach(TranslationProvider.allCases.filter(\.isPersonalAPI), id: \.self) { option in
+                    Text(option.displayName).tag(Optional(option))
+                }
+            }
+            if let provider {
+                Text(tr("personalAppNotice").replacingOccurrences(of: "%s", with: provider.displayName))
+                if provider == .openrouter { Text(tr("routerNotice")) }
+                Toggle(tr("personalAccept"), isOn: $accepted)
+                SecureField(tr("apiKey"), text: $key)
+                    #if os(iOS)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    #endif
+                    .textFieldStyle(.roundedBorder)
+                if let url = provider.keyManagementURL {
+                    Link(tr("getAPIKey"), destination: url)
+                        .font(.callout)
+                }
+                Button(tr(saved == nil ? "saveKey" : "replaceKey")) { save(provider) }
+                    .disabled(!accepted || key.isEmpty)
+            }
+            if saved != nil { Button(tr("deleteKey"), role: .destructive) { remove() } }
             if !notice.isEmpty { Text(notice).font(.callout).foregroundStyle(.secondary) }
         }
         .padding(20).background(.quaternary, in: RoundedRectangle(cornerRadius: 18))
         .onAppear { check() }
+        .onChange(of: provider) { _, _ in key = ""; accepted = false; notice = "" }
         .onChange(of: phase) { _, newPhase in if newPhase == .active { check() } }
     }
 
     private func check() {
-        do { saved = try Vault.readAPI() != nil }
+        do { saved = try Vault.readAPI()?.provider }
         catch { notice = tr("keychainError") }
     }
 
-    private func save() {
+    private func save(_ provider: TranslationProvider) {
         guard accepted else { return }
         defer { key = ""; accepted = false }
         do {
-            try Vault.saveAPI(key)
-            saved = true
+            try Vault.saveAPI(key, provider: provider)
+            saved = provider
             notice = tr("openPopup")
         } catch EngineError.invalid {
-            notice = tr("invalidKey")
+            notice = tr("invalidPersonalKey")
         } catch {
             notice = tr("keychainError")
         }
@@ -163,7 +179,7 @@ private struct SystemBrowser: UIViewControllerRepresentable {
         accepted = false
         do {
             try Vault.removeAPI()
-            saved = false
+            saved = nil
             notice = tr("keyRemoved")
         } catch { notice = tr("keychainError") }
     }

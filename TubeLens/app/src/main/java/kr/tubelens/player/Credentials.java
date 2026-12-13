@@ -35,16 +35,28 @@ public final class Credentials {
         FileOutputStream stream=null;try{stream=file.startWrite();stream.write(cipher.getIV());stream.write(ciphertext);file.finishWrite(stream);}catch(Exception e){if(stream!=null)file.failWrite(stream);throw e;}
     }
     public synchronized JSONArray accounts() throws Exception{return new JSONArray(state().getJSONArray("accounts").toString());}
-    synchronized boolean keyMode(){
-        try{return !state().optString("apiKey").isEmpty();}
-        catch(Exception e){return false;}
+    synchronized ApiProvider apiProvider() throws Exception {
+        JSONObject data = state();
+        if (data.optString("apiKey").isEmpty()) return null;
+        // Prior Android versions only stored OpenAI keys.
+        return ApiProvider.valueOf(data.optString("apiProvider", ApiProvider.OPENAI.name()));
     }
-    synchronized String apiKey() throws Exception{return state().getString("apiKey");}
-    synchronized void setApiKey(String next) throws Exception{
-        JSONObject data=state();
-        Object old=data.opt("apiKey");
-        if(next==null)data.remove("apiKey");else data.put("apiKey",next);
-        try{save();}catch(Exception e){data.put("apiKey",old);throw e;}
+    synchronized String apiKey(ApiProvider expected) throws Exception {
+        if (expected == null || expected != apiProvider()) throw new TranslationCancelled();
+        return state().getString("apiKey");
+    }
+    synchronized void setApiKey(ApiProvider provider, String next) throws Exception {
+        JSONObject data = state();
+        Object oldKey = data.opt("apiKey"), oldProvider = data.opt("apiProvider");
+        data.put("apiKey", next);
+        data.put("apiProvider", next == null ? null : provider.name());
+        try {
+            save();
+        } catch (Exception e) {
+            data.put("apiKey", oldKey);
+            data.put("apiProvider", oldProvider);
+            throw e;
+        }
     }
     public synchronized JSONObject active() throws Exception{return account(state().optString("active"));}
     public synchronized JSONObject account(String id) throws Exception{JSONArray list=state().getJSONArray("accounts");for(int i=0;i<list.length();i++)if(id.equals(list.getJSONObject(i).optString("id")))return list.getJSONObject(i);return null;}

@@ -3,6 +3,7 @@
 const api = browser;
 const reject = error => ({ok:false, error});
 const allowed = url => /^https:\/\/(?:www|m)\.youtube\.com\/(?!signin|login|accounts|logout|consent)/i.test(url || '');
+const providers = new Set(['chatgpt','api','anthropic','gemini','xai','openrouter']);
 let revision = 0;
 api.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes.settings) revision++;
@@ -24,20 +25,24 @@ async function dispatch(m, sender) {
       texts.join('').length > 6000) return reject('invalid');
   const at = revision;
   const {settings:s} = await api.storage.local.get('settings');
-  if (at !== revision || s?.consent !== true || !s.connection || !s.model ||
-      s.target !== m.target) return reject('consent');
+  if (at !== revision || s?.consent !== true || !s.connection || !s.model || !s.consentID ||
+      !providers.has(s.provider) || s.consentProvider !== s.provider ||
+      s.provider !== m.provider || s.consentID !== m.consentID ||
+      s.connection !== m.connection || s.model !== m.model || s.target !== m.target) return reject('consent');
   if (!manual && (!['comments','chat','captions'].includes(kind) ||
       s.enabled !== true || s[kind] !== true)) return reject('disabled');
   const reply = await api.runtime.sendNativeMessage('kr.tubelens.safari', {
     type:'translate', connection:s.connection, model:s.model, target:s.target, texts, kind,
-    provider:s.provider === 'api' ? 'api' : 'chatgpt'
+    provider:s.provider
   });
   if (at !== revision) return reject('disabled');
   if (reply?.ok !== true) {
     if (reply?.error === 'signed_out') {
       const {settings:current} = await api.storage.local.get('settings');
-      if (current?.connection === s.connection && current.provider === s.provider && at === revision) {
-        await api.storage.local.set({settings:{...current, consent:false, enabled:false, model:'', connection:''}});
+      if (current?.connection === s.connection && current.provider === s.provider &&
+          current.consentID === s.consentID && at === revision) {
+        await api.storage.local.set({settings:{...current, consent:false, enabled:false, model:'', connection:'',
+                                                consentProvider:'', consentID:''}});
       }
     }
     return reject(reply?.error || 'host');

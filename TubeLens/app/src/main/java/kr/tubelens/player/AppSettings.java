@@ -161,7 +161,7 @@ final class AppSettings extends Dialog {
         mobileValue=qualityRow(playback,text(R.string.lens_mobile_data),PlaybackQuality.MOBILE,R.drawable.network_mobile);
         updateQuality();
         label(playback,text(R.string.lens_quality_help),14,muted);
-        LinearLayout identity=section(main,text(R.string.lens_chatgpt_connection));
+        LinearLayout identity=section(main,text(R.string.dist_connection));
         account=label(identity,"",17,ink);account.setTypeface(Typeface.DEFAULT_BOLD);
         description=label(identity,"",14,muted);
         connect=button(identity,text(R.string.lens_continue_chatgpt),true,()->signIn(""));
@@ -259,31 +259,34 @@ final class AppSettings extends Dialog {
         });
     }
     private void requestConsent(String action,Runnable accepted){
+        if(app.keyMode())return;
         dialog().setTitle(text(R.string.lens_disclosure_title))
             .setMessage(text(R.string.lens_disclosure_content))
             .setNegativeButton(text(R.string.lens_decline),null)
             .setPositiveButton(action,(d,i)->{
-                TranslationConsent.setAccepted(prefs,true);
+                if(app.keyMode())return;
+                TranslationConsent.setAccepted(prefs,null);
                 accepted.run();
             }).show();
     }
     private void privacy(){
-        String disclosure=app.keyMode()?DistributionSettings.disclosure(this):text(R.string.lens_disclosure_content);
+        ApiProvider provider = app.provider();
+        String disclosure = provider == null
+            ? text(R.string.lens_disclosure_content)+"\n\n"+text(R.string.lens_privacy_details)
+            : DistributionSettings.disclosure(this,provider)+"\n\n"+text(R.string.dist_api_privacy);
+        String policy = provider == null ? (prefs.uiLanguage().equals("ko")
+            ? "https://openai.com/ko-KR/policies/kr-privacy-policy/" : "https://openai.com/policies/privacy-policy/")
+            : provider.privacyUrl;
         AlertDialog.Builder details=dialog().setTitle(text(R.string.lens_privacy_title))
-            .setMessage(disclosure+"\n\n"+text(R.string.lens_privacy_details))
-            .setPositiveButton(text(R.string.lens_close),null)
-            .setNeutralButton(text(R.string.lens_openai_policy),(d,i)->openWeb(prefs.uiLanguage().equals("ko")?"https://openai.com/ko-KR/policies/kr-privacy-policy/":"https://openai.com/policies/privacy-policy/"));
-        if(TranslationConsent.accepted(prefs))details.setNegativeButton(text(R.string.lens_withdraw),(d,i)->withdrawConsent());
+            .setMessage(disclosure).setPositiveButton(text(R.string.lens_close),null)
+            .setNeutralButton(text(provider==null?R.string.lens_openai_policy:R.string.dist_api_policy),(d,i)->openWeb(policy));
+        if(app.hasConsent(provider))details.setNegativeButton(text(R.string.lens_withdraw),(d,i)->{
+            if(app.provider()==provider)withdrawConsent();
+        });
         details.show();
     }
     private void withdrawConsent(){
-        TranslationConsent.setAccepted(prefs,false);
-        app.auth.cancel();
-        prefs.setEnabled(false);
-        app.resetTranslations();
-        app.lastError="";
-        app.message(text(R.string.lens_withdrawn));
-        DistributionSettings.withdraw(this);
+        if(DistributionSettings.change(this,null,null))app.message(text(R.string.lens_withdrawn));
         update();
     }
     private void serviceNotice(){
@@ -316,14 +319,14 @@ final class AppSettings extends Dialog {
                 dialog().setTitle(items[i]).setItems(actions,(q,n)->{
                     if(!a.has("access_token")||n==1){signIn(id);}
                     else if(n==2)app.auth.logout(id,text(R.string.lens_signing_out));
-                    else if(TranslationConsent.accepted(prefs))activateAccount(a);
+                    else if(app.chatGptConsent())activateAccount(a);
                     else requestConsent(text(R.string.lens_allow_translate),()->activateAccount(a));
                 }).show();
             }).show();
         }catch(Exception e){app.error(text(R.string.lens_accounts_unavailable));}
     }
     private void activateAccount(JSONObject account){
-        if(app.auth.signingOut())return;
+        if(app.auth.signingOut()||!app.chatGptConsent())return;
         try{
             app.stop();app.credentials.activate(account.getString("id"));prefs.putText("model","");
             app.resetTranslations();app.signedIn(account);
@@ -332,6 +335,7 @@ final class AppSettings extends Dialog {
     private String label(JSONObject a){String email=a.optString("email");return email.isEmpty()?a.optString("label",text(R.string.lens_linked_account)):email;}
     private void pickModel(){
         List<ModelGateway.Model> choices=app.models;
+        ApiProvider provider=app.provider();
         if(choices.isEmpty()){app.refreshModels(true);return;}
         String[] items=new String[choices.size()];int selected=-1;
         for(int i=0;i<items.length;i++){
@@ -339,6 +343,7 @@ final class AppSettings extends Dialog {
             if(m.slug().equals(prefs.model()))selected=i;
         }
         choose(text(app.keyMode()?R.string.lens_choose_model:R.string.lens_chatgpt_models),items,selected,i->{
+            if(provider!=app.provider()||choices!=app.models||!app.hasConsent(provider))return;
             prefs.putText("model",choices.get(i).slug());prefs.putText("reasoning","default");
             app.lastError="";app.invalidate(true);app.message(prefs.enabled()?text(R.string.lens_translating):text(R.string.lens_model_selected));
         });
@@ -359,9 +364,10 @@ final class AppSettings extends Dialog {
         JSONObject a=null;boolean saved=false;
         try{a=app.credentials.active();saved=app.credentials.accounts().length()>0;}
         catch(Exception e){status.setText(text(R.string.lens_credentials_unavailable));}
-        boolean consent=!signingOut&&TranslationConsent.accepted(prefs),keyMode=app.keyMode();
+        ApiProvider provider=app.provider();
+        boolean consent=!signingOut&&app.hasConsent(provider),keyMode=provider!=null;
         boolean linked=a!=null&&a.has("access_token"),ready=consent&&LensApplication.usable(a);
-        String uid=consent&&keyMode?"api":consent&&linked?a.optString("id"):"";
+        String uid=consent&&keyMode?provider.name():consent&&linked?a.optString("id"):"";
         if(!uid.equals(activeId)){activeId=uid;if(ready||(consent&&keyMode))app.refreshModels(false);}
         account.setText(pending?text(R.string.lens_signing_in):linked?label(a):text(R.string.lens_translate_chatgpt));
         String privacy=text(R.string.lens_privacy_summary);
@@ -394,11 +400,13 @@ final class AppSettings extends Dialog {
         show(effort,ready&&LanguageRules.efforts(prefs.model()).length>1);
         effort.setText(text(R.string.lens_effort_title,effortName(prefs.reasoning())));
         if(keyMode){
-            account.setText(R.string.dist_api);description.setText(DistributionSettings.cost(this));
-            for(View view:new View[]{connect,resumeConsent,other,cancel,retry,usage})show(view,false);
+            account.setText(provider.label);description.setText(DistributionSettings.cost(this,provider));
+            for(View view:new View[]{connect,other,cancel,retry,usage})show(view,false);
+            resumeConsent.setOnClickListener(v->DistributionSettings.resume(this,provider));
+            show(resumeConsent,!consent&&!pending&&!signingOut);
             show(chooseModel,consent&&!pending);show(models,consent&&!pending);
             show(stats,consent&&app.translator.calls.get()>0);
-            show(effort,consent&&LanguageRules.efforts(prefs.model()).length>1);
+            show(effort,provider==ApiProvider.OPENAI&&consent&&LanguageRules.efforts(prefs.model()).length>1);
         }
     }
 

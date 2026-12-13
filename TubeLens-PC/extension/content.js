@@ -20,7 +20,10 @@
       dual: value?.dual === true,
       target: LANGUAGES.has(value?.target) ? value.target : 'ko',
       model: typeof value?.model === 'string' ? value.model : '',
-      consent: value?.consent === true,
+      provider: typeof value?.provider === 'string' ? value.provider : 'chatgpt',
+      binding: Number.isSafeInteger(value?.binding) ? value.binding : 0,
+      consent: value?.consent === true&&(value.consentProvider===(value.provider??'chatgpt')||
+        (!value.consentProvider&&!value.binding&&['chatgpt','api'].includes(value.provider??'chatgpt'))),
     };
   }
 
@@ -140,7 +143,8 @@
     busy.add(kind);
     for (const value of batch) pending.add(key(kind, value));
     try {
-      const request = {type: 'translate', kind, texts: batch, target: current.target};
+      const request = {type: 'translate', kind, texts: batch, target: current.target,
+        provider:current.provider,binding:current.binding};
       let response = await extension.runtime.sendMessage(request);
       // Only busy means the helper refused the job before contacting the provider.
       // Never repeat an uncertain, rate-limited or signed-out request.

@@ -21,6 +21,16 @@ test('settings localize in 17 languages and switching providers forgets consent 
       window.browser={storage:{local:{get:async()=>structuredClone(storage),set:async data=>Object.assign(storage,structuredClone(data))}},
         runtime:{sendMessage:async m=>{
           if(m.type==='releaseInfo')return {ok:true,configured:false};
+          if(m.type==='saveSettings'){
+            storage.settings={...storage.settings,...m.patch};
+            if(m.patch.consent)storage.settings.consentProvider=m.provider;
+            return {ok:true};
+          }
+          if(m.type==='switchProvider'){
+            storage.settings={...storage.settings,provider:m.choice,binding:m.binding+1,
+              consent:false,consentProvider:null,enabled:false,model:''};
+            return {ok:true,settings:structuredClone(storage.settings)};
+          }
           if(m.type==='apiConnect'&&m.key==='sk-'+'x'.repeat(20))return {ok:true,models:[{slug:'fixture',name:'fixture'}]};
           return {ok:true};
         }}};
@@ -37,11 +47,49 @@ test('settings localize in 17 languages and switching providers forgets consent 
       assert.equal(await page.locator('#autoHint').isVisible(),true);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),360);
     }
+    const keyPages = new Map([
+      ['api','https://platform.openai.com/api-keys'],
+      ['anthropic','https://platform.claude.com/keys/api-keys'],
+      ['gemini','https://aistudio.google.com/api-keys'],
+      ['xai','https://console.x.ai/team/default/api-keys'],
+      ['openrouter','https://openrouter.ai/settings/keys'],
+    ]);
+    const keyVisits = [];
+    await page.context().route(/^https:\/\//, async route => {
+      if (route.request().isNavigationRequest()) keyVisits.push(route.request());
+      await route.fulfill({contentType:'text/plain',body:'API key page fixture'});
+    });
+    for (const variant of ['extension','firefox']) {
+      await page.goto(url.replace('/extension/',`/${variant}/`)+'#en');
+      const link = page.locator('#getKey');
+      assert.ok(await link.isHidden());
+      const visitsBeforeSelection = keyVisits.length;
+      for (const [provider,destination] of keyPages) {
+        const visitsBeforeClick = keyVisits.length;
+        await page.selectOption('#provider',provider);
+        await page.waitForFunction(href=>document.querySelector('#getKey').getAttribute('href')===href,destination);
+        assert.ok(await link.isVisible());
+        assert.equal(await link.textContent(),'Get API key');
+        assert.equal(await link.getAttribute('target'),'_blank');
+        assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
+        assert.equal(keyVisits.length,visitsBeforeClick);
+        await page.fill('#key','fixture-key-that-must-not-leave-the-page');
+        const [tab] = await Promise.all([page.waitForEvent('popup'),link.click()]);
+        await tab.waitForURL(destination);
+        assert.equal(await tab.evaluate(()=>window.opener===null),true);
+        assert.equal(keyVisits.at(-1).url(),destination);
+        assert.equal((await keyVisits.at(-1).allHeaders()).referer,undefined);
+        await tab.close();
+      }
+      assert.deepEqual(keyVisits.slice(visitsBeforeSelection).map(request=>request.url()),[...keyPages.values()]);
+    }
+    await page.goto(url+'#en');
     await page.selectOption('#provider','api');
     await page.fill('#key','sk-'+'x'.repeat(20));
     assert.ok(await page.locator('#useKey').isDisabled());
     await page.check('#consent');await page.click('#useKey');
     await page.waitForFunction(()=>window.stored.settings.model==='fixture');
+    assert.ok(await page.locator('#getKey').isHidden());
     assert.equal(await page.locator('#key').inputValue(),'');
     assert.equal(await page.evaluate(()=>JSON.stringify(window.stored).includes('sk-')),false);
     await page.check('#comments');

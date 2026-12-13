@@ -1,0 +1,15 @@
+<resources>
+    <string name="dist_connection">Übersetzungsverbindung</string>
+    <string name="dist_api_choose">API-Anbieter auswählen</string>
+    <string name="dist_api_replace">API-Schlüssel ersetzen oder Anbieter wechseln</string>
+    <string name="dist_api_key">Persönlicher API-Schlüssel</string>
+    <string name="dist_api_notice">Die manuelle Übersetzung sendet den ausgewählten Titel oder die Beschreibung an %1$s. Die automatische Übersetzung kann Untertitel des Erstellers, sichtbare Kommentare und Livechat senden. Vermeide sensible Daten und personenbezogene Daten von Kindern.</string>
+    <string name="dist_api_consent">Wenn du fortfährst, stimmst du zu, dass dieser Text zur Übersetzung an %1$s gesendet wird.</string>
+    <string name="dist_api_cost">API-Nutzung und mögliche Kosten werden über dein API-Konto bei %1$s abgerechnet. Verwende deinen eigenen Schlüssel.</string>
+    <string name="dist_api_routing">OpenRouter leitet den Text an einen Anbieter weiter, der das ausgewählte Modell betreibt. Die Datenschutzregeln beider Dienste können gelten.</string>
+    <string name="dist_api_remove">Der gespeicherte %1$s-Schlüssel wird von diesem Gerät gelöscht, die Modellauswahl wird zurückgesetzt und die automatische Übersetzung wird deaktiviert.</string>
+    <string name="dist_api_privacy">Originaltexte und Übersetzungen werden während der Laufzeit im Arbeitsspeicher zwischengespeichert. Der Widerruf stoppt neue Anfragen und löscht den gespeicherten Schlüssel. Für bereits gesendete Daten gelten die Richtlinien der empfangenden Dienste.</string>
+    <string name="dist_api_policy">Datenschutzrichtlinie des Anbieters</string>
+    <string name="dist_no_models">Keine kompatiblen Modelle verfügbar. Prüfe den Zugang im verbundenen Konto.</string>
+    <string name="dist_api_get_key">API-Schlüssel erhalten</string>
+</resources>

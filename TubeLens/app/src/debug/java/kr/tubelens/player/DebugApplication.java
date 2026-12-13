@@ -13,8 +13,8 @@ public final class DebugApplication extends LensApplication {
     @Override ModelGateway makeGateway(){
         if(!new File(getFilesDir(),"local-fixtures").isFile())return super.makeGateway();
         return new ModelGateway(this){
-            @Override List<Model> models(){return List.of(new Model("test-stream","테스트 응답"));}
-            @Override String complete(JSONObject body, BooleanSupplier valid)throws Exception{
+            @Override List<Model> models(ApiProvider provider, BooleanSupplier valid){return List.of(new Model("test-stream","테스트 응답"));}
+            @Override String complete(ApiProvider provider, JSONObject body, BooleanSupplier valid)throws Exception{
                 if(body.optBoolean("store",true)||!body.optBoolean("stream")||!"test-stream".equals(body.getString("model")))throw new AssertionError("Wrong fixture");
                 JSONArray inputs=new JSONObject(body.getJSONArray("input").getJSONObject(0).getString("content")).getJSONArray("items");
                 JSONArray translations=new JSONArray();
@@ -44,15 +44,15 @@ public final class DebugApplication extends LensApplication {
                 JSONObject account=new JSONObject().put("id","local-only").put("label","로컬 응답 시험")
                    .put("access_token","local-only").put("scope","chatgpt.tokens.use.direct");
                 credentials.put(account);
-                TranslationConsent.setAccepted(prefs,true);
+                TranslationConsent.setAccepted(prefs,null);
                 prefs.putText("model","test-stream");
                 prefs.setEnabled(!new File(getFilesDir(),"manual-only").exists());
                 prefs.putFlag("welcome",true);
-                models=api.models();
+                models=api.models(null,this::chatGptConsent);
                 io.execute(NativeChecks::check);
                 Log.i("LensTest","debug fixture active");
             }else if(credentials.active()!=null&&"local-only".equals(credentials.active().optString("id"))){
-                TranslationConsent.setAccepted(prefs,false);
+                prefs.clearTranslationConnection();
                 credentials.clearTokens("local-only");prefs.putText("model","");prefs.setEnabled(false);
             }
         }catch(Exception e){throw new AssertionError(e);}

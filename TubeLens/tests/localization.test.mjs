@@ -9,8 +9,8 @@ const res=new URL('../app/src/main/res/',import.meta.url);
 const java=new URL('../app/src/main/java/kr/tubelens/player/',import.meta.url);
 const codes=['ko','en','ja','zh-Hans','zh-Hant','es','pt','de','fr','ru','it','tr','ar','vi','id','hi','th'];
 const qualifiers={'en':'values','zh-Hans':'values-b+zh+Hans','zh-Hant':'values-b+zh+Hant','id':'values-in'};
-const resource=code=>new Map(Array.from(readFileSync(new URL(
-  (qualifiers[code]||'values-'+code)+'/lens_strings.xml',res),'utf8')
+const resource=(code,file='lens_strings.xml')=>new Map(Array.from(readFileSync(new URL(
+  (qualifiers[code]||'values-'+code)+'/'+file,res),'utf8')
   .matchAll(/<string name="([^"]+)">([^<]+)<\/string>/g),m=>m.slice(1)));
 const placeholders=text=>Array.from(text.matchAll(/%\d+\$[ds]/g),m=>m[0]).sort();
 
@@ -26,6 +26,21 @@ test('every display language includes settings, consent text and its formatting 
     for(const key of ['lens_disclosure_content','lens_privacy_details','lens_service_notice']){
       assert.ok(localized.get(key).includes('\\n\\n'),code+' '+key);
       if(code!=='en')assert.notEqual(localized.get(key),en.get(key),code+' '+key);
+    }
+  }
+});
+
+test('provider disclosure and key controls are available in all display languages',()=>{
+  const file='api_providers.xml';
+  const en=resource('en',file);
+  assert.equal(en.size,13);
+  assert.equal(en.get('dist_api_get_key'),'Get API key');
+  for(const code of codes){
+    const localized=resource(code,file);
+    assert.deepEqual([...localized.keys()].sort(),[...en.keys()].sort(),code);
+    for(const [key,value] of en){
+      assert.deepEqual(placeholders(localized.get(key)),placeholders(value),code+' '+key);
+      if(code!=='en')assert.notEqual(localized.get(key),value,code+' '+key);
     }
   }
 });

@@ -7,9 +7,6 @@
     <string name="dist_latest">最新です。</string>
     <string name="dist_available">新しいバージョンを見る</string>
     <string name="dist_cancel">キャンセル</string>
-    <string name="dist_notice">タイトルと説明は翻訳ボタンを押すとOpenAIに送信されます。自動翻訳では選択した投稿者字幕と表示中のコメントやチャットも送信します。機密情報や子どもの個人情報は送信しないでください。</string>
-    <string name="dist_consent">翻訳のためにこのテキストをOpenAIに送信することに同意します。</string>
-    <string name="dist_cost">OpenAI APIはChatGPTと別料金です。ご自身のキーを使用してください。</string>
     <string name="dist_encrypted">キーはこの端末に暗号化して保存します。削除すると接続を解除します。</string>
     <string name="dist_failed">接続、認証情報、モデルの権限を確認してください。</string>
     <string name="dist_support">開発を支援</string>

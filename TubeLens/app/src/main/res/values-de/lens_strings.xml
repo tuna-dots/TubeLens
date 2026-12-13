@@ -6,7 +6,6 @@
     <string name="lens_done">Fertig</string>
     <string name="lens_quality">Standardqualität</string>
     <string name="lens_quality_help">Die Standardqualität richtet sich nach der Verbindung. Ist die gewählte Auflösung nicht verfügbar, wird die nächstniedrigere Auflösung verwendet.</string>
-    <string name="lens_chatgpt_connection">ChatGPT-Verbindung</string>
     <string name="lens_continue_chatgpt">Mit ChatGPT fortfahren</string>
     <string name="lens_resume">ChatGPT-Übersetzung erneut erlauben</string>
     <string name="lens_allow_translate">Zustimmen und Übersetzung erlauben</string>

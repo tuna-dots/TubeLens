@@ -1,0 +1,15 @@
+<resources>
+    <string name="dist_connection">Translation connection</string>
+    <string name="dist_api_choose">Choose an API provider</string>
+    <string name="dist_api_replace">Replace API key or change provider</string>
+    <string name="dist_api_key">Personal API key</string>
+    <string name="dist_api_notice">Manual translation sends the selected title or description to %1$s. Automatic translation can send creator captions, visible comments and live chat. Avoid sensitive information and children’s personal information.</string>
+    <string name="dist_api_consent">By continuing, you agree to send this text to %1$s for translation.</string>
+    <string name="dist_api_cost">API usage and any charges are handled by %1$s under your API account. Use your own key.</string>
+    <string name="dist_api_routing">OpenRouter routes translation text to an upstream provider for the selected model. Both services’ data policies can apply.</string>
+    <string name="dist_api_remove">This removes the saved %1$s key from this device, clears the selected model and turns off automatic translation.</string>
+    <string name="dist_api_privacy">Original text and translations are cached in memory while the app runs. Withdrawing consent stops new requests and deletes the saved API key. The services that received previous requests handle their data under their policies.</string>
+    <string name="dist_api_policy">Provider privacy policy</string>
+    <string name="dist_no_models">No compatible models are available. Check access in the connected account.</string>
+    <string name="dist_api_get_key">Get API key</string>
+</resources>

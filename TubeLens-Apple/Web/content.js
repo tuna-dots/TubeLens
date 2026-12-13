@@ -20,7 +20,10 @@
       dual: value?.dual === true,
       target: LANGUAGES.has(value?.target) ? value.target : 'ko',
       model: typeof value?.model === 'string' ? value.model : '',
-      consent: value?.consent === true,
+      provider: typeof value?.provider === 'string' ? value.provider : '',
+      connection: typeof value?.connection === 'string' ? value.connection : '',
+      consentID: typeof value?.consentID === 'string' ? value.consentID : '',
+      consent: value?.consent === true && !!value.provider && value.consentProvider === value.provider && !!value.consentID,
     };
   }
 
@@ -140,7 +143,9 @@
     busy.add(kind);
     for (const value of batch) pending.add(key(kind, value));
     try {
-      const request = {type: 'translate', kind, texts: batch, target: current.target};
+      const request = {type: 'translate', kind, texts: batch, target: current.target,
+                       provider: current.provider, consentID: current.consentID,
+                       connection: current.connection, model: current.model};
       let response = await extension.runtime.sendMessage(request);
       // Only busy means the helper refused the job before contacting the provider.
       // Never repeat an uncertain, rate-limited or signed-out request.
@@ -418,7 +423,9 @@
   const applySettings = value => {
     const next = settings(value);
     if (JSON.stringify(next) === JSON.stringify(current)) return;
-    clear(false, next.consent && next.enabled && next.captions && mode('captions'));
+    const sameConsent = next.provider === current.provider && next.connection === current.connection &&
+      next.consentID === current.consentID;
+    clear(false, sameConsent && next.consent && next.enabled && next.captions && mode('captions'));
     current = next;
     tick();
   };

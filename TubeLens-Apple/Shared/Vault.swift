@@ -15,20 +15,71 @@ struct Connection: Codable {
     var grant: ChatGrant
 }
 
-enum TranslationProvider: String, Sendable {
-    case chatgpt, api
+enum TranslationProvider: String, Codable, CaseIterable, Sendable {
+    case chatgpt, api, anthropic, gemini, xai, openrouter
+
+    var isPersonalAPI: Bool { self != .chatgpt }
+
+    var displayName: String {
+        switch self {
+        case .chatgpt: return "ChatGPT"
+        case .api: return "OpenAI API"
+        case .anthropic: return "Anthropic Claude"
+        case .gemini: return "Google Gemini"
+        case .xai: return "xAI Grok"
+        case .openrouter: return "OpenRouter"
+        }
+    }
+
+    var keyManagementURL: URL? {
+        switch self {
+        case .chatgpt: return nil
+        case .api: return URL(string: "https://platform.openai.com/api-keys")
+        case .anthropic: return URL(string: "https://platform.claude.com/keys/api-keys")
+        case .gemini: return URL(string: "https://aistudio.google.com/api-keys")
+        case .xai: return URL(string: "https://console.x.ai/team/default/api-keys")
+        case .openrouter: return URL(string: "https://openrouter.ai/settings/keys")
+        }
+    }
 }
 
 struct APIConnection: Codable {
     let id: String
     let key: String
+    let provider: TranslationProvider
 
-    static func normalizedKey(_ input: String) throws -> String {
+    private enum CodingKeys: String, CodingKey { case id, key, provider }
+
+    init(id: String, key: String, provider: TranslationProvider) {
+        self.id = id
+        self.key = key
+        self.provider = provider
+    }
+
+    init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        id = try fields.decode(String.self, forKey: .id)
+        key = try fields.decode(String.self, forKey: .key)
+        provider = fields.contains(.provider) ? try fields.decode(TranslationProvider.self, forKey: .provider) : .api
+        guard provider.isPersonalAPI else { throw EngineError.invalid }
+    }
+
+    static func normalizedKey(_ input: String, provider: TranslationProvider = .api) throws -> String {
         let key = input.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard key.hasPrefix("sk-"), (12...4096).contains(key.utf8.count),
+        guard (12...4096).contains(key.utf8.count),
               key.utf8.allSatisfy({
                   (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0) || $0 == 45 || $0 == 95
               }) else { throw EngineError.invalid }
+        let matchesProvider: Bool
+        switch provider {
+        case .chatgpt: matchesProvider = false
+        case .api: matchesProvider = key.hasPrefix("sk-") && !key.hasPrefix("sk-ant-") && !key.hasPrefix("sk-or-")
+        case .anthropic: matchesProvider = key.hasPrefix("sk-ant-")
+        case .gemini: matchesProvider = !key.hasPrefix("sk-") && !key.hasPrefix("xai-")
+        case .xai: matchesProvider = key.hasPrefix("xai-")
+        case .openrouter: matchesProvider = key.hasPrefix("sk-or-")
+        }
+        guard matchesProvider else { throw EngineError.invalid }
         return key
     }
 }
@@ -86,8 +137,9 @@ enum Vault {
         return try JSONDecoder().decode(APIConnection.self, from: data)
     }
 
-    static func saveAPI(_ input: String) throws {
-        let item = APIConnection(id: UUID().uuidString, key: try APIConnection.normalizedKey(input))
+    static func saveAPI(_ input: String, provider: TranslationProvider) throws {
+        let item = APIConnection(id: UUID().uuidString, key: try APIConnection.normalizedKey(input, provider: provider),
+                                 provider: provider)
         let query = try query(account: "api-key")
         let data = try JSONEncoder().encode(item)
         let values: [String: Any] = [kSecValueData as String: data, kSecAttrGeneric as String: Data(item.id.utf8)]

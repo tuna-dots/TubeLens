@@ -38,7 +38,7 @@ public final class AuthManager {
         metadata=data;return data;
     }
     public void login(String accountId){
-        if(!TranslationConsent.accepted(app.prefs))return;
+        if(!app.chatGptConsent())return;
         if(signingOut())return;
         if(awaitingCompletion()){completeLogin();return;}
         app.stop();final int generation;synchronized(loginLock){if(pending!=null)return;generation=++loginGeneration;}app.io.execute(()->{
@@ -89,7 +89,7 @@ public final class AuthManager {
         });
     }
     public void completeLogin(){
-        if(!TranslationConsent.accepted(app.prefs))return;
+        if(!app.chatGptConsent())return;
         final LoginCompletion attempt;
         synchronized(loginLock){
             if(!foreground||completion==null||busyCompletion==completion)return;
@@ -102,7 +102,7 @@ public final class AuthManager {
                 JSONObject identity=attempt.identity(request,System.currentTimeMillis()/1000),tokens=attempt.tokens(request);
                 if(attempt.previous!=null&&!attempt.previous.getString("subject").equals(identity.getString("sub")))throw new IOException("선택한 계정과 로그인한 계정이 다릅니다.");
                 synchronized(loginLock){
-                    if(!TranslationConsent.accepted(app.prefs)||completion!=attempt||attempt.generation!=loginGeneration)return;
+                    if(!app.chatGptConsent()||completion!=attempt||attempt.generation!=loginGeneration)return;
                     JSONObject account=attempt.previous==null?new JSONObject().put("id",UUID.randomUUID().toString()).put("label","계정 "+(app.credentials.accounts().length()+1)):new JSONObject(attempt.previous.toString());
                     account.put("subject",identity.getString("sub")).put("email",identity.optString("email","")).put("client_id",attempt.client).put("id_token",tokens.getString("id_token"));
                     for(String k:new String[]{"access_token","refresh_token","scope"})account.remove(k);
@@ -136,12 +136,12 @@ public final class AuthManager {
         if(tokens.has("refresh_token"))account.put("refresh_token",tokens.getString("refresh_token"));if(tokens.has("scope"))account.put("scope",tokens.getString("scope"));
     }
     public synchronized String token() throws Exception{
-        if(!TranslationConsent.accepted(app.prefs))throw new IOException("설정에서 번역 데이터 전송에 동의해 주세요.");
+        if(!app.chatGptConsent())throw new IOException("설정에서 번역 데이터 전송에 동의해 주세요.");
         if(signingOut())throw new TranslationCancelled();
         JSONObject account=app.credentials.active();if(account==null||account.optString("access_token").isEmpty())throw new IOException("먼저 ChatGPT 계정을 연결해 주세요.");
         if(!Arrays.asList(account.optString("scope").split("\\s+")).contains("chatgpt.tokens.use.direct"))throw new IOException("ChatGPT 구독 사용 권한을 허용한 뒤 다시 로그인해 주세요.");
         if(account.optLong("expires")<System.currentTimeMillis()+60000){JSONObject tokens=Net.json(metadata().getString("token_endpoint"),null,Net.form("grant_type","refresh_token","client_id",account.getString("client_id"),"refresh_token",account.getString("refresh_token"),"resource",RESOURCE),"application/x-www-form-urlencoded");mergeTokens(account,tokens);app.credentials.save();if(!Arrays.asList(account.optString("scope").split("\\s+")).contains("chatgpt.tokens.use.direct"))throw new IOException("구독 사용 권한을 다시 허용해 주세요.");}
-        if(!TranslationConsent.accepted(app.prefs))throw new InterruptedIOException("번역 동의를 철회했습니다.");
+        if(!app.chatGptConsent())throw new InterruptedIOException("번역 동의를 철회했습니다.");
         if(signingOut())throw new TranslationCancelled();
         return account.getString("access_token");
     }
