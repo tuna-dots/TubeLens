@@ -23,8 +23,8 @@ YouTube 로그인은 앱 안에서 진행됩니다. 2단계 인증을 위해 다
 Windows PowerShell에서 파일 해시와 서명을 확인하는 예입니다. 두 번째 명령에는 Android SDK Build Tools의 apksigner가 필요합니다.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\TubeLens-0.1.21-arm64-v8a.apk
-apksigner verify --print-certs .\TubeLens-0.1.21-arm64-v8a.apk
+Get-FileHash -Algorithm SHA256 -LiteralPath .\TubeLens-0.1.22-arm64-v8a.apk
+apksigner verify --print-certs .\TubeLens-0.1.22-arm64-v8a.apk
 ```
 
 ## 설치와 사용
@@ -42,7 +42,7 @@ apksigner verify --print-certs .\TubeLens-0.1.21-arm64-v8a.apk
 
 ## 업데이트 설정
 
-0.1.20 이하의 커뮤니티판을 사용 중이면 다운로드 페이지에서 0.1.21 APK를 받아 기존 앱 위에 한 번 직접 설치합니다. 이후 **설정 → 앱 정보**에서 직접 업데이트를 확인하거나 앱을 열 때 하루 한 번 확인하도록 설정할 수 있습니다.
+0.1.20 이하의 커뮤니티판을 사용 중이면 다운로드 페이지에서 0.1.22 APK를 받아 기존 앱 위에 한 번 직접 설치합니다. 이후 **설정 → 앱 정보**에서 직접 업데이트를 확인하거나 앱을 열 때 하루 한 번 확인하도록 설정할 수 있습니다.
 
 공식 Android ARM64 배포판의 **데이터 제한이 없는 Wi-Fi에서 자동 업데이트**는 기본적으로 꺼져 있으며 하루 한 번 확인 설정과 별개입니다. 이 옵션을 켜면 GitHub 공식 릴리스의 APK를 데이터 제한이 없는 Wi-Fi에서 다운로드합니다. 파일 크기와 GitHub의 SHA-256, 패키지 이름, 더 높은 버전, 현재 설치본과 같은 서명을 모두 확인합니다.
 

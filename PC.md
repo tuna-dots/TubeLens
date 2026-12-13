@@ -1,4 +1,4 @@
-# TubeLens Desktop 0.1.3
+# TubeLens Desktop 0.1.4
 
 [한국어](#한국어) · [English](#english)
 
@@ -38,7 +38,7 @@ Windows에서는 Chrome, Brave, Vivaldi, Opera, 웨일이 Chrome 호스트 등�
 
 ### 소스 ZIP으로 수동 설치
 
-`TubeLens-PC-0.1.3.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
+`TubeLens-PC-0.1.4.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
 
 ### ChatGPT 연결
 
@@ -49,7 +49,7 @@ Windows에서는 업데이트 후 처음 한 번 ChatGPT에 다시 로그인합�
 ### 사용 범위와 한계
 
 - `www.youtube.com`과 `m.youtube.com`의 시청 페이지에서 **번역** 버튼으로 제목과 설명을 번역할 수 있습니다. 번역 언어는 17개입니다.
-- 자동 번역은 처음에 꺼져 있습니다. 설정에서 켠 뒤 제작자 자막, 화면에 보이는 댓글, 실시간 채팅 중 필요한 항목을 선택합니다. 자막은 YouTube에서 제작자가 제공한 자막을 켜야 합니다. 이미 켜져 있었다면 자막을 껐다 켜거나 페이지를 새로고침합니다. YouTube의 자동 생성 자막과 자동 번역 자막은 제외합니다.
+- 자동 번역은 처음에 꺼져 있습니다. 설정에서 켠 뒤 자막, 화면에 보이는 댓글, 실시간 채팅 중 필요한 항목을 선택합니다. YouTube에서 자막을 켜고 **자막 원문 언어 우선순위**에서 원하는 언어를 순서대로 추가하세요. 기본 순서는 한국어 → 일본어 → 영어 → 기타 언어입니다. **자동 생성 자막 허용**을 켜면 제작자 자막이 없을 때 자동 생성 자막을 사용합니다. YouTube 자동 번역 트랙은 제외하며 번역 대상과 같은 언어의 자막은 전송하지 않습니다.
 - 데스크톱판은 광고 차단을 지원하지 않습니다. Chrome 시크릿 창과 Edge InPrivate 창에서는 번역을 사용할 수 없습니다. YouTube가 페이지 구조나 자막 형식을 바꾸면 일부 기능이 동작하지 않을 수 있습니다. 모델 답변이나 계정 한도에 따라 번역이 늦거나 실패할 수 있습니다.
 - 이 버전은 OS 사용자당 ChatGPT 등록 하나를 재사용합니다. 여러 계정이나 워크스페이스를 관리하는 화면은 제공하지 않습니다.
 - 이 ZIP은 Node.js 연결 프로그램을 실행할 수 있는 데스크톱 브라우저용입니다. 스마트폰에서는 Android 앱을 별도로 사용합니다. 모바일 브라우저와 iOS에서 이 데스크톱 확장을 사용하는 방법은 제공하지 않습니다.
@@ -104,7 +104,7 @@ On Windows, Chrome, Brave, Vivaldi, Opera, and Whale share the Chrome host regis
 
 ### Manual installation from source ZIP
 
-`TubeLens-PC-0.1.3.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
+`TubeLens-PC-0.1.4.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
 
 ### Connect ChatGPT
 
@@ -115,7 +115,7 @@ Sign in to ChatGPT once after updating on Windows. After restarting the browser 
 ### What it supports
 
 - Use the **Translate** buttons to translate titles and descriptions on supported watch pages on `www.youtube.com` and `m.youtube.com`. There are 17 target languages.
-- Automatic translation starts off. Turn it on and choose creator captions, visible comments, live chat, or a combination. Enable a creator caption track in YouTube. If it is already on, toggle captions or reload the page. YouTube’s auto-generated and auto-translated tracks are excluded.
+- Automatic translation starts off. Turn it on and select captions, visible comments, live chat, or a combination. Turn on CC in YouTube. You can set your source language order independently of the translation target. The default order is Korean, Japanese, English, then other available languages. Enable auto-generated captions to use them when no creator tracks are available. TubeLens excludes YouTube auto-translations and leaves captions in the target language untouched without sending them for translation.
 - The desktop edition handles translation. It has no ad blocker. Translation is unavailable in incognito and InPrivate windows. YouTube layout or caption format changes can break individual features, and model responses or account limits can delay or prevent translation.
 - This version reuses one ChatGPT registration per OS user. It has no account or workspace manager.
 - This ZIP is for desktop browsers that can start the Node.js helper. On phones, use the separate Android app. This release provides no desktop extension setup for mobile browsers or iOS.
@@ -146,13 +146,13 @@ The helper keeps one API key in memory. Select **Delete API key** to clear the l
 
 ## 업데이트 · Updates
 
-Chromium 계열 브라우저에서 설치 프로그램이 표시한 확장 폴더(`~/.tubelens-desktop/<브라우저 등록 폴더>/current/extension`)를 로드하면 TubeLens 설정에서 업데이트를 설치할 수 있습니다. 이전에 압축을 푼 폴더에서 확장을 로드했다면 0.1.3 설치 프로그램을 실행하고 화면에 표시된 새 폴더를 한 번 로드합니다. Firefox 임시 부가 기능과 소스에서 직접 로드한 확장은 **릴리스 다운로드**에서 새 버전을 받아 수동으로 설치합니다.
+Chromium 계열 브라우저에서 설치 프로그램이 표시한 확장 폴더(`~/.tubelens-desktop/<브라우저 등록 폴더>/current/extension`)를 로드하면 TubeLens 설정에서 업데이트를 설치할 수 있습니다. 이전에 압축을 푼 폴더에서 확장을 로드했다면 0.1.4 설치 프로그램을 실행하고 화면에 표시된 새 폴더를 한 번 로드합니다. Firefox 임시 부가 기능과 소스에서 직접 로드한 확장은 **릴리스 다운로드**에서 새 버전을 받아 수동으로 설치합니다.
 
 - **업데이트 확인**으로 최신 버전을 확인합니다. 지원되는 설치에서 새 버전이 있으면 **업데이트 설치**를 선택할 수 있습니다.
 - **자동으로 업데이트 설치**는 기본적으로 꺼져 있습니다. 켜면 브라우저를 시작할 때 24시간에 최대 한 번 확인하고 검증된 업데이트를 설치합니다. **매일 GitHub에서 업데이트 확인**만 켜면 설치 없이 릴리스만 확인합니다. 이전의 매일 확인 설정은 그대로 사용합니다.
 - 업데이트를 설치하면 브라우저를 완전히 종료한 뒤 다시 엽니다. 브라우저를 계속 실행 중인 다른 프로필에도 업데이트를 적용하려면 함께 닫습니다.
 
-In a Chromium-based browser, load the unpacked extension folder shown by the installer (`~/.tubelens-desktop/<browser registration>/current/extension`) to install updates from TubeLens settings. If you previously loaded the extension from an extracted archive, run the 0.1.3 installer and load the new folder it shows once. For a temporary Firefox add-on or an extension loaded from source, use **Release downloads** and install the new version manually.
+In a Chromium-based browser, load the unpacked extension folder shown by the installer (`~/.tubelens-desktop/<browser registration>/current/extension`) to install updates from TubeLens settings. If you previously loaded the extension from an extracted archive, run the 0.1.4 installer and load the new folder it shows once. For a temporary Firefox add-on or an extension loaded from source, use **Release downloads** and install the new version manually.
 
 - Select **Check for updates** to look for a new version. On a supported installation, choose **Install update** when one is available.
 - **Install updates automatically** defaults to off. When enabled, TubeLens checks for and installs verified updates at browser startup at most once every 24 hours. Enable only **Check GitHub daily** to keep the startup check without automatic installation. Any previous daily check preference still applies.
