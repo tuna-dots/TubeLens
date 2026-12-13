@@ -1,0 +1,12 @@
+Sonic audio processing in AndroidX Media3 Common 1.11.1
+
+Sonic.java
+Copyright (C) 2017 The Android Open Source Project
+Copyright (C) 2010 Bill Cox, Sonic Library
+
+The Media3 Java implementation is based on Sonic and is licensed under the
+Apache License, Version 2.0. See ../Apache-2.0.txt.
+
+Media3 Common 1.11.1 source archive and Sonic project:
+https://dl.google.com/dl/android/maven2/androidx/media3/media3-common/1.11.1/media3-common-1.11.1-sources.jar
+https://github.com/waywardgeek/sonic

@@ -1,0 +1,88 @@
+{
+  "manifest_version": 2,
+  "name": "TubeLens",
+  "version": "1.12.10",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "mobile@tubelens.local"
+    }
+  },
+  "permissions": [
+    "nativeMessaging",
+    "nativeMessagingFromContent",
+    "geckoViewAddons",
+    "https://www.youtube.com/*",
+    "https://m.youtube.com/*",
+    "storage",
+    "webRequest",
+    "webRequestBlocking",
+    "https://*.doubleclick.net/*",
+    "https://*.googlesyndication.com/*",
+    "https://*.googleadservices.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://m.youtube.com/*",
+        "https://www.youtube.com/*"
+      ],
+      "exclude_matches": [
+        "https://m.youtube.com/signin*", "https://www.youtube.com/signin*",
+        "https://m.youtube.com/login*", "https://www.youtube.com/login*",
+        "https://m.youtube.com/accounts*", "https://www.youtube.com/accounts*",
+        "https://m.youtube.com/consent*", "https://www.youtube.com/consent*",
+        "https://m.youtube.com/logout*", "https://www.youtube.com/logout*"
+      ],
+      "js": [
+        "page.js"
+      ],
+      "all_frames": false,
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://m.youtube.com/*",
+        "https://www.youtube.com/*"
+      ],
+      "exclude_matches": [
+        "https://m.youtube.com/signin*", "https://www.youtube.com/signin*",
+        "https://m.youtube.com/login*", "https://www.youtube.com/login*",
+        "https://m.youtube.com/accounts*", "https://www.youtube.com/accounts*",
+        "https://m.youtube.com/consent*", "https://www.youtube.com/consent*",
+        "https://m.youtube.com/logout*", "https://www.youtube.com/logout*"
+      ],
+      "js": [
+        "common.js",
+        "player-labels.js",
+        "gestures.js",
+        "captions.js",
+        "shield.js",
+        "track.js",
+        "quality.js",
+        "manual.js",
+        "shorts.js",
+        "reel-seek.js",
+        "translate.js",
+        "navigation.js",
+        "browse.js",
+        "controls.js",
+        "watch.js"
+      ],
+      "css": [
+        "mobile.css",
+        "manual.css",
+        "tablet.css",
+        "shorts.css"
+      ],
+      "all_frames": false,
+      "run_at": "document_start"
+    }
+  ],
+  "background": {
+    "scripts": [
+      "network.js"
+    ],
+    "persistent": true
+  }
+}

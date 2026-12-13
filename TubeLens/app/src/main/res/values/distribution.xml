@@ -1,0 +1,39 @@
+<resources>
+    <string name="dist_repository" translatable="false">tuna-dots/TubeLens</string>
+    <string name="dist_sponsor_url" translatable="false">https://github.com/sponsors/tuna-dots</string>
+    <string name="dist_api" translatable="false">OpenAI API</string>
+    <string name="dist_version" translatable="false">%1$s · %2$s</string>
+    <string name="dist_connect">Connect</string>
+    <string name="dist_erase">Delete API key</string>
+    <string name="dist_update">Check for updates</string>
+    <string name="dist_daily">Check GitHub daily</string>
+    <string name="dist_notready">Update checks start after publication.</string>
+    <string name="dist_latest">Up to date</string>
+    <string name="dist_available">View new version</string>
+    <string name="dist_cancel">Cancel</string>
+    <string name="dist_notice">Titles and descriptions go to OpenAI when requested. Auto-translation sends selected creator captions, visible comments and live chat. Avoid sensitive data and children’s personal information.</string>
+    <string name="dist_consent">I agree to send this text to OpenAI for translation.</string>
+    <string name="dist_cost">OpenAI API usage is billed separately from ChatGPT. Use only your own key.</string>
+    <string name="dist_encrypted">The key is encrypted on this device. Delete it to disconnect.</string>
+    <string name="dist_failed">Check your connection, credentials and model permissions.</string>
+    <string name="dist_support">Support development</string>
+    <string name="system_video">Video</string>
+    <string name="system_openplayer">Open player</string>
+    <string name="system_browse">Open %1$s in your browser?</string>
+    <string name="system_open">Open</string>
+    <string name="system_missing">Video link unavailable.</string>
+    <string name="system_wait">Keep waiting</string>
+    <string name="system_home">Home</string>
+    <string name="system_load">Unable to load. Check your connection and try again.</string>
+    <string name="system_secure">Cannot verify a secure connection. Check the time and network.</string>
+    <string name="system_login">Sign in</string>
+    <string name="system_loop">Repeated sign-in redirects.</string>
+    <string name="system_redirect">A redirect to an unapproved page was blocked during sign-in.</string>
+    <string name="system_play">Play</string>
+    <string name="system_pause">Pause</string>
+    <string name="system_rewind">Back 10 seconds</string>
+    <string name="system_forward">Forward 10 seconds</string>
+    <string name="system_closeplayer">Close player</string>
+    <string name="system_sharevideo">Share video</string>
+    <string name="system_again">Retry</string>
+</resources>

@@ -1,0 +1,326 @@
+'use strict';
+const TubeLensTranslate=(()=>{
+  const {normalizeText:clean,videoId,decodeTrack,nativeTrack,nativeRows,LIVE_CHAT_ROWS,visibleChat}=TubeLensTrack;
+  const opts=TubeLens.options,cache=new Map(),inflight=new Map(),waiting=new Set();
+  const localizedLabels={"en":{"on":"Translating…","limit":"Check your usage and rate limits.","error":"Check your connection, credentials and model permissions.","label":"Translation settings"},"ko":{"on":"번역 중…","limit":"사용량과 요청 한도를 확인하세요.","error":"연결 상태와 인증 정보, 모델 권한을 확인하세요.","label":"번역 설정"},"ja":{"on":"翻訳中…","limit":"使用量とリクエスト制限を確認してください。","error":"接続、認証情報、モデルの権限を確認してください。","label":"翻訳設定"},"zh-Hans":{"on":"翻译中…","limit":"请检查用量和请求限制。","error":"请检查连接、凭据和模型权限。","label":"翻译设置"},"zh-Hant":{"on":"翻譯中…","limit":"請檢查用量和請求限制。","error":"請檢查連線、憑證和模型權限。","label":"翻譯設定"},"es":{"on":"Traduciendo…","limit":"Revisa el consumo y los límites.","error":"Revisa la conexión, credenciales y permisos del modelo.","label":"Ajustes de traducción"},"pt":{"on":"Traduzindo…","limit":"Confira o uso e os limites.","error":"Confira a conexão, credenciais e permissões do modelo.","label":"Configurações de tradução"},"de":{"on":"Wird übersetzt…","limit":"Nutzung und Limits prüfen.","error":"Verbindung, Anmeldedaten und Modellrechte prüfen.","label":"Übersetzung"},"fr":{"on":"Traduction…","limit":"Vérifiez la consommation et les limites.","error":"Vérifiez la connexion, les identifiants et les droits du modèle.","label":"Réglages de traduction"},"ru":{"on":"Перевод…","limit":"Проверьте расход и лимиты.","error":"Проверьте подключение, учетные данные и доступ к модели.","label":"Настройки перевода"},"it":{"on":"Traduzione…","limit":"Controlla utilizzo e limiti.","error":"Verifica connessione, credenziali e autorizzazioni del modello.","label":"Impostazioni di traduzione"},"tr":{"on":"Çevriliyor…","limit":"Kullanımı ve sınırları kontrol edin.","error":"Bağlantıyı, kimlik bilgilerini ve model izinlerini kontrol edin.","label":"Çeviri ayarları"},"ar":{"on":"جارٍ الترجمة…","limit":"تحقق من الاستخدام والحدود.","error":"تحقق من الاتصال وبيانات الدخول وأذونات النموذج.","label":"إعدادات الترجمة"},"vi":{"on":"Đang dịch…","limit":"Kiểm tra mức dùng và giới hạn.","error":"Kiểm tra kết nối, thông tin xác thực và quyền dùng mô hình.","label":"Cài đặt dịch"},"id":{"on":"Menerjemahkan…","limit":"Periksa penggunaan dan batas.","error":"Periksa koneksi, kredensial dan izin model.","label":"Setelan terjemahan"},"hi":{"on":"अनुवाद जारी है…","limit":"उपयोग और सीमाएँ जाँचें।","error":"कनेक्शन, लॉगिन और मॉडल की अनुमतियाँ जाँचें।","label":"अनुवाद सेटिंग"},"th":{"on":"กำลังแปล…","limit":"ตรวจสอบการใช้งานและขีดจำกัด","error":"ตรวจสอบการเชื่อมต่อ ข้อมูลเข้าสู่ระบบ และสิทธิ์โมเดล","label":"การตั้งค่าการแปล"}};
+  const rowLinks=new Map();
+  let socialRoot=null;
+  let cc,layer,identity='',timeline=null,activeTrack='',lastDisplay='';
+  let serial=0,lastSocial=0,quietUntil=0,issue='',lastReport=0,lastRowsReport=0,nextRows=0;
+  let visible=true,reading=true,refreshAt=0,trackSince=0;
+  const pathId=()=>videoId(new URL(location.href));
+  const enabled=()=>opts.on&&visible&&reading&&!document.hidden&&innerWidth>0;
+  const target=()=>opts.target||'ko';
+  const key=(cat,lang,text)=>target()+'\n'+cat+'\n'+lang+'\n'+text;
+  const get=(cat,lang,text)=>cache.get(key(cat,lang,text));
+  const worth=text=>{
+    if(!text||text.length>6000)return false;
+    const body=text.replace(/(?:https?:\/\/|www\.)\S+|[@#][\p{L}\p{N}_.-]+/gu,'').trim();
+    if(!/\p{L}/u.test(body))return false;
+    return true;
+  };
+  function forget(){
+    for(const batch of inflight.values())clearTimeout(batch.timeout);
+    inflight.clear();waiting.clear();quietUntil=0;issue='';lastSocial=0;
+  }
+  function send(cat,lang,candidates){
+    if(!enabled()||!opts[cat]||inflight.size>=2||Date.now()<quietUntil)return;
+    const list=[],keys=[];
+    let count=0;
+    for(const text of candidates){
+      if(!worth(text))continue;
+      const k=key(cat,lang,text);
+      if(cache.has(k)||waiting.has(k)||keys.includes(k))continue;
+      if(count+text.length>12000||list.length>=12)break;
+      list.push(text);keys.push(k);count+=text.length;
+    }
+    if(!list.length)return;
+    const batch=++serial;
+    for(const k of keys)waiting.add(k);
+    inflight.set(batch,{keys,cat,timeout:setTimeout(()=>{
+      for(const k of keys)waiting.delete(k);
+      inflight.delete(batch);quietUntil=Date.now()+4500;issue='error';
+    },95000)});
+    TubeLens.send('translate',{epoch:opts.epoch,batch,category:cat,language:lang,items:list});
+    if(cat!=='captions')lastSocial=Date.now();
+    TubeLens.log('llm request '+cat+' items='+list.length+' size='+count);
+  }
+  function receive(msg){
+    const batch=inflight.get(msg.batch);
+    if(!batch||msg.epoch!==opts.epoch)return;
+    clearTimeout(batch.timeout);inflight.delete(msg.batch);
+    let filled=0;
+    for(const [i,k] of batch.keys.entries()){
+      waiting.delete(k);
+      const value=msg.items?.[i];
+      if(typeof value!=='string'||!value.length||value.length>16000)continue;
+      cache.set(k,value);filled++;
+    }
+    while(cache.size>1400)cache.delete(cache.keys().next().value);
+    const note=msg.note||'';
+    if(msg.wait)quietUntil=Math.max(quietUntil,Date.now()+Math.min(65000,msg.wait));
+    issue=note==='busy'?'':note;
+    TubeLens.log('llm result '+batch.cat+' items='+filled+' state='+(note||'ok')+' wait='+msg.wait);
+    nextRows=0;
+    if(!msg.wait)tick();
+  }
+  // Use the player's selected creator track without making a transcript request.
+  document.addEventListener('tubelens-caption-data',event=>{
+    if(!opts.captions||typeof event.detail!=='string'||event.detail.length>7*1024*1024)return;
+    try{
+      const msg=JSON.parse(event.detail);
+      if(msg.id!==pathId()||!/^[a-z]{2,3}(?:-[a-z0-9]+)*$/i.test(msg.lang)||!msg.data)return;
+      const rows=decodeTrack(msg.data).slice(0,40000);
+      if(!rows.length)return;
+      timeline={id:msg.id,lang:msg.lang.toLowerCase(),rows};
+      TubeLens.log('llm track '+timeline.lang+' rows='+rows.length);
+    }catch{}
+  });
+  function windowRows(rows,time){
+    if(!rows?.length)return [];
+    let low=0,high=rows.length;
+    while(low<high){
+      const mid=(low+high)>>>1;
+      if(rows[mid].start<time-40)low=mid+1;else high=mid;
+    }
+    const selected=[];
+    for(let i=low;i<rows.length&&rows[i].start<=time+60&&selected.length<100;i++){
+      if(rows[i].end>time)selected.push(rows[i]);
+    }
+    return selected;
+  }
+  function original(){
+    if(layer){layer.remove();layer=null;}
+    lastDisplay='';
+    document.documentElement?.removeAttribute('data-tubelens-translated');
+  }
+  function paint(lines,translated){
+    const text=translated.join(' ');
+    if(!text||!lines.length||lines.join(' ')===text){original();return;}
+    // Only replace the player's caption once its translation is ready.
+    // The original-text preference is for titles, descriptions and discussion.
+    if(lastDisplay===text&&layer?.isConnected)return;
+    lastDisplay=text;
+    if(!layer?.isConnected){
+      layer=document.createElement('div');layer.id='tubelens-subtitle';layer.lang=target();layer.dir='auto';
+      layer.setAttribute('translate','no');
+      document.body.append(layer);
+    }
+    const output=document.createElement('div');output.textContent=text;
+    layer.replaceChildren(output);
+    document.documentElement.setAttribute('data-tubelens-translated','');
+  }
+  function captions(now){
+    const state=cc?.state(),v=TubeLens.video();
+    const track=state?.enabled&&state.tracks.find(t=>cc.key(t)===state.selected);
+    const player=document.querySelector('[data-tubelens-authored]');
+    const code=(track?.languageCode||'').toLowerCase();
+    const newKey=track?cc.key(track):'';
+    if(newKey!==activeTrack){
+      activeTrack=newKey;trackSince=now;
+      refreshAt=0;original();
+    }
+    if(!v||!opts.captions||!track||!player||!player.contains(v)||
+        !Captions.manual(track)||Captions.lang(track)===target()||player.matches('.ad-showing,.ad-interrupting')||
+        v.ended||v.seeking){original();return;}
+    const time=v.currentTime;
+    if(!Number.isFinite(time))return;
+    let ready=timeline?.id===identity&&timeline?.lang===code;
+    if(!ready){
+      const native=nativeTrack(v);
+      if(native&&native.language?.toLowerCase()===code){
+        timeline={id:identity,lang:code,rows:nativeRows(native).slice(0,40000)};ready=true;
+      }else if(now-trackSince>1800&&!refreshAt){
+        refreshAt=now;
+        // Translation may have been enabled after the player loaded a track.
+        try{player.wrappedJSObject?.setOption?.('captions','reload',true);}catch{}
+      }
+    }
+    const rows=ready?windowRows(timeline.rows,time):[];
+    const current=rows.filter(r=>r.start<=time+.02&&r.end>time).map(r=>r.source);
+    const visibleLines=[];
+    for(const cue of player.querySelectorAll('.caption-window:not(.ytp-caption-window-rollup-info) .ytp-caption-segment,ytm-caption-window-renderer')){
+      if(cue.closest('.ytp-caption-settings,.ytp-caption-window-settings')||!cue.getClientRects().length)continue;
+      const text=clean(cue.textContent);
+      if(text&&!/^(?:자막 설정|자막 스타일|설정에서 자막|Caption settings)/i.test(text))visibleLines.push(text);
+    }
+    const lines=current.length?current:visibleLines;
+    if(lines.length){
+      const results=lines.map(s=>worth(s)?get('captions',code,s):s);
+      if(results.every(Boolean))paint(lines,results);else original();
+    }else original();
+    const ahead=rows.find(r=>worth(r.source)&&!get('captions',code,r.source)&&!waiting.has(key('captions',code,r.source)));
+    const urgent=lines.some(s=>worth(s)&&!cache.has(key('captions',code,s))&&!waiting.has(key('captions',code,s)));
+    if(urgent||ahead&&ahead.start<=time+22){
+      send('captions',code,[...lines,...rows.map(r=>r.source)]);
+    }
+    if(now-lastReport>6500&&TubeLens.debug){
+      TubeLens.log('llm caption lang='+code+' timeline='+ready+' window='+rows.length+' active='+lines.length+' cue='+visibleLines.length+' painted='+!!layer);
+    }
+  }
+
+  // Restore only nodes we own. YouTube reuses renderer elements while scrolling.
+  function restore(node){
+    const state=rowLinks.get(node);
+    if(!state)return;
+    rowLinks.delete(node);
+    // Gecko invalidates wrappers when the replay iframe is replaced. Release
+    // those references before touching the old document, even if it no longer exists.
+    try{if(!state.added.ownerDocument.defaultView)return;}catch{return;}
+    state.added.remove();
+    if(node.getAttribute('data-tubelens-source')===state.mode)node.removeAttribute('data-tubelens-source');
+    // Chat is in a separate document. Undo just the properties we still own,
+    // including when a live chat renderer is recycled for the next message.
+    for(const {property,old,priority,applied} of state.styles){
+      if(node.style.getPropertyValue(property)!==applied||node.style.getPropertyPriority(property)!=='important')continue;
+      if(old)node.style.setProperty(property,old,priority);
+      else node.style.removeProperty(property);
+    }
+  }
+  function restoreAll(){for(const node of rowLinks.keys())restore(node);socialRoot=null;}
+  function sourceText(node){
+    if(!node||node.closest('textarea,input,[contenteditable=true],[contenteditable=""],[role=textbox],form'))return '';
+    const copy=node.cloneNode(true);
+    for(const img of copy.querySelectorAll('img[alt]'))img.replaceWith(img.alt);
+    for(const skip of copy.querySelectorAll('button,[hidden],script,style,.tubelens-result'))skip.remove();
+    return (copy.textContent||'').replace(/\u200b|\ufeff/g,'').replace(/[ \t]+/g,' ').trim().normalize('NFC');
+  }
+  function attach(node,source,value,chat){
+    if(!node.isConnected||!value||value===source)return;
+    const anchor=chat?node:node.closest('ytd-expander,ytd-text-inline-expander')||node;
+    const previous=rowLinks.get(node);
+    if(previous?.added.isConnected&&previous.source===source&&previous.added.nextElementSibling===anchor)return;
+    restore(node);
+    const result=node.ownerDocument.createElement('span');
+    result.className='tubelens-result';result.lang=target();result.dir='auto';
+    result.textContent=value;
+    result.setAttribute('translate','no');
+    const state={source,added:result,mode:opts.dual?'secondary':'hidden',styles:[]};
+    const apply=(property,v)=>{
+      const old=node.style.getPropertyValue(property),priority=node.style.getPropertyPriority(property);
+      node.style.setProperty(property,v,'important');
+      state.styles.push({property,old,priority,applied:node.style.getPropertyValue(property)});
+    };
+    // Keep the site's original nodes, links, emoji, image and reply controls.
+    // Placing the translation first keeps media below both pieces of text.
+    anchor.before(result);
+    node.setAttribute('data-tubelens-source',state.mode);
+    if(chat){
+      const dark=node.ownerDocument.documentElement.hasAttribute('dark')||opts.dark;
+      result.style.cssText='display:block;overflow-wrap:anywhere;white-space:pre-wrap;font-size:14px;line-height:1.4;margin:1px 0 0;font-weight:500;';
+      result.style.color='var(--yt-live-chat-primary-text-color,'+(dark?'#f6f6f6':'#171719')+')';
+      if(opts.dual){
+        apply('display','block');apply('color',dark?'#b1b1b8':'#64646b');
+        apply('font-size','12px');apply('line-height','1.42');apply('font-weight','400');
+        apply('overflow-wrap','anywhere');
+      }
+    }
+    if(!opts.dual)apply('display','none');
+    rowLinks.set(node,state);
+  }
+  const selectors={
+    comments:'ytd-comment-view-model #content-text,ytd-comment-renderer #content-text,ytm-comment-renderer :is(.comment-text,.YtmCommentRendererText),ytm-comment-view-model #content-text,ytm-comment-view-model .yt-core-attributed-string[role="text"]',
+    chat:LIVE_CHAT_ROWS.split(',').map(r=>r+' #message').join(',')
+  };
+  function social(now){
+    const reader=document.documentElement.dataset.tubelensReader;
+    const kind=TubeLens.watch?reader:location.pathname.startsWith('/shorts/')?'comments':'';
+    if(!opts[kind]||!['comments','chat'].includes(kind)){restoreAll();return;}
+    const chat=kind==='chat';
+    let root;
+    if(chat){
+      const frame=document.querySelector('ytd-live-chat-frame iframe,#chat-container iframe,iframe#chatframe');
+      try{
+        const doc=frame?.contentDocument;
+        if(doc&&doc.location.origin===location.origin&&/^\/live_chat(?:_replay)?\/?$/.test(doc.location.pathname))root=doc;
+        if(now-lastReport>6500&&TubeLens.debug)TubeLens.log('llm frame found='+!!frame+' access='+!!doc+' allowed='+!!root+' box='+TubeLens.rect(frame));
+      }catch{}
+    }else root=TubeLens.watch?document.querySelector('ytd-comments#comments'):
+      document.querySelector('[data-tl-discussion]')||document.querySelector('ytm-engagement-panel-section-list-renderer,ytm-comments-entry-point-header-renderer')?.parentElement;
+    if(!root){restoreAll();return;}
+    if(root!==socialRoot){restoreAll();socialRoot=root;}
+    const nodes=Array.from(root.querySelectorAll(selectors[kind]));
+    if(chat)nodes.reverse();
+    const eligible=new Set(),items=[],distinct=chat?new Set():null;
+    const check=now-lastRowsReport>5000&&TubeLens.debug;let inView=0,unclipped=0,read=0;
+    let count=0;
+    for(const node of nodes){
+      // Bound DOM work even if a burst consists entirely of duplicate chat
+      // rows. Repeated messages can share a translation and its request slot.
+      if(chat?(count>=48||distinct.size>=28):count>=28)break;
+      const linked=rowLinks.get(node);
+      if(linked&&!linked.added.isConnected)restore(node);
+      let view=!opts.dual&&linked?.added.isConnected?linked.added:node;
+      if(!view.getClientRects().length&&view.ownerDocument.defaultView.getComputedStyle(view).display==='contents')view=view.firstElementChild||view.parentElement;
+      const rect=view.getBoundingClientRect();
+      if(rect.bottom<=0||rect.top>=view.ownerDocument.defaultView.innerHeight||!rect.width||!rect.height)continue;
+      inView++;
+      if(!visibleChat(view,chat?undefined:root))continue;
+      unclipped++;
+      if(!chat&&TubeLens.watch&&rect.bottom<=root.getBoundingClientRect().top)continue;
+      if(chat&&rect.bottom<38)continue;
+      const source=sourceText(node);
+      if(source)read++;
+      if(linked&&linked.source!==source)restore(node);
+      if(!source||!worth(source)||TubeLensTrack.sensitiveSocialText(source))continue;
+      count++;eligible.add(node);
+      const value=get(kind,'',source);
+      if(value)attach(node,source,value,chat);
+      else if(!distinct?.has(source))items.push(source);
+      distinct?.add(source);
+    }
+    for(const [node,saved] of rowLinks){
+      if(!node.isConnected||!root.contains(node)||!saved.added.isConnected||
+          (!eligible.has(node)&&(rowLinks.size>48||sourceText(node)!==saved.source)))restore(node);
+    }
+    if(now-lastSocial>=(chat?Math.min(5200,items.length>=8?1800:3900):700)&&items.length)send(kind,'',items);
+    if(check){
+      lastRowsReport=now;
+      TubeLens.log('llm '+kind+' nodes='+nodes.length+' inView='+inView+' shown='+rowLinks.size+' items='+read+'/'+unclipped+' eligible='+count+' box='+TubeLens.rect(nodes[0]));
+    }
+  }
+  function status(){
+    for(const button of document.querySelectorAll('.tubelens-translation,#tubelens-home-config')){
+      const flag=opts.on?(issue==='limit'?'limit':issue==='error'?'error':'on'):'off';
+      if(button.dataset.tubelensState!==flag||button.dataset.tubelensLocale!==(opts.uiLanguage||'ko')){
+        button.dataset.tubelensLocale=opts.uiLanguage||'ko';
+        button.dataset.tubelensState=flag;
+        const ui=localizedLabels[opts.uiLanguage||'ko']||localizedLabels.en;
+        button.setAttribute('aria-label','TubeLens · '+ui.label+(ui[flag]?' · '+ui[flag]:''));
+      }
+    }
+  }
+  function tick(){
+    const now=Date.now();
+    if(!enabled()||!document.body||!cc)return;
+    try{
+      const id=pathId();
+      if(id!==identity){
+        identity=id;activeTrack='';original();restoreAll();forget();
+        if(timeline?.id!==id)timeline=null;
+      }
+      if(!id)return;
+      captions(now);
+      if(now>=nextRows){nextRows=now+450;social(now);status();}
+      if(now-lastReport>6500)lastReport=now;
+    }catch(e){if(now-lastReport>6500){TubeLens.log('llm error '+e.name+' '+e.lineNumber);lastReport=now;}}
+  }
+  TubeLens.on(m=>{
+    if(m.op==='config'){
+      forget();cache.clear();original();restoreAll();status();
+      if(!opts.captions)timeline=null;
+      activeTrack='';nextRows=0;
+    }
+    if(m.op==='show')visible=!!m.value||TubeLens.watch&&!!m.inline;
+    if(m.op==='reading')reading=!!m.value;
+    if(m.op==='result')receive(m);
+    if(m.op==='config'||m.op==='show'||m.op==='reading')tick();
+  });
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();});
+  document.addEventListener('seeking',original,true);
+  document.addEventListener('seeked',tick,true);
+  return {bind(controller){
+    cc=controller;
+    setInterval(()=>{if(opts.on)tick();},285);
+  }};
+})();

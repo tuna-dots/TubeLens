@@ -1,0 +1,33 @@
+package kr.tubelens.player;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.res.Resources;
+import java.util.*;
+
+public final class Preferences {
+    final SharedPreferences store;
+    public Preferences(Context c){store=c.getSharedPreferences("settings",Context.MODE_PRIVATE);}
+    public boolean enabled(){return store.getBoolean("enabled",false);}
+    public void setEnabled(boolean value){store.edit().putBoolean("enabled",value).apply();}
+    public String text(String name,String fallback){return store.getString(name,fallback);}
+    public boolean flag(String name,boolean fallback){return store.getBoolean(name,fallback);}
+    public int number(String name,int fallback){return store.getInt(name,fallback);}
+    public void putText(String name,String value){store.edit().putString(name,value).apply();}
+    public void putFlag(String name,boolean value){store.edit().putBoolean(name,value).apply();}
+    public void putNumber(String name,int value){store.edit().putInt(name,value).apply();}
+    public String model(){return text("model","");}
+    public String target(){
+        String selected=LanguageRules.supported(text("target",""));
+        return selected.isEmpty()?deviceLanguage():selected;
+    }
+    public String targetSetting(){return LanguageRules.supported(text("target",""));}
+    public String uiLanguage(){return deviceLanguage();}
+    private static String deviceLanguage(){
+        Locale locale=Resources.getSystem().getConfiguration().getLocales().get(0);
+        return LanguageRules.deviceDefault(locale==null?Locale.getDefault():locale);
+    }
+    public String style(){return text("style","default");}
+    public String reasoning(){return text("reasoning","default");}
+    public String identity(){return model()+"|"+target()+"|"+style()+"|"+reasoning();}
+}

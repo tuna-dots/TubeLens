@@ -1,0 +1,35 @@
+<resources>
+    <string name="dist_connect">Bağlan</string>
+    <string name="dist_erase">API anahtarını sil</string>
+    <string name="dist_update">Güncellemeleri kontrol et</string>
+    <string name="dist_daily">GitHub’ı her gün kontrol et</string>
+    <string name="dist_notready">Yayınlandıktan sonra kullanılabilir.</string>
+    <string name="dist_latest">Güncel</string>
+    <string name="dist_available">Yeni sürümü gör</string>
+    <string name="dist_cancel">İptal</string>
+    <string name="dist_notice">Başlıklar ve açıklamalar istek üzerine OpenAI’a gönderilir. Otomatik çeviri seçilen üretici altyazılarını, görünen yorumları ve sohbeti gönderir. Hassas bilgileri ve çocukların kişisel verilerini göndermeyin.</string>
+    <string name="dist_consent">Çeviri için bu metinlerin OpenAI’a gönderilmesini kabul ediyorum.</string>
+    <string name="dist_cost">OpenAI API, ChatGPT’den ayrı ücretlendirilir. Yalnız kendi anahtarınızı kullanın.</string>
+    <string name="dist_encrypted">Anahtar cihazda şifrelenir. Bağlantıyı kesmek için silin.</string>
+    <string name="dist_failed">Bağlantıyı, kimlik bilgilerini ve model izinlerini kontrol edin.</string>
+    <string name="dist_support">Geliştirmeyi destekle</string>
+    <string name="system_video">Video</string>
+    <string name="system_openplayer">Oynatıcıyı aç</string>
+    <string name="system_browse">%1$s tarayıcıda açılsın mı?</string>
+    <string name="system_open">Aç</string>
+    <string name="system_missing">Video bağlantısı bulunamadı.</string>
+    <string name="system_wait">Beklemeye devam et</string>
+    <string name="system_home">Ana sayfa</string>
+    <string name="system_load">Yüklenemedi. Bağlantıyı kontrol edip tekrar deneyin.</string>
+    <string name="system_secure">Güvenli bağlantı doğrulanamadı. Saati ve ağı kontrol edin.</string>
+    <string name="system_login">Oturum aç</string>
+    <string name="system_loop">Oturum açarken sürekli yönlendirme yapıldı.</string>
+    <string name="system_redirect">Oturum açılırken izin verilmeyen bir sayfaya yönlendirme engellendi.</string>
+    <string name="system_play">Oynat</string>
+    <string name="system_pause">Duraklat</string>
+    <string name="system_rewind">10 saniye geri</string>
+    <string name="system_forward">10 saniye ileri</string>
+    <string name="system_closeplayer">Oynatıcıyı kapat</string>
+    <string name="system_sharevideo">Videoyu paylaş</string>
+    <string name="system_again">Tekrar</string>
+</resources>

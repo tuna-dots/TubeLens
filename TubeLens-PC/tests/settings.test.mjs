@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import test from 'node:test';
+import vm from 'node:vm';
+
+const [html, locales, script] = await Promise.all(['settings.html', 'locales.js', 'settings.js'].map(
+  file => readFile(new URL('../extension/' + file, import.meta.url), 'utf8')));
+const strings = vm.runInNewContext(locales + '\nclientStrings');
+const modelList = {ok: true, models: [{name: 'Fixture', slug: 'fixture'}]};
+
+async function panel({settings, language = 'en', respond} = {}) {
+  const elements = new Map();
+  const messages = [];
+  const saves = [];
+  const document = {
+    documentElement: {},
+    getElementById(id) {
+      assert.ok(html.includes(`id="${id}"`), `Unknown settings element ${id}`);
+      if (!elements.has(id)) elements.set(id, {
+        checked: false, disabled: false, hidden: false, value: '', textContent: '',
+        dataset: {}, add() {}, replaceChildren() {},
+      });
+      return elements.get(id);
+    },
+    querySelectorAll(selector) {
+      assert.equal(selector, '[data-key]');
+      return Array.from(html.matchAll(/<[^>]+data-key="([^"]+)"[^>]*>/g), ([tag, key]) => {
+        const id = tag.match(/ id="([^"]+)"/)?.[1];
+        const node = id ? this.getElementById(id) : {};
+        node.dataset = {key};
+        return node;
+      });
+    },
+  };
+  const chrome = {
+    storage: {local: {
+      get: async () => ({settings}),
+      set: async value => { saves.push(structuredClone(value)); },
+    }},
+    runtime: {sendMessage: async message => {
+      messages.push(structuredClone(message));
+      if (message.type === 'releaseInfo') return {configured: false};
+      return respond?.(message) ?? (message.type === 'logout' ? {ok: true} : modelList);
+    }},
+  };
+  const context = {
+    chrome, document, navigator: {languages: [language]},
+    Option: class { constructor(text, value) { Object.assign(this, {text, value}); } },
+  };
+  vm.runInNewContext(locales + '\n' + script, context);
+  await new Promise(resolve => setImmediate(resolve));
+  const element = id => document.getElementById(id);
+  return {
+    element, messages, saves, document,
+    change: async (id, key, value) => {
+      element(id)[key] = value;
+      await element(id).onchange();
+    },
+    click: id => element(id).onclick(),
+  };
+}
+
+test('automatic translation is a described switch with localized status and help in every UI language', async () => {
+  assert.match(html, /<input id="enabled" type="checkbox" role="switch" aria-describedby="autoHint" disabled>/);
+  assert.match(html, /<span id="autoStatus" role="status" aria-atomic="true">/);
+  assert.equal(Object.keys(strings).length, 17);
+  for (const [language, ui] of Object.entries(strings)) {
+    for (const key of ['autoTitle', 'autoOn', 'autoOff', 'autoPaused', 'autoHint', 'autoConnect']) {
+      assert.ok(ui[key]?.trim(), `${language} ${key}`);
+    }
+    const {element, document} = await panel({language});
+    assert.equal(document.documentElement.lang, language);
+    assert.equal(document.documentElement.dir, language === 'ar' ? 'rtl' : 'ltr');
+    assert.equal(element('autoStatus').textContent, ui.autoOff);
+    assert.equal(element('autoConnect').textContent, ui.autoConnect);
+  }
+});
+
+test('connection and selected items leave the master off until explicitly enabled', async () => {
+  const {element, change, click, saves} = await panel();
+  assert.equal(element('enabled').disabled, true);
+  assert.equal(element('autoConnect').hidden, false);
+  await change('comments', 'checked', true);
+  assert.equal(saves.at(-1).settings.enabled, false);
+  await change('consent', 'checked', true);
+  await click('login');
+  assert.equal(element('enabled').disabled, false);
+  assert.equal(element('autoConnect').hidden, true);
+  assert.equal(element('comments').checked, true);
+  assert.equal(element('autoStatus').textContent, strings.en.autoOff);
+  assert.equal(saves.at(-1).settings.enabled, false);
+  await change('enabled', 'checked', true);
+  assert.equal(element('autoStatus').textContent, strings.en.autoOn);
+  assert.equal(saves.at(-1).settings.enabled, true);
+  await change('enabled', 'checked', false);
+  assert.equal(element('autoStatus').textContent, strings.en.autoOff);
+  assert.equal(saves.at(-1).settings.comments, true);
+});
+
+test('an existing master preference is paused while disconnected and can be turned off', async () => {
+  const {element, change, saves} = await panel({
+    settings: {enabled: true, consent: true, captions: false, comments: true, model: 'fixture'},
+    respond: () => ({ok: false, error: 'signed_out'}),
+  });
+  assert.equal(element('enabled').checked, true);
+  assert.equal(element('enabled').disabled, false);
+  assert.equal(element('autoStatus').textContent, strings.en.autoPaused);
+  await change('enabled', 'checked', false);
+  assert.equal(element('enabled').disabled, true);
+  assert.equal(element('autoStatus').textContent, strings.en.autoOff);
+  assert.equal(saves.at(-1).settings.comments, true);
+});
+
+test('API quota errors clear the key field and logout clears consent, model and master', async () => {
+  let limit = true;
+  const {element, change, click, messages, saves} = await panel({
+    settings: {provider: 'api'},
+    respond: message => message.type === 'apiConnect' && limit ? {ok: false, error: 'quota'} : undefined,
+  });
+  const key = 'fixture-only-key';
+  const enterKey = () => {
+    element('key').value = key;
+    element('key').oninput();
+    assert.equal(element('useKey').disabled, false);
+  };
+  await change('consent', 'checked', true);
+  enterKey();
+  await click('useKey');
+  assert.deepEqual(messages.at(-1), {type: 'apiConnect', key});
+  assert.equal(element('status').textContent, strings.en.quota);
+  assert.equal(element('key').value, '');
+  assert.equal(element('enabled').disabled, true);
+  limit = false;
+  enterKey();
+  await click('useKey');
+  await change('enabled', 'checked', true);
+  await click('logout');
+  assert.deepEqual(messages.at(-1), {type: 'logout'});
+  const {enabled, consent, model} = saves.at(-1).settings;
+  assert.deepEqual({enabled, consent, model}, {enabled: false, consent: false, model: ''});
+  assert.equal(element('key').value, '');
+  assert.equal(element('autoStatus').textContent, strings.en.autoOff);
+  assert.ok(!JSON.stringify(saves).includes(key));
+});

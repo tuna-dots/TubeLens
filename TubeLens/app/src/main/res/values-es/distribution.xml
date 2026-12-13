@@ -1,0 +1,35 @@
+<resources>
+    <string name="dist_connect">Conectar</string>
+    <string name="dist_erase">Eliminar clave API</string>
+    <string name="dist_update">Buscar actualizaciones</string>
+    <string name="dist_daily">Consultar GitHub a diario</string>
+    <string name="dist_notready">Disponible tras la publicación.</string>
+    <string name="dist_latest">Versión actualizada</string>
+    <string name="dist_available">Ver nueva versión</string>
+    <string name="dist_cancel">Cancelar</string>
+    <string name="dist_notice">Los títulos y descripciones se envían a OpenAI a petición. La traducción automática envía los subtítulos seleccionados del creador, comentarios visibles y chat. Evita datos sensibles o personales de menores.</string>
+    <string name="dist_consent">Acepto enviar estos textos a OpenAI para traducirlos.</string>
+    <string name="dist_cost">La API de OpenAI se factura por separado de ChatGPT. Usa solo tu propia clave.</string>
+    <string name="dist_encrypted">La clave se cifra en este dispositivo. Elimínala para desconectar.</string>
+    <string name="dist_failed">Revisa la conexión, credenciales y permisos del modelo.</string>
+    <string name="dist_support">Apoyar el desarrollo</string>
+    <string name="system_video">Vídeo</string>
+    <string name="system_openplayer">Abrir reproductor</string>
+    <string name="system_browse">¿Abrir %1$s en el navegador?</string>
+    <string name="system_open">Abrir</string>
+    <string name="system_missing">Enlace de vídeo no disponible.</string>
+    <string name="system_wait">Seguir esperando</string>
+    <string name="system_home">Inicio</string>
+    <string name="system_load">Error al cargar. Comprueba tu conexión e inténtalo de nuevo.</string>
+    <string name="system_secure">No se puede verificar la conexión segura. Revisa la hora y la red.</string>
+    <string name="system_login">Iniciar sesión</string>
+    <string name="system_loop">Redirecciones de inicio de sesión repetidas.</string>
+    <string name="system_redirect">Se bloqueó una redirección a una página no autorizada al iniciar sesión.</string>
+    <string name="system_play">Reproducir</string>
+    <string name="system_pause">Pausar</string>
+    <string name="system_rewind">Retroceder 10 segundos</string>
+    <string name="system_forward">Avanzar 10 segundos</string>
+    <string name="system_closeplayer">Cerrar reproductor</string>
+    <string name="system_sharevideo">Compartir video</string>
+    <string name="system_again">Reintentar</string>
+</resources>

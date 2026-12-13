@@ -1,0 +1,35 @@
+<resources>
+    <string name="dist_connect">연결</string>
+    <string name="dist_erase">API 키 삭제</string>
+    <string name="dist_update">업데이트 확인</string>
+    <string name="dist_daily">매일 GitHub에서 업데이트 확인</string>
+    <string name="dist_notready">공개 후 업데이트를 확인할 수 있습니다.</string>
+    <string name="dist_latest">최신 버전입니다.</string>
+    <string name="dist_available">새 버전 보기</string>
+    <string name="dist_cancel">취소</string>
+    <string name="dist_notice">제목과 설명은 번역 버튼을 누르면 OpenAI로 보냅니다. 자동 번역을 켜면 선택한 제작자 자막과 화면에 보이는 댓글·채팅도 보냅니다. 민감한 정보와 아동 개인정보는 보내지 마세요.</string>
+    <string name="dist_consent">번역할 글을 OpenAI로 보내는 데 동의합니다.</string>
+    <string name="dist_cost">OpenAI API는 ChatGPT와 별도로 과금됩니다. 본인 키만 사용하세요.</string>
+    <string name="dist_encrypted">키는 이 기기에 암호화해 저장합니다. 키를 삭제하면 연결이 해제됩니다.</string>
+    <string name="dist_failed">연결 상태와 인증 정보, 모델 권한을 확인하세요.</string>
+    <string name="dist_support">개발 후원하기</string>
+    <string name="system_video">동영상</string>
+    <string name="system_openplayer">플레이어 열기</string>
+    <string name="system_browse">%1$s 사이트를 브라우저에서 열까요?</string>
+    <string name="system_open">열기</string>
+    <string name="system_missing">유튜브 영상 링크를 찾을 수 없어요.</string>
+    <string name="system_wait">계속 기다리기</string>
+    <string name="system_home">홈으로</string>
+    <string name="system_load">불러올 수 없어요. 연결을 확인하고 다시 시도해 주세요.</string>
+    <string name="system_secure">안전한 연결을 확인할 수 없습니다. 기기 시간과 네트워크를 확인해 주세요.</string>
+    <string name="system_login">로그인</string>
+    <string name="system_loop">로그인 페이지가 반복해서 열렸습니다.</string>
+    <string name="system_redirect">로그인 중 허용되지 않은 페이지로의 이동을 차단했어요.</string>
+    <string name="system_play">재생</string>
+    <string name="system_pause">일시정지</string>
+    <string name="system_rewind">10초 뒤로</string>
+    <string name="system_forward">10초 앞으로</string>
+    <string name="system_closeplayer">재생 종료</string>
+    <string name="system_sharevideo">동영상 공유</string>
+    <string name="system_again">재시도</string>
+</resources>

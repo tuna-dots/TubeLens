@@ -1,0 +1,442 @@
+// SPDX-License-Identifier: GPL-3.0-only
+'use strict';
+
+(() => {
+  const LANGUAGES = new Set(['ko', 'en', 'ja', 'es', 'zh-Hans', 'zh-Hant', 'pt', 'fr', 'de', 'it', 'ru', 'hi', 'id', 'vi', 'th', 'ar', 'tr']);
+  const HOSTS = new Set(['www.youtube.com', 'm.youtube.com']);
+  const MAX_TRACK = 2 * 1024 * 1024;
+  const MAX_CUES = 8000;
+  const MAX_TEXT = 6000;
+  const MAX_LINES = 12;
+  const normalize = text => typeof text === 'string' ? text.normalize('NFC').replace(/[\u200b\ufeff]/g, '').replace(/\s+/g, ' ').trim() : '';
+  const rank = lang => ({ko: 0, ja: 1, en: 2})[lang.toLowerCase().split('-')[0]] ?? 3;
+
+  function settings(value) {
+    return {
+      enabled: value?.enabled === true,
+      captions: value?.captions !== false,
+      comments: value?.comments === true,
+      chat: value?.chat === true,
+      dual: value?.dual === true,
+      target: LANGUAGES.has(value?.target) ? value.target : 'ko',
+      model: typeof value?.model === 'string' ? value.model : '',
+      consent: value?.consent === true,
+    };
+  }
+
+  function page(url) {
+    if (url.protocol !== 'https:' || !HOSTS.has(url.hostname) || url.port) return {};
+    if (/^\/live_chat(?:_replay)?\/?$/.test(url.pathname)) return {chat: true};
+    const id = url.pathname === '/watch' ? url.searchParams.get('v') :
+      url.pathname.match(/^\/(?:shorts|live)\/([\w-]+)(?:\/|$)/)?.[1];
+    return id && /^[\w-]{1,32}$/.test(id) ? {id} : {};
+  }
+
+  function uniqueBatch(values) {
+    const batch = new Set();
+    let total = 0;
+    for (const value of values) {
+      if (typeof value !== 'string' || !value || batch.has(value) || value.length > MAX_TEXT || total + value.length > MAX_TEXT) continue;
+      batch.add(value);
+      total += value.length;
+      if (batch.size === MAX_LINES) break;
+    }
+    return [...batch];
+  }
+
+  const reader = typeof module !== 'undefined' && module.exports ? require('./track.js') : TubeLensTrack;
+  function decodeTrack(raw) {
+    if (typeof raw !== 'string' || !raw.length || raw.length > MAX_TRACK) return [];
+    const rows = [];
+    for (const {start, end, source} of reader.decodeTrack(raw)) {
+      if (start > 7 * 86400 || end - start > 120 || source.length > 1000) continue;
+      rows.push({start, end, value: source});
+      if (rows.length === MAX_CUES) break;
+    }
+    return rows;
+  }
+
+  function parseCapture(detail, id) {
+    if (!id || typeof detail !== 'string' || detail.length > MAX_TRACK * 2 + 256) return;
+    try {
+      const track = JSON.parse(detail);
+      if (track?.id !== id || typeof track.lang !== 'string' ||
+          !/^[a-z]{2,3}(?:-[a-z0-9]{1,8}){0,3}$/i.test(track.lang)) return;
+      const rows = decodeTrack(track.body);
+      if (rows.length) return {lang: track.lang, rows};
+    } catch {}
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = {decodeTrack, page, parseCapture, rank, settings, uniqueBatch};
+    return;
+  }
+
+  const extension = globalThis.browser ?? globalThis.chrome;
+  // UI locale start
+  function clientLanguage(supported) {
+    for (const language of [...(navigator.languages || []), navigator.language, 'en']) {
+      try {
+        const loc = new Intl.Locale(language);
+        const code = loc.language === 'zh' ? 'zh-' + loc.maximize().script : loc.language;
+        if (Object.hasOwn(supported, code)) return code;
+      } catch {}
+    }
+    return 'en';
+  }
+  const videoLabels = {"en":{"title":"Translate title","description":"Translate description","original":"Hide translation","pending":"Translating…","retry":"Translation failed. Check the connection in settings.","consent":"Allow translation in the extension settings first.","retryIn":"Try again in %s s.","quota":"Check your usage and rate limits."},"ko":{"title":"제목 번역","description":"설명 번역","original":"번역 닫기","pending":"번역 중…","retry":"번역할 수 없어요. 설정에서 연결 상태를 확인해 주세요.","consent":"확장 프로그램 설정에서 전송에 동의해 주세요.","retryIn":"%s초 후 다시 시도해 주세요.","quota":"사용량과 요청 한도를 확인하세요."},"ja":{"title":"タイトルを翻訳","description":"説明を翻訳","original":"翻訳を閉じる","pending":"翻訳中…","retry":"設定で接続を確認してください。","consent":"拡張機能の設定で送信に同意してください。","retryIn":"%s秒後に再試行してください。","quota":"使用量とリクエスト制限を確認してください。"},"zh-Hans":{"title":"翻译标题","description":"翻译简介","original":"隐藏译文","pending":"翻译中…","retry":"请在设置中检查连接。","consent":"请先在扩展设置中同意发送。","retryIn":"请在%s秒后重试。","quota":"请检查用量和请求限制。"},"zh-Hant":{"title":"翻譯標題","description":"翻譯說明","original":"隱藏譯文","pending":"翻譯中…","retry":"請在設定中檢查連線。","consent":"請先在擴充功能設定中同意傳送。","retryIn":"請在%s秒後重試。","quota":"請檢查用量和請求限制。"},"es":{"title":"Traducir título","description":"Traducir descripción","original":"Ocultar traducción","pending":"Traduciendo…","retry":"Comprueba la conexión en los ajustes.","consent":"Autoriza el envío en los ajustes de la extensión.","retryIn":"Reintenta en %s s.","quota":"Revisa el consumo y los límites."},"pt":{"title":"Traduzir título","description":"Traduzir descrição","original":"Ocultar tradução","pending":"Traduzindo…","retry":"Verifique a conexão nas configurações.","consent":"Autorize o envio nas configurações da extensão.","retryIn":"Tente em %s s.","quota":"Confira o uso e os limites."},"de":{"title":"Titel übersetzen","description":"Beschreibung übersetzen","original":"Übersetzung ausblenden","pending":"Wird übersetzt…","retry":"Prüfe die Verbindung in den Einstellungen.","consent":"Bitte erlaube die Übertragung in der Erweiterung.","retryIn":"In %s s erneut versuchen.","quota":"Nutzung und Limits prüfen."},"fr":{"title":"Traduire le titre","description":"Traduire la description","original":"Masquer la traduction","pending":"Traduction…","retry":"Vérifiez la connexion dans les réglages.","consent":"Autorisez l’envoi dans les réglages de l’extension.","retryIn":"Réessayez dans %s s.","quota":"Vérifiez la consommation et les limites."},"ru":{"title":"Перевести название","description":"Перевести описание","original":"Скрыть перевод","pending":"Перевод…","retry":"Проверьте подключение в настройках.","consent":"Разрешите отправку в настройках расширения.","retryIn":"Повторите через %s с.","quota":"Проверьте расход и лимиты."},"it":{"title":"Traduci titolo","description":"Traduci descrizione","original":"Nascondi traduzione","pending":"Traduzione…","retry":"Verifica la connessione nelle impostazioni.","consent":"Autorizza l’invio nelle impostazioni dell’estensione.","retryIn":"Riprova tra %s s.","quota":"Controlla utilizzo e limiti."},"tr":{"title":"Başlığı çevir","description":"Açıklamayı çevir","original":"Çeviriyi gizle","pending":"Çevriliyor…","retry":"Ayarlardan bağlantıyı kontrol edin.","consent":"Eklenti ayarlarından gönderime izin verin.","retryIn":"%s sn sonra tekrar deneyin.","quota":"Kullanımı ve sınırları kontrol edin."},"ar":{"title":"ترجمة العنوان","description":"ترجمة الوصف","original":"إخفاء الترجمة","pending":"جارٍ الترجمة…","retry":"تحقق من الاتصال في الإعدادات.","consent":"اسمح بالإرسال في إعدادات الإضافة.","retryIn":"حاول بعد %s ثانية.","quota":"تحقق من الاستخدام والحدود."},"vi":{"title":"Dịch tiêu đề","description":"Dịch mô tả","original":"Ẩn bản dịch","pending":"Đang dịch…","retry":"Kiểm tra kết nối trong cài đặt.","consent":"Cho phép gửi trong cài đặt tiện ích.","retryIn":"Thử lại sau %s giây.","quota":"Kiểm tra mức dùng và giới hạn."},"id":{"title":"Terjemahkan judul","description":"Terjemahkan deskripsi","original":"Sembunyikan terjemahan","pending":"Menerjemahkan…","retry":"Periksa koneksi di setelan.","consent":"Izinkan pengiriman di setelan ekstensi.","retryIn":"Coba lagi dalam %s dtk.","quota":"Periksa penggunaan dan batas."},"hi":{"title":"शीर्षक का अनुवाद करें","description":"विवरण का अनुवाद करें","original":"अनुवाद छिपाएँ","pending":"अनुवाद जारी है…","retry":"सेटिंग में कनेक्शन जाँचें।","consent":"एक्सटेंशन सेटिंग में भेजने की अनुमति दें।","retryIn":"%s सेकंड बाद कोशिश करें।","quota":"उपयोग और सीमाएँ जाँचें।"},"th":{"title":"แปลชื่อวิดีโอ","description":"แปลคำอธิบาย","original":"ซ่อนคำแปล","pending":"กำลังแปล…","retry":"ตรวจสอบการเชื่อมต่อในการตั้งค่า","consent":"โปรดอนุญาตให้ส่งข้อความในการตั้งค่าส่วนขยาย","retryIn":"ลองอีกครั้งใน %s วินาที","quota":"ตรวจสอบการใช้งานและขีดจำกัด"}};
+  const labels = videoLabels[clientLanguage(videoLabels)];
+  const selectors = {
+    title: 'ytd-watch-metadata h1, #above-the-fold #title h1, ytm-watch-metadata h1, ytm-slim-video-metadata-section-renderer h2, ytm-slim-video-metadata-renderer h2, ytd-reel-video-renderer[is-active] h2',
+    description: ':is(#description-inline-expander, ytd-expandable-video-description-body-renderer #inline-expander) :is(#expanded, #attributed-snippet-text, yt-attributed-string), ytm-structured-description-content-renderer .expandable-video-description-container, ytm-watch-metadata .description-text',
+    comments: 'ytd-comment-view-model #content-text, ytd-comment-renderer #content-text, ytm-comment-renderer :is(.comment-text,.YtmCommentRendererText), ytm-comment-view-model #content-text, ytm-comment-view-model .yt-core-attributed-string[role="text"]',
+    chat: 'yt-live-chat-text-message-renderer #message, yt-live-chat-paid-message-renderer #message, yt-live-chat-membership-item-renderer #message',
+  };
+  const chatRows = 'yt-live-chat-text-message-renderer,yt-live-chat-paid-message-renderer,yt-live-chat-membership-item-renderer';
+  const isTop = window === window.top;
+  const mounted = new Map();
+  const manual = new Map();
+  const cache = new Map();
+  const pending = new Set();
+  const busy = new Set();
+  const cooldown = new Map();
+  let current = settings(null);
+  let route = '';
+  let generation = 0;
+  let track;
+  let overlay;
+  let markedPlayer;
+  let captureWindow = 0;
+  let captures = 0;
+  let lastTick = 0;
+  let captureOn = false;
+  let pendingTick = false;
+
+  function schedule() {
+    if (pendingTick) return;
+    pendingTick = true;
+    setTimeout(() => {
+      pendingTick = false;
+      tick();
+    }, Math.max(0, 160 - (Date.now() - lastTick)));
+  }
+
+  function mode(kind) {
+    return current.consent && (kind === 'title' || kind === 'description' || (current.enabled && current[kind]));
+  }
+
+  function key(kind, value) {
+    return `${kind}\u0000${value}`;
+  }
+
+  async function translate(kind, values, stillRequested = null) {
+    const info = page(new URL(location.href));
+    const validPage = kind === 'chat' ? info.chat : isTop && info.id;
+    if (!validPage || !mode(kind) || document.hidden || (!stillRequested && (busy.has(kind) || (cooldown.get(kind) ?? 0) > Date.now()))) return false;
+    const batch = uniqueBatch(values.filter(value => !cache.has(key(kind, value)) && !pending.has(key(kind, value))));
+    if (!batch.length) return true;
+    const saved = generation;
+    const locationKey = route;
+    busy.add(kind);
+    for (const value of batch) pending.add(key(kind, value));
+    try {
+      const request = {type: 'translate', kind, texts: batch, target: current.target};
+      let response = await extension.runtime.sendMessage(request);
+      // Only busy means the helper refused the job before contacting the provider.
+      // Never repeat an uncertain, rate-limited or signed-out request.
+      if (stillRequested && response?.error === 'busy') {
+        const deadline = Date.now() + 16000;
+        for (const delay of [500, 1000, 2000, 3000, 4000, 4000]) {
+          await new Promise(resolve => setTimeout(resolve, delay));
+          if (saved !== generation || locationKey !== route || page(new URL(location.href)).id !== info.id ||
+              !mode(kind) || document.hidden || !stillRequested() || Date.now() > deadline) break;
+          response = await extension.runtime.sendMessage(request);
+          if (response?.error !== 'busy') break;
+        }
+      }
+      if (saved !== generation || locationKey !== route || !mode(kind)) return false;
+      if (response?.ok !== true || !Array.isArray(response.translations) || response.translations.length !== batch.length ||
+          response.translations.some(value => typeof value !== 'string' || value.length > MAX_TEXT * 2)) {
+        const retryAfterMs = response?.error === 'quota' && Number.isSafeInteger(response.retryAfterMs)
+          ? response.retryAfterMs : 0;
+        cooldown.set(kind, Date.now() + Math.max(30000, retryAfterMs));
+        return response?.error === 'busy' || response?.error === 'quota' ? response.error : false;
+      }
+      for (const [index, value] of batch.entries()) {
+        cache.set(key(kind, value), response.translations[index].trim());
+        if (cache.size > 1600) cache.delete(cache.keys().next().value);
+      }
+      return true;
+    } catch {
+      if (saved === generation) cooldown.set(kind, Date.now() + 30000);
+      return false;
+    } finally {
+      if (saved === generation) {
+        for (const value of batch) pending.delete(key(kind, value));
+        busy.delete(kind);
+        schedule();
+      }
+    }
+  }
+
+  function makeText(tag, className, content) {
+    const node = document.createElement(tag);
+    node.className = className;
+    node.textContent = content;
+    return node;
+  }
+
+  function resultBlock(translation, original) {
+    const node = document.createElement('div');
+    node.className = 'tubelens-pc-result';
+    node.lang = current.target;
+    node.append(makeText('span', 'tubelens-pc-text', translation));
+    if (current.dual && original) node.append(makeText('span', 'tubelens-pc-original', original));
+    return node;
+  }
+
+  function removeOverlay() {
+    markedPlayer?.classList.remove('tubelens-pc-captions-visible');
+    markedPlayer = null;
+    overlay?.remove();
+    overlay = null;
+  }
+
+  function updateCapture(enabled, force = false) {
+    if (enabled === captureOn && !force) return;
+    captureOn = enabled;
+    // String details cross Firefox's isolated-world boundary without object wrappers.
+    document.dispatchEvent(new CustomEvent('tubelens-pc-caption-config', {detail: enabled ? 'on' : 'off'}));
+  }
+
+  function clear(removeManual = true, keepTrack = false) {
+    generation++;
+    if (!keepTrack) track = null;
+    captureWindow = 0;
+    captures = 0;
+    updateCapture(false);
+    removeOverlay();
+    cache.clear();
+    pending.clear();
+    busy.clear();
+    cooldown.clear();
+    for (const {node} of mounted.values()) node.remove();
+    mounted.clear();
+    for (const entry of manual.values()) {
+      entry.result?.remove();
+      entry.result = null;
+      entry.button.textContent = labels[entry.kind];
+      entry.button.disabled = false;
+      if (removeManual) entry.button.remove();
+    }
+    if (removeManual) manual.clear();
+  }
+
+  function visible(node) {
+    if (!node.getClientRects().length) return false;
+    const body = document.body;
+    // With root overflow visible, the viewport takes over body scrolling. YouTube's
+    // zero-height body is then not a clip. Keep every clip inside the app.
+    if (body && body.clientHeight === 0 && getComputedStyle(document.documentElement).overflow === 'visible') {
+      for (const root of [document.documentElement, body]) {
+        const style = getComputedStyle(root);
+        if (root.hidden || style.display === 'none' || style.visibility !== 'visible' ||
+            style.opacity === '0' || style.contentVisibility === 'hidden') return false;
+      }
+      let boundary = node;
+      while (boundary && boundary.parentElement !== body) {
+        boundary = boundary.parentElement || boundary.getRootNode()?.host;
+      }
+      if (boundary) return reader.visibleChat(node, boundary);
+    }
+    return reader.visibleChat(node);
+  }
+
+  function readSource(node, kind) {
+    const controls = 'button, [role="button"], .tubelens-pc-result, .kbt-output';
+    if (node.querySelector(controls)) {
+      node = node.cloneNode(true);
+      node.querySelectorAll(controls).forEach(item => item.remove());
+    }
+    if (kind !== 'description') return normalize(node.textContent);
+    // Keep paragraph breaks and unexpanded desktop details when they exist in the DOM.
+    return node.textContent.normalize('NFC').replace(/[\u200b\ufeff]/g, '').trim().slice(0, MAX_TEXT);
+  }
+
+  function scanManual() {
+    for (const [source, entry] of manual) {
+      if (!source.isConnected || !entry.button.isConnected || readSource(source, entry.kind) !== entry.sourceText) {
+        entry.result?.remove();
+        entry.button.remove();
+        manual.delete(source);
+      }
+    }
+    for (const kind of ['title', 'description']) {
+      if ([...manual.values()].some(entry => entry.kind === kind)) continue;
+      const candidates = [...document.querySelectorAll(selectors[kind])];
+      const source = candidates.find(node => visible(node) && readSource(node, kind));
+      if (!source || !source.parentElement) continue;
+      const expander = kind === 'description' && source.closest('#description-inline-expander, ytd-expandable-video-description-body-renderer #inline-expander');
+      const full = expander && candidates.find(node => expander.contains(node) && readSource(node, kind).length > readSource(source, kind).length);
+      const sourceText = readSource(source, kind);
+      const button = makeText('button', 'tubelens-pc-button', labels[kind]);
+      button.type = 'button';
+      const entry = {button, kind, sourceText, result: null};
+      // The collapsed snippet has a fixed height and hides any appended controls.
+      if (expander) expander.before(button);
+      else source.after(button);
+      manual.set(source, entry);
+      button.addEventListener('click', async event => {
+        if (!event.isTrusted || manual.get(source) !== entry) return;
+        if (entry.result) {
+          const translated = entry.result.classList.contains('tubelens-pc-result');
+          entry.result.remove();
+          entry.result = null;
+          button.textContent = labels[kind];
+          if (translated) return;
+        }
+        const show = result => {
+          entry.result = result;
+          button.after(result);
+        };
+        if (!mode(kind)) {
+          show(makeText('span', 'tubelens-pc-note', labels.consent));
+          return;
+        }
+        const readValue = () => full?.isConnected && expander.contains(full) ? readSource(full, kind) : readSource(source, kind);
+        const value = readValue();
+        const saved = generation;
+        button.disabled = true;
+        button.textContent = labels.pending;
+        const outcome = await translate(kind, [value], () =>
+          manual.get(source) === entry && button.isConnected && source.isConnected && readValue() === value);
+        if (saved !== generation || manual.get(source) !== entry || !button.isConnected) return;
+        button.disabled = false;
+        const translation = outcome === true && cache.get(key(kind, value));
+        const errorLabel = outcome === 'busy' ? labels.retryIn.replace('%s', '5') :
+          outcome === 'quota' ? labels.quota : labels.retry;
+        button.textContent = translation ? labels.original : labels[kind];
+        show(translation ? resultBlock(translation, value) : makeText('span', 'tubelens-pc-note', errorLabel));
+      });
+    }
+  }
+
+  function scanSocial(kind) {
+    for (const [source, entry] of mounted) {
+      if (entry.kind === kind && (!mode(kind) || !source.isConnected || entry.value !== normalize(source.textContent))) {
+        entry.node.remove();
+        mounted.delete(source);
+      }
+    }
+    if (!mode(kind)) return;
+    const candidates = new Set();
+    for (const source of document.querySelectorAll(selectors[kind])) {
+      if (mounted.has(source) || source.closest('.tubelens-pc-result') || !visible(kind === 'chat' ? source.closest(chatRows) || source : source)) continue;
+      const value = normalize(source.textContent);
+      if (!value || value.length > 1800 || reader.sensitiveSocialText(value)) continue;
+      if (!cache.has(key(kind, value))) {
+        if (candidates.size < MAX_LINES) candidates.add(value);
+        continue;
+      }
+      const translation = cache.get(key(kind, value));
+      if (!translation || translation === value) continue;
+      const node = resultBlock(translation, value);
+      source.after(node);
+      mounted.set(source, {node, kind, value});
+    }
+    if (candidates.size) void translate(kind, [...candidates]);
+  }
+
+  function paintCaptions() {
+    if (!mode('captions') || !track) return removeOverlay();
+    const players = document.querySelectorAll('#movie_player, #shorts-player, .html5-video-player, ytm-player');
+    const player = [...players].find(node => node.querySelector('video') && visible(node) && !node.closest('[hidden]'));
+    const video = player?.querySelector('video');
+    if (!video || !Number.isFinite(video.currentTime) || player.matches('.ad-showing,.ad-interrupting')) return removeOverlay();
+    if (player.querySelector('.ytp-subtitles-button[aria-pressed="false"]')) return removeOverlay();
+    const now = video.currentTime;
+    const windowRows = track.rows.filter(row => row.end >= now && row.start <= now + 35);
+    const missing = windowRows.filter(row => !cache.has(key('captions', row.value))).map(row => row.value);
+    if (missing.length) void translate('captions', missing);
+    const captions = windowRows.filter(row => row.start <= now && row.end > now);
+    const translations = captions.map(row => cache.get(key('captions', row.value)));
+    if (!translations.length || translations.some(value => !value)) return removeOverlay();
+    const original = [...new Set(captions.map(row => row.value))].join('\n');
+    const combined = [...new Set(translations)].join('\n');
+    if (combined === original) return removeOverlay();
+    if (markedPlayer === player && overlay?.isConnected && overlay.dataset.translation === combined && overlay.dataset.original === original) return;
+    removeOverlay();
+    overlay = resultBlock(combined, '');
+    overlay.classList.add('tubelens-pc-caption');
+    overlay.dataset.translation = combined;
+    overlay.dataset.original = original;
+    player.append(overlay);
+    markedPlayer = player;
+    player.classList.add('tubelens-pc-captions-visible');
+  }
+
+  function tick() {
+    lastTick = Date.now();
+    const info = page(new URL(location.href));
+    const nextRoute = info.chat ? location.href : info.id ? `${location.pathname}:${info.id}` : '';
+    if (route !== nextRoute) {
+      clear();
+      route = nextRoute;
+    }
+    updateCapture(Boolean(isTop && info.id && !document.hidden && mode('captions')));
+    if (document.hidden) return removeOverlay();
+    if (info.chat) scanSocial('chat');
+    if (!isTop || !info.id) return;
+    scanManual();
+    scanSocial('comments');
+    paintCaptions();
+  }
+
+  document.addEventListener('tubelens-pc-caption-ready', () => updateCapture(captureOn, true));
+  document.addEventListener('tubelens-pc-caption-data', event => {
+    if (!captureOn || !mode('captions') || document.hidden) return;
+    const now = Date.now();
+    if (now >= captureWindow) {
+      captureWindow = now + 1000;
+      captures = 0;
+    }
+    if (captures >= 8) return;
+    captures++;
+    let detail;
+    try { detail = event.detail; } catch { return; }
+    const incoming = parseCapture(detail, page(new URL(location.href)).id);
+    if (!incoming || (track && rank(incoming.lang) > rank(track.lang))) return;
+    if (track?.lang === incoming.lang && incoming.rows.length < 250) {
+      const rows = new Map(track.rows.map(row => [`${row.start}|${row.value}`, row]));
+      for (const row of incoming.rows) rows.set(`${row.start}|${row.value}`, row);
+      incoming.rows = [...rows.values()].sort((a, b) => a.start - b.start).slice(-MAX_CUES);
+    }
+    track = incoming;
+    schedule();
+  });
+
+  const applySettings = value => {
+    const next = settings(value);
+    if (JSON.stringify(next) === JSON.stringify(current)) return;
+    clear(false, next.consent && next.enabled && next.captions && mode('captions'));
+    current = next;
+    tick();
+  };
+  let settingsUpdated = false;
+  extension.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && Object.hasOwn(changes, 'settings')) {
+      settingsUpdated = true;
+      applySettings(changes.settings.newValue);
+    }
+  });
+  void extension.storage.local.get('settings').then(values => {
+    if (!settingsUpdated) applySettings(values.settings);
+  }).catch(() => {});
+  for (const name of ['DOMContentLoaded', 'yt-navigate-finish', 'scroll', 'timeupdate', 'seeked', 'visibilitychange']) {
+    document.addEventListener(name, schedule, {capture: true, passive: true});
+  }
+  window.addEventListener('pagehide', () => clear(false));
+  window.addEventListener('pageshow', schedule);
+  setInterval(tick, 450);
+  tick();
+})();

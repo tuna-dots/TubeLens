@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application android:name=".DebugApplication" tools:replace="android:name">
+        <provider android:name=".DebugDisplay" android:authorities="${applicationId}.display"
+            android:exported="true" android:permission="android.permission.DUMP"
+            android:grantUriPermissions="false" android:process=":debugdisplay"/>
+    </application>
+</manifest>

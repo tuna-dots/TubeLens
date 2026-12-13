@@ -1,0 +1,35 @@
+<resources>
+    <string name="dist_connect">اتصال</string>
+    <string name="dist_erase">حذف مفتاح API</string>
+    <string name="dist_update">التحقق من التحديثات</string>
+    <string name="dist_daily">التحقق يوميًا من GitHub</string>
+    <string name="dist_notready">متاح بعد النشر.</string>
+    <string name="dist_latest">الإصدار محدّث</string>
+    <string name="dist_available">عرض الإصدار الجديد</string>
+    <string name="dist_cancel">إلغاء</string>
+    <string name="dist_notice">تُرسل العناوين والأوصاف إلى OpenAI عند الطلب. ترسل الترجمة التلقائية ما تختاره من ترجمات المنشئ والتعليقات والدردشة الظاهرة. تجنب البيانات الحساسة ومعلومات الأطفال الشخصية.</string>
+    <string name="dist_consent">أوافق على إرسال هذه النصوص إلى OpenAI للترجمة.</string>
+    <string name="dist_cost">تُحاسب واجهة OpenAI API بشكل منفصل عن ChatGPT. استخدم مفتاحك فقط.</string>
+    <string name="dist_encrypted">يُشفّر المفتاح على هذا الجهاز. احذفه لقطع الاتصال.</string>
+    <string name="dist_failed">تحقق من الاتصال وبيانات الدخول وأذونات النموذج.</string>
+    <string name="dist_support">دعم التطوير</string>
+    <string name="system_video">فيديو</string>
+    <string name="system_openplayer">فتح المشغّل</string>
+    <string name="system_browse">فتح %1$s في المتصفح؟</string>
+    <string name="system_open">فتح</string>
+    <string name="system_missing">رابط الفيديو غير متاح.</string>
+    <string name="system_wait">متابعة الانتظار</string>
+    <string name="system_home">الرئيسية</string>
+    <string name="system_load">تعذر التحميل. تحقق من الاتصال وأعد المحاولة.</string>
+    <string name="system_secure">تعذر التحقق من أمان الاتصال. تحقق من الوقت والشبكة.</string>
+    <string name="system_login">تسجيل الدخول</string>
+    <string name="system_loop">عمليات إعادة توجيه متكررة عند تسجيل الدخول.</string>
+    <string name="system_redirect">تم حظر إعادة التوجيه إلى صفحة غير مسموح بها أثناء تسجيل الدخول.</string>
+    <string name="system_play">تشغيل</string>
+    <string name="system_pause">إيقاف مؤقت</string>
+    <string name="system_rewind">رجوع 10 ثوانٍ</string>
+    <string name="system_forward">تقديم 10 ثوانٍ</string>
+    <string name="system_closeplayer">إغلاق المشغّل</string>
+    <string name="system_sharevideo">مشاركة الفيديو</string>
+    <string name="system_again">إعادة</string>
+</resources>

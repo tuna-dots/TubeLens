@@ -1,0 +1,35 @@
+<resources>
+    <string name="dist_connect">Verbinden</string>
+    <string name="dist_erase">API-Schlüssel löschen</string>
+    <string name="dist_update">Nach Updates suchen</string>
+    <string name="dist_daily">Täglich auf GitHub prüfen</string>
+    <string name="dist_notready">Erst nach Veröffentlichung verfügbar.</string>
+    <string name="dist_latest">Aktuell</string>
+    <string name="dist_available">Neue Version ansehen</string>
+    <string name="dist_cancel">Abbrechen</string>
+    <string name="dist_notice">Titel und Beschreibungen werden auf Wunsch an OpenAI gesendet. Die automatische Übersetzung sendet ausgewählte Untertitel des Kanals, sichtbare Kommentare und Livechat. Keine sensiblen Daten oder Kinderdaten senden.</string>
+    <string name="dist_consent">Ich stimme der Übermittlung dieser Texte an OpenAI zur Übersetzung zu.</string>
+    <string name="dist_cost">Die OpenAI API wird getrennt von ChatGPT abgerechnet. Nur eigene Schlüssel nutzen.</string>
+    <string name="dist_encrypted">Der Schlüssel wird lokal verschlüsselt. Zum Trennen bitte löschen.</string>
+    <string name="dist_failed">Verbindung, Anmeldedaten und Modellrechte prüfen.</string>
+    <string name="dist_support">Entwicklung unterstützen</string>
+    <string name="system_video">Video</string>
+    <string name="system_openplayer">Player öffnen</string>
+    <string name="system_browse">%1$s im Browser öffnen?</string>
+    <string name="system_open">Öffnen</string>
+    <string name="system_missing">Videolink nicht verfügbar.</string>
+    <string name="system_wait">Weiter warten</string>
+    <string name="system_home">Startseite</string>
+    <string name="system_load">Laden fehlgeschlagen. Verbindung prüfen und erneut versuchen.</string>
+    <string name="system_secure">Sichere Verbindung nicht bestätigt. Uhrzeit und Netzwerk prüfen.</string>
+    <string name="system_login">Anmelden</string>
+    <string name="system_loop">Wiederholte Weiterleitungen bei der Anmeldung.</string>
+    <string name="system_redirect">Bei der Anmeldung wurde eine Weiterleitung zu einer nicht zugelassenen Seite blockiert.</string>
+    <string name="system_play">Abspielen</string>
+    <string name="system_pause">Pausieren</string>
+    <string name="system_rewind">10 Sekunden zurück</string>
+    <string name="system_forward">10 Sekunden vor</string>
+    <string name="system_closeplayer">Player schließen</string>
+    <string name="system_sharevideo">Video teilen</string>
+    <string name="system_again">Erneut</string>
+</resources>

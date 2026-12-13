@@ -1,0 +1,35 @@
+<resources>
+    <string name="dist_connect">接続</string>
+    <string name="dist_erase">API キーを削除</string>
+    <string name="dist_update">更新を確認</string>
+    <string name="dist_daily">GitHub で毎日確認</string>
+    <string name="dist_notready">公開後に確認できます。</string>
+    <string name="dist_latest">最新です。</string>
+    <string name="dist_available">新しいバージョンを見る</string>
+    <string name="dist_cancel">キャンセル</string>
+    <string name="dist_notice">タイトルと説明は翻訳ボタンを押すとOpenAIに送信されます。自動翻訳では選択した投稿者字幕と表示中のコメントやチャットも送信します。機密情報や子どもの個人情報は送信しないでください。</string>
+    <string name="dist_consent">翻訳のためにこのテキストをOpenAIに送信することに同意します。</string>
+    <string name="dist_cost">OpenAI APIはChatGPTと別料金です。ご自身のキーを使用してください。</string>
+    <string name="dist_encrypted">キーはこの端末に暗号化して保存します。削除すると接続を解除します。</string>
+    <string name="dist_failed">接続、認証情報、モデルの権限を確認してください。</string>
+    <string name="dist_support">開発を支援</string>
+    <string name="system_video">動画</string>
+    <string name="system_openplayer">プレーヤーを開く</string>
+    <string name="system_browse">ブラウザで%1$sを開きますか？</string>
+    <string name="system_open">開く</string>
+    <string name="system_missing">動画のリンクが見つかりません。</string>
+    <string name="system_wait">待機</string>
+    <string name="system_home">ホーム</string>
+    <string name="system_load">読み込めません。接続を確認して再試行してください。</string>
+    <string name="system_secure">安全な接続を確認できません。時刻と通信環境を確認してください。</string>
+    <string name="system_login">ログイン</string>
+    <string name="system_loop">ログイン画面が繰り返し開きました。</string>
+    <string name="system_redirect">ログイン中に許可されていないページへの移動をブロックしました。</string>
+    <string name="system_play">再生</string>
+    <string name="system_pause">一時停止</string>
+    <string name="system_rewind">10 秒戻る</string>
+    <string name="system_forward">10 秒進む</string>
+    <string name="system_closeplayer">プレーヤーを閉じる</string>
+    <string name="system_sharevideo">動画を共有</string>
+    <string name="system_again">再試行</string>
+</resources>

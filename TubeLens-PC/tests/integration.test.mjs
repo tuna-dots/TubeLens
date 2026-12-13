@@ -1,0 +1,418 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {mkdtemp, readFile, readdir, rm, copyFile, mkdir, writeFile} from 'node:fs/promises';
+import {WindowsSessionStore} from '../native/auth.mjs';
+import {tmpdir} from 'node:os';
+import {basename, dirname, join, resolve} from 'node:path';
+import test from 'node:test';
+import {fileURLToPath} from 'node:url';
+import vm from 'node:vm';
+
+const source = await readFile(new URL('../extension/background.js', import.meta.url), 'utf8');
+const manifest = JSON.parse(await readFile(new URL('../extension/manifest.json', import.meta.url), 'utf8'));
+const nativeEntry = fileURLToPath(new URL('../native/host.mjs', import.meta.url));
+const nativeAuth = new URL('../native/auth.mjs', import.meta.url).href;
+const extensionId = createHash('sha256').update(Buffer.from(manifest.key, 'base64'))
+  .digest('hex').slice(0, 32).replace(/[0-9a-f]/g, hex => 'abcdefghijklmnop'[parseInt(hex, 16)]);
+const youtube = 'https://www.youtube.com/watch?v=example';
+const origin = `chrome-extension://${extensionId}/`;
+const pageSender = {id: extensionId, url: youtube, frameId: 0, tab: {url: youtube, incognito: false}};
+const settingsSender = {id: extensionId, url: `${origin}settings.html`};
+const baseSettings = {consent: true, enabled: true, captions: true, comments: true, chat: true, model: 'fixture-model', target: 'ko'};
+const translation = {type: 'translate', kind: 'comments', texts: ['fixture'], target: 'ko'};
+
+function hook() {
+  const listeners = [];
+  return {addListener: listener => listeners.push(listener), emit: (...args) => listeners.map(listener => listener(...args))};
+}
+
+function browserFixture({releaseRepo, windows = false, stored = {}} = {}) {
+  const onMessage = hook(), onChanged = hook(), onClick = hook();
+  const requests = [], tabs = [], connections = [];
+  let settings = {...baseSettings};
+  let handle = (message, answer) => {
+    const {id, type} = message;
+    if (type === 'login') {
+      answer({id, open: 'https://invalid.test/api/accounts/authorize?bad=1'});
+      answer({id, open: 'https://auth.openai.com/api/accounts/authorize?fixture=1'});
+      answer({id, open: 'https://auth.openai.com/api/accounts/authorize?fixture=1'});
+      answer({id, open: 'https://auth.openai.com/api/accounts/authorize?repeat=1'});
+      answer({id, open: 'https://auth.openai.com/api/accounts/authorize?extra=1'});
+    }
+    if (type === 'translate') answer({id, ok: true, translations: message.texts.map(text => `Translated ${text}`)});
+    else answer({id, ok: true});
+  };
+  const setSettings = next => {
+    const oldValue = settings;
+    settings = {...oldValue, ...next};
+    onChanged.emit({settings: {oldValue, newValue: settings}}, 'local');
+  };
+  const chrome = {
+    action: {onClicked: onClick},
+    runtime: {
+      id: extensionId,
+      getURL: name => origin + name,
+      openOptionsPage: () => tabs.push(`${origin}settings.html`),
+      onMessage,
+      connectNative: name => {
+        assert.equal(name, 'kr.tubelens.translate');
+        const response = hook(), onDisconnect = hook();
+        const port = {
+          onMessage: response, onDisconnect,
+          disconnect: () => onDisconnect.emit(),
+          postMessage: message => {
+            const clone = structuredClone(message);
+            requests.push(clone);
+            queueMicrotask(() => handle(clone, reply => response.emit(reply), port));
+          },
+        };
+        connections.push(port);
+        return port;
+      },
+    },
+    storage: {local: {
+      get: async () => ({...stored, settings: {...settings}}),
+      set: async ({settings: nextSettings, ...values}) => {
+        Object.assign(stored, values);
+        if (nextSettings) setSettings(nextSettings);
+      },
+    }, onChanged},
+    tabs: {create: ({url}) => { tabs.push(url); }},
+  };
+  const releaseSetting = /^const releaseRepo\s*=.*;$/m;
+  if (releaseRepo !== undefined) assert.match(source, releaseSetting);
+  const script = releaseRepo === undefined ? source
+    : source.replace(releaseSetting, () => `const releaseRepo=${JSON.stringify(releaseRepo)};`);
+  vm.runInNewContext(script, {chrome, URL, crypto:globalThis.crypto, navigator:{userAgent:windows?'Windows NT':'Linux'}, setTimeout, clearTimeout}, {filename: 'extension/background.js'});
+  return {
+    requests, tabs, connections, setSettings, click: () => onClick.emit(),
+    setHandler: callback => { handle = callback; },
+    message: (message, sender = pageSender) => new Promise(resolve => {
+      assert.deepEqual(onMessage.emit(message, sender, response => resolve(structuredClone(response))), [true]);
+    }),
+  };
+}
+
+test('API credentials and update operations are restricted to the settings page',async()=>{
+  const browser=browserFixture({releaseRepo:''});
+  const msg={type:'apiConnect',key:'sk-'+'x'.repeat(24)};
+  assert.equal((await browser.message(msg)).ok,false);
+  assert.equal((await browser.message(msg,settingsSender)).ok,false);
+  assert.equal((await browser.message({type:'update'})).ok,false);
+  assert.equal((await browser.message({type:'update'},settingsSender)).configured,false);
+  browser.setSettings({provider:'api',consent:false});
+  assert.equal((await browser.message(msg,settingsSender)).error,'consent');
+  assert.equal(browser.connections.length,0);
+  browser.setSettings({consent:true});
+  assert.equal((await browser.message(msg,settingsSender)).ok,true);
+  await browser.message({...translation,key:'ignored',provider:'chatgpt'});
+  assert.equal(browser.requests.at(-1).provider,'api');
+  assert.equal('key' in browser.requests.at(-1),false);
+});
+
+test('configured update requests reach the helper only from settings and store the available version', async () => {
+  const browser = browserFixture({releaseRepo: 'example/demo'});
+  const update = {type: 'update'};
+  const available = {url: 'https://github.com/example/demo/releases/tag/desktop-v0.2.0', version: '0.2.0'};
+  browser.setHandler((message, reply) => {
+    assert.equal(message.type, 'update');
+    reply({id: message.id, ok: true, configured: true, ...available});
+  });
+  assert.equal((await browser.message(update)).ok, false);
+  assert.deepEqual(browser.requests, []);
+  assert.equal((await browser.message(update, settingsSender)).version, available.version);
+  assert.deepEqual(browser.requests.map(request => request.type), ['update']);
+  assert.deepEqual(await browser.message({type: 'releaseInfo'}, settingsSender), {ok: true, configured: true, available});
+});
+
+test('background rejects untrusted senders, commands, page context and translation inputs before transport', {timeout: 3000}, async () => {
+  const browser = browserFixture();
+  const wrongSenders = [
+    {...pageSender, id: 'forged-id'}, {...pageSender, url: 'https://www.youtube.com.invalid.test/watch?v=example'},
+    {...pageSender, url: 'https://www.youtube.com/results?search_query=fixture'}, {...pageSender, frameId: 2},
+    {...pageSender, tab: {url: 'https://invalid.test'}}, {...pageSender, tab: {url: youtube, incognito: true}},
+  ];
+  for (const sender of wrongSenders) assert.deepEqual(await browser.message(translation, sender), {ok: false, error: 'invalid'});
+  for (const action of ['models', 'login', 'logout']) {
+    assert.deepEqual(await browser.message({type: action}), {ok: false, error: 'invalid'});
+  }
+  assert.deepEqual(await browser.message(translation, settingsSender), {ok: false, error: 'invalid'});
+  for (const texts of [undefined, [], [1], [' '], ['a'.repeat(6001)], ['x'.repeat(3000), 'y'.repeat(3001)], Array(13).fill('x')]) {
+    assert.deepEqual(await browser.message({...translation, texts}), {ok: false, error: 'invalid'});
+  }
+  assert.deepEqual(await browser.message({...translation, kind: 'chat'}), {ok: false, error: 'invalid'});
+  assert.deepEqual(await browser.message({...translation, target: 'en'}), {ok: false, error: 'consent'});
+  assert.deepEqual(await browser.message(translation), {ok: false, error: 'signed_out'});
+  assert.equal(browser.connections.length, 0);
+  assert.deepEqual(browser.requests, []);
+});
+
+test('background authorizes panel sign-in and delegates only validated translation fields while consent is active', {timeout: 3000}, async () => {
+  const browser = browserFixture();
+  browser.click();
+  assert.deepEqual(browser.tabs, [`${origin}settings.html`]);
+  browser.setSettings({consent: false});
+  assert.deepEqual(await browser.message({type: 'login'}, settingsSender), {ok: false, error: 'consent'});
+  browser.setSettings({consent: true});
+  assert.equal((await browser.message({type: 'login'}, settingsSender)).ok, true);
+  assert.deepEqual(browser.tabs, [
+    `${origin}settings.html`, 'https://auth.openai.com/api/accounts/authorize?fixture=1',
+    'https://auth.openai.com/api/accounts/authorize?repeat=1',
+  ]);
+  const result = await browser.message({...translation, model: 'forged', endpoint: 'https://invalid.test'});
+  assert.deepEqual(result.translations, ['Translated fixture']);
+  assert.deepEqual(browser.requests.at(-1), {id: 2, ...translation, model: 'fixture-model'});
+  const chat = {...pageSender, url: 'https://www.youtube.com/live_chat_replay?v=example', frameId: 17};
+  assert.equal((await browser.message({...translation, kind: 'chat'}, chat)).ok, true);
+  assert.equal((await browser.message({...translation, kind: 'captions'}, chat)).ok, false);
+  browser.setSettings({comments: false});
+  assert.deepEqual(await browser.message(translation), {ok: false, error: 'disabled'});
+  browser.setSettings({enabled: 'yes', comments: true});
+  assert.deepEqual(await browser.message(translation), {ok: false, error: 'disabled'});
+  browser.setSettings({enabled: false});
+  assert.deepEqual(await browser.message(translation), {ok: false, error: 'disabled'});
+  assert.equal((await browser.message({...translation, kind: 'title'})).ok, true);
+  browser.setSettings({consent: false});
+  assert.deepEqual(await browser.message({...translation, kind: 'title'}), {ok: false, error: 'consent'});
+});
+
+test('background ignores late translations after settings change and resolves disconnected requests', {timeout: 3000}, async () => {
+  const browser = browserFixture();
+  assert.equal((await browser.message({type: 'models'}, settingsSender)).ok, true);
+  let completion;
+  let port;
+  browser.setHandler((message, respond, connection) => {
+    port = connection;
+    if (message.type === 'translate') completion = () => respond({id: message.id, ok: true, translations: ['late translation']});
+    else respond({id: message.id, ok: true});
+  });
+  const first = browser.message(translation);
+  await new Promise(resolve => setImmediate(resolve));
+  browser.setSettings({captions: false});
+  completion();
+  assert.deepEqual(await first, {ok: false, error: 'disabled'});
+  assert.equal(browser.requests.some(message => message.type === 'cancel'), true);
+  const second = browser.message(translation);
+  await new Promise(resolve => setImmediate(resolve));
+  port.disconnect();
+  assert.deepEqual(await second, {ok: false, error: 'host'});
+  assert.deepEqual(await browser.message(translation), {ok: false, error: 'signed_out'});
+  assert.equal((await browser.message({type: 'logout'}, settingsSender)).ok, true);
+  assert.deepEqual(await browser.message({...translation, kind: 'title'}), {ok: false, error: 'consent'});
+});
+
+test('Windows restores on first authorized use, shares a single model request and signs out from a cold start', async () => {
+  const stored = {};
+  const original = browserFixture({windows:true,stored});
+  await original.message({type:'login'},settingsSender);
+  const profile = stored.sessionProfile;
+  assert.match(profile,/^[a-f0-9-]{36}$/);
+  assert.deepEqual(Object.keys(stored),['sessionProfile']);
+  assert.equal(original.requests[0].profile,profile);
+  const fresh = browserFixture({windows:true,stored});
+  fresh.setSettings({consent:false});
+  assert.equal((await fresh.message(translation)).error,'consent');
+  assert.equal(fresh.connections.length,0);
+  fresh.setSettings({consent:true});
+  const results=await Promise.all([fresh.message(translation),fresh.message({...translation,kind:'title'})]);
+  assert.ok(results.every(result=>result.ok));
+  assert.deepEqual(fresh.requests.map(m=>m.type),['models','translate','translate']);
+  assert.equal(fresh.requests[0].profile,profile);
+  assert.deepEqual(fresh.tabs,[]);
+  fresh.connections[0].disconnect();
+  assert.equal((await fresh.message(translation)).ok,true);
+  assert.equal(fresh.requests.at(-2).type,'models');
+  const cold = browserFixture({windows:true,stored});
+  assert.ok((await cold.message({type:'logout'},settingsSender)).ok);
+  assert.equal(cold.requests.at(-1).profile,profile);
+  assert.equal(cold.requests.at(-1).type,'logout');
+  assert.equal(stored.sessionProfile,null);
+  assert.equal((await cold.message(translation)).error,'consent');
+});
+
+test('withdrawing consent during a cold restore suppresses queued translations',async()=>{
+  const browser=browserFixture({windows:true,stored:{sessionProfile:crypto.randomUUID()}});
+  let finish;
+  browser.setHandler((m,reply)=>{
+    if(m.type==='models')finish=()=>reply({id:m.id,ok:true});
+    else reply({id:m.id,ok:true});
+  });
+  const pending=browser.message(translation);
+  await new Promise(resolve=>setImmediate(resolve));
+  await browser.message({type:'logout'},settingsSender);
+  finish();
+  assert.equal((await pending).ok,false);
+  assert.ok(!browser.requests.some(m=>m.type==='translate'));
+});
+
+test('unavailable saved login never forwards text or initiates interactive login',async()=>{
+  const browser=browserFixture({windows:true,stored:{sessionProfile:crypto.randomUUID()}});
+  browser.setHandler((request,reply)=>reply({id:request.id,ok:false,error:'signed_out'}));
+  assert.equal((await browser.message(translation)).error,'signed_out');
+  assert.deepEqual(browser.requests.map(m=>m.type),['models']);
+  assert.deepEqual(browser.tabs,[]);
+});
+
+const blockedFetch = `globalThis.fetch = async () => { throw new Error('External transport is disabled.'); };`;
+const mockedAccount = `
+  import {Account} from ${JSON.stringify(nativeAuth)};
+  let connected = false;
+  Object.defineProperty(Account.prototype, 'connected', {get: () => connected});
+  Account.prototype.login = async open => { open('https://auth.openai.com/api/accounts/authorize?fixture=1'); connected = true; };
+  Account.prototype.logout = async () => { connected = false; };
+  Account.prototype.token = async () => 'fixture-secret';
+  globalThis.fetch = async (url, request) => {
+    if (request.headers.Authorization !== 'Bearer fixture-secret' || request.redirect !== 'error') throw new Error('Invalid transport');
+    if (url === 'https://api.openai.com/v1/models') {
+      return Response.json({models: [{visibility: 'list', slug: 'fixture-model', display_name: 'Fixture'}]});
+    }
+    if (url !== 'https://api.openai.com/v1/responses') throw new Error('External transport is disabled.');
+    const {model, store, input} = JSON.parse(request.body);
+    if (store !== false || model !== 'fixture-model') throw new Error('Invalid request');
+    const {items} = JSON.parse(input[0].content);
+    if (items[0]?.text === 'quota') return new Response(null, {status: 429});
+    const translations = items.map(item => ({id: item.id, text: 'Translated ' + item.text}));
+    const data = JSON.stringify({type: 'response.output_text.delta', delta: JSON.stringify({translations})});
+    return new Response('data: ' + data + '\\n\\ndata: {"type":"response.completed"}\\n\\n');
+  };
+`;
+
+function frame(message) {
+  const body = Buffer.from(JSON.stringify(message));
+  const header = Buffer.alloc(4);
+  header.writeUInt32LE(body.length);
+  return Buffer.concat([header, body]);
+}
+
+async function launchHost(t, caller = origin, preload = blockedFetch, reuseHome) {
+  const root = resolve(tmpdir());
+  const home = reuseHome || await mkdtemp(join(root, 'tubelens-pc-fixture-'));
+  const entry = reuseHome ? join(home,'host.mjs') : nativeEntry;
+  const env = {HOME: home, USERPROFILE: home, APPDATA: home, LOCALAPPDATA: home, TEMP: home, TMP: home};
+  for (const key of ['SystemRoot', 'WINDIR']) if (process.env[key]) env[key] = process.env[key];
+  const module = `data:text/javascript;base64,${Buffer.from(preload).toString('base64')}`;
+  const child = spawn(process.execPath, ['--import', module, entry, caller], {cwd: home, env, windowsHide: true});
+  const exit = new Promise((resolve, reject) => {
+    child.once('close', (code, signal) => resolve({code, signal}));
+    child.once('error', reject);
+  });
+  t.after(async () => {
+    try {
+      child.stdin.destroy();
+      if (child.exitCode === null && child.signalCode === null) child.kill();
+      await exit;
+    } finally {
+      if (!reuseHome && dirname(resolve(home)) === root && basename(home).startsWith('tubelens-pc-fixture-')) {
+        await rm(home, {recursive: true, force: true});
+      }
+    }
+  });
+  const responses = [];
+  let stderr = '';
+  let buffer = Buffer.alloc(0);
+  child.stderr.setEncoding('utf8').on('data', chunk => { stderr += chunk; });
+  child.stdout.on('data', chunk => {
+    buffer = Buffer.concat([buffer, chunk]);
+    while (buffer.length >= 4) {
+      const size = buffer.readUInt32LE();
+      if (buffer.length < 4 + size) break;
+      responses.push(JSON.parse(buffer.subarray(4, 4 + size).toString()));
+      buffer = buffer.subarray(4 + size);
+    }
+  });
+  async function reply(id) {
+    for (let attempt = 0; attempt < (reuseHome ? 500 : 100); attempt++) {
+      const response = responses.find(value => value.id === id && typeof value.ok === 'boolean');
+      if (response) return response;
+      if (child.exitCode !== null) assert.fail(`Native host stopped before reply ${id}: ${stderr}`);
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    assert.fail(`No native reply for ${id}: ${stderr}`);
+  }
+  return {child, exit, home, reply, responses};
+}
+
+test('separate Windows helper processes restore, rotate, translate and remove the saved grant without a network',
+  {skip:process.platform!=='win32',timeout:30000}, async t=>{
+  const home=await mkdtemp(join(resolve(tmpdir()),'tubelens-restart-'));
+  t.after(async()=>{if(dirname(resolve(home))===resolve(tmpdir())&&basename(home).startsWith('tubelens-restart-'))
+    await rm(home,{recursive:true,force:true});});
+  for(const name of ['host.mjs','auth.mjs','engine.mjs'])await copyFile(join(dirname(nativeEntry),name),join(home,name));
+  const dir=join(home,'.tubelens-desktop'),profile=crypto.randomUUID();
+  const store=new WindowsSessionStore(home,profile);
+  await mkdir(dir);
+  const hostId='urn:uuid:'+crypto.randomUUID(),clientId='fixture',fingerprint='a'.repeat(64);
+  await writeFile(join(dir,'chatgpt-host.json'),JSON.stringify({ext_agent_host_id:hostId}));
+  await writeFile(join(dir,'chatgpt-client.json'),JSON.stringify({client_id:clientId,subject_hash:fingerprint}));
+  await store.write({version:1,hostId,clientId,fingerprint,refresh:'fixture-0',scope:'resource.invoke chatgpt.tokens.use.direct'});
+  for(let i=0;i<2;i++){
+    const transport=`
+      globalThis.fetch=async (url,opts)=>{
+        if(url.endsWith('/oauth/token')&&opts.body.get('refresh_token')==='fixture-${i}')
+          return Response.json({refresh_token:'fixture-${i+1}',access_token:'fixture-access',expires_in:300,token_type:'Bearer'});
+        if(opts.headers?.Authorization!=='Bearer fixture-access')throw Error('no fixture token');
+        if(url.endsWith('/models'))return Response.json({models:[{slug:'fixture-model',visibility:'list'}]});
+        if(url.endsWith('/responses')){
+          const data=JSON.stringify({type:'response.output_text.delta',delta:JSON.stringify({translations:[{id:0,text:'ok'}]})});
+          return new Response('data: '+data+'\\n\\ndata: {"type":"response.completed"}\\n\\n');
+        }
+        throw Error('transport disabled');
+      };`;
+    const host=await launchHost(t,origin,transport,home);
+    host.child.stdin.write(frame({id:1,type:'models',profile}));
+    assert.equal((await host.reply(1)).ok,true);
+    host.child.stdin.write(frame({id:2,...translation,model:'fixture-model'}));
+    assert.deepEqual((await host.reply(2)).translations,['ok']);
+    assert.equal(JSON.stringify(host.responses).includes('fixture-access'),false);
+    host.child.stdin.end();
+    await host.exit;
+    assert.equal((await store.read()).refresh,'fixture-'+(i+1));
+  }
+  const last=await launchHost(t,origin,`globalThis.fetch=async()=>new Response(null,{status:400});`,home);
+  last.child.stdin.write(frame({id:1,type:'logout',profile}));
+  assert.equal((await last.reply(1)).error,'revocation');
+  assert.equal(await store.read(),null);
+  last.child.stdin.end();
+  await last.exit;
+});
+
+test('native host rejects another extension ID before initializing the profile', {timeout: 5000}, async t => {
+  const host = await launchHost(t, 'chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/');
+  assert.deepEqual(await host.exit, {code: 1, signal: null});
+  assert.deepEqual(host.responses, []);
+  assert.deepEqual(await readdir(host.home), []);
+});
+
+test('native host parses fragmented/batched messages, requires a session and stops on oversized frames', {timeout: 5000}, async t => {
+  const host = await launchHost(t);
+  const packet = frame({id: 1, type: 'models'});
+  host.child.stdin.write(packet.subarray(0, 3));
+  host.child.stdin.write(Buffer.concat([packet.subarray(3), frame({id: 2, ...translation}), frame({id: 3, type: 'cancel'})]));
+  assert.deepEqual(await host.reply(1), {id: 1, ok: false, error: 'signed_out'});
+  assert.deepEqual(await host.reply(2), {id: 2, ok: false, error: 'signed_out'});
+  assert.deepEqual(await host.reply(3), {id: 3, ok: true});
+  const header = Buffer.alloc(4);
+  header.writeUInt32LE(65537);
+  host.child.stdin.write(header);
+  assert.deepEqual(await host.exit, {code: 0, signal: null});
+});
+
+test('native host delegates sign-in and translation through a local fake account and transport', {timeout: 5000}, async t => {
+  const host = await launchHost(t, origin, mockedAccount);
+  host.child.stdin.write(frame({id: 1, type: 'login'}));
+  assert.deepEqual(await host.reply(1), {id: 1, ok: true, models: [{slug: 'fixture-model', name: 'Fixture'}]});
+  assert.deepEqual(host.responses[0], {id: 1, open: 'https://auth.openai.com/api/accounts/authorize?fixture=1'});
+  host.child.stdin.write(frame({id: 2, ...translation, model: 'fixture-model'}));
+  assert.deepEqual(await host.reply(2), {id: 2, ok: true, translations: ['Translated fixture']});
+  host.child.stdin.write(frame({id: 3, ...translation, texts: ['quota'], model: 'fixture-model'}));
+  assert.deepEqual(await host.reply(3), {id: 3, ok: false, error: 'quota'});
+  host.child.stdin.write(frame({id: 4, type: 'logout'}));
+  assert.deepEqual(await host.reply(4), {id: 4, ok: true});
+  host.child.stdin.write(frame({id: 5, ...translation, model: 'fixture-model'}));
+  assert.deepEqual(await host.reply(5), {id: 5, ok: false, error: 'signed_out'});
+  assert.equal(JSON.stringify(host.responses).includes('fixture-secret'), false);
+  host.child.stdin.end();
+  assert.deepEqual(await host.exit, {code: 0, signal: null});
+});

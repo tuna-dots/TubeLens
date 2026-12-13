@@ -1,0 +1,25 @@
+* { box-sizing:border-box }
+:root { color-scheme:light dark; font: 15px/1.45 system-ui,sans-serif; }
+body { width: 354px; max-width:100vw; margin:0; padding:16px; word-break:keep-all; overflow-wrap:anywhere }
+header,label {display:flex;gap:10px;align-items:center}
+header {margin-bottom:14px}
+h1 {font-size:20px;margin:0}
+header span {margin-inline-start:auto;opacity:.66}
+fieldset {border:none;padding:0;margin:8px 0;min-inline-size:0}
+fieldset:disabled {display:none}
+label {min-height:42px}
+input {width:20px;height:20px;flex-shrink:0;accent-color:#d31148}
+#types {padding-inline-start:14px;border-inline-start:2px solid #8885;margin-inline-start:12px}
+#types:has(:disabled) {opacity:.55}
+.master {margin-top:12px;padding:8px 10px;border:1px solid #8888;border-radius:12px;cursor:pointer}
+.master:has(:checked) {border-color:#ed3561;background:#ed356113}
+#autoState {margin-inline-start:auto;font-size:13px;font-weight:600}
+#autoHint {margin:5px 0 8px}
+select,button {font:inherit; border-radius:10px; min-height:40px}
+select {width:64%; margin-inline-start:auto; background:transparent;color:inherit;border:1px solid #8888;padding:0 7px}
+button {width:100%; background:#cf1143;color:white;border:0;cursor:pointer;font-weight:600;padding:8px}
+button:disabled {opacity:.55}
+#withdraw {background:transparent;color:inherit;border:1px solid #8888}
+p {font-size:13px;opacity:.8}
+#status {font-weight:550}
+@media(max-width:340px){body{padding:12px}select{font-size:16px;width:60%}}

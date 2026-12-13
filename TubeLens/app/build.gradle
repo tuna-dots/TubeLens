@@ -1,0 +1,49 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'kr.tubelens.player'
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
+    buildToolsVersion '36.0.0'
+    defaultConfig {
+        applicationId 'kr.tubelens.community'
+        minSdk 30
+        targetSdk 36
+        versionCode 28
+        versionName '0.1.19'
+    }
+    buildFeatures { buildConfig = true }
+    packaging { jniLibs.useLegacyPackaging = true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    signingConfigs {
+        if (System.getenv("TUBELENS_KEYSTORE")) {
+            local {
+                storeFile file(System.getenv("TUBELENS_KEYSTORE"))
+                storePassword System.getenv("TUBELENS_PASSWORD")
+                keyAlias 'lens-release'
+                keyPassword System.getenv("TUBELENS_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.debug' }
+        release {
+            if (providers.gradleProperty('tubelensNativeDir').isPresent()) {
+                applicationIdSuffix '.rebuild'
+                signingConfig signingConfigs.debug
+            } else if (System.getenv("TUBELENS_KEYSTORE")) signingConfig signingConfigs.local
+            minifyEnabled false
+        }
+    }
+    splits {
+        abi {
+            enable = true
+            reset()
+            include 'x86_64','arm64-v8a'
+            universalApk = false
+        }
+    }
+}
+apply from: 'community-gecko.gradle'

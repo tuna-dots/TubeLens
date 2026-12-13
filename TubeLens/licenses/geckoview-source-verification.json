@@ -1,0 +1,11 @@
+{
+  "archive": "firefox-28eab01ab96ba4885f9f693a946bf027b7d15658.tar.gz",
+  "source_url": "https://codeload.github.com/mozilla-firefox/firefox/tar.gz/28eab01ab96ba4885f9f693a946bf027b7d15658",
+  "git_revision": "28eab01ab96ba4885f9f693a946bf027b7d15658",
+  "mercurial_revision": "9fa68de01c402c443a7c85fd9b4d5f6ca3405a07",
+  "bytes": 1077824430,
+  "sha256": "476b67479e83c4e0d7bc5018d71bf0e9f357b18baeb9ba288e756dc68407ba2f",
+  "git_blob_checks": 27,
+  "archive_entries": 533208,
+  "pax_commit": "28eab01ab96ba4885f9f693a946bf027b7d15658"
+}

@@ -1,0 +1,98 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+:root {
+  --tubelens-pc-primary: #0f0f0f;
+  --tubelens-pc-secondary: #606060;
+}
+
+:root[dark] {
+  --tubelens-pc-primary: #f1f1f1;
+  --tubelens-pc-secondary: #aaa;
+}
+
+.tubelens-pc-button {
+  display: inline-block;
+  padding: 4px 10px;
+  margin: 4px 6px 4px 0;
+  border: 1px solid currentColor;
+  border-radius: 100px;
+  background: transparent;
+  color: var(--yt-spec-text-primary, var(--tubelens-pc-primary));
+  font: 500 12px/1.4 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.tubelens-pc-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.tubelens-pc-button:disabled {
+  cursor: wait;
+  opacity: .7;
+}
+
+.tubelens-pc-result,
+.tubelens-pc-note {
+  display: block;
+  margin: 4px 0;
+  min-width: 0;
+  color: var(--yt-spec-text-primary, var(--tubelens-pc-primary));
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+}
+
+.tubelens-pc-result {
+  font-size: max(1em, 14px);
+}
+
+:is(h1, h2) + .tubelens-pc-button + .tubelens-pc-result {
+  font-size: max(1em, 18px);
+  font-weight: 600;
+}
+
+.tubelens-pc-note {
+  font: 400 12px/1.5 system-ui, sans-serif;
+}
+
+.tubelens-pc-original {
+  display: block;
+  margin-top: 2px;
+  color: var(--yt-spec-text-secondary, var(--tubelens-pc-secondary));
+  font-size: .9em;
+  unicode-bidi: plaintext;
+}
+
+:is(yt-live-chat-text-message-renderer, yt-live-chat-paid-message-renderer, yt-live-chat-membership-item-renderer) .tubelens-pc-result {
+  color: var(--yt-live-chat-primary-text-color, var(--tubelens-pc-primary));
+}
+
+:is(yt-live-chat-text-message-renderer, yt-live-chat-paid-message-renderer, yt-live-chat-membership-item-renderer) .tubelens-pc-original {
+  color: var(--yt-live-chat-secondary-text-color, var(--tubelens-pc-secondary));
+}
+
+.tubelens-pc-caption {
+  position: absolute;
+  z-index: 40;
+  width: max-content;
+  max-width: 88%;
+  left: 50%;
+  bottom: max(14%, 46px);
+  transform: translateX(-50%);
+  padding: .21em .5em;
+  border-radius: .22em;
+  background: rgb(0 0 0 / .8);
+  color: #fff;
+  font: 600 clamp(14px, 2vw, 28px)/1.25 system-ui, sans-serif;
+  text-align: center;
+  pointer-events: none;
+}
+
+.tubelens-pc-caption .tubelens-pc-original {
+  color: #bfc2c7;
+}
+
+.tubelens-pc-captions-visible :is(.ytp-caption-window-container, ytm-caption-window-renderer) {
+  visibility: hidden !important;
+}

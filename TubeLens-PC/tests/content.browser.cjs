@@ -1,0 +1,345 @@
+// SPDX-License-Identifier: GPL-3.0-only
+'use strict';
+
+// Offline DOM integration using Edge with an in-page mock of the Chrome extension boundary.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {chromium} = require('playwright');
+
+test('settings localize in 17 languages and switching providers forgets consent and the key',{timeout:30000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.TL_BROWSER,headless:true,args:['--host-resolver-rules=MAP * ~NOTFOUND']});
+  try{
+    const page=await browser.newPage({offline:true,viewport:{width:360,height:820}});
+    const errors=[];
+    page.on('pageerror',e=>errors.push(String(e)));
+    await page.addInitScript(()=>{
+      Object.defineProperty(navigator,'languages',{value:[location.hash.slice(1)]});
+      const storage={};
+      window.stored=storage;
+      window.browser={storage:{local:{get:async()=>structuredClone(storage),set:async data=>Object.assign(storage,structuredClone(data))}},
+        runtime:{sendMessage:async m=>{
+          if(m.type==='releaseInfo')return {ok:true,configured:false};
+          if(m.type==='apiConnect'&&m.key==='sk-'+'x'.repeat(20))return {ok:true,models:[{slug:'fixture',name:'fixture'}]};
+          return {ok:true};
+        }}};
+    });
+    const url=require('node:url').pathToFileURL(path.join(__dirname,'..','extension','settings.html')).href;
+    for(const lang of ['ko','ja','zh-Hans','zh-Hant','fr','it','es','pt','hi','id','vi','th','tr','ru','de','ar','en']){
+      await page.goto(url+'?locale='+lang+'#'+lang);
+      assert.equal(await page.locator('html').getAttribute('lang'),lang);
+      assert.equal(await page.locator('#target').inputValue(),lang);
+      assert.equal(await page.evaluate(()=>[...document.querySelectorAll('[data-key]')].every(node=>node.textContent.trim())),true);
+      assert.ok(await page.locator('#check').isDisabled());
+      assert.equal(await page.locator('#autoStatus').getAttribute('data-state'),'off');
+      assert.equal(await page.locator('#enabled').isDisabled(),true);
+      assert.equal(await page.locator('#autoHint').isVisible(),true);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),360);
+    }
+    await page.selectOption('#provider','api');
+    await page.fill('#key','sk-'+'x'.repeat(20));
+    assert.ok(await page.locator('#useKey').isDisabled());
+    await page.check('#consent');await page.click('#useKey');
+    await page.waitForFunction(()=>window.stored.settings.model==='fixture');
+    assert.equal(await page.locator('#key').inputValue(),'');
+    assert.equal(await page.evaluate(()=>JSON.stringify(window.stored).includes('sk-')),false);
+    await page.check('#comments');
+    assert.equal(await page.isChecked('#enabled'),false);
+    await page.focus('#enabled');await page.keyboard.press('Space');
+    await page.waitForSelector('#autoStatus[data-state="on"]');
+    await page.keyboard.press('Space');
+    await page.waitForSelector('#autoStatus[data-state="off"]');
+    assert.equal(await page.isChecked('#comments'),true);
+    await page.check('#enabled');await page.selectOption('#provider','chatgpt');
+    await page.waitForFunction(()=>window.stored.settings.provider==='chatgpt');
+    assert.deepEqual(await page.evaluate(()=>{const s=window.stored.settings;return [s.consent,s.enabled,s.model];}),[false,false,'']);
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+});
+
+const extension = name => fs.readFileSync(path.join(__dirname, '..', 'extension', name), 'utf8');
+
+test('settings show a valid Sponsors link without sending requests before a click', {timeout: 30000}, async () => {
+  const browser = await chromium.launch({executablePath: process.env.TL_BROWSER, headless: true, args: ['--host-resolver-rules=MAP * ~NOTFOUND']});
+  try {
+    const context = await browser.newContext({offline: true, locale: 'en-US'});
+    const settingsOrigin = 'https://settings.test';
+    const sponsorUrl = 'https://github.com/sponsors/tuna-dots';
+    const external = [];
+    let configuredUrl = '';
+    await context.addInitScript(() => {
+      window.browser = {
+        storage: {local: {get: async () => ({})}},
+        runtime: {sendMessage: async () => ({configured: false})},
+      };
+    });
+    const resources = new Map([
+      ['/settings.html', 'text/html'], ['/settings.css', 'text/css'],
+      ['/settings.js', 'text/javascript'], ['/locales.js', 'text/javascript'],
+    ]);
+    await context.route('**/*', route => {
+      const request = route.request();
+      const {origin, pathname} = new URL(request.url());
+      if (origin !== settingsOrigin) {
+        external.push(request);
+        return route.fulfill({contentType: 'text/plain', body: 'Sponsor page fixture'});
+      }
+      const contentType = resources.get(pathname);
+      if (!contentType) return route.fulfill({status: 404});
+      let body = extension(pathname.slice(1));
+      if (pathname === '/locales.js') {
+        body += `\nObject.assign(clientStrings.en, {sponsorUrl: ${JSON.stringify(configuredUrl)}, support: 'Sponsor TubeLens on GitHub'});`;
+      }
+      return route.fulfill({contentType, body});
+    });
+    const page = await context.newPage();
+    const sponsor = page.locator('#sponsor');
+    for (const value of ['', 'https://github.com.example/sponsors/tuna-dots', 'http://github.com/sponsors/tuna-dots', sponsorUrl + '?unexpected=1']) {
+      configuredUrl = value;
+      await page.goto(`${settingsOrigin}/settings.html`);
+      assert.ok(await sponsor.isHidden());
+      assert.equal(await sponsor.getAttribute('href'), null);
+    }
+    configuredUrl = sponsorUrl;
+    await page.goto(`${settingsOrigin}/settings.html`);
+    assert.ok(await sponsor.isVisible());
+    assert.equal(await sponsor.textContent(), 'Sponsor TubeLens on GitHub');
+    assert.equal(await sponsor.getAttribute('href'), sponsorUrl);
+    assert.equal(await sponsor.getAttribute('target'), '_blank');
+    assert.equal(await sponsor.getAttribute('rel'), 'noreferrer noopener');
+    assert.deepEqual(external, []);
+    const [popup] = await Promise.all([page.waitForEvent('popup'), sponsor.click()]);
+    await popup.waitForURL(sponsorUrl);
+    const navigation = external.filter(request => request.isNavigationRequest());
+    assert.deepEqual(navigation.map(request => request.url()), [sponsorUrl]);
+    assert.equal((await navigation[0].allHeaders()).referer, undefined);
+    assert.equal(await popup.evaluate(() => window.opener === null), true);
+  } finally {
+    await browser.close();
+  }
+});
+
+const origin = 'https://www.youtube.com';
+const url = `${origin}/watch?v=fixture-video`;
+const settings = {enabled: true, captions: true, comments: true, chat: true, dual: true, target: 'ko', model: 'fixture', consent: true};
+const contentStyle = `<style>
+html { font-size: 10px; color: #000; background: #fff; }
+html[dark] { background: #212121; }
+${extension('content.css')}
+</style>`;
+
+const watch = `<!doctype html><meta charset="UTF-8"><style>
+html { overflow: visible; }
+body { height: 0; margin: 0; overflow-y: scroll; }
+ytd-app, ytd-watch-metadata, ytd-comment-view-model, ytd-expandable-video-description-body-renderer { display: block; }
+main { display: grid; grid-template-columns: 440px 1fr; }
+#movie_player { position: relative; width: 420px; height: 150px; }
+video { width: 100%; height: 100%; }
+iframe { width: 420px; height: 155px; border: 0; }
+#clipped-comments { height: 20px; overflow: hidden; }
+#comment-spacer { height: 40px; }
+</style>${contentStyle}<ytd-app><main>
+<div id="primary">
+<div id="movie_player"><video></video><button class="ytp-subtitles-button" aria-pressed="true">CC</button><div class="ytp-caption-window-container">Native caption</div></div>
+<ytd-watch-metadata><div id="title"><h1><yt-formatted-string>Fixture video title</yt-formatted-string><button type="button">번역</button></h1></div></ytd-watch-metadata>
+<ytd-comment-view-model><span class="kbt-output">Other translation</span><span class="kbt-source" id="content-text">Visible fixture comment</span></ytd-comment-view-model>
+<ytd-comment-view-model><span id="content-text">Contact user@example.com</span></ytd-comment-view-model>
+<ytd-comment-view-model style="display:none"><span id="content-text">Hidden fixture comment</span></ytd-comment-view-model>
+<div id="clipped-comments"><div id="comment-spacer"></div><ytd-comment-view-model><span id="content-text">Clipped fixture comment</span></ytd-comment-view-model></div>
+</div>
+<aside id="secondary">
+<ytd-expandable-video-description-body-renderer><div id="inline-expander"><div id="snippet"><div id="snippet-text"><yt-attributed-string id="attributed-snippet-text">Fixture video description</yt-attributed-string></div></div></div></ytd-expandable-video-description-body-renderer>
+<iframe src="/live_chat?v=fixture-video"></iframe>
+</aside>
+</main></ytd-app>`;
+const chat = `<!doctype html><meta charset="UTF-8"><style>
+#scroller { height: 72px; overflow-y: auto; }
+yt-live-chat-text-message-renderer { display: block; min-height: 90px; }
+</style>${contentStyle}<div id="scroller">
+<yt-live-chat-text-message-renderer><span class="kbt-output">Other chat translation</span><span id="message" class="kbt-source">Visible fixture chat</span></yt-live-chat-text-message-renderer>
+<yt-live-chat-text-message-renderer><span id="message">Clipped fixture chat</span></yt-live-chat-text-message-renderer>
+</div>`;
+
+function mock(initial) {
+  window.requests = [];
+  window.connected = true;
+  let value = initial;
+  let releaseAutomaticRequest;
+  const listeners = new Set();
+  window.applyFixtureSettings = next => {
+    const oldValue = value;
+    value = {...oldValue, ...next};
+    for (const listener of listeners) listener({settings: {oldValue, newValue: value}}, 'local');
+  };
+  Object.defineProperties(window.chrome, {
+    storage: {value: {
+      local: {get: async () => ({settings: value})},
+      onChanged: {addListener: listener => listeners.add(listener)},
+    }},
+    runtime: {value: {
+      sendMessage: async message => {
+        window.requests.push(message);
+        if (message.kind === 'comments' && window.requests.filter(request => request.kind === 'comments').length === 1) {
+          await new Promise(resolve => { releaseAutomaticRequest = resolve; });
+        }
+        if (message.kind === 'title' && releaseAutomaticRequest) {
+          releaseAutomaticRequest();
+          releaseAutomaticRequest = undefined;
+          return {ok: false, error: 'busy'};
+        }
+        return window.connected ? {ok: true, translations: message.texts.map(text => `Translated ${text}`)} : {ok: false, error: 'signed_out'};
+      },
+    }},
+  });
+}
+
+async function checkTranslationTypography(translation, {dark, minSize}) {
+  const styles = await translation.evaluate(text => {
+    const translated = getComputedStyle(text);
+    const original = getComputedStyle(text.nextElementSibling);
+    return {
+      translatedColor: translated.color,
+      translatedSize: parseFloat(translated.fontSize),
+      originalColor: original.color,
+      originalSize: parseFloat(original.fontSize),
+      originalOpacity: original.opacity,
+    };
+  });
+  assert.equal(styles.translatedColor, dark ? 'rgb(241, 241, 241)' : 'rgb(15, 15, 15)');
+  assert.equal(styles.originalColor, dark ? 'rgb(170, 170, 170)' : 'rgb(96, 96, 96)');
+  assert.equal(styles.originalOpacity, '1');
+  assert.ok(styles.translatedSize >= minSize);
+  assert.ok(styles.originalSize >= 12);
+}
+
+test('TubeLens PC translates only eligible visible fixture content and cleans up on disable and navigation', {timeout: 45000}, async () => {
+  const executablePath = process.env.TL_BROWSER;
+  assert.ok(executablePath, 'Set TL_BROWSER to the installed Chromium browser executable.');
+  const browser = await chromium.launch({
+    executablePath,
+    headless: true,
+    args: ['--host-resolver-rules=MAP * ~NOTFOUND', '--proxy-server=http://127.0.0.1:9'],
+  });
+  const context = await browser.newContext({locale: 'en-US', viewport: {width: 900, height: 850}, serviceWorkers: 'block'});
+  try {
+    await context.route('**/*', async route => {
+      const target = new URL(route.request().url());
+      if (target.origin !== origin) return route.abort();
+      if (target.pathname === '/watch') return route.fulfill({contentType: 'text/html', body: watch});
+      if (target.pathname === '/live_chat') return route.fulfill({contentType: 'text/html', body: chat});
+      if (target.pathname === '/api/timedtext') {
+        const language = target.searchParams.get('lang');
+        const body = {events: [{tStartMs: 0, dDurationMs: 5000, segs: [{utf8: `${language} fixture cue`}]}]};
+        return route.fulfill({contentType: 'application/json', json: body});
+      }
+      return route.abort();
+    });
+    await context.addInitScript({content: `(${mock})(${JSON.stringify(settings)});\n${extension('capture.js')}\n${extension('track.js')}\n${extension('content.js')}`});
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(url);
+    const frame = page.frameLocator('iframe');
+    const translatedChat = frame.getByText('Translated Visible fixture chat', {exact: true});
+    const translatedComment = page.getByText('Translated Visible fixture comment', {exact: true});
+    await translatedChat.waitFor();
+    await page.waitForFunction(() => window.requests.some(request => request.kind === 'comments'));
+
+    const title = page.getByRole('button', {name: 'Translate title', exact: true});
+    const description = page.getByRole('button', {name: 'Translate description', exact: true});
+    const translatedTitle = page.getByText('Translated Fixture video title', {exact: true});
+    const translatedDescription = page.getByText('Translated Fixture video description', {exact: true});
+    await title.waitFor();
+    await description.waitFor();
+    await title.evaluate(button => button.click());
+    assert.equal(await page.evaluate(() => window.requests.some(request => request.kind === 'title')), false);
+    await title.click();
+    await translatedTitle.waitFor({timeout: 3000});
+    await translatedComment.waitFor();
+    assert.deepEqual(await page.evaluate(() => window.requests.filter(request => request.kind === 'comments').flatMap(request => request.texts)), ['Visible fixture comment']);
+    assert.deepEqual(await frame.locator('body').evaluate(() => window.requests.flatMap(request => request.texts)), ['Visible fixture chat']);
+    assert.equal(await page.getByText('Visible fixture comment', {exact: true}).count(), 2);
+    await description.click();
+    await translatedDescription.waitFor();
+    assert.deepEqual(await page.evaluate(() => window.requests.filter(request => request.kind === 'title' || request.kind === 'description')
+      .map(({kind, texts}) => ({kind, texts}))), [
+      {kind: 'title', texts: ['Fixture video title']},
+      {kind: 'title', texts: ['Fixture video title']},
+      {kind: 'description', texts: ['Fixture video description']},
+    ]);
+    for (const dark of [false, true]) {
+      await page.locator('html').evaluate((root, state) => root.toggleAttribute('dark', state), dark);
+      await frame.locator('html').evaluate((root, state) => root.toggleAttribute('dark', state), dark);
+      await checkTranslationTypography(translatedTitle, {dark, minSize: 18});
+      await checkTranslationTypography(translatedDescription, {dark, minSize: 14});
+      await checkTranslationTypography(translatedComment, {dark, minSize: 14});
+      await checkTranslationTypography(translatedChat, {dark, minSize: 14});
+    }
+    // YouTube also serves an inline expander with a clipped preview and full text.
+    await page.evaluate(() => {
+      document.body.style.height = 'auto';
+      document.querySelector('ytd-expandable-video-description-body-renderer').outerHTML =
+        '<div id="description-inline-expander"><span id="attributed-snippet-text">Preview</span>' +
+        '<div hidden id="expanded">Full inline description</div></div>';
+    });
+    await description.click();
+    await page.getByText('Translated Full inline description', {exact: true}).waitFor();
+    assert.equal(await page.locator('#description-inline-expander .tubelens-pc-button').count(), 0);
+
+    await page.evaluate(async () => {
+      document.dispatchEvent(new CustomEvent('tubelens-pc-caption-data', {detail: JSON.stringify({id: 'another-video', lang: 'en', body: '{}'})}));
+      for (const query of ['lang=ja&kind=asr', 'lang=ko&tlang=ja', 'lang=en']) {
+        await (await fetch(`/api/timedtext?v=fixture-video&${query}`)).text();
+      }
+    });
+    await page.getByText('Translated en fixture cue', {exact: true}).waitFor();
+    assert.equal(await page.locator('.tubelens-pc-caption').evaluate(caption => getComputedStyle(caption).color), 'rgb(255, 255, 255)');
+    assert.equal(await page.locator('.ytp-caption-window-container').isVisible(), false);
+    assert.equal(await page.locator('.tubelens-pc-caption .tubelens-pc-original').count(), 0);
+    assert.equal(await page.evaluate(() => window.requests.filter(request => request.kind === 'captions').flatMap(request => request.texts).join('|')), 'en fixture cue');
+
+    await page.evaluate(async () => {
+      await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', '/api/timedtext?v=fixture-video&lang=ko');
+        xhr.onload = resolve;
+        xhr.onerror = reject;
+        xhr.send();
+      });
+    });
+    await page.getByText('Translated ko fixture cue', {exact: true}).waitFor();
+    await page.locator('.ytp-subtitles-button').evaluate(button => button.setAttribute('aria-pressed', 'false'));
+    await page.locator('.tubelens-pc-caption').waitFor({state: 'detached'});
+    await page.locator('.ytp-subtitles-button').evaluate(button => button.setAttribute('aria-pressed', 'true'));
+    await page.getByText('Translated ko fixture cue', {exact: true}).waitFor();
+
+    await page.evaluate(() => window.applyFixtureSettings({enabled: false}));
+    await frame.locator('body').evaluate(() => window.applyFixtureSettings({enabled: false}));
+    await page.locator('.tubelens-pc-result').first().waitFor({state: 'detached'});
+    await frame.locator('.tubelens-pc-result').first().waitFor({state: 'detached'});
+    assert.equal(await page.locator('.kbt-output').textContent(), 'Other translation');
+    assert.equal(await frame.locator('.kbt-output').textContent(), 'Other chat translation');
+    assert.equal(await page.locator('.ytp-caption-window-container').isVisible(), true);
+    await page.evaluate(() => { window.connected = false; });
+    await title.click();
+    await page.getByText('Translation failed. Check the connection in settings.').waitFor();
+    await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 3000)));
+    assert.equal(await page.evaluate(() => window.requests.filter(request => request.kind === 'title').length), 3);
+    await page.evaluate(() => { window.connected = true; });
+    await title.click();
+    await translatedTitle.waitFor({timeout: 3000});
+    assert.equal(await page.evaluate(() => window.requests.filter(request => request.kind === 'title').length), 4);
+    await page.evaluate(() => window.applyFixtureSettings({consent: false}));
+    await title.click();
+    await page.getByText('Allow translation in the extension settings first.').waitFor();
+    await page.evaluate(() => {
+      history.pushState({}, '', '/feed/subscriptions');
+      document.dispatchEvent(new Event('yt-navigate-finish'));
+    });
+    await title.waitFor({state: 'detached'});
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});

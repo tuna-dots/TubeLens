@@ -1,0 +1,266 @@
+[
+  {
+    "id": "androidx.annotation:annotation-experimental:1.6.0",
+    "url": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-experimental/1.6.0/annotation-experimental-1.6.0-sources.jar",
+    "file": "annotation-experimental-1.6.0-sources.jar",
+    "sha256": "3f06451dbd7451b63833d552897a60c53550f92d1fd495e7a2e0ec9b295052ab",
+    "upstream_sha1": "93ea46d873d95e309a3d8d21d780a6b7c5fa7af0",
+    "bytes": 9680
+  },
+  {
+    "id": "androidx.annotation:annotation-jvm:1.11.0",
+    "url": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/1.11.0/annotation-jvm-1.11.0-sources.jar",
+    "file": "annotation-jvm-1.11.0-sources.jar",
+    "sha256": "2488437dde7e16ab21c36524b8914aaef4e94c04a89efcfab2df227a0823d1cc",
+    "upstream_sha1": "58e431ec4aea685122638b0618d92d690c7deba9",
+    "bytes": 73537
+  },
+  {
+    "id": "androidx.arch.core:core-common:2.2.0",
+    "url": "https://dl.google.com/dl/android/maven2/androidx/arch/core/core-common/2.2.0/core-common-2.2.0-sources.jar",
+    "file": "core-common-2.2.0-sources.jar",
+    "sha256": "563d430880d847890029234386ef03adb95403c34f3c9dec3a7002e2f4007ae4",
+    "upstream_sha1": "f3ac1460fc6844d5441595a34591af7fc04fd2e5",
+    "bytes": 5684
+  },
+  {
+    "id": "androidx.arch.core:core-runtime:2.2.0",
+    "url": "https://dl.google.com/dl/android/maven2/androidx/arch/core/core-runtime/2.2.0/core-runtime-2.2.0-sources.jar",
+    "file": "core-runtime-2.2.0-sources.jar",
+    "sha256": "4adaab3a8ab711634d566d2e239e199af8b5ac92c1de85540dc34c7040754e96",
+    "upstream_sha1": "48630ad88f438e5a603ae74cf4858203d1a595c5",
+    "bytes": 4715
+  },
+  {
+    "id": "androidx.collection:collection-jvm:1.7.0",
+    "url": "https://dl.google.com/dl/android/maven2/androidx/collection/collection-jvm/1.7.0/collection-jvm-1.7.0-sources.jar",
+    "file": "collection-jvm-1.7.0-sources.jar",
+    "sha256": "a2b66f3b5cd0f38384d468908cf184cadaa53c9805222cf9c711ca04956f4079",
+    "upstream_sha1": "ee91e961355f49bbcf25a0e23d8bcd5a6652cc39",
+    "bytes": 299639
+  },
+  {
+    "id": "androidx.concurrent:concurrent-futures:1.2.0",
+    "url": "https://dl.google.com/dl/android/maven2/androidx/concurrent/concurrent-futures/1.2.0/concurrent-futures-1.2.0-sources.jar",
+    "file": "concurrent-futures-1.2.0-sources.jar",
+    "sha256": "38b32cece3cce08eb0e3fb27595325f57e7a6272f085d74288f08417daf7b04f",
+    "upstream_sha1": "b75455595144d3f2c427a795bc9bf845ec62173f",
+    "bytes": 19788
+  },
+  {
+    "id": "androidx.core:core-viewtree:1.0.0",
+    "url": "https://dl.google.com/dl/android/maven2/androidx/core/core-viewtree/1.0.0/core-viewtree-1.0.0-sources.jar",
+    "file": "core-viewtree-1.0.0-sources.jar",
+    "sha256": "7026f2086f667720c43d4ca6bc58ab016d122ae0a404ca94e5fef6a7090e0984",
+    "upstream_sha1": "479ee017137f7dbb52f0402e14b0f216e6b02bc6",
+    "bytes": 6342
+  },
+  {
+    "id": "androidx.core:core:1.19.1",
+    "url": "https://dl.google.com/dl/android/maven2/androidx/core/core/1.19.1/core-1.19.1-sources.jar",
+    "file": "core-1.19.1-sources.jar",
+    "sha256": "dabdcce52939de70764cf967c7844da2222830d6a17ae20eefb41b2051964712",
+    "upstream_sha1": "df0fc1c85262ace786b7aa8d45fb3dc7f127ae24",
+    "bytes": 1076958
+  },
+  {
+    "id": "androidx.exifinterface:exifinterface:1.3.6",
+    "url": "https://dl.google.com/dl/android/maven2/androidx/exifinterface/exifinterface/1.3.6/exifinterface-1.3.6-sources.jar",
+    "file": "exifinterface-1.3.6-sources.jar",
+    "sha256": "90df2b40e195bce9d2294ff0224f3f37d65d253ea7e804a11a835ddb3929dffa",
+    "upstream_sha1": "aeb56286a5af00c1fa61258576e5b8f03a63d05d",
+    "bytes": 64738
+  },
+  {
+    "id": "androidx.interpolator:interpolator:1.0.0",
+    "url": "https://dl.google.com/dl/android/maven2/androidx/interpolator/interpolator/1.0.0/interpolator-1.0.0-sources.jar",
+    "file": "interpolator-1.0.0-sources.jar",
+    "sha256": "fa13ada71fe7bd9461f622f418e7c16a18e85da7708fb505c75229a9b8830345",
+    "upstream_sha1": "fefd5e3cbc479b6b4a9532d05688a1e659e8d3d2",
+    "bytes": 6655
+  },
+  {
+    "id": "androidx.lifecycle:lifecycle-common-jvm:2.11.0",
+    "url": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common-jvm/2.11.0/lifecycle-common-jvm-2.11.0-sources.jar",
+    "file": "lifecycle-common-jvm-2.11.0-sources.jar",
+    "sha256": "5865f0584cd7b3d5769a46b4d0ad2486a73ca681450997cea45a574dae5865fc",
+    "upstream_sha1": "2c01329051e36016bae1c30edc1412393b4103d3",
+    "bytes": 33095
+  },
+  {
+    "id": "androidx.lifecycle:lifecycle-process:2.11.0",
+    "url": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-process/2.11.0/lifecycle-process-2.11.0-sources.jar",
+    "file": "lifecycle-process-2.11.0-sources.jar",
+    "sha256": "c6b0698468374c6f26b817726d85f32ff8b3a4068d7872a9fe88bf85ed856aa4",
+    "upstream_sha1": "9d951b6035908ebfeabcbcfc2b4eb6894be76f6e",
+    "bytes": 9775
+  },
+  {
+    "id": "androidx.lifecycle:lifecycle-runtime-android:2.11.0",
+    "url": "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-android/2.11.0/lifecycle-runtime-android-2.11.0-sources.jar",
+    "file": "lifecycle-runtime-android-2.11.0-sources.jar",
+    "sha256": "2606b753031b51b71d7a5f36ff6596fd410e886bda4ef3487a7ee2bd2bdfab34",
+    "upstream_sha1": "9d2593fca2c0a0b52d2ffc8d7d5aabb84795e6d5",
+    "bytes": 27281
+  },
+  {
+    "id": "androidx.media3:media3-common:1.11.1",
+    "url": "https://dl.google.com/dl/android/maven2/androidx/media3/media3-common/1.11.1/media3-common-1.11.1-sources.jar",
+    "file": "media3-common-1.11.1-sources.jar",
+    "sha256": "c9a67ff8d485c9aeb77229a53ae91e39acdf9f591c9c8aff358307a4da031f21",
+    "upstream_sha1": "87bdc869d5ef31cc37bf8f43815c47edd692b0ca",
+    "bytes": 526853
+  },
+  {
+    "id": "androidx.media3:media3-container:1.11.1",
+    "url": "https://dl.google.com/dl/android/maven2/androidx/media3/media3-container/1.11.1/media3-container-1.11.1-sources.jar",
+    "file": "media3-container-1.11.1-sources.jar",
+    "sha256": "655d0a470126610cceeec1122665d87b041d36942be4eaaab1e01ceb4504fdbd",
+    "upstream_sha1": "8218bedced97d1c121472deb1e428b0ad6974310",
+    "bytes": 55412
+  },
+  {
+    "id": "androidx.media3:media3-database:1.11.1",
+    "url": "https://dl.google.com/dl/android/maven2/androidx/media3/media3-database/1.11.1/media3-database-1.11.1-sources.jar",
+    "file": "media3-database-1.11.1-sources.jar",
+    "sha256": "1baca4ff0a32e76d08b92ed5d33e0278aa34a9e9c537edbc2fd39573e8ec46a3",
+    "upstream_sha1": "b8a91c32c00129b65c8cc9148201632b27c4a240",
+    "bytes": 8391
+  },
+  {
+    "id": "androidx.media3:media3-datasource:1.11.1",
+    "url": "https://dl.google.com/dl/android/maven2/androidx/media3/media3-datasource/1.11.1/media3-datasource-1.11.1-sources.jar",
+    "file": "media3-datasource-1.11.1-sources.jar",
+    "sha256": "a54ddd9858ed2de57e07c5461dcebdae7a53d92a60210a2a3f5bf501398a5e4a",
+    "upstream_sha1": "ee38b0a6b15ee2afb68099b9781a273188158e27",
+    "bytes": 139089
+  },
+  {
+    "id": "androidx.media3:media3-decoder:1.11.1",
+    "url": "https://dl.google.com/dl/android/maven2/androidx/media3/media3-decoder/1.11.1/media3-decoder-1.11.1-sources.jar",
+    "file": "media3-decoder-1.11.1-sources.jar",
+    "sha256": "1570e072a3c4a8b9915f95bada24f0e4955e4fc4343d738adbb2794d9539d9c5",
+    "upstream_sha1": "42b2d42657d8463cc42a1cf43a900833eb951d95",
+    "bytes": 19473
+  },
+  {
+    "id": "androidx.media3:media3-exoplayer-hls:1.11.1",
+    "url": "https://dl.google.com/dl/android/maven2/androidx/media3/media3-exoplayer-hls/1.11.1/media3-exoplayer-hls-1.11.1-sources.jar",
+    "file": "media3-exoplayer-hls-1.11.1-sources.jar",
+    "sha256": "27f36d1714018c7b2a17656f8b5fbf3e93b6bec72aac82990c9ae0fab34a3160",
+    "upstream_sha1": "b8755a40de37c403f253ef888cded775c6ee4348",
+    "bytes": 173444
+  },
+  {
+    "id": "androidx.media3:media3-exoplayer:1.11.1",
+    "url": "https://dl.google.com/dl/android/maven2/androidx/media3/media3-exoplayer/1.11.1/media3-exoplayer-1.11.1-sources.jar",
+    "file": "media3-exoplayer-1.11.1-sources.jar",
+    "sha256": "a13b3e52cf278f147020d9b98f29ebd5a19e1dc0798f02595c6849291eb33233",
+    "upstream_sha1": "785e2f15cfbc842033e64f4883c44efdd86319cf",
+    "bytes": 1230148
+  },
+  {
+    "id": "androidx.media3:media3-extractor:1.11.1",
+    "url": "https://dl.google.com/dl/android/maven2/androidx/media3/media3-extractor/1.11.1/media3-extractor-1.11.1-sources.jar",
+    "file": "media3-extractor-1.11.1-sources.jar",
+    "sha256": "547129d7df7ef9cc3d2622036d3880ab205e5fe3241095049b39c6632c64bc4a",
+    "upstream_sha1": "2d3adcc6bea6c59c8613b77f3840500130de5b43",
+    "bytes": 705485
+  },
+  {
+    "id": "androidx.profileinstaller:profileinstaller:1.4.0",
+    "url": "https://dl.google.com/dl/android/maven2/androidx/profileinstaller/profileinstaller/1.4.0/profileinstaller-1.4.0-sources.jar",
+    "file": "profileinstaller-1.4.0-sources.jar",
+    "sha256": "7b8637080b47188656fd54dab66e9270334242d277d2a8e3c46691c3afa152a0",
+    "upstream_sha1": "d126d45c480aa74f73ba5bee34a7217f6382c44a",
+    "bytes": 44238
+  },
+  {
+    "id": "androidx.startup:startup-runtime:1.1.1",
+    "url": "https://dl.google.com/dl/android/maven2/androidx/startup/startup-runtime/1.1.1/startup-runtime-1.1.1-sources.jar",
+    "file": "startup-runtime-1.1.1-sources.jar",
+    "sha256": "53e03bc065b26b2227b5fdca6776cbfa0d1a69afb8f3c1e96c1743fa54320196",
+    "upstream_sha1": "714974d4ab4858eab9395d3b048002108b62cf0a",
+    "bytes": 6839
+  },
+  {
+    "id": "androidx.tracing:tracing:1.2.0",
+    "url": "https://dl.google.com/dl/android/maven2/androidx/tracing/tracing/1.2.0/tracing-1.2.0-sources.jar",
+    "file": "tracing-1.2.0-sources.jar",
+    "sha256": "3daf3a210e213f1675e6ea9ae2a9c0b9c837b42805835b65d999eca58fbddc90",
+    "upstream_sha1": "7a8da514613e34b2f3cc6f1d9dc805295d9838a7",
+    "bytes": 6669
+  },
+  {
+    "id": "androidx.versionedparcelable:versionedparcelable:1.1.1",
+    "url": "https://dl.google.com/dl/android/maven2/androidx/versionedparcelable/versionedparcelable/1.1.1/versionedparcelable-1.1.1-sources.jar",
+    "file": "versionedparcelable-1.1.1-sources.jar",
+    "sha256": "135016af471acf4cd9583d36ceb779710c6b46812ccaaef7c526d5d60eae6b0b",
+    "upstream_sha1": "d9085927216387af679d18b6f472bc0fc5c7cc81",
+    "bytes": 21164
+  },
+  {
+    "id": "com.google.guava:failureaccess:1.0.2",
+    "url": "https://repo.maven.apache.org/maven2/com/google/guava/failureaccess/1.0.2/failureaccess-1.0.2-sources.jar",
+    "file": "failureaccess-1.0.2-sources.jar",
+    "sha256": "dd3bfa5e2ec5bc5397efb2c3cef044c192313ff77089573667ff97a60c6978e0",
+    "upstream_sha1": "6acdafcf2dfc3b548e59dd3a4b454552aeb6ff65",
+    "bytes": 3489
+  },
+  {
+    "id": "com.google.guava:guava:33.3.1-android",
+    "url": "https://repo.maven.apache.org/maven2/com/google/guava/guava/33.3.1-android/guava-33.3.1-android-sources.jar",
+    "file": "guava-33.3.1-android-sources.jar",
+    "sha256": "1933a9fb7ee8535749600d7298fa9511589631010e90907db8459797c31238ca",
+    "upstream_sha1": "2ae2a0eae13f886159651ed3a41a97b968137a06",
+    "bytes": 1825657
+  },
+  {
+    "id": "org.jetbrains.kotlin:kotlin-stdlib:2.4.21",
+    "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.21/kotlin-stdlib-2.4.21-sources.jar",
+    "file": "kotlin-stdlib-2.4.21-sources.jar",
+    "sha256": "1e29c0668b0aa555e7b154e5da2e8094e1b755cfee25737839195bbbdad8a4a2",
+    "upstream_sha1": "31672572c7a0ed30a6050ad8a607887719890381",
+    "bytes": 767009
+  },
+  {
+    "id": "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0",
+    "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-android/1.9.0/kotlinx-coroutines-android-1.9.0-sources.jar",
+    "file": "kotlinx-coroutines-android-1.9.0-sources.jar",
+    "sha256": "dd4d70dbc424eb0492126446b4035821d40d255664a8a36091d357f11390bc50",
+    "upstream_sha1": "51a2e7b688e0d79d0a9bdafd87b2b40ecc82a7ae",
+    "bytes": 7783
+  },
+  {
+    "id": "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.9.0",
+    "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.9.0/kotlinx-coroutines-core-jvm-1.9.0-sources.jar",
+    "file": "kotlinx-coroutines-core-jvm-1.9.0-sources.jar",
+    "sha256": "01e0f26a274d8f2f2ae702b161bc0980cea817bfcaf66ca4944434ea7b601771",
+    "upstream_sha1": "2d4e1ecf680fbaad910557dbae5077014aeffde1",
+    "bytes": 396314
+  },
+  {
+    "id": "org.jetbrains:annotations:23.0.0",
+    "url": "https://repo.maven.apache.org/maven2/org/jetbrains/annotations/23.0.0/annotations-23.0.0-sources.jar",
+    "file": "annotations-23.0.0-sources.jar",
+    "sha256": "ff2309b42f7584520497bb48bc609aca04c9886cf48708f14be83f00423ec144",
+    "upstream_sha1": "ca5088d615accaabd2aa956b10b236a4e75cfccb",
+    "bytes": 37462
+  },
+  {
+    "id": "org.jspecify:jspecify:1.0.0",
+    "url": "https://repo.maven.apache.org/maven2/org/jspecify/jspecify/1.0.0/jspecify-1.0.0-sources.jar",
+    "file": "jspecify-1.0.0-sources.jar",
+    "sha256": "adf0898191d55937fb3192ba971826f4f294292c4a960740f3c27310e7b70296",
+    "upstream_sha1": "f1a67bbcf2f9f282baf3821046563983f16ca9b2",
+    "bytes": 11996
+  },
+  {
+    "id": "org.yaml:snakeyaml:2.2",
+    "url": "https://repo.maven.apache.org/maven2/org/yaml/snakeyaml/2.2/snakeyaml-2.2-sources.jar",
+    "file": "snakeyaml-2.2-sources.jar",
+    "sha256": "8f7cf911cf63db55fd980a926d155bd846317737351a2f48ef1c1088c414538a",
+    "upstream_sha1": "575a7915b847393207642575c139177ac2b2ac23",
+    "bytes": 206581
+  }
+]

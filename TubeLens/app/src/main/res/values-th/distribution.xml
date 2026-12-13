@@ -1,0 +1,35 @@
+<resources>
+    <string name="dist_connect">เชื่อมต่อ</string>
+    <string name="dist_erase">ลบคีย์ API</string>
+    <string name="dist_update">ตรวจสอบการอัปเดต</string>
+    <string name="dist_daily">ตรวจสอบ GitHub ทุกวัน</string>
+    <string name="dist_notready">ใช้ได้หลังเผยแพร่</string>
+    <string name="dist_latest">เป็นรุ่นล่าสุดแล้ว</string>
+    <string name="dist_available">ดูรุ่นใหม่</string>
+    <string name="dist_cancel">ยกเลิก</string>
+    <string name="dist_notice">ชื่อและคำอธิบายจะส่งไปยัง OpenAI เมื่อคุณสั่งแปล การแปลอัตโนมัติจะส่งคำบรรยายของผู้สร้างที่เลือก ความคิดเห็นและแชตที่มองเห็น หลีกเลี่ยงข้อมูลละเอียดอ่อนและข้อมูลส่วนบุคคลของเด็ก</string>
+    <string name="dist_consent">ฉันยินยอมให้ส่งข้อความนี้ไปยัง OpenAI เพื่อแปล</string>
+    <string name="dist_cost">OpenAI API คิดค่าบริการแยกจาก ChatGPT ใช้คีย์ของคุณเองเท่านั้น</string>
+    <string name="dist_encrypted">คีย์ถูกเข้ารหัสในอุปกรณ์นี้ ลบคีย์เพื่อตัดการเชื่อมต่อ</string>
+    <string name="dist_failed">ตรวจสอบการเชื่อมต่อ ข้อมูลเข้าสู่ระบบ และสิทธิ์โมเดล</string>
+    <string name="dist_support">สนับสนุนการพัฒนา</string>
+    <string name="system_video">วิดีโอ</string>
+    <string name="system_openplayer">เปิดโปรแกรมเล่น</string>
+    <string name="system_browse">เปิด %1$s ในเบราว์เซอร์ไหม</string>
+    <string name="system_open">เปิด</string>
+    <string name="system_missing">ไม่พบลิงก์วิดีโอ</string>
+    <string name="system_wait">รอต่อไป</string>
+    <string name="system_home">หน้าหลัก</string>
+    <string name="system_load">โหลดไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</string>
+    <string name="system_secure">ตรวจสอบการเชื่อมต่อที่ปลอดภัยไม่ได้ โปรดตรวจสอบเวลาและเครือข่าย</string>
+    <string name="system_login">เข้าสู่ระบบ</string>
+    <string name="system_loop">มีการเปลี่ยนเส้นทางซ้ำขณะเข้าสู่ระบบ</string>
+    <string name="system_redirect">บล็อกการเปลี่ยนเส้นทางไปยังหน้าที่ไม่ได้รับอนุญาตระหว่างลงชื่อเข้าใช้</string>
+    <string name="system_play">เล่น</string>
+    <string name="system_pause">หยุดชั่วคราว</string>
+    <string name="system_rewind">ถอยหลัง 10 วินาที</string>
+    <string name="system_forward">เดินหน้า 10 วินาที</string>
+    <string name="system_closeplayer">ปิดโปรแกรมเล่น</string>
+    <string name="system_sharevideo">แชร์วิดีโอ</string>
+    <string name="system_again">ลองใหม่</string>
+</resources>

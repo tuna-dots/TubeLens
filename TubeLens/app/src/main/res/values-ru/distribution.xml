@@ -1,0 +1,35 @@
+<resources>
+    <string name="dist_connect">Подключить</string>
+    <string name="dist_erase">Удалить ключ API</string>
+    <string name="dist_update">Проверить обновления</string>
+    <string name="dist_daily">Проверять GitHub ежедневно</string>
+    <string name="dist_notready">Доступно после публикации.</string>
+    <string name="dist_latest">Версия актуальна</string>
+    <string name="dist_available">Открыть новую версию</string>
+    <string name="dist_cancel">Отмена</string>
+    <string name="dist_notice">Заголовки и описания отправляются в OpenAI по запросу. Автоперевод отправляет выбранные авторские субтитры, видимые комментарии и чат. Не отправляйте конфиденциальные данные и личные данные детей.</string>
+    <string name="dist_consent">Я согласен на отправку этих текстов в OpenAI для перевода.</string>
+    <string name="dist_cost">API OpenAI оплачивается отдельно от ChatGPT. Используйте только свой ключ.</string>
+    <string name="dist_encrypted">Ключ хранится на устройстве в зашифрованном виде. Удалите его для отключения.</string>
+    <string name="dist_failed">Проверьте подключение, учетные данные и доступ к модели.</string>
+    <string name="dist_support">Поддержать разработку</string>
+    <string name="system_video">Видео</string>
+    <string name="system_openplayer">Открыть плеер</string>
+    <string name="system_browse">Открыть %1$s в браузере?</string>
+    <string name="system_open">Открыть</string>
+    <string name="system_missing">Ссылка на видео недоступна.</string>
+    <string name="system_wait">Подождать</string>
+    <string name="system_home">Главная</string>
+    <string name="system_load">Ошибка загрузки. Проверьте соединение и повторите попытку.</string>
+    <string name="system_secure">Не удалось проверить защищённое соединение. Проверьте время и сеть.</string>
+    <string name="system_login">Войти</string>
+    <string name="system_loop">Повторные перенаправления при входе.</string>
+    <string name="system_redirect">При входе заблокировано перенаправление на неразрешённую страницу.</string>
+    <string name="system_play">Воспроизвести</string>
+    <string name="system_pause">Пауза</string>
+    <string name="system_rewind">На 10 секунд назад</string>
+    <string name="system_forward">На 10 секунд вперёд</string>
+    <string name="system_closeplayer">Закрыть плеер</string>
+    <string name="system_sharevideo">Поделиться видео</string>
+    <string name="system_again">Повторить</string>
+</resources>

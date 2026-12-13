@@ -1,0 +1,336 @@
+// Playwright runs these fixtures offline. They never load a YouTube page or contact a model.
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const path=require('node:path');
+const file=name=>path.join(__dirname,'../app/src/main/assets/mobile',name);
+let browser;
+test.before(async()=>{browser=await chromium.launch({headless:true,executablePath:process.env.TL_BROWSER||undefined,args:['--no-first-run','--disable-background-networking']})});
+test.after(async()=>{await browser?.close()});
+test('standalone reader decodes XML, rejects declarations and clips hidden messages',async t=>{
+  const page=await browser.newPage({viewport:{width:360,height:720},offline:true});
+  t.after(()=>page.close());
+  await page.setContent('<div id="box" style="height:35px;overflow:auto"><div style="height:60px"></div><div id="row">chat</div></div>');
+  await page.addScriptTag({path:file('track.js')});
+  const data=await page.evaluate(()=>{
+    const r=TubeLensTrack, box=document.querySelector('#box'), row=document.querySelector('#row');
+    const hidden=r.visibleChat(row);
+    box.scrollTop=box.scrollHeight;
+    const afterScroll=r.visibleChat(row);
+    box.style.opacity='0';
+    return [hidden,afterScroll,r.visibleChat(row),
+      r.decodeTrack('<transcript><text start="3" dur="2">A &amp; B</text></transcript>'),
+      r.decodeTrack('<timedtext><body><p t="500" d="750"><s>字幕</s></p></body></timedtext>'),
+      r.decodeTrack('<!DOCTYPE transcript><transcript><text start="3">skip</text></transcript>')];
+  });
+  assert.deepEqual(data,[false,true,false,[{start:3,end:5,source:'A & B'}],[{start:.5,end:1.25,source:'字幕'}],[]]);
+});
+async function fixture(t,{on=true,linked=true,width=408,size=1,dual=true}={}){
+  const page=await browser.newPage({viewport:{width,height:900},offline:true});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  t.after(async()=>{await page.close();assert.deepEqual(errors,[]);});
+  await page.route('**/*',route=>route.fulfill({contentType:'text/html',body:
+    '<!doctype html><html data-tubelens-mode="watch" data-tubelens-ready lang="ko"><body>'+
+    '<div id="movie_player"></div><div style="height:270px"></div><div id="above-the-fold"><div id="title"><h1>My video title</h1></div>'+
+    '<div id="bottom-row" style="display:flex"><div id="description" style="padding:12px;flex:1 1 0"><div id="description-inner"><div id="info-container">조회수 999회</div>'+
+    '<div id="description-inline-expander">preview only</div></div></div><div style="flex:0 1 auto;width:390px"><span data-tubelens-teaser>Chat</span></div></div></div>'+
+    '<div id="related"><yt-lockup-view-model style="display:block"><div><h3><a href="/watch?v=abcdefghij2">Other video</a></h3></div></yt-lockup-view-model></div>'+
+    '</body></html>'}));
+  await page.goto('https://example.invalid/watch?v=abcdefghij1');
+  for(const n of ['mobile.css','manual.css'])await page.addStyleTag({path:file(n)});
+  await page.addScriptTag({path:file('track.js')});
+  await page.evaluate(({on,linked,size,dual})=>{
+    window.messages=[];
+    window.video={videoId:'abcdefghij1',shortDescription:'Full description\n00:12 http://example.invalid/a\n#end'};
+    document.querySelector('#movie_player').getPlayerResponse=()=>({videoDetails:window.video});
+    document.documentElement.style.setProperty('--tubelens-ui',size);
+    window.TubeLens={watch:true,debug:false,log(){},on(fn){window.reply=fn},ready(fn){fn()},
+      options:{epoch:1,manual:linked,on,dual},destination(a){if(a)return new URL(a.href,location.href)},
+      send(kind,info){window.messages.push({kind,...info})}};
+    window.done=(index,text,note='')=>{const m=messages[index];reply({op:'manualResult',epoch:m.epoch,batch:m.batch,items:[text],note})};
+  },{on,linked,size,dual});
+  await page.addScriptTag({path:file('manual.js')});
+  await page.locator('[data-tl-slot=description] .tl-translate').waitFor({timeout:4000});
+  return page;
+}
+const msgs=p=>p.evaluate(()=>messages),btn=(p,kind)=>p.locator('[data-tl-slot='+kind+'] .tl-translate');
+test('long button labels remain accessible without obscuring the title on narrow screens',async t=>{
+  const p=await fixture(t,{width:320});
+  for(const lang of ['de','ko','en','ar','fr','zh-Hant','ja','ru','es','tr','id','vi','th','it','hi','zh-Hans','pt']){
+    await p.evaluate(l=>{TubeLens.options.uiLanguage=l;reply({op:'config'});},lang);
+    const button=btn(p,'title');
+    assert.ok(await button.getAttribute('aria-label'));
+    assert.equal(await button.evaluate(b=>b.scrollWidth<=b.clientWidth+1),true,lang);
+    if(lang==='de')assert.ok(await button.locator('svg').isVisible());
+    if(lang==='en')assert.equal(await button.getAttribute('aria-label'),'Translate title');
+  }
+  assert.equal((await msgs(p)).length,0);
+});
+for(const on of [true,false])test('only a trusted tap translates one item, automatic setting '+on,async t=>{
+  const p=await fixture(t,{on});
+  await p.evaluate(()=>document.querySelector('.tl-translate').click());
+  assert.deepEqual(await msgs(p),[]);
+  await btn(p,'title').click();
+  await btn(p,'title').click();
+  await btn(p,'description').click();
+  const list=await msgs(p);
+  assert.deepEqual(list.map(m=>[m.kind,m.category,m.items]),[
+    ['manual','title',['My video title']],['manual','description',['Full description\n00:12 http://example.invalid/a\n#end']]]);
+  await p.evaluate(()=>{done(1,'설명\n두 번째 줄\n세 번째 줄\n네 번째 줄\n끝 문단');done(0,'<b>제목</b>')});
+  assert.equal(await p.locator('#title .tl-translation').textContent(),'<b>제목</b>');
+  assert.equal(await p.locator('#title .tl-source').textContent(),'My video title');
+  assert.equal(await p.locator('#description .tl-source').textContent(),'Full description\n00:12 http://example.invalid/a\n#end');
+  assert.equal(await p.locator('#title .tl-value b').count(),0);
+  await p.locator('.tl-more').click();
+  assert.equal(await p.locator('.tl-more').textContent(),'접기');
+  await btn(p,'title').click();
+  assert.ok(await p.locator('h1').isVisible());
+  assert.equal(await p.locator('#title .tl-value').count(),0);
+  await btn(p,'description').click();
+  assert.equal(await p.locator('.tl-value').count(),0);
+  assert.equal((await msgs(p)).length,2);
+});
+
+test('no configured account opens settings only, without sending title or description',async t=>{
+  const p=await fixture(t,{linked:false,on:false});
+  await btn(p,'description').click();
+  assert.deepEqual(await msgs(p),[{kind:'settings'}]);
+});
+test('manual translations honor the source visibility preference and preserve links',async t=>{
+  const p=await fixture(t,{dual:false,on:false});
+  await btn(p,'list').click();
+  await p.evaluate(()=>done(0,'다른 동영상'));
+  assert.equal(await p.locator('.tl-source').count(),0);
+  assert.equal(await p.locator('.tl-value a').textContent(),'다른 동영상');
+  assert.match(await p.locator('.tl-value a').getAttribute('href'),/abcdefghij2/);
+  await btn(p,'list').click();
+  assert.equal(await p.locator('h3').textContent(),'Other video');
+  assert.equal((await msgs(p)).length,1);
+});
+test('the original description can expand even if the translation fits on one line',async t=>{
+  const p=await fixture(t,{width:360});
+  await p.evaluate(()=>window.video.shortDescription='Original sentence.\n'.repeat(36));
+  await btn(p,'description').click();
+  await p.evaluate(()=>done(0,'간결한 설명'));
+  const output=p.locator('#description .tl-translation'),source=p.locator('#description .tl-source');
+  assert.equal(await output.textContent(),'간결한 설명');
+  const before=await source.boundingBox();
+  await p.locator('.tl-more').click();
+  assert.ok((await source.boundingBox()).height>before.height*2);
+  await p.locator('.tl-more').click();
+  assert.ok(Math.abs((await source.boundingBox()).height-before.height)<1);
+  assert.equal((await msgs(p)).length,1);
+});
+for(const dark of [true,false])test('metadata stays inside the box with a chat preview, dark='+dark,async t=>{
+  const p=await fixture(t,{width:412,size:1.2});
+  await p.evaluate(d=>document.documentElement.dataset.tubelensTheme=d?'dark':'light',dark);
+  await btn(p,'title').click();
+  await btn(p,'description').click();
+  await p.evaluate(()=>{done(0,'영상 제목');done(1,'영상 설명문')});
+  const layout=await p.evaluate(()=>{
+    const box=document.querySelector('#description').getBoundingClientRect();
+    const button=document.querySelector('#description .tl-translate').getBoundingClientRect();
+    const paired=[...document.querySelectorAll('.tl-value')].every(el=>{
+      const tr=el.querySelector('.tl-translation'),src=el.querySelector('.tl-source');
+      return tr.getBoundingClientRect().bottom<=src.getBoundingClientRect().top
+        &&parseFloat(getComputedStyle(tr).fontSize)>parseFloat(getComputedStyle(src).fontSize)
+        &&getComputedStyle(tr).color!==getComputedStyle(src).color;
+    });
+    return [box.width>innerWidth*.8,button.left>box.left+box.width*.55,button.right<=box.right,paired];
+  });
+  assert.deepEqual(layout,[true,true,true,true]);
+});
+test('late replies cannot replace another title in a recycled list row',async t=>{
+  const p=await fixture(t);
+  await btn(p,'list').click();
+  assert.equal((await msgs(p))[0].items[0],'Other video');
+  await p.evaluate(()=>{const a=document.querySelector('h3 a');a.href='/watch?v=abcdefghij3';a.textContent='Next item';done(0,'잘못된 번역')});
+  assert.equal(await p.locator('.tl-value').count(),0);
+  assert.equal(await p.locator('h3').textContent(),'Next item');
+});
+test('a page change invalidates the full description request, including identical text',async t=>{
+  const p=await fixture(t);
+  await btn(p,'description').click();
+  await p.evaluate(()=>{history.replaceState({},'', '/watch?v=abcdefghij4');window.video.videoId='abcdefghij4';done(0,'이전 영상')});
+  assert.equal(await p.locator('.tl-value').count(),0);
+});
+test('Shorts sheet and overlay require separate taps and never translate the next short',async t=>{
+  const p=await fixture(t,{on:false});
+  await p.evaluate(()=>{
+    history.replaceState({},'', '/shorts/abcdefghij1');
+    TubeLens.watch=false;
+    document.documentElement.dataset.tubelensMode='feed';
+    document.body.innerHTML=
+      '<yt-shorts-video-title-view-model><h1>Short on screen</h1></yt-shorts-video-title-view-model>'+
+      '<ytm-structured-description-content-renderer style="display:block">'+
+      '<yt-video-title-header-view-model style="display:block"><h2>Short on screen</h2></yt-video-title-header-view-model>'+
+      '<ytm-expandable-video-description-body-renderer style="display:block"><div class="expandable-video-description-container">First description</div></ytm-expandable-video-description-body-renderer>'+
+      '</ytm-structured-description-content-renderer>'+
+      '<yt-shorts-video-title-view-model style="position:absolute;top:1700px"><h1>Next short</h1></yt-shorts-video-title-view-model>';
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+  });
+  await btn(p,'panel').waitFor({timeout:2500});
+  assert.equal(await btn(p,'short').count(),1);
+  assert.deepEqual(await msgs(p),[]);
+  await btn(p,'description').click();
+  await p.evaluate(()=>done(0,'설명문'));
+  assert.equal(await p.locator('[data-tl-slot=description] .tl-translation').textContent(),'설명문');
+  assert.equal(await p.locator('[data-tl-slot=description] .tl-source').textContent(),'First description');
+  assert.equal(await btn(p,'panel').textContent(),'번역');
+  assert.equal(await btn(p,'short').textContent(),'번역');
+  await btn(p,'short').click();
+  assert.deepEqual((await msgs(p)).map(m=>[m.category,m.items]),[
+    ['description',['First description']],['title',['Short on screen']]]);
+  await p.evaluate(()=>{history.replaceState({},'', '/shorts/abcdefghij2');done(1,'이전 영상');});
+  assert.equal(await p.locator('[data-tl-slot=short] .tl-value').count(),0);
+});
+test('a manual tap may wait for a free slot, but never sends the other item',async t=>{
+  const p=await fixture(t);
+  await btn(p,'title').click();
+  await p.evaluate(()=>done(0,'','busy'));
+  await p.waitForFunction(()=>messages.length===2,null,{timeout:3500});
+  const list=await msgs(p);
+  assert.deepEqual(list.map(m=>m.items),[['My video title'],['My video title']]);
+  await p.evaluate(()=>done(1,'','error'));
+  assert.equal(await btn(p,'title').textContent(),'재시도');
+  assert.ok(await p.locator('h1').isVisible());
+});
+test('a settings or foreground change cancels an in-flight result',async t=>{
+  const p=await fixture(t);
+  await btn(p,'title').click();
+  await p.evaluate(()=>{reply({op:'reading',value:0});done(0,'숨긴 번역');reply({op:'reading',value:1});});
+  assert.equal(await p.locator('.tl-value').count(),0);
+  await btn(p,'title').click();
+  await p.evaluate(()=>{TubeLens.options.epoch++;reply({op:'config'});done(1,'이전 설정');});
+  assert.equal(await p.locator('.tl-value').count(),0);
+});
+for(const width of [320,360,412])test('large text, width '+width,async t=>{
+  const p=await fixture(t,{width,size:1.4});
+  await p.evaluate(()=>{document.querySelector('h1').textContent='아주 긴 제목 '.repeat(7);});
+  const valid=await p.evaluate(()=>[...document.querySelectorAll('.tl-translate')].every(n=>{
+    const b=n.getBoundingClientRect();return b.width>=44&&b.height>=44&&b.left>=0&&b.right<=innerWidth+1;
+  })&&document.querySelector('#description-inner').getBoundingClientRect().width>innerWidth*.7
+    &&document.documentElement.scrollWidth<=innerWidth+1);
+  assert.equal(valid,true);
+});
+
+async function socialFixture(t,{chat=false,dual=true,dark=false}={}){
+  const p=await fixture(t,{dual});
+  await p.evaluate(async({chat,dark})=>{
+    document.documentElement.dataset.tubelensReader=chat?'chat':'comments';
+    document.documentElement.dataset.tubelensTheme=dark?'dark':'light';
+    Object.assign(TubeLens.options,{comments:true,chat:true,captions:false,dark});
+    TubeLens.video=()=>null;TubeLens.live=()=>false;
+    if(chat){
+      document.body.innerHTML='<ytd-live-chat-frame id="chat" data-tubelens-chat></ytd-live-chat-frame>';
+      const iframe=document.createElement('iframe');
+      iframe.id='chatframe';iframe.src='/live_chat_replay';iframe.style='width:100%;height:430px';
+      await new Promise(resolve=>{iframe.onload=resolve;document.querySelector('#chat').append(iframe)});
+      iframe.contentDocument.body.innerHTML='<yt-live-chat-text-message-renderer style="display:block;margin-top:84px">'+
+        '<span id="name">User</span><span id="message" style="color:red;font-size:17px">Hello there</span></yt-live-chat-text-message-renderer>';
+    }else{
+      document.body.innerHTML='<ytd-comments id="comments"><ytd-comment-view-model style="display:block">'+
+        '<div id="name">User</div><ytd-expander style="display:block"><div id="content-text">Hello <a href="#here">there</a></div>'+
+        '<img id="attached" alt="attachment" style="width:52px;height:38px;display:block"></ytd-expander>'+
+        '<button id="translate-button">Translate</button><button id="reply">Replies</button></ytd-comment-view-model></ytd-comments>';
+    }
+  },{chat,dark});
+  await p.addScriptTag({path:file('translate.js')});
+  await p.evaluate(()=>{
+    TubeLensTranslate.bind({state(){return {enabled:false,tracks:[]}}});reply({op:'reading',value:1});
+  });
+  await p.waitForFunction(()=>messages.some(m=>m.kind==='translate'),null,{timeout:2600});
+  assert.deepEqual((await msgs(p)).map(m=>[m.category,m.items]),[[chat?'chat':'comments',['Hello there']]]);
+  await p.evaluate(()=>{const m=messages[0];reply({op:'result',epoch:m.epoch,batch:m.batch,items:['안녕하세요']});});
+  return p;
+}
+for(const chat of [false,true])for(const dual of [false,true])
+  test('translated '+(chat?'chat':'comment')+' comes before source and attachments, dual='+dual,async t=>{
+    const p=await socialFixture(t,{chat,dual,dark:chat});
+    const frame=chat?p.frameLocator('#chatframe'):p;
+    const result=frame.locator('.tubelens-result'),source=frame.locator(chat?'#message':'#content-text');
+    assert.equal(await result.textContent(),'안녕하세요');
+    assert.equal(await source.isVisible(),dual);
+    if(dual){
+      const first=await result.boundingBox(),second=await source.boundingBox();
+      assert.ok(first.y+first.height<=second.y+1);
+      const style=el=>[parseFloat(getComputedStyle(el).fontSize),getComputedStyle(el).color];
+      const [sz,col]=await source.evaluate(style);
+      assert.ok((await result.evaluate(style))[0]>sz);
+      assert.equal(col,chat?'rgb(177, 177, 184)':'rgb(100, 100, 107)');
+    }
+    if(!chat){
+      const last=await (dual?source:result).boundingBox();
+      assert.ok((await p.locator('#attached').boundingBox()).y>=last.y+last.height-1);
+      assert.ok(await p.locator('#reply').isVisible());
+      assert.ok(await p.locator('#translate-button').isHidden());
+    }
+    await p.evaluate(()=>{TubeLens.options.on=false;reply({op:'config'})});
+    assert.equal(await result.count(),0);
+    assert.ok(await source.isVisible());
+    assert.equal(await source.getAttribute('data-tubelens-source'),null);
+    if(chat)assert.equal(await source.evaluate(el=>el.style.color),'red');
+    else assert.equal(await source.locator('a').getAttribute('href'),'#here');
+  });
+test('replacing the chat document leaves later comment rows usable',async t=>{
+  const p=await socialFixture(t,{chat:true});
+  await p.evaluate(()=>{
+    document.querySelector('#chatframe').remove();
+    document.body.innerHTML='<ytd-comments id="comments"><ytd-comment-view-model><div id="content-text">A new comment</div></ytd-comment-view-model></ytd-comments>';
+    document.documentElement.dataset.tubelensReader='comments';reply({op:'config'});
+  });
+  await p.waitForFunction(()=>messages.length===2,null,{timeout:2350});
+  assert.deepEqual((await msgs(p))[1].items,['A new comment']);
+});
+
+async function captionFixture(t,{shorts=false,dual=true,code='ja'}={}){
+  const p=await fixture(t,{dual});
+  await p.addScriptTag({path:file('captions.js')});
+  await p.evaluate(({shorts,code})=>{
+    if(shorts){
+      history.replaceState({},'','/shorts/abcdefghij1');
+      document.documentElement.dataset.tubelensMode='feed';
+      document.documentElement.removeAttribute('data-tubelens-ready');
+      TubeLens.watch=false;
+    }
+    const player=document.getElementById('movie_player');
+    player.setAttribute('data-tubelens-authored','');
+    const cue=code==='ko'?'안녕하세요':'こんにちは';
+    player.innerHTML='<video></video>'+(shorts?'<ytm-caption-window-renderer>'+cue+'</ytm-caption-window-renderer>':
+      '<div class="ytp-caption-window-container"><div class="caption-window"><span class="ytp-caption-segment">'+cue+'</span></div></div>');
+    TubeLens.video=()=>player.querySelector('video');
+    TubeLens.options.captions=true;
+    const track={languageCode:code,vssId:'.'+code};
+    window.cc={state:()=>({enabled:true,selected:track.vssId,tracks:[track]}),key:t=>t.vssId};
+  },{shorts,code});
+  await p.addScriptTag({path:file('translate.js')});
+  await p.evaluate(()=>{TubeLensTranslate.bind(cc);reply({op:'reading',value:1})});
+  return p;
+}
+for(const shorts of [false,true])for(const dual of [false,true])
+  test('only Korean is visible after caption translation, shorts='+shorts+', other originals='+dual,async t=>{
+    const p=await captionFixture(t,{shorts,dual});
+    const native=p.locator(shorts?'ytm-caption-window-renderer':'.ytp-caption-segment');
+    assert.deepEqual((await msgs(p)).map(m=>[m.category,m.items]),[['captions',['こんにちは']]]);
+    assert.ok(await native.isVisible());
+    await p.evaluate(()=>{const m=messages[0];reply({op:'result',batch:m.batch,epoch:m.epoch,items:['안녕하세요']})});
+    const layer=p.locator('#tubelens-subtitle');
+    assert.ok(await layer.isVisible());
+    assert.equal(await layer.textContent(),'안녕하세요');
+    assert.equal(await layer.locator('div').count(),1);
+    assert.ok(await native.isHidden());
+    await p.evaluate(()=>{document.documentElement.setAttribute('data-tubelens-controls','');document.documentElement.setAttribute('data-tubelens-full','')});
+    assert.equal(await layer.textContent(),'안녕하세요');
+    assert.ok(await native.isHidden());
+    await p.evaluate(()=>{TubeLens.options.on=false;reply({op:'config'})});
+    assert.equal(await layer.count(),0);
+    assert.ok(await native.isVisible());
+    assert.equal(await native.textContent(),'こんにちは');
+  });
+test('Korean authored captions stay visible and do not request translation',async t=>{
+  const p=await captionFixture(t,{code:'ko'});
+  assert.deepEqual(await msgs(p),[]);
+  assert.ok(await p.locator('.ytp-caption-segment').isVisible());
+  assert.equal(await p.locator('#tubelens-subtitle').count(),0);
+});

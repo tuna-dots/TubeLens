@@ -1,0 +1,69 @@
+# 튜브렌즈 Android 개인정보 처리 안내 · Privacy notice
+
+[한국어](#한국어) · [English](#english)
+
+## 한국어
+
+시행일 **2026-12-14**
+
+### YouTube 이용
+
+튜브렌즈는 내장 브라우저로 YouTube에 직접 접속합니다. Google과 YouTube는 페이지 열기, 검색, 재생 및 로그인 과정에서 검색어, 재생한 영상, 쿠키, IP 주소, 브라우저 정보 등을 받을 수 있습니다. 댓글이나 실시간 채팅을 작성하면 본문은 YouTube로 전송됩니다. 계정 정보와 인증 코드는 Google 로그인 화면에 입력하세요. YouTube의 로그인 상태 및 시청·검색 기록은 Google 계정 설정과 YouTube 정책을 따릅니다. [Google 개인정보처리방침](https://policies.google.com/privacy?hl=ko)
+
+### 번역에 사용하는 데이터
+
+- 전송에 동의하고 **번역**을 누르면 선택한 영상 제목 또는 설명을 OpenAI로 보냅니다. 자동 번역은 처음에 꺼져 있습니다. 자동 번역을 켠 항목에서는 제작자 자막의 현재 구간과 앞으로 최대 약 1분, 화면에 보이는 댓글·답글 또는 실시간 채팅 본문을 보낼 수 있습니다.
+- 요청에는 선택한 모델, 대상 언어, 번역 지침, 원문 및 인증 정보가 포함됩니다. 자막 언어와 추론 설정도 적용되는 경우 함께 보냅니다. YouTube 로그인 정보, 쿠키, 시청 기록 및 영상·음성 파일은 번역 요청에서 제외합니다. 원문 안의 닉네임, 링크, 사용자 멘션 및 타임스탬프는 포함될 수 있습니다.
+- 흔한 이메일 주소, 전화번호, API 키 패턴이 감지된 댓글·채팅 메시지는 자동 번역에서 제외됩니다. 다른 형식의 연락처나 그 밖의 개인정보는 원문에 포함되어 전송될 수 있습니다. 민감한 정보나 아동의 개인정보가 들어간 문구는 번역하지 말고, 그런 내용이 나타날 수 있는 영상에서는 자동 번역을 끄세요.
+- 요청은 기기에서 OpenAI에 직접 보내며, 응답의 API 저장 옵션은 `store: false`로 지정합니다. OpenAI의 처리 및 보존에는 해당 서비스의 정책과 계정 설정이 적용됩니다. OpenAI는 접속 IP 등 통신에 수반되는 정보도 받을 수 있습니다. 원문과 번역문 캐시는 실행 중 메모리에 보관합니다. [OpenAI 개인정보 처리방침](https://openai.com/ko-KR/policies/kr-privacy-policy/)
+
+### ChatGPT 연결 및 OpenAI API
+
+- ChatGPT 연결은 YouTube 로그인과 별개입니다. 외부 브라우저의 OpenAI 로그인·동의 화면에서 연결을 승인하면 기기의 임시 콜백으로 결과를 받습니다. 앱은 설치별 무작위 식별자와 인증 정보를 보내고, 계정 식별자, 제공된 이메일 주소, 등록 클라이언트 ID, 인증 토큰과 권한 정보를 받습니다. OpenAI에 모델 목록을 요청하고 필요하면 토큰을 갱신합니다. 번역은 ChatGPT 플랜의 사용량이나 크레딧에 반영될 수 있습니다.
+- OpenAI API를 선택하면 전송과 별도 과금 안내를 확인한 뒤 본인 API 키를 입력합니다. 키는 모델 조회와 번역 요청을 인증하는 데 사용됩니다. 서비스 전환 시 모델과 자동 번역이 초기화됩니다. 이전에 연결한 ChatGPT 계정의 토큰은 **계정 관리**에서 해당 계정을 로그아웃할 때까지 저장될 수 있습니다.
+- ChatGPT 계정 정보와 토큰, OpenAI API 키는 Android Keystore로 보호하는 앱 전용 암호화 저장소에 보관합니다. 앱 환경설정과 YouTube 사이트 데이터는 기기에 별도로 보관됩니다.
+
+### 동의 철회 및 데이터 삭제
+
+- 자동 번역만 중지하려면 설정에서 **자동 번역 끄기**를 선택하세요. 수동과 자동 번역의 새 전송을 모두 중지하려면 **개인정보 안내 → 동의 철회**를 선택하세요. OpenAI API를 사용하는 중이면 철회 시 저장한 키도 지웁니다. 이미 보낸 요청은 처리될 수 있습니다.
+- ChatGPT 연결까지 해제하려면 **계정 관리**에서 연결한 계정을 각각 로그아웃하세요. 앱은 로컬 토큰을 먼저 지우고 갱신 토큰의 원격 폐기를 요청합니다. 원격 폐기를 확인할 수 없으면 ChatGPT 사용량 설정에서 앱 연결을 확인하세요. API 키 삭제는 기기의 복사본을 지웁니다. 키 자체를 폐기하려면 OpenAI에서 삭제하세요. [ChatGPT 사용량 설정](https://chatgpt.com/settings/usage) · [OpenAI API 키 관리](https://platform.openai.com/api-keys)
+- 로그아웃 후에도 재연결에 쓰이는 등록 정보와 계정 표시 정보가 남을 수 있습니다. 앱 설정과 내장 브라우저 사이트 데이터까지 지우려면 Android의 앱 정보에서 **저장공간 → 데이터 삭제**를 선택하거나 앱을 제거하세요. 외부 브라우저 로그인과 서비스에 이미 전달된 데이터는 각 브라우저나 서비스에서 관리합니다.
+
+### 업데이트와 문의
+
+릴리스 저장소가 설정된 빌드는 수동으로 또는 사용자가 허용한 경우 앱을 열 때 최대 하루 한 번 GitHub 공개 릴리스를 확인합니다. GitHub에는 IP 주소 등 일반 접속 정보가 전달됩니다. 확인 요청의 대상은 공개 릴리스 목록이며, 설치는 사용자가 직접 합니다.
+
+개인정보 처리 및 열람·정정·삭제 문의는 **anonsteamer139@gmail.com**로 보내세요. [보안 제보 안내](SECURITY.md)
+
+## English
+
+Effective date **2026-12-14**
+
+### Using YouTube
+
+TubeLens connects directly to YouTube in its embedded browser. Google and YouTube can receive data such as searches, videos played, cookies, IP addresses and browser details. Comments and live chat you post go to YouTube. Enter your Google credentials on the Google sign-in page. Google account settings and YouTube policies govern your YouTube session and viewing and search history. [Google Privacy Policy](https://policies.google.com/privacy)
+
+### Data used for translation
+
+- After you consent, selecting **Translate** sends the chosen title or description to OpenAI. Automatic translation starts off. When you enable it for a category, TubeLens can send creator captions from the current position and up to about one minute ahead, visible comments and replies, or live chat message text.
+- Requests contain the selected model, target language, translation instructions, source text and credentials for OpenAI. Caption language and reasoning settings can be included when applicable. Translation requests exclude YouTube sign-in details, cookies, watch history and video or audio files. Names, links, mentions and timestamps in the text itself can be included.
+- Automatic translation skips comment and chat messages when it detects common email address, phone number or API key patterns. Other contact formats and personal information in the source text can still be sent. Avoid translating sensitive information or children's personal information. Turn off automatic translation where that material could appear.
+- Requests go directly from your device to OpenAI and set the API response storage option to `store: false`. OpenAI's policies and your account settings govern processing and retention. OpenAI can receive connection data such as your IP address. TubeLens caches source text and translations in memory while running. [OpenAI Privacy Policy](https://openai.com/policies/row-privacy-policy/)
+
+### ChatGPT connection and OpenAI API
+
+- ChatGPT connects separately from YouTube. You approve the connection on OpenAI's sign-in and authorization page in an external browser, which returns the result through a temporary callback on your device. TubeLens sends a random installation identifier and authentication data. It receives an account identifier, an email address when supplied, a registration client ID, authentication tokens and granted permissions. It requests the model list and refreshes tokens as needed. Translations may count toward your ChatGPT plan usage or credits.
+- To use the OpenAI API, review the data transfer and separate billing notice and enter your own API key. TubeLens uses it to authenticate model listings and translation requests. Switching services resets model selection and automatic translation. Tokens for existing ChatGPT connections can stay stored until you sign out of each account under **Manage accounts**.
+- TubeLens uses Android Keystore to protect encrypted, app-private storage for ChatGPT account data, tokens and the OpenAI API key. Settings and YouTube site data are stored separately on the device.
+
+### Withdraw consent and remove data
+
+- In settings, turn off automatic translation to stop automatic sends. To stop new manual and automatic translation requests, select **Privacy notice → Withdraw consent**. Withdrawing while using the OpenAI API also deletes the saved key. Requests already sent can still complete.
+- To disconnect ChatGPT, sign out of each linked account under **Manage accounts**. TubeLens clears the local tokens before requesting revocation of the refresh token. If revocation cannot be confirmed, check the app connection in ChatGPT usage settings. Deleting an API key in TubeLens clears the copy on your device. Revoke the key in OpenAI to invalidate it. [ChatGPT usage settings](https://chatgpt.com/settings/usage) · [OpenAI API keys](https://platform.openai.com/api-keys)
+- Registration and account display information can remain after sign-out to support reconnection. To erase it along with app preferences and embedded browser site data, use Android's app settings to clear TubeLens storage or uninstall TubeLens. Manage external browser sessions and data already sent to services in the relevant browser or service.
+
+### Updates and contact
+
+Builds with a configured release repository can check the public GitHub releases manually or, if enabled, at most once per day when TubeLens opens. GitHub receives normal connection information such as your IP address. The request is for the public release list. Installation is manual.
+
+For privacy inquiries, including requests to access, correct or delete personal data, contact **anonsteamer139@gmail.com**. [Security reporting](SECURITY.md)

@@ -1,0 +1,27 @@
+# GeckoView Android 대응 소스와 빌드
+
+TubeLens 커뮤니티 0.1.19-rc1에는 Mozilla GeckoView `162.0.20261204170453`의 ARM64 바이너리가 들어 있다. 대응 소스는 Git 리비전 `28eab01ab96ba4885f9f693a946bf027b7d15658`에 있다. Firefox 소스 트리 전체에는 아래 라이브러리와 Gecko 빌드에 필요한 구성 파일 및 스크립트가 함께 있다. [Mozilla Git 리비전](https://github.com/mozilla-firefox/firefox/commit/28eab01ab96ba4885f9f693a946bf027b7d15658) · [해당 리비전 소스 ZIP](https://github.com/mozilla-firefox/firefox/archive/28eab01ab96ba4885f9f693a946bf027b7d15658.zip)
+
+| Android 네이티브 파일 | 대응 소스와 라이선스 |
+| --- | --- |
+| `libmozavcodec.so`, `libmozavutil.so` | Mozilla가 수정한 FFmpeg 9.0.1 기반 FFVPX. Mozilla 소스 트리에 적용된 변경, 패치, 설정 파일을 함께 사용한다. [FFVPX 소스](https://github.com/mozilla-firefox/firefox/tree/28eab01ab96ba4885f9f693a946bf027b7d15658/media/ffvpx) · [변경 및 설정 설명](https://github.com/mozilla-firefox/firefox/blob/28eab01ab96ba4885f9f693a946bf027b7d15658/media/ffvpx/README_MOZILLA) · [LGPL 2.1](LGPL-2.1.txt) |
+| `liblgpllibs.so` | SoundTouch의 Mozilla RLBox 빌드. 릴리스 APK의 `libxul.so`가 이 라이브러리를 ELF 동적 의존성으로 기록하고, `liblgpllibs.so`에서 SoundTouch 심볼을 확인했다. [SoundTouch 소스](https://github.com/mozilla-firefox/firefox/tree/28eab01ab96ba4885f9f693a946bf027b7d15658/media/libsoundtouch) · [SoundTouch 빌드](https://github.com/mozilla-firefox/firefox/blob/28eab01ab96ba4885f9f693a946bf027b7d15658/media/libsoundtouch/src/moz.build) · [공유 라이브러리 빌드](https://github.com/mozilla-firefox/firefox/blob/28eab01ab96ba4885f9f693a946bf027b7d15658/config/external/lgpllibs/moz.build) · [고지](SoundTouch-NOTICE.txt) |
+| `libxul.so`의 Graphite2 | 네이티브 파일에 `rlbox_wasm2c_graphite`와 Graphite2 심볼 문자열이 들어 있다. SIL International 코드에는 업스트림이 제시한 MPL 2.0 선택지를 적용하고 파일별 고지를 따른다. [Graphite2 소스](https://github.com/mozilla-firefox/firefox/tree/28eab01ab96ba4885f9f693a946bf027b7d15658/gfx/graphite2) · [원문 라이선스](Graphite2-LICENSE.txt) |
+
+ARM64 APK의 `libmozavcodec.so` 내장 구성 문자열은 Mozilla의 `config_android64.h`와 일치한다. 헤더의 `CONFIG_SHARED`는 1이고 `CONFIG_GPL`, `CONFIG_NONFREE`, `CONFIG_GPLV3`, `CONFIG_LGPLV3`는 0이다. FFVPX의 구성 문자열은 ARM64에서 MP3·FLAC를, 별도로 확인한 x86-64 시험 빌드에서 MP3·FLAC·VP8·VP9를 지정한다. 이 문자열은 설정 헤더 생성에 사용된 인자를 기록한다. 실제 GeckoView 컴파일은 Mozilla 빌드 시스템이 수행한다. Gecko의 FFVPX 로더는 Android APK의 공유 라이브러리를 연다. [ARM64 설정 헤더](https://github.com/mozilla-firefox/firefox/blob/28eab01ab96ba4885f9f693a946bf027b7d15658/media/ffvpx/config_android64.h) · [x86-64 설정 헤더](https://github.com/mozilla-firefox/firefox/blob/28eab01ab96ba4885f9f693a946bf027b7d15658/media/ffvpx/config_android_x86_64.h) · [Android 공유 라이브러리 로더](https://github.com/mozilla-firefox/firefox/blob/28eab01ab96ba4885f9f693a946bf027b7d15658/dom/media/platforms/ffmpeg/ffvpx/FFVPXRuntimeLinker.cpp)
+
+## 수정한 구성 요소 빌드 및 결합
+
+1. 위 Git 리비전에서 Firefox 소스를 준비한다. Mozilla의 Android 빌드 안내에 따라 `./mach bootstrap`에서 GeckoView/Firefox for Android의 전체 소스 빌드를 선택한다. 이 리비전의 도구는 Android NDK r30을 명시한다. [Mozilla Android 빌드 안내](https://firefox-source-docs.mozilla.org/mobile/android/index.html) · [해당 리비전의 도구 버전](https://github.com/mozilla-firefox/firefox/blob/28eab01ab96ba4885f9f693a946bf027b7d15658/python/mozboot/mozboot/android.py)
+2. Android 대상과 ABI를 설정한다. ARM64용 `mozconfig`에는 `ac_add_options --enable-project=mobile/android`와 `ac_add_options --target=aarch64-linux-android`를 지정한다. Mozilla의 공통 설정과 릴리스 CI 작업에는 추가 도구와 플래그가 기록되어 있다. APK의 내장 `about:buildconfig`에는 다중 ABI AAR 조립 단계의 설정도 들어 있다. [Android 공통 설정](https://github.com/mozilla-firefox/firefox/blob/28eab01ab96ba4885f9f693a946bf027b7d15658/mobile/android/config/mozconfigs/common) · [ARM64 릴리스 설정](https://github.com/mozilla-firefox/firefox/blob/28eab01ab96ba4885f9f693a946bf027b7d15658/mobile/android/config/mozconfigs/android-aarch64/release) · [Mozilla CI 작업](https://github.com/mozilla-firefox/firefox/blob/28eab01ab96ba4885f9f693a946bf027b7d15658/taskcluster/kinds/build/android.yml)
+3. FFVPX 또는 SoundTouch 소스를 수정하고 대상 ABI에 맞추어 `./mach build`를 실행한다. 생성된 `libmozavcodec.so`, `libmozavutil.so`, `liblgpllibs.so` 중 수정한 파일을 찾는다. FFVPX 한 쌍은 같은 빌드에서 준비한다. Gecko의 기존 인터페이스, ABI와 필요한 심볼을 유지한다. [로컬 GeckoView 빌드](https://firefox-source-docs.mozilla.org/mobile/android/fenix/substituting-local-gv.html)
+4. TubeLens 소스 ZIP을 풀고 `gradlew`가 있는 프로젝트 루트에서 `local-libs/arm64-v8a/` 또는 `local-libs/x86_64/`에 해당 ABI의 수정 파일을 원래 이름으로 복사한다. 이 폴더에는 교체하려는 파일만 넣는다. 기본 릴리스는 이 폴더를 읽지 않는다.
+5. Windows에서 `.\gradlew.bat :app:assembleRelease -PtubelensNativeDir=local-libs`를 실행한다. macOS와 Linux에서는 `./gradlew :app:assembleRelease -PtubelensNativeDir=local-libs`를 사용한다. 로그의 `Using local library`와 APK 안 `lib/<ABI>/`의 실제 바이트를 확인한다. 원래 AAR의 SHA-256 검증은 기존 엔진에만 적용된다. 교체 파일에는 대상 아키텍처와 ELF 형식 검사를 적용한다.
+6. 이 옵션은 사용자의 로컬 Android 개발 키로 서명된 `kr.tubelens.community.rebuild`를 만든다. 기존 배포 서명키는 필요하지 않다. 시험할 기기의 ABI에 맞춘 APK를 설치한다. 예를 들어 ARM64 기기 하나가 연결되어 있다면 `adb install app/build/outputs/apk/release/app-arm64-v8a-release.apk`를 사용한다. 설치된 기본판 계정과 데이터는 이 사본에 공유되지 않는다. 이후 같은 사용자 키의 교체판으로 업데이트할 때는 `adb install -r`을 사용한다.
+7. 다른 인터페이스나 Gecko 전체를 수정하려면 소스의 `app/community-gecko.gradle`에서 입력 AAR, 체크섬, 변경한 Java 소스 및 라이브러리 구성을 함께 갱신한다. 이때 원본과 동일한 빌드를 보장하지 않는다. 공용 배포판을 조립하는 내부 검사는 개인의 수정·재빌드에 필요하지 않다.
+
+## 대응 파일
+
+같은 다운로드 화면에서 `firefox-28eab01ab96ba4885f9f693a946bf027b7d15658.tar.gz`를 선택한다. 이 아카이브는 수정 전 Mozilla 전체 소스다. 실제 커뮤니티 APK에 적용된 Java 변경 파일과 결합 스크립트는 TubeLens 소스 ZIP에 있다. 두 자료를 함께 보관한다. 아카이브의 [리비전과 해시](geckoview-source-verification.json)를 확인할 수 있다. 앱 설치에는 소스 다운로드가 필요하지 않다.
+
+검증에서는 각 ELF 끝에 실행되지 않는 식별 데이터를 덧붙여 원본과 다른 파일로 만든 뒤 양쪽 ABI의 3개 라이브러리를 각각 교체했다. APK 내부 파일과 입력 파일의 바이트 일치, `libxul.so` 유지, 별도 패키지와 시험 키 서명을 확인했다. Mozilla 전체를 소스부터 다시 컴파일하거나 코덱 자체를 변경해 재생 품질을 시험한 결과는 아니다.

@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Recompile the two changed Mozilla classes from the included MPL sources.
+import java.security.MessageDigest
+import java.util.zip.*
+
+abstract class CommunityGecko extends DefaultTask {
+    @InputFile @PathSensitive(PathSensitivity.NONE)
+    abstract RegularFileProperty getMozillaAar()
+    @Optional @InputDirectory @PathSensitive(PathSensitivity.RELATIVE)
+    abstract DirectoryProperty getNativeOverrides()
+    @OutputFile abstract RegularFileProperty getOutputAar()
+
+    static byte[] filteredClasses(byte[] source) {
+        def buf = new ByteArrayOutputStream()
+        def removed = [] as Set
+        new ZipInputStream(new ByteArrayInputStream(source)).withCloseable { input ->
+            new ZipOutputStream(buf).withCloseable { output ->
+                ZipEntry e
+                while ((e = input.nextEntry) != null) {
+                    def stem = e.name.replaceFirst(/(\$.*)?\.class$/, '')
+                    if (stem in ['org/mozilla/geckoview/WebAuthnTokenManager','org/mozilla/gecko/util/WebAuthnUtils']) {
+                        removed.add(stem)
+                        continue
+                    }
+                    byte[] data = input.readAllBytes()
+                    if (new String(data, 'ISO-8859-1').contains('com/google/android/gms/'))
+                        throw new GradleException('Unexpected GMS dependency in ' + e.name)
+                    def item = new ZipEntry(e.name)
+                    item.time = 0
+                    output.putNextEntry(item)
+                    output.write(data)
+                    output.closeEntry()
+                }
+            }
+        }
+        if (removed.size() != 2) throw new GradleException('Unexpected GeckoView WebAuthn classes')
+        return buf.toByteArray()
+    }
+
+    static Map overrides(File root) {
+        def replacements = [:]
+        if (!root) return replacements
+        root.eachFileRecurse(groovy.io.FileType.FILES) { f ->
+            def key = root.toPath().relativize(f.toPath()).toString().replace('\\','/')
+            if (!(key ==~ /(arm64-v8a|x86_64)\/lib(lgpllibs|mozavcodec|mozavutil)\.so/))
+                throw new GradleException('Unrecognized replacement library: ' + key)
+            def elf = f.withInputStream { it.readNBytes(20) }
+            int machine = key.startsWith('arm64') ? 183 : 62
+            if (elf.length != 20 || new String(elf,0,4,'ISO-8859-1') != '\u007fELF' ||
+                elf[4]!=2 || elf[5]!=1 || elf[16]!=3 || elf[17]!=0 || (elf[18]&255)!=machine || elf[19]!=0)
+                throw new GradleException('Expected a little-endian ELF64 shared library for ' + key)
+            replacements['jni/' + key] = f
+        }
+        if (replacements.isEmpty()) throw new GradleException('No replacement libraries found')
+        return replacements
+    }
+
+    @TaskAction void assemble() {
+        def original = mozillaAar.get().asFile
+        def sha = MessageDigest.getInstance('SHA-256')
+        original.eachByte(131072) { buffer, count -> sha.update(buffer, 0, count) }
+        if (sha.digest().encodeHex().toString() != '5ce783e36c790be586759716aa1813050b786710875a880bc2d3e0af4a18ee91')
+            throw new GradleException('Check GeckoView version, source and notices before updating')
+        def replacements = overrides(nativeOverrides.orNull?.asFile)
+        def dest = outputAar.get().asFile
+        dest.parentFile.mkdirs()
+        new ZipFile(original).withCloseable { input ->
+            new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(dest))).withCloseable { output ->
+                output.setLevel(1)
+                input.entries().each { e ->
+                    if (e.name.startsWith('jni/') && !(e.name.startsWith('jni/arm64-v8a/') || e.name.startsWith('jni/x86_64/'))) return
+                    def item = new ZipEntry(e.name)
+                    item.time = 0
+                    output.putNextEntry(item)
+                    File local = replacements.remove(e.name)
+                    if (local) {
+                        local.withInputStream { stream -> stream.transferTo(output) }
+                        logger.lifecycle('Using local library ' + e.name)
+                    } else {
+                        input.getInputStream(e).withCloseable { stream ->
+                            if (e.name == 'classes.jar') output.write(filteredClasses(stream.readAllBytes()))
+                            else stream.transferTo(output)
+                        }
+                    }
+                    output.closeEntry()
+                }
+            }
+        }
+        if (!replacements.isEmpty()) throw new GradleException('Missing original library')
+    }
+}
+
+def upstream = configurations.create('mozillaOriginal') {
+    canBeConsumed = false
+    transitive = false
+    attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+}
+def localLibraries = providers.gradleProperty('tubelensNativeDir')
+def baseDir = rootProject.layout.projectDirectory
+def outputFile = layout.buildDirectory.file('community/geckoview-community.aar')
+def communityGecko = tasks.register('communityGecko', CommunityGecko) {
+    mozillaAar.fileProvider(upstream.elements.map { it.iterator().next().asFile })
+    if (localLibraries.isPresent()) nativeOverrides.set(baseDir.dir(localLibraries.get()))
+    outputAar.set(outputFile)
+}
+
+// Pinned Mozilla .module runtime dependencies, omitting the FIDO client.
+dependencies {
+    mozillaOriginal 'org.mozilla.geckoview:geckoview:162.0.20261204170453'
+    implementation files(communityGecko.flatMap { it.outputAar })
+    implementation 'androidx.annotation:annotation:1.11.0'
+    implementation 'androidx.annotation:annotation-experimental:1.6.0'
+    implementation 'androidx.collection:collection:1.7.0'
+    implementation 'androidx.core:core:1.19.1'
+    implementation 'androidx.lifecycle:lifecycle-common:2.11.0'
+    implementation 'androidx.lifecycle:lifecycle-process:2.11.0'
+    implementation 'org.yaml:snakeyaml:2.2'
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.4.21'
+    ['common','datasource','decoder','exoplayer','exoplayer-hls'].each { name ->
+        implementation "androidx.media3:media3-$name:1.11.1"
+    }
+}
+configurations.configureEach {
+    resolutionStrategy.eachDependency { dependency ->
+        if (dependency.requested.group == 'com.google.android.gms')
+            throw new GradleException('Play services dependency in community build: ' + dependency.requested)
+    }
+}
+def runtime = providers.provider { configurations.getByName('releaseRuntimeClasspath') }
+def report = layout.buildDirectory.file('reports/community-runtime.txt')
+tasks.register('communityDependencies') {
+    inputs.files(runtime)
+    outputs.file(report)
+    doLast {
+        report.get().asFile.parentFile.mkdirs()
+        report.get().asFile.text = runtime.get().resolvedConfiguration.resolvedArtifacts
+            .collect { it.moduleVersion.id.toString() }.unique().sort().join('\n') + '\n'
+    }
+}

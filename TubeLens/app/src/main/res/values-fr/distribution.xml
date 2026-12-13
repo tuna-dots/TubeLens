@@ -1,0 +1,35 @@
+<resources>
+    <string name="dist_connect">Connecter</string>
+    <string name="dist_erase">Supprimer la clé API</string>
+    <string name="dist_update">Rechercher des mises à jour</string>
+    <string name="dist_daily">Vérifier chaque jour sur GitHub</string>
+    <string name="dist_notready">Disponible après publication.</string>
+    <string name="dist_latest">À jour</string>
+    <string name="dist_available">Voir la nouvelle version</string>
+    <string name="dist_cancel">Annuler</string>
+    <string name="dist_notice">Les titres et descriptions sont envoyés à OpenAI sur demande. La traduction automatique envoie les sous-titres choisis du créateur, les commentaires visibles et le chat. Évitez les données sensibles ou personnelles des enfants.</string>
+    <string name="dist_consent">J’accepte l’envoi de ces textes à OpenAI pour traduction.</string>
+    <string name="dist_cost">L’API OpenAI est facturée séparément de ChatGPT. Utilisez votre propre clé.</string>
+    <string name="dist_encrypted">La clé est chiffrée sur cet appareil. Supprimez-la pour vous déconnecter.</string>
+    <string name="dist_failed">Vérifiez la connexion, les identifiants et les droits du modèle.</string>
+    <string name="dist_support">Soutenir le développement</string>
+    <string name="system_video">Vidéo</string>
+    <string name="system_openplayer">Ouvrir le lecteur</string>
+    <string name="system_browse">Ouvrir %1$s dans le navigateur ?</string>
+    <string name="system_open">Ouvrir</string>
+    <string name="system_missing">Lien vidéo indisponible.</string>
+    <string name="system_wait">Patienter</string>
+    <string name="system_home">Accueil</string>
+    <string name="system_load">Échec du chargement. Vérifiez la connexion et réessayez.</string>
+    <string name="system_secure">Connexion sécurisée non vérifiée. Vérifiez l’heure et le réseau.</string>
+    <string name="system_login">Connexion</string>
+    <string name="system_loop">Redirections de connexion répétées.</string>
+    <string name="system_redirect">Une redirection vers une page non autorisée a été bloquée lors de la connexion.</string>
+    <string name="system_play">Lire</string>
+    <string name="system_pause">Mettre en pause</string>
+    <string name="system_rewind">Reculer de 10 secondes</string>
+    <string name="system_forward">Avancer de 10 secondes</string>
+    <string name="system_closeplayer">Fermer le lecteur</string>
+    <string name="system_sharevideo">Partager la vidéo</string>
+    <string name="system_again">Réessayer</string>
+</resources>

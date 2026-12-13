@@ -1,0 +1,430 @@
+package kr.tubelens.player;
+
+import android.app.AlertDialog;
+import android.app.Dialog;
+import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.net.Uri;
+import android.view.*;
+import android.widget.*;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.util.List;
+import java.util.function.IntConsumer;
+
+final class AppSettings extends Dialog {
+    final MainActivity host;
+    final LensApplication app;
+    final Preferences prefs;
+    private int paper,card,ink,accent,quiet;
+    int muted;
+    private TextView account,description,status,stats;
+    private TextView wifiValue,mobileValue;
+    private Button connect,resumeConsent,other,cancel,retry,usage,models,chooseModel,toggle,target,style,rpm,effort;
+    private ScrollView scroll;
+    private String activeId="";
+
+    AppSettings(MainActivity activity){
+        super(activity,R.style.AppTheme);
+        host=activity;app=host.app;prefs=app.prefs;
+        setTitle(text(R.string.lens_settings));
+        scheme();
+    }
+    String text(int id,Object... args){return host.getString(id,args);}
+    private int dp(int n){return host.dp(n);}
+    private GradientDrawable bg(int color,int radius){
+        GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;
+    }
+    private LinearLayout column(LinearLayout parent){
+        LinearLayout l=new LinearLayout(host);l.setOrientation(LinearLayout.VERTICAL);
+        if(parent!=null)parent.addView(l,new LinearLayout.LayoutParams(-1,-2));return l;
+    }
+    LinearLayout section(LinearLayout parent,String heading){
+        TextView title=label(parent,heading,14,muted);
+        title.setTypeface(Typeface.DEFAULT_BOLD);title.setPaddingRelative(dp(8),dp(20),0,dp(9));
+        LinearLayout l=column(parent);l.setPadding(dp(16),dp(8),dp(16),dp(8));
+        l.setBackground(bg(card,18));return l;
+    }
+    TextView label(LinearLayout parent,String text,int size,int color){
+        TextView t=new TextView(host);t.setTextSize(size);t.setTextColor(color);t.setText(text);
+        if(android.os.Build.VERSION.SDK_INT>=33)t.setLineBreakWordStyle(android.graphics.text.LineBreakConfig.LINE_BREAK_WORD_STYLE_PHRASE);
+        t.setLineSpacing(dp(2),1f);t.setPadding(0,dp(5),0,dp(5));
+        parent.addView(t,new LinearLayout.LayoutParams(-1,-2));return t;
+    }
+    Button button(LinearLayout parent,String text,boolean primary,Runnable click){
+        Button b=new Button(host);b.setAllCaps(false);b.setTextSize(15);b.setText(text);
+        b.setGravity(Gravity.CENTER);b.setMinWidth(dp(48));b.setMinimumHeight(dp(48));b.setMinHeight(dp(48));
+        b.setPadding(dp(10),dp(10),dp(10),dp(10));b.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        b.setTextColor(primary?card:ink);b.setElevation(0);b.setStateListAnimator(null);
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x26848484),bg(primary?ink:quiet,22),null));
+        b.setOnClickListener(v->click.run());
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
+        lp.setMargins(0,dp(4),0,dp(4));parent.addView(b,lp);return b;
+    }
+    private TextView qualityRow(LinearLayout parent,String title,String profile,int icon){
+        LinearLayout row=new LinearLayout(host);
+        row.setGravity(Gravity.CENTER_VERTICAL);row.setMinimumHeight(dp(54));
+        row.setPadding(dp(3),dp(3),dp(3),dp(3));row.setFocusable(true);
+        row.setBackground(new RippleDrawable(ColorStateList.valueOf(0x26848484),null,bg(Color.WHITE,12)));
+        ImageView symbol=new ImageView(host);symbol.setImageResource(icon);
+        symbol.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        row.addView(symbol,new LinearLayout.LayoutParams(dp(22),dp(22)));
+        TextView name=label(row,title,16,ink);
+        name.setPadding(dp(11),dp(6),dp(6),dp(6));
+        name.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+        TextView value=label(row,"",15,ink);
+        value.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        value.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
+        ImageView arrow=new ImageView(host);arrow.setImageResource(R.drawable.row_next);arrow.setColorFilter(muted);
+        arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(dp(18),dp(18));
+        ap.setMarginStart(dp(6));row.addView(arrow,ap);
+        row.setOnClickListener(v->choose(text(R.string.lens_quality_profile,title),qualityLabels(),host.quality.index(profile),
+            i->host.quality.choose(profile,i)));
+        parent.addView(row,new LinearLayout.LayoutParams(-1,-2));
+        return value;
+    }
+    private void updateRow(TextView value,String title,String profile){
+        boolean active=profile.equals(host.quality.network());
+        String selection=qualityLabels()[host.quality.index(profile)];
+        LinearLayout row=(LinearLayout)value.getParent();
+        ((ImageView)row.getChildAt(0)).setColorFilter(active?accent:muted);
+        value.setText(selection);value.setTextColor(active?accent:ink);
+        String quality=text(R.string.lens_quality_profile,title);
+        row.setContentDescription(text(active?R.string.lens_quality_connected:R.string.lens_quality_description,quality,selection));
+    }
+    private String[] qualityLabels(){
+        String[] labels=PlaybackQuality.labels.clone();
+        labels[0]=text(R.string.lens_quality_auto);labels[1]=text(R.string.lens_quality_best);
+        return labels;
+    }
+    void updateQuality(){
+        updateRow(wifiValue,"Wi-Fi",PlaybackQuality.WIFI);
+        updateRow(mobileValue,text(R.string.lens_mobile_data),PlaybackQuality.MOBILE);
+    }
+    private Switch option(LinearLayout parent,String text,String key){
+        Switch s=new Switch(host);s.setText(text);s.setTextSize(16);s.setTextColor(ink);
+        s.setPadding(0,dp(8),0,dp(8));s.setSwitchPadding(dp(12));s.setMinHeight(dp(52));
+        s.setThumbTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked},{}},new int[]{accent,muted}));
+        s.setTrackTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked},{}},new int[]{(accent&0xffffff)|0x60000000,0x507f7f7f}));
+        s.setChecked(prefs.flag(key,true));
+        s.setOnCheckedChangeListener((v,value)->{
+            prefs.putFlag(key,value);app.invalidate(false);
+            if(key.equals("ads"))Toast.makeText(host,text(R.string.lens_ads_changed),Toast.LENGTH_SHORT).show();
+        });
+        parent.addView(s,new LinearLayout.LayoutParams(-1,-2));return s;
+    }
+    void scheme(){
+        boolean dark=host.dark();
+        paper=dark?0xff101012:0xfff4f4f6;card=dark?0xff1e1e22:Color.WHITE;
+        ink=dark?0xfffafafa:0xff161619;muted=dark?0xffb9bac1:0xff585861;
+        accent=dark?0xffff7890:0xffbd123d;quiet=dark?0xff303036:0xffeeeeF2;
+        Window w=getWindow();w.setDecorFitsSystemWindows(false);w.setBackgroundDrawable(bg(paper,0));
+        LinearLayout root=column(null);root.setBackgroundColor(paper);
+        root.setOnApplyWindowInsetsListener((v,insets)->{
+            android.graphics.Insets i=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+            v.setPadding(i.left,i.top,i.right,i.bottom);return insets;
+        });
+        android.content.res.Configuration cfg=host.getResources().getConfiguration();
+        boolean split=cfg.smallestScreenWidthDp>=600&&cfg.screenWidthDp>=960&&cfg.screenWidthDp>cfg.screenHeightDp;
+        int gutter=Math.max(split?28:16,(cfg.screenWidthDp-(split?1160:610))/2);
+        LinearLayout head=new LinearLayout(host);head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPaddingRelative(dp(split?gutter:16),dp(4),dp(split?gutter:12),dp(4));root.addView(head,new LinearLayout.LayoutParams(-1,-2));
+        ImageView mark=new ImageView(host);mark.setImageResource(R.drawable.mark);
+        head.addView(mark,new LinearLayout.LayoutParams(dp(30),dp(30)));
+        TextView title=label(head,host.getString(R.string.app_name),20,ink);title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setPaddingRelative(dp(9),0,0,0);title.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+        Button done=button(head,text(R.string.lens_done),false,this::dismiss);
+        done.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
+        done.setPadding(dp(18),dp(8),dp(18),dp(8));
+        int y=scroll==null?0:scroll.getScrollY();
+        scroll=new ScrollView(host);scroll.setFillViewport(true);
+        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout page=column(null);
+        page.setPadding(dp(gutter),0,dp(gutter),dp(34));scroll.addView(page);
+        LinearLayout main=page,options=page;
+        if(split){
+            LinearLayout columns=new LinearLayout(host);
+            columns.setBaselineAligned(false);
+            page.addView(columns,new LinearLayout.LayoutParams(-1,-2));
+            main=column(null);options=column(null);
+            columns.addView(main,new LinearLayout.LayoutParams(0,-2,1));
+            LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,-2,1);
+            right.setMarginStart(dp(24));columns.addView(options,right);
+        }
+        LinearLayout playback=section(main,text(R.string.lens_quality));
+        wifiValue=qualityRow(playback,"Wi-Fi",PlaybackQuality.WIFI,R.drawable.network_wifi);
+        mobileValue=qualityRow(playback,text(R.string.lens_mobile_data),PlaybackQuality.MOBILE,R.drawable.network_mobile);
+        updateQuality();
+        label(playback,text(R.string.lens_quality_help),14,muted);
+        LinearLayout identity=section(main,text(R.string.lens_chatgpt_connection));
+        account=label(identity,"",17,ink);account.setTypeface(Typeface.DEFAULT_BOLD);
+        description=label(identity,"",14,muted);
+        connect=button(identity,text(R.string.lens_continue_chatgpt),true,()->signIn(""));
+        resumeConsent=button(identity,text(R.string.lens_resume),true,
+            ()->requestConsent(text(R.string.lens_allow_translate),()->{
+                app.lastError="";
+                app.message(text(R.string.lens_allowed_message));
+                update();
+            }));
+        other=button(identity,text(R.string.lens_manage_accounts),false,this::accounts);
+        retry=button(identity,text(R.string.lens_retry_connection),false,app.auth::completeLogin);
+        cancel=button(identity,text(R.string.lens_cancel_login),false,()->{
+            app.auth.cancel();app.lastError="";app.message(text(R.string.lens_login_canceled));
+        });
+        chooseModel=button(identity,text(R.string.lens_choose_model),false,this::pickModel);
+        models=button(identity,text(R.string.lens_refresh_models),false,()->app.refreshModels(true));
+        usage=button(identity,text(R.string.lens_manage_usage),false,this::manage);
+        status=label(identity,"",14,muted);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        stats=label(identity,"",13,muted);
+
+        LinearLayout ad=section(main,text(R.string.lens_ads));
+        option(ad,text(R.string.lens_block_ads),"ads");
+        label(ad,text(R.string.lens_ads_help),14,muted);
+        LinearLayout types=section(options,text(R.string.lens_automatic_items));
+        toggle=button(types,text(R.string.lens_automatic_on),true,this::toggle);
+        option(types,text(R.string.lens_creator_captions),"captions");
+        label(types,text(R.string.lens_caption_help),14,muted);
+        option(types,text(R.string.lens_comments),"comments");
+        option(types,text(R.string.lens_live_chat),"chat");
+
+        LinearLayout limits=section(options,text(R.string.lens_translation));
+        target=button(limits,"",false,this::selectTarget);
+        option(limits,text(R.string.lens_dual),"dual");
+        style=button(limits,"",false,()->choose(text(R.string.lens_style),new String[]{text(R.string.lens_natural),text(R.string.lens_literal),text(R.string.lens_community)},
+            List.of("default","literal","community").indexOf(prefs.style()),i->{
+                prefs.putText("style",new String[]{"default","literal","community"}[i]);app.invalidate(true);
+            }));
+        effort=button(limits,"",false,this::selectEffort);
+        rpm=button(limits,"",false,()->choose(text(R.string.lens_request_limit),java.util.stream.IntStream.of(6,12,20,30,60).mapToObj(i->java.text.NumberFormat.getIntegerInstance().format(i)).toArray(String[]::new),
+            List.of(6,12,20,30,60).indexOf(prefs.number("rpm",12)),i->{
+                prefs.putNumber("rpm",new int[]{6,12,20,30,60}[i]);app.invalidate(false);
+            }));
+        label(limits,text(R.string.lens_batch_help),14,muted);
+
+        LinearLayout information=section(options,text(R.string.lens_about));
+        button(information,text(R.string.lens_privacy_title),false,this::privacy);
+        button(information,text(R.string.lens_terms_title),false,this::serviceNotice);
+        DistributionSettings.add(this,identity,information);
+        label(page,host.getString(R.string.app_name)+"  "+BuildConfig.VERSION_NAME+"    ·    "+text(R.string.lens_free_edition),13,muted).setGravity(Gravity.CENTER);
+        setContentView(root);
+        WindowInsetsController ctrl=w.getInsetsController();
+        int mask=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+        if(ctrl!=null)ctrl.setSystemBarsAppearance(dark?0:mask,mask);
+        root.requestApplyInsets();
+        scroll.post(()->scroll.scrollTo(0,y));
+        update();
+    }
+    AlertDialog.Builder dialog(){
+        return new AlertDialog.Builder(host,host.dark()?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert);
+    }
+    private void choose(String title,String[] labels,int current,IntConsumer picked){
+        dialog().setTitle(title).setSingleChoiceItems(labels,current,(d,i)->{
+            d.dismiss();picked.accept(i);update();
+        }).setNegativeButton(text(R.string.lens_cancel),null).show();
+    }
+    private String targetHome(){
+        String device=prefs.uiLanguage();
+        return text(R.string.lens_device_language,LanguageRules.LABELS[LanguageRules.index(device)]);
+    }
+    private void selectTarget(){
+        String[] labels=new String[LanguageRules.LABELS.length+1];
+        labels[0]=targetHome();
+        System.arraycopy(LanguageRules.LABELS,0,labels,1,LanguageRules.LABELS.length);
+        choose(text(R.string.lens_target_language),labels,LanguageRules.index(prefs.targetSetting())+1,i->{
+            prefs.putText("target",i==0?"":LanguageRules.CODES[i-1]);app.invalidate(true);
+        });
+    }
+    private void selectEffort(){
+        String[] options=java.util.Arrays.stream(LanguageRules.efforts(prefs.model()))
+            .filter(s->List.of("default","none","low","medium","high").contains(s)).toArray(String[]::new);
+        String[] labels=java.util.Arrays.stream(options).map(this::effortName).toArray(String[]::new);
+        choose(text(R.string.lens_effort),labels,java.util.Arrays.asList(options).indexOf(prefs.reasoning()),i->{
+            prefs.putText("reasoning",options[i]);app.invalidate(true);
+        });
+    }
+    private String effortName(String name){
+        return switch(name){case "none"->text(R.string.lens_none);case "low"->text(R.string.lens_low);case "medium"->text(R.string.lens_medium);case "high"->text(R.string.lens_high);default->text(R.string.lens_model_default);};
+    }
+    private void signIn(String accountId){
+        if(app.auth.pending())return;
+        requestConsent(text(R.string.lens_agree_connect),()->{
+            if(app.auth.pending())return;
+            app.auth.login(accountId);connect.setEnabled(false);
+            host.main.postDelayed(()->{if(isShowing())update();},700);
+        });
+    }
+    private void requestConsent(String action,Runnable accepted){
+        dialog().setTitle(text(R.string.lens_disclosure_title))
+            .setMessage(text(R.string.lens_disclosure_content))
+            .setNegativeButton(text(R.string.lens_decline),null)
+            .setPositiveButton(action,(d,i)->{
+                TranslationConsent.setAccepted(prefs,true);
+                accepted.run();
+            }).show();
+    }
+    private void privacy(){
+        String disclosure=app.keyMode()?DistributionSettings.disclosure(this):text(R.string.lens_disclosure_content);
+        AlertDialog.Builder details=dialog().setTitle(text(R.string.lens_privacy_title))
+            .setMessage(disclosure+"\n\n"+text(R.string.lens_privacy_details))
+            .setPositiveButton(text(R.string.lens_close),null)
+            .setNeutralButton(text(R.string.lens_openai_policy),(d,i)->openWeb(prefs.uiLanguage().equals("ko")?"https://openai.com/ko-KR/policies/kr-privacy-policy/":"https://openai.com/policies/privacy-policy/"));
+        if(TranslationConsent.accepted(prefs))details.setNegativeButton(text(R.string.lens_withdraw),(d,i)->withdrawConsent());
+        details.show();
+    }
+    private void withdrawConsent(){
+        TranslationConsent.setAccepted(prefs,false);
+        app.auth.cancel();
+        prefs.setEnabled(false);
+        app.resetTranslations();
+        app.lastError="";
+        app.message(text(R.string.lens_withdrawn));
+        DistributionSettings.withdraw(this);
+        update();
+    }
+    private void serviceNotice(){
+        dialog().setTitle(text(R.string.lens_terms_title)).setMessage(text(R.string.lens_service_notice))
+            .setPositiveButton(text(R.string.lens_close),null)
+            .setNeutralButton(text(R.string.lens_youtube_terms),(d,i)->openWeb("https://www.youtube.com/t/terms?hl="+prefs.uiLanguage()))
+            .show();
+    }
+    private void manage(){
+        openWeb("https://chatgpt.com/settings/usage");
+    }
+    void openWeb(String url){
+        try{host.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}
+        catch(Exception e){Toast.makeText(host,text(R.string.lens_browser_unavailable),Toast.LENGTH_SHORT).show();}
+    }
+    private void accounts(){
+        if(app.auth.signingOut())return;
+        try{
+            JSONArray records=app.credentials.accounts();
+            String[] items=new String[records.length()+1];
+            for(int i=0;i<records.length();i++){
+                JSONObject a=records.getJSONObject(i);
+                items[i]=label(a)+(a.has("access_token")?"":"  ·  "+text(R.string.lens_signed_out));
+            }
+            items[records.length()]=text(R.string.lens_add_account);
+            dialog().setTitle(text(R.string.lens_accounts)).setItems(items,(d,i)->{
+                if(i==records.length()){signIn("");return;}
+                JSONObject a=records.optJSONObject(i);String id=a.optString("id");
+                String[] actions=a.has("access_token")?new String[]{text(R.string.lens_select_account),text(R.string.lens_sign_in_again),text(R.string.lens_sign_out)}:new String[]{text(R.string.lens_sign_in_again)};
+                dialog().setTitle(items[i]).setItems(actions,(q,n)->{
+                    if(!a.has("access_token")||n==1){signIn(id);}
+                    else if(n==2)app.auth.logout(id,text(R.string.lens_signing_out));
+                    else if(TranslationConsent.accepted(prefs))activateAccount(a);
+                    else requestConsent(text(R.string.lens_allow_translate),()->activateAccount(a));
+                }).show();
+            }).show();
+        }catch(Exception e){app.error(text(R.string.lens_accounts_unavailable));}
+    }
+    private void activateAccount(JSONObject account){
+        if(app.auth.signingOut())return;
+        try{
+            app.stop();app.credentials.activate(account.getString("id"));prefs.putText("model","");
+            app.resetTranslations();app.signedIn(account);
+        }catch(Exception e){app.error(text(R.string.lens_account_switch_failed));}
+    }
+    private String label(JSONObject a){String email=a.optString("email");return email.isEmpty()?a.optString("label",text(R.string.lens_linked_account)):email;}
+    private void pickModel(){
+        List<ModelGateway.Model> choices=app.models;
+        if(choices.isEmpty()){app.refreshModels(true);return;}
+        String[] items=new String[choices.size()];int selected=-1;
+        for(int i=0;i<items.length;i++){
+            ModelGateway.Model m=choices.get(i);items[i]=m.label();
+            if(m.slug().equals(prefs.model()))selected=i;
+        }
+        choose(text(app.keyMode()?R.string.lens_choose_model:R.string.lens_chatgpt_models),items,selected,i->{
+            prefs.putText("model",choices.get(i).slug());prefs.putText("reasoning","default");
+            app.lastError="";app.invalidate(true);app.message(prefs.enabled()?text(R.string.lens_translating):text(R.string.lens_model_selected));
+        });
+    }
+    private void toggle(){
+        if(prefs.enabled()){app.stop();app.message(text(R.string.lens_automatic_stopped));return;}
+        if(!app.hasModel(prefs.model())){pickModel();return;}
+        if(!prefs.flag("captions",true)&&!prefs.flag("comments",true)&&!prefs.flag("chat",true)){
+            Toast.makeText(host,text(R.string.lens_select_items),Toast.LENGTH_SHORT).show();return;
+        }
+        app.lastError="";app.quota=false;
+        prefs.setEnabled(true);app.invalidate(false);app.message(text(R.string.lens_translating));
+    }
+    private static void show(View view,boolean visible){view.setVisibility(visible?View.VISIBLE:View.GONE);}
+    void update(){
+        boolean pending=app.auth.pending();
+        boolean signingOut=app.auth.signingOut();
+        JSONObject a=null;boolean saved=false;
+        try{a=app.credentials.active();saved=app.credentials.accounts().length()>0;}
+        catch(Exception e){status.setText(text(R.string.lens_credentials_unavailable));}
+        boolean consent=!signingOut&&TranslationConsent.accepted(prefs),keyMode=app.keyMode();
+        boolean linked=a!=null&&a.has("access_token"),ready=consent&&LensApplication.usable(a);
+        String uid=consent&&keyMode?"api":consent&&linked?a.optString("id"):"";
+        if(!uid.equals(activeId)){activeId=uid;if(ready||(consent&&keyMode))app.refreshModels(false);}
+        account.setText(pending?text(R.string.lens_signing_in):linked?label(a):text(R.string.lens_translate_chatgpt));
+        String privacy=text(R.string.lens_privacy_summary);
+        description.setText(ready?text(R.string.lens_using_plan,privacy):linked&&!consent
+            ?text(R.string.lens_sharing_stopped):privacy);
+        connect.setEnabled(!pending&&!signingOut);
+        show(connect,!pending&&!signingOut&&!linked);show(other,!pending&&!signingOut&&saved);
+        show(resumeConsent,!pending&&!signingOut&&linked&&!consent);
+        show(cancel,pending);show(retry,app.auth.awaitingCompletion());
+        retry.setEnabled(!app.auth.completing());retry.setText(app.auth.completing()?text(R.string.lens_connecting):text(R.string.lens_retry_connection));
+        show(usage,linked||app.quota);
+        show(chooseModel,ready&&!pending);show(models,ready&&!pending);
+        models.setEnabled(!app.loading);models.setText(app.loading?text(R.string.lens_loading_models):text(R.string.lens_refresh_models));
+        String current=prefs.model();
+        for(ModelGateway.Model m:app.models)if(m.slug().equals(current)){current=m.label();break;}
+        chooseModel.setText(current.isEmpty()?text(R.string.lens_choose_model):text(R.string.lens_model_title,current));
+        toggle.setText(prefs.enabled()?text(R.string.lens_automatic_off):text(R.string.lens_automatic_on));
+        boolean canToggle=!pending&&(prefs.enabled()||((ready||(keyMode&&consent))&&!current.isEmpty()));
+        toggle.setEnabled(canToggle);
+        toggle.setAlpha(canToggle?1f:.45f);
+        status.setTextColor(app.lastError.isEmpty()?muted:accent);
+        String notice=app.lastError.isEmpty()?app.status:app.lastError;
+        show(status,!notice.isEmpty());status.setText(statusText(notice));
+        stats.setText(text(R.string.lens_usage_summary,app.translator.calls.get(),app.translator.lines.get()));
+        show(stats,ready&&app.translator.calls.get()>0);
+        String tone=switch(prefs.style()){case "literal"->text(R.string.lens_literal);case "community"->text(R.string.lens_community);default->text(R.string.lens_natural);};
+        target.setText(text(R.string.lens_target_label,prefs.targetSetting().isEmpty()?targetHome():LanguageRules.LABELS[LanguageRules.index(prefs.target())]));
+        style.setText(text(R.string.lens_style_title,tone));
+        rpm.setText(text(R.string.lens_rpm_title,prefs.number("rpm",12)));
+        show(effort,ready&&LanguageRules.efforts(prefs.model()).length>1);
+        effort.setText(text(R.string.lens_effort_title,effortName(prefs.reasoning())));
+        if(keyMode){
+            account.setText(R.string.dist_api);description.setText(DistributionSettings.cost(this));
+            for(View view:new View[]{connect,resumeConsent,other,cancel,retry,usage})show(view,false);
+            show(chooseModel,consent&&!pending);show(models,consent&&!pending);
+            show(stats,consent&&app.translator.calls.get()>0);
+            show(effort,consent&&LanguageRules.efforts(prefs.model()).length>1);
+        }
+    }
+
+    private String statusText(String notice){
+        if(prefs.uiLanguage().equals("ko")||notice.codePoints().noneMatch(c->
+            Character.UnicodeScript.of(c)==Character.UnicodeScript.HANGUL))return notice;
+
+        // Older connection helpers report Korean display messages. Keep their
+        // actionable categories in the localized settings surface.
+        String first=notice.split("\n",2)[0];
+        if(first.startsWith("사용량 또는 요청 한도"))return text(R.string.lens_rate_limited);
+        if(first.startsWith("연결되었습니다")||first.startsWith("현재 계정에서 사용할 모델"))return text(R.string.lens_choose_model);
+        if(first.startsWith("사용 가능한 모델이"))return text(R.string.lens_no_models);
+        if(first.startsWith("모델이 일부 글의 번역을 거부"))return text(R.string.lens_model_refused);
+        if(first.startsWith("선택한 모델 또는 요청 설정"))return text(R.string.lens_model_request_unsupported);
+        if(first.startsWith("브라우저에서 로그인한 뒤")||first.startsWith("로그인 응답을 받았습니다"))
+            return text(R.string.lens_browser_resume);
+        if(first.startsWith("ChatGPT 계정 연결을 마무리"))return text(R.string.lens_connecting);
+        if(first.startsWith("로그아웃했습니다"))return text(R.string.lens_signed_out);
+        if(first.startsWith("로컬 로그아웃 완료"))return text(R.string.lens_signed_out_locally);
+        if(first.startsWith("로그인용 브라우저"))return text(R.string.lens_browser_unavailable);
+        if(first.startsWith("로그인 시간")||first.startsWith("로그인 대기")||first.startsWith("로그인 응답이 만료")
+            ||first.startsWith("계정 연결을 갱신")||first.startsWith("ChatGPT 요금제 사용 권한"))
+            return text(app.keyMode()?R.string.lens_api_auth_failed:R.string.lens_retry_sign_in);
+        if(first.startsWith("번역")||first.startsWith("선택한 출력 언어"))
+            return text(R.string.lens_translation_failed);
+        return text(R.string.lens_connection_failed);
+    }
+}

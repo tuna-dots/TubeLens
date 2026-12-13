@@ -1,0 +1,35 @@
+<resources>
+    <string name="dist_connect">连接</string>
+    <string name="dist_erase">删除 API 密钥</string>
+    <string name="dist_update">检查更新</string>
+    <string name="dist_daily">每天在 GitHub 检查更新</string>
+    <string name="dist_notready">发布后可检查更新。</string>
+    <string name="dist_latest">已是最新版本。</string>
+    <string name="dist_available">查看新版本</string>
+    <string name="dist_cancel">取消</string>
+    <string name="dist_notice">点击翻译时会将标题和简介发送至 OpenAI。自动翻译还会发送选定的创作者字幕和可见的评论、聊天。请勿发送敏感信息或儿童个人信息。</string>
+    <string name="dist_consent">我同意将这些文字发送至 OpenAI 进行翻译。</string>
+    <string name="dist_cost">OpenAI API 与 ChatGPT 分开计费。请只使用自己的密钥。</string>
+    <string name="dist_encrypted">密钥在本机加密存储，删除后将断开连接。</string>
+    <string name="dist_failed">请检查连接、凭据和模型权限。</string>
+    <string name="dist_support">支持开发</string>
+    <string name="system_video">视频</string>
+    <string name="system_openplayer">打开播放器</string>
+    <string name="system_browse">在浏览器中打开 %1$s？</string>
+    <string name="system_open">打开</string>
+    <string name="system_missing">找不到视频链接。</string>
+    <string name="system_wait">继续等待</string>
+    <string name="system_home">首页</string>
+    <string name="system_load">加载失败。请检查网络后重试。</string>
+    <string name="system_secure">无法验证安全连接。请检查时间和网络。</string>
+    <string name="system_login">登录</string>
+    <string name="system_loop">登录页面重复跳转。</string>
+    <string name="system_redirect">已阻止登录期间跳转到未经允许的页面。</string>
+    <string name="system_play">播放</string>
+    <string name="system_pause">暂停</string>
+    <string name="system_rewind">后退 10 秒</string>
+    <string name="system_forward">前进 10 秒</string>
+    <string name="system_closeplayer">关闭播放器</string>
+    <string name="system_sharevideo">分享视频</string>
+    <string name="system_again">重试</string>
+</resources>

@@ -1,0 +1,89 @@
+{
+  "manifest_version": 3,
+  "name": "TubeLens · YouTube Translator",
+  "version": "0.1.1",
+  "description": "Translate creator captions, video titles, descriptions, comments and live chat with your own ChatGPT account.",
+  "permissions": [
+    "storage",
+    "nativeMessaging"
+  ],
+  "action": {
+    "default_title": "TubeLens"
+  },
+  "content_scripts": [
+    {
+      "world": "MAIN",
+      "js": [
+        "capture.js"
+      ],
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://m.youtube.com/*"
+      ],
+      "exclude_matches": [
+        "https://www.youtube.com/signin*",
+        "https://m.youtube.com/signin*",
+        "https://www.youtube.com/login*",
+        "https://m.youtube.com/login*",
+        "https://www.youtube.com/accounts*",
+        "https://m.youtube.com/accounts*",
+        "https://www.youtube.com/consent*",
+        "https://m.youtube.com/consent*",
+        "https://www.youtube.com/logout*",
+        "https://m.youtube.com/logout*"
+      ],
+      "all_frames": false,
+      "run_at": "document_start"
+    },
+    {
+      "world": "ISOLATED",
+      "js": [
+        "track.js",
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://m.youtube.com/*"
+      ],
+      "exclude_matches": [
+        "https://www.youtube.com/signin*",
+        "https://m.youtube.com/signin*",
+        "https://www.youtube.com/login*",
+        "https://m.youtube.com/login*",
+        "https://www.youtube.com/accounts*",
+        "https://m.youtube.com/accounts*",
+        "https://www.youtube.com/consent*",
+        "https://m.youtube.com/consent*",
+        "https://www.youtube.com/logout*",
+        "https://m.youtube.com/logout*"
+      ],
+      "all_frames": true,
+      "run_at": "document_start"
+    }
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "options_ui": {
+    "page": "settings.html",
+    "open_in_tab": true
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "tubelens@extension.invalid",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "websiteContent",
+          "authenticationInfo",
+          "personalCommunications"
+        ]
+      }
+    }
+  }
+}

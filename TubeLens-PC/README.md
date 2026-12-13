@@ -1,0 +1,145 @@
+# TubeLens Desktop 0.1.1
+
+[한국어](#한국어) · [English](#english)
+
+## 한국어
+
+기본 지원 환경은 Windows x64의 Chrome입니다. 다른 브라우저 및 운영체제는 실험적 지원입니다. Windows의 Chrome에서 ChatGPT로 로그인한 뒤 공개 영상의 제목·설명 수동 번역과 제작자 자막·댓글·실시간 채팅 자동 번역을 확인했습니다.
+
+### 간편 설치
+
+1. 운영체제와 CPU에 맞는 **TubeLens-PC-Setup** 파일을 골라 압축을 모두 풉니다. Windows와 Linux는 Intel/AMD 64비트에 `x64`, ARM 64비트에 `arm64`를 선택합니다. Mac은 Intel에 `darwin-x64`, Apple Silicon에 `darwin-arm64`를 선택합니다. 설치 파일의 SHA-256은 함께 제공되는 `SHA256SUMS.txt`에 있습니다.
+2. 압축을 푼 폴더에서 아래 파일을 엽니다. 공식 Node.js v24.24.0 런타임이 포함되어 있어 Node.js를 시스템에 설치하거나 터미널에 명령을 입력할 필요가 없습니다. 브라우저는 미리 설치해 둡니다. [Node.js 릴리스와 체크섬](https://nodejs.org/en/blog/release/v24.24.0/#shasums)
+
+   | 운영체제 | 실행 파일 | 환경 |
+   | --- | --- | --- |
+   | Windows 10 이상 | `Install TubeLens.exe` | Windows에 포함된 .NET Framework |
+   | macOS 13.5 이상 | `Install TubeLens.command` | Finder에서 열면 시스템 대화상자가 표시됩니다. Terminal이 함께 열릴 수 있습니다. |
+   | Linux | `Install TubeLens.sh` | 파일 관리자에서 **프로그램으로 실행**을 선택합니다. glibc 2.28 이상과 Zenity 또는 KDialog가 필요합니다. 필요하면 데스크톱 소프트웨어 센터에서 대화상자 도구를 설치합니다. |
+
+   이 설치 프로그램은 별도 배포 서명을 하지 않았습니다. 운영체제나 조직 정책에서 실행을 제한할 수 있습니다. 신뢰하는 출처에서 받은 압축 파일만 사용합니다. [번들 런타임 지원 환경](https://github.com/nodejs/node/blob/v24.24.0/BUILDING.md#platform-list)
+
+3. 설치 화면에서 사용할 브라우저를 고르고 **등록 또는 업데이트**를 선택합니다. 필요하면 먼저 브라우저를 완전히 종료합니다. 등록은 현재 OS 사용자 기준이며 관리자 권한이나 `sudo`가 필요 없습니다. 연결 프로그램과 런타임은 `~/.tubelens-desktop/` 하위에 복사됩니다.
+4. 브라우저에서 설치 화면에 표시된 확장 관리 주소를 엽니다. 기존 TubeLens 확장이 있으면 끄거나 제거합니다. **개발자 모드**를 켜고 **압축해제된 확장 프로그램 로드**에서 표시된 `extension` 폴더를 선택합니다. Firefox 140 이상에서는 **임시 부가 기능 로드**에서 `firefox/manifest.json`을 선택하고 Firefox를 재시작할 때마다 다시 로드합니다. 사용하는 동안 압축을 푼 폴더를 보관합니다. [Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) · [Edge](https://learn.microsoft.com/microsoft-edge/extensions-chromium/getting-started/extension-sideloading) · [Firefox](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Your_first_WebExtension#installing) · [Vivaldi](https://help.vivaldi.com/desktop/appearance-customization/extensions/) · [웨일](https://developers.whale.naver.com/tutorials/debugging/)
+
+### 브라우저 등록 경로
+
+| 브라우저 | 운영체제 | 확장 관리 |
+| --- | --- | --- |
+| Chrome | Windows, macOS, Linux | `chrome://extensions` |
+| Edge | Windows, macOS, Linux | `edge://extensions` |
+| Chromium | Windows, macOS, Linux | `chrome://extensions` |
+| Brave | Windows, macOS, Linux | `brave://extensions` |
+| Vivaldi | Windows, macOS, Linux | `vivaldi://extensions` |
+| Firefox 140+ | Windows, macOS, Linux | `about:debugging#/runtime/this-firefox` |
+| Opera, 네이버 웨일 | Windows 실험적 지원 | `opera://extensions`, `whale://extensions` |
+
+Windows에서는 Chrome, Brave, Vivaldi, Opera, 웨일이 Chrome 호스트 등록을 공유합니다. Opera와 웨일의 실제 연결은 검증 전입니다. 웨일에서 연결에 실패하면 Chrome 또는 Edge에서 사용합니다. Windows Chromium은 별도 Chromium 키를 사용합니다. macOS에서는 Chrome과 Brave가 호스트를 공유합니다. 쓰는 브라우저마다 등록할 수 있으며 공유 호스트는 마지막 등록이 제거될 때 삭제됩니다. [Chromium 등록 소스](https://chromium.googlesource.com/chromium/src/+/main/chrome/browser/extensions/api/messaging/launch_context_win.cc) · [KeePassXC 등록 소스](https://github.com/keepassxreboot/keepassxc/blob/develop/src/browser/NativeMessageInstaller.cpp) · [Opera 포럼](https://forums.opera.com/topic/44677/can-t-integrate-download-manager-into-opera/19?lang=en-GB) · [Brave macOS 등록 소스](https://github.com/brave/brave-core/blob/master/app/brave_main_delegate.cc)
+
+### 소스 ZIP으로 수동 설치
+
+`TubeLens-PC-0.1.1.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
+
+### ChatGPT 연결
+
+브라우저의 TubeLens 아이콘에서 설정을 열고, 문구를 OpenAI에 전송하는 데 동의한 뒤 **Continue with ChatGPT**를 누릅니다. 브라우저의 OpenAI 로그인 화면에서 본인 계정으로 권한을 승인하고 TubeLens 설정으로 돌아옵니다. 해당 계정에 제공되는 모델과 번역 언어를 선택합니다. 이 흐름에는 별도 API 키가 필요 없습니다. 번역은 본인 ChatGPT 계정의 플랜 사용량이나 크레딧을 사용합니다. [OpenAI 로그인 안내](https://developers.openai.com/siwc/token-sharing-open-source/sign-in) · [ChatGPT 사용량 설정](https://chatgpt.com/settings/usage)
+
+Windows에서는 업데이트 후 처음 한 번 ChatGPT에 다시 로그인합니다. 이후 같은 브라우저 프로필에서 전송 동의가 유효하면 브라우저나 연결 프로그램을 다시 시작해도 모델을 조회하거나 첫 번역을 요청할 때 연결을 복원합니다. macOS와 Linux에서는 연결 프로그램의 메모리에만 세션을 보관하므로 종료 후 다시 로그인해야 합니다. [개인정보 처리 안내](PRIVACY.md)
+
+### 사용 범위와 한계
+
+- `www.youtube.com`과 `m.youtube.com`의 시청 페이지에서 **번역** 버튼으로 제목과 설명을 번역할 수 있습니다. 번역 언어는 17개입니다.
+- 자동 번역은 처음에 꺼져 있습니다. 설정에서 켠 뒤 제작자 자막, 화면에 보이는 댓글, 실시간 채팅 중 필요한 항목을 선택합니다. 자막은 YouTube에서 제작자가 제공한 자막을 켜야 합니다. 이미 켜져 있었다면 자막을 껐다 켜거나 페이지를 새로고침합니다. YouTube의 자동 생성 자막과 자동 번역 자막은 제외합니다.
+- 데스크톱판은 광고 차단을 지원하지 않습니다. Chrome 시크릿 창과 Edge InPrivate 창에서는 번역을 사용할 수 없습니다. YouTube가 페이지 구조나 자막 형식을 바꾸면 일부 기능이 동작하지 않을 수 있습니다. 모델 답변이나 계정 한도에 따라 번역이 늦거나 실패할 수 있습니다.
+- 이 버전은 OS 사용자당 ChatGPT 등록 하나를 재사용합니다. 여러 계정이나 워크스페이스를 관리하는 화면은 제공하지 않습니다.
+- 이 ZIP은 Node.js 연결 프로그램을 실행할 수 있는 데스크톱 브라우저용입니다. 스마트폰에서는 Android 앱을 별도로 사용합니다. 모바일 브라우저와 iOS에서 이 데스크톱 확장을 사용하는 방법은 제공하지 않습니다.
+
+### 미검증 환경
+
+- macOS와 Linux의 등록 경로, 파일 권한과 제거 동작은 임시 디렉터리를 사용하는 자동 테스트의 대상입니다. 추가 브라우저와 macOS·Linux에서 설치 화면 및 실제 브라우저 연결은 검증 전입니다. 설치 대상은 안정판 브라우저의 기본 사용자 데이터 경로입니다. Linux Snap·Flatpak 패키지와 별도 사용자 데이터 디렉터리는 검증 전입니다. Linux Chrome과 Chromium에서는 절대 경로인 CHROME_CONFIG_HOME 또는 XDG_CONFIG_HOME을, Brave·Edge·Vivaldi는 절대 경로인 XDG_CONFIG_HOME을 인식합니다.
+
+### 제거
+
+1. TubeLens 설정에서 **연결 해제 및 동의 철회**를 누릅니다. Windows에서 이 프로필에 저장된 연결을 지우고, 갱신 토큰이 있으면 OpenAI에 폐기를 요청합니다. 원격 폐기를 확인할 수 없다면 ChatGPT 설정에서도 TubeLens 연결을 확인합니다. [ChatGPT 설정](https://chatgpt.com/settings)
+2. 브라우저의 확장 관리 페이지에서 TubeLens를 제거합니다. Firefox는 `about:debugging#/runtime/this-firefox`에서 임시 부가 기능을 제거하거나 브라우저를 종료합니다.
+3. 브라우저를 종료한 뒤 간편 설치에서 해당 브라우저의 **등록 제거**를 선택합니다. 소스 ZIP으로 설치했다면 `node setup.mjs remove <브라우저>`를 실행합니다. Windows에서 확장만 제거하면 해당 프로필의 암호화된 세션 파일이 남을 수 있습니다. 공유 호스트의 마지막 등록을 제거하면 남은 세션 파일과 호스트 파일, 번들 런타임을 삭제합니다. 스크립트는 재로그인에 쓰는 로컬 등록 ID 파일 두 개를 보존합니다. TubeLens를 모든 브라우저에서 제거했고 등록 정보도 지우려면 `~/.tubelens-desktop/chatgpt-client.json`과 `~/.tubelens-desktop/chatgpt-host.json`을 삭제합니다.
+
+### 라이선스
+
+TubeLens Desktop 소스에는 GNU General Public License v3.0 only(`GPL-3.0-only`)가 적용됩니다. TubeLens는 YouTube, Google, OpenAI와 제휴하지 않은 독립 프로젝트입니다. 포함된 Node.js의 라이선스와 제3자 고지는 설치본의 `runtime/LICENSE`에 있습니다. [TubeLens 라이선스 전문](LICENSE)
+
+## English
+
+The primary desktop target is Chrome on Windows x64. Other browsers and platforms are experimental. In Chrome on Windows, we signed in with ChatGPT and verified manual title and description translation and automatic translation of creator captions, comments and live chat on public videos.
+
+### Guided installation
+
+1. Choose the **TubeLens-PC-Setup** archive for the operating system and processor, then extract all files. For Windows and Linux, choose `x64` for 64-bit Intel or AMD, or `arm64` for 64-bit ARM. On Mac, use `darwin-x64` for Intel or `darwin-arm64` for Apple silicon. Compare the archive's checksum with the accompanying `SHA256SUMS.txt`.
+2. Open the file below in the extracted folder. The official Node.js v24.24.0 runtime is included. The guided setup uses the runtime locally and requires no terminal commands or separate Node.js installation. Install the browser first. [Node.js release and checksums](https://nodejs.org/en/blog/release/v24.24.0/#shasums)
+
+   | Operating system | Open | Requirements |
+   | --- | --- | --- |
+   | Windows 10 or later | `Install TubeLens.exe` | .NET Framework included in Windows |
+   | macOS 13.5 or later | `Install TubeLens.command` | Open in Finder to show the system setup dialogs. Terminal may open alongside them. |
+   | Linux | `Install TubeLens.sh` | Choose **Run as a Program** in the file manager. Requires glibc 2.28 or later and Zenity or KDialog. Install a dialog tool from your desktop software center if needed. |
+
+   This installer has no independent distribution signature. Your operating system or organization may restrict its launch. Use an archive from a source you trust. [Bundled runtime platform requirements](https://github.com/nodejs/node/blob/v24.24.0/BUILDING.md#platform-list)
+
+3. Select the browser and choose **Register or update**. Close the browser first if needed. This registers the Native Messaging helper for your OS user. Administrator privileges and `sudo` are unnecessary. The installer copies the helper and runtime under `~/.tubelens-desktop/`.
+4. Open the extensions page shown in the installer. Disable or remove an earlier TubeLens extension if present. Enable **Developer mode**, choose **Load unpacked**, and select the displayed `extension` folder. In Firefox 140 or later, choose **Load Temporary Add-on** and select `firefox/manifest.json`. Load the add-on again each time Firefox restarts. Keep the extracted files in place while you use TubeLens. [Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) · [Edge](https://learn.microsoft.com/microsoft-edge/extensions-chromium/getting-started/extension-sideloading) · [Firefox](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Your_first_WebExtension#installing) · [Vivaldi](https://help.vivaldi.com/desktop/appearance-customization/extensions/) · [Whale](https://developers.whale.naver.com/tutorials/debugging/)
+
+### Browser registration paths
+
+| Browser | Operating systems | Extension management |
+| --- | --- | --- |
+| Chrome | Windows, macOS, Linux | `chrome://extensions` |
+| Edge | Windows, macOS, Linux | `edge://extensions` |
+| Chromium | Windows, macOS, Linux | `chrome://extensions` |
+| Brave | Windows, macOS, Linux | `brave://extensions` |
+| Vivaldi | Windows, macOS, Linux | `vivaldi://extensions` |
+| Firefox 140+ | Windows, macOS, Linux | `about:debugging#/runtime/this-firefox` |
+| Opera, NAVER Whale | Experimental on Windows | `opera://extensions`, `whale://extensions` |
+
+On Windows, Chrome, Brave, Vivaldi, Opera, and Whale share the Chrome host registration. Live connections from Opera and Whale have yet to be verified. Use Chrome or Edge if Whale cannot connect. Chromium on Windows uses the Chromium key. On macOS, Chrome and Brave share a host. Register each browser you use. Removing the last registration for a shared host deletes that host. [Chromium registration source](https://chromium.googlesource.com/chromium/src/+/main/chrome/browser/extensions/api/messaging/launch_context_win.cc) · [KeePassXC registration source](https://github.com/keepassxreboot/keepassxc/blob/develop/src/browser/NativeMessageInstaller.cpp) · [Opera forum](https://forums.opera.com/topic/44677/can-t-integrate-download-manager-into-opera/19?lang=en-GB) · [Brave macOS registration source](https://github.com/brave/brave-core/blob/master/app/brave_main_delegate.cc)
+
+### Manual installation from source ZIP
+
+`TubeLens-PC-0.1.1.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
+
+### Connect ChatGPT
+
+Click the TubeLens icon to open settings. Consent to sending selected text to OpenAI, then choose **Continue with ChatGPT**. Authorize the connection with your own account on the OpenAI page, then return to TubeLens and select an available model and target language. The flow requires no separate API key. Translations use your ChatGPT plan allowance or credits. [OpenAI sign-in guide](https://developers.openai.com/siwc/token-sharing-open-source/sign-in) · [ChatGPT usage settings](https://chatgpt.com/settings/usage)
+
+Sign in to ChatGPT once after updating on Windows. After restarting the browser or helper, TubeLens can restore the connection in the same browser profile when you request the model list or make your first authorized translation request, while your consent is in effect. On macOS and Linux, the helper keeps the session in memory. Sign in again after it exits. [Privacy notice](PRIVACY.md)
+
+### What it supports
+
+- Use the **Translate** buttons to translate titles and descriptions on supported watch pages on `www.youtube.com` and `m.youtube.com`. There are 17 target languages.
+- Automatic translation starts off. Turn it on and choose creator captions, visible comments, live chat, or a combination. Enable a creator caption track in YouTube. If it is already on, toggle captions or reload the page. YouTube’s auto-generated and auto-translated tracks are excluded.
+- The desktop edition handles translation. It has no ad blocker. Translation is unavailable in incognito and InPrivate windows. YouTube layout or caption format changes can break individual features, and model responses or account limits can delay or prevent translation.
+- This version reuses one ChatGPT registration per OS user. It has no account or workspace manager.
+- This ZIP is for desktop browsers that can start the Node.js helper. On phones, use the separate Android app. This release provides no desktop extension setup for mobile browsers or iOS.
+
+### Untested environments
+
+- Automated tests exercise macOS and Linux registration paths, permissions and removal in temporary directories. The additional browsers and the macOS and Linux setup dialogs have yet to be tested in their live environments. Registration targets the stable browser's default user data location. Custom user data directories and Linux Snap and Flatpak browser packages have yet to be verified. On Linux, Chrome and Chromium honor absolute CHROME_CONFIG_HOME or XDG_CONFIG_HOME overrides. Brave, Edge, and Vivaldi honor an absolute XDG_CONFIG_HOME override.
+
+### Uninstall
+
+1. Choose **Disconnect & withdraw consent** in TubeLens settings. On Windows, this clears the saved connection for this profile. TubeLens requests revocation from OpenAI if a refresh token is available. If remote revocation cannot be confirmed, check the TubeLens connection in ChatGPT settings too. [ChatGPT settings](https://chatgpt.com/settings)
+2. Remove TubeLens from your browser’s extensions page. In Firefox, remove the temporary add-on at `about:debugging#/runtime/this-firefox` or exit the browser.
+3. Close the browser, then choose **Remove registration** for it in the guided installer. If you used the source ZIP, run `node setup.mjs remove <browser>` instead. If you remove only the extension on Windows, the profile’s encrypted session file can be left behind. Removing the last registration for a shared host deletes any remaining session files along with the host and bundled runtime. The script keeps the two local registration files for future sign-ins. After removing TubeLens from all browsers, you can also delete `~/.tubelens-desktop/chatgpt-client.json` and `~/.tubelens-desktop/chatgpt-host.json` to remove those identifiers.
+
+### License
+
+TubeLens Desktop source is licensed under the GNU General Public License v3.0 only (`GPL-3.0-only`). TubeLens is an independent project without affiliation with YouTube, Google, or OpenAI. The Node.js license and third-party notices are included in the installer at `runtime/LICENSE`. [TubeLens license](LICENSE)
+
+## OpenAI API · Updates
+
+설정에서 번역 서비스를 OpenAI API로 바꾸고 전송과 별도 과금 안내를 확인한 후 본인 키를 입력합니다. 브라우저의 확장 설정에서 로컬 연결 프로그램으로만 키를 전달합니다. 연결 프로그램은 키를 메모리에만 보관하고 OpenAI의 모델 목록 및 번역 요청을 인증할 때 사용합니다. 연결을 끊거나 프로그램이 종료되면 다시 입력해야 합니다. 서비스 전환 시 기존 세션을 종료하고 모델, 동의 및 자동 번역을 초기화합니다. 키 자체를 폐기하려면 OpenAI 계정에서 직접 삭제하세요.
+
+저장소가 공개되기 전에는 업데이트 확인이 실패할 수 있습니다. 배포 주소를 설정한 빌드에서 수동 확인 또는 선택한 경우 브라우저 시작 시 하루 한 번 GitHub 공개 릴리스 목록을 조회합니다. GitHub에 IP 주소 등 일반 접속 정보가 전달됩니다. 확인 요청에는 시청 내역과 인증 정보가 포함되지 않습니다. 설치는 직접 진행합니다.
+
+Select OpenAI API under translation service, review the data and separate billing notice and enter your own key in the extension settings. The local helper keeps it in memory only, for model listing and translation requests to OpenAI. Reconnect after disconnecting or exiting the helper. Switching services ends the previous session and resets the model, consent and automatic translation. Revoke a key in your OpenAI account to invalidate it.
+
+Update checks may fail until the repository is public. A configured build can check public releases on GitHub manually or, if enabled, at browser startup at most once per day. GitHub receives normal connection data such as the IP address. The check excludes viewing history and credentials. Installation remains manual.

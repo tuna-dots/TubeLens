@@ -1,0 +1,193 @@
+/* A wide tablet uses two independently scrolling surfaces, with one video.
+   Fullscreen and narrow windows keep the compact controls and full viewport. */
+#tubelens-rail{display:none!important}
+html[data-tubelens-tablet][data-tubelens-mode=watch]:not([data-tubelens-wide]) #primary-inner{
+  max-width:900px!important
+}
+html[data-tubelens-wide]{
+  --tl-tabs:56px;
+  --tl-cue:clamp(18px,calc(var(--tubelens-player-w)*.029 * var(--tubelens-ui,1)),30px);
+}
+html[data-tubelens-wide][data-tubelens-reader],
+html[data-tubelens-wide][data-tubelens-reader] body{overflow-y:visible!important}
+html[data-tubelens-wide][data-tubelens-mode=watch] #columns #primary,
+html[data-tubelens-wide][data-tubelens-mode=watch] #columns #primary-inner{
+  display:block!important;width:var(--tubelens-player-w)!important;
+  max-width:var(--tubelens-player-w)!important;margin-inline:0!important
+}
+html[data-tubelens-wide] #columns :is(#primary,#primary-inner,#below){
+  overflow:visible!important;contain:none!important;transform:none!important;
+  content-visibility:visible!important
+}
+html[data-tubelens-wide][data-tubelens-ready] #movie_player,
+html[data-tubelens-wide] #tubelens-controls{width:var(--tubelens-player-w)!important}
+html[data-tubelens-wide] #tubelens-controls .tubelens-head,
+html[data-tubelens-wide] #tubelens-controls .tubelens-foot{left:12px;right:12px}
+html[data-tubelens-wide] #tubelens-controls .tubelens-head{top:6px}
+html[data-tubelens-wide] #tubelens-message,
+html[data-tubelens-wide] #tl-gesture,
+html[data-tubelens-wide] #tubelens-subtitle{left:calc(var(--tubelens-player-w)/2);max-width:calc(var(--tubelens-player-w)*.94)}
+html[data-tubelens-wide] #tubelens-subtitle,
+html[data-tubelens-wide][data-tubelens-ready] #movie_player .ytp-caption-segment,
+html[data-tubelens-wide][data-tubelens-controls] #tubelens-subtitle>div{
+  font-size:var(--tl-cue)!important;line-height:1.34!important
+}
+html[data-tubelens-wide][data-tubelens-controls] #tubelens-subtitle{top:calc(var(--tubelens-h) - 60px)!important}
+html[data-tubelens-wide][data-tubelens-controls] #movie_player .caption-window{bottom:60px!important}
+html[data-tubelens-wide] #tubelens-row,html[data-tubelens-wide] #tubelens-reader{display:none!important}
+html[data-tubelens-wide] #tubelens-rail{
+  display:flex!important;align-items:center;position:fixed;top:0;left:var(--tubelens-player-w);
+  width:var(--tubelens-side-w);height:var(--tl-tabs);padding-inline:10px 6px;
+  translate:var(--tubelens-ox,0px) var(--tubelens-oy,0px);z-index:5200;
+  box-sizing:border-box;background:var(--tubelens-bg);color:var(--tubelens-fg);
+  border-left:1px solid var(--tubelens-line);border-bottom:1px solid var(--tubelens-line)
+}
+#tubelens-rail button{
+  display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+  position:relative;appearance:none;background:none;border:0;border-radius:24px;
+  min-width:48px;height:48px;padding:0 8px;margin:0;cursor:pointer;color:inherit;
+  font:600 clamp(14px,calc(15px * var(--tubelens-ui,1)),19px)/1.35 Roboto,'Noto Sans KR',sans-serif;
+  touch-action:manipulation;white-space:nowrap
+}
+#tubelens-rail button[hidden]{display:none!important}
+#tubelens-rail button[aria-pressed]{min-width:56px;padding-inline:12px;color:var(--tubelens-muted)}
+#tubelens-rail button[aria-pressed=true]{color:var(--tubelens-fg)}
+#tubelens-rail button[aria-pressed=true]::after{
+  position:absolute;content:'';inset:auto 10px -4px;height:3px;border-radius:4px;background:var(--tubelens-danger)
+}
+#tubelens-rail button svg{width:22px;height:22px}
+#tubelens-rail button.tubelens-translation{margin-left:auto}
+#tubelens-rail button[data-tubelens-state=on]{color:var(--tubelens-primary)}
+#tubelens-rail button:is([data-tubelens-state=limit],[data-tubelens-state=error]){color:#c67b00}
+#tubelens-rail button:focus-visible{outline:2px solid var(--tubelens-primary);outline-offset:-2px}
+#tubelens-rail button:active{background:var(--tubelens-box)}
+/* The player can outlive a desktop watch-page reflow. Target its current
+   recommendations parent and keep the chat's original iframe attached. */
+html[data-tubelens-wide][data-tubelens-mode=watch] #columns [data-tubelens-side],
+html[data-tubelens-wide][data-tubelens-reader=comments] ytd-comments#comments,
+html[data-tubelens-wide][data-tubelens-reader=chat] [data-tubelens-chat]{
+  position:fixed!important;inset:var(--tl-tabs) auto auto var(--tubelens-player-w)!important;
+  width:var(--tubelens-side-w)!important;min-width:0!important;max-width:var(--tubelens-side-w)!important;
+  height:calc(var(--tubelens-vh) - var(--tl-tabs))!important;max-height:none!important;min-height:0!important;
+  display:block!important;box-sizing:border-box!important;margin:0!important;
+  padding:12px 14px 24px!important;overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;background:var(--tubelens-bg)!important;
+  border-left:1px solid var(--tubelens-line);scrollbar-width:thin
+}
+html[data-tubelens-wide] [data-tubelens-side]{
+  z-index:4100!important;transform:none!important;contain:none!important;
+}
+html[data-tubelens-wide] [data-tubelens-side] #secondary-inner{
+  display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;
+  padding:0!important;margin:0!important;transform:none!important;contain:none!important
+}
+html[data-tubelens-wide] [data-tubelens-side] #related{
+  margin:0!important;padding:0!important;width:100%!important
+}
+html[data-tubelens-wide] #related :is(.yt-lockup-metadata-view-model__text-container,.yt-lockup-metadata-view-model-wiz__text-container,.yt-lockup-view-model__metadata,.yt-lockup-view-model-wiz__metadata,.yt-lockup-metadata-view-model,.yt-lockup-metadata-view-model-wiz){
+  min-width:0!important;padding-inline:0!important
+}
+html[data-tubelens-wide] #related :is(.yt-lockup-view-model__content-image,.yt-lockup-view-model-wiz__content-image,yt-lockup-view-model a:has(>yt-thumbnail-view-model),ytd-compact-video-renderer ytd-thumbnail){
+  flex:0 0 54%!important;min-width:0!important;width:54%!important;max-width:54%!important;
+  margin-inline-end:4px!important;align-self:flex-start!important
+}
+html[data-tubelens-wide] #related :is(.yt-lockup-view-model__metadata,.yt-lockup-view-model-wiz__metadata){
+  flex:1 1 0!important;margin-inline:0!important
+}
+html[data-tubelens-wide] #related yt-lockup-view-model{margin-bottom:6px!important}
+html[data-tubelens-wide] #related [data-tl-slot=list]{
+  --tl-room:44px;padding-inline:0 var(--tl-room)!important
+}
+html[data-tubelens-wide] #related [data-tl-slot=list]>.tl-translate{inset-inline-end:-5px!important}
+html[data-tubelens-wide] #related [data-tl-slot=list]>.tl-translate[data-tl-state=idle] svg{display:block}
+html[data-tubelens-wide] #related [data-tl-slot=list]>.tl-translate[data-tl-state=idle] span{display:none}
+html[data-tubelens-wide] #related [data-tl-slot=list]>.tl-translate::before{inset-inline:6px}
+html[data-tubelens-wide][data-tubelens-reader=chat] [data-tubelens-chat]{
+  padding:0!important;overflow:hidden!important
+}
+/* Keep the comments intersection target laid out while the feed initializes.
+   Hide the recommendations' whole stacking context while reading replies. */
+html[data-tubelens-wide]:not([data-tubelens-reader=comments]) ytd-comments#comments{
+  position:fixed!important;inset:var(--tl-tabs) 0 0 var(--tubelens-player-w)!important;
+  visibility:hidden!important;pointer-events:none!important;overflow:hidden!important
+}
+html[data-tubelens-wide][data-tubelens-reader=comments] #columns [data-tubelens-side]:not(:has(ytd-comments#comments)){
+  visibility:hidden!important;pointer-events:none!important
+}
+html[data-tubelens-wide][data-tubelens-reader] #related:not([data-tubelens-side]){visibility:hidden!important}
+html[data-tubelens-wide][data-tubelens-reader=comments] #comments #header{margin-top:0!important}
+html[data-tubelens-wide] #tubelens-sheet{align-items:center}
+html[data-tubelens-wide] #tubelens-sheet .tubelens-list{width:min(90%,440px);border-radius:20px}
+@media(max-width:1080px){
+  #tubelens-rail button[aria-pressed]{padding-inline:6px}
+}
+
+/* Use three large cards in landscape, two in portrait. Do not turn the
+   horizontally scrollable history and playlist strips into a wrapping grid. */
+html[data-tubelens-tablet][data-tubelens-mode=feed]{
+  --tl-cols:2;--tl-shelf:clamp(212px,30vw,296px);--tl-shorts:clamp(146px,21vw,200px)
+}
+@media(min-width:1000px){
+  html[data-tubelens-tablet][data-tubelens-mode=feed]{
+    --tl-cols:3;--tl-shelf:clamp(250px,22.5vw,375px);--tl-shorts:clamp(170px,15.5vw,252px)
+  }
+}
+@media(min-width:600px){
+  html[data-tubelens-tablet][data-tubelens-mode=feed] ytm-rich-grid-renderer{
+    --ytd-rich-grid-items-per-row:var(--tl-cols)!important;
+    --ytm-rich-grid-items-per-row:var(--tl-cols)!important
+  }
+  html[data-tubelens-tablet][data-tubelens-mode=feed] :is(ytm-rich-grid-renderer,ytm-rich-grid-renderer div):has(>ytm-rich-item-renderer){
+    display:grid!important;grid-template-columns:repeat(var(--tl-cols),minmax(0,1fr))!important;
+    gap:18px 14px!important;margin-inline:0!important;padding-inline:16px!important;box-sizing:border-box!important
+  }
+  html[data-tubelens-tablet][data-tubelens-mode=feed] :is(ytm-rich-grid-renderer,ytm-rich-grid-renderer div):has(>ytm-rich-item-renderer)::before,
+  html[data-tubelens-tablet][data-tubelens-mode=feed] :is(ytm-rich-grid-renderer,ytm-rich-grid-renderer div):has(>ytm-rich-item-renderer)::after{
+    content:none!important
+  }
+  html[data-tubelens-tablet][data-tubelens-mode=feed][data-tubelens-shield] ytm-rich-item-renderer:has(>ad-slot-renderer){display:none!important}
+  html[data-tubelens-tablet][data-tubelens-mode=feed] ytm-rich-grid-renderer ytm-rich-item-renderer{
+    width:100%!important;min-width:0!important;max-width:none!important;
+    margin:0!important;padding:0!important;box-sizing:border-box!important
+  }
+  html[data-tubelens-tablet][data-tubelens-mode=feed] :is(ytm-rich-grid-renderer,ytm-rich-grid-renderer div):has(>ytm-rich-item-renderer)>:not(ytm-rich-item-renderer){
+    grid-column:1/-1!important;min-width:0!important
+  }
+  html[data-tubelens-tablet][data-tubelens-mode=feed] [data-tl-shelf-card]{
+    --tl-card:var(--tl-shelf);--tl-poster:calc(var(--tl-card)*.5625);flex:0 0 var(--tl-card)!important;
+    width:var(--tl-card)!important;min-width:var(--tl-card)!important;max-width:var(--tl-card)!important;
+    height:auto!important;box-sizing:border-box!important
+  }
+  html[data-tubelens-tablet][data-tubelens-mode=feed] [data-tl-shelf-card=shorts]{--tl-card:var(--tl-shorts);--tl-poster:calc(var(--tl-card)*1.5)}
+  html[data-tubelens-tablet][data-tubelens-mode=feed] [data-tl-short-row]{
+    display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:none;
+    max-width:100%!important;min-width:0!important;box-sizing:border-box!important
+  }
+  html[data-tubelens-tablet][data-tubelens-mode=feed] [data-tl-shelf-card] [data-tl-card-part]{
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    box-sizing:border-box!important;flex-shrink:0!important
+  }
+  html[data-tubelens-tablet][data-tubelens-mode=feed] [data-tl-shelf-card] [data-tl-card-part=poster]{
+    height:var(--tl-poster)!important;min-height:var(--tl-poster)!important;max-height:var(--tl-poster)!important;
+    padding-block:0!important
+  }
+  html[data-tubelens-tablet][data-tubelens-mode=feed] [data-tl-shelf-card] [data-tl-card-part=body]{height:auto!important;max-height:none!important}
+  html[data-tubelens-tablet][data-tubelens-mode=feed] [data-tl-shelf-card] img[data-tl-card-part=poster]{object-fit:cover!important}
+  html[data-tubelens-tablet][data-tubelens-mode=feed] [data-tl-shelf-card] :is(yt-lockup-view-model,ytm-video-with-context-renderer,ytm-compact-video-renderer,ytm-playlist-renderer,.yt-lockup-view-model--vertical,.yt-lockup-view-model-wiz--vertical,ytm-shorts-lockup-view-model){
+    width:100%!important;max-width:100%!important;min-width:0!important
+  }
+  html[data-tubelens-tablet][data-tubelens-mode=feed] [data-tl-shelf-card=video] :is(h3,h4,.media-item-headline,.compact-media-item-headline,.yt-lockup-metadata-view-model__title,.yt-lockup-metadata-view-model-wiz__title){
+    font-size:calc(15px * var(--tubelens-ui,1))!important;line-height:1.38!important
+  }
+}
+/* Keep the decoded video and authored subtitles on the same live layer. */
+html[data-tubelens-ready][data-tl-zoom] #movie_player{
+  transform-origin:0 0!important;transform:var(--tl-transform)!important;transition:none!important;
+  will-change:transform;box-shadow:0 0 0 150vmax black!important
+}
+html[data-tl-zoom] :is(#tubelens-rail,#tubelens-reader,#comments,#secondary,#below,[data-tubelens-side],[data-tubelens-chat]){
+  visibility:hidden!important;pointer-events:none!important
+}
+html[data-tl-zoom][data-tubelens-ready][data-tubelens-tablet] #tubelens-subtitle{
+  left:var(--tl-center)!important;top:calc(var(--tl-bottom) - 12px)!important
+}
