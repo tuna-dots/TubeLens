@@ -47,12 +47,25 @@
     TubeLens.log('restored paused='+saved.paused+' time='+saved.time);
   }
   const html=()=>document.documentElement;
+  function syncEnded(video){
+    // Mark only this media element so a reused player cannot hide its next video.
+    video.toggleAttribute('data-tubelens-ended',video.ended);
+  }
   // The compositor follows MotionEvents in Android's stationary parent.
   // Report only region changes, never per-move coordinates or DOM contents.
   function observeDragRegion(){
     const layer=document.getElementById('tubelens-controls'),seek=layer.querySelector('input[type=range]');
-    const sheet=document.getElementById('tubelens-sheet');
+    const sheet=document.getElementById('tubelens-sheet'),rail=document.getElementById('tubelens-rail');
     let previous='',queued=false;
+    function syncRail(){
+      const root=html();
+      const open=fullscreen&&layer.hasAttribute('data-open')&&root.hasAttribute('data-tubelens-tapped')&&
+        (!seek.hidden||layer.hasAttribute('data-live'))&&sheet.hidden&&!document.hidden&&
+        !layer.hasAttribute('data-ad')&&!root.matches('[data-tubelens-mini],[data-tubelens-dragging],[data-tubelens-reader]');
+      rail.toggleAttribute('data-sliding',fullscreen&&(open||rail.hasAttribute('data-sliding')));
+      rail.toggleAttribute('data-visible',open);
+      rail.inert=fullscreen&&!open;
+    }
     function measure(){
       queued=false;
       let bottom=0;
@@ -68,14 +81,18 @@
       if(key!==previous){previous=key;TubeLens.send('dragRegion',{bottom,full:fullscreen,width,height});}
     }
     function schedule(){if(!queued){queued=true;requestAnimationFrame(measure);}}
-    const observer=new MutationObserver(schedule);
-    observer.observe(layer,{attributes:true,attributeFilter:['data-open','data-ad']});
+    const observer=new MutationObserver(()=>{syncRail();schedule()});
+    observer.observe(layer,{attributes:true,attributeFilter:['data-open','data-ad','data-live']});
     observer.observe(seek,{attributes:true,attributeFilter:['hidden']});
     observer.observe(sheet,{attributes:true,attributeFilter:['hidden']});
+    observer.observe(html(),{attributes:true,attributeFilter:[
+      'data-tubelens-full','data-tubelens-tapped','data-tubelens-mini','data-tubelens-dragging','data-tubelens-reader'
+    ]});
     new ResizeObserver(schedule).observe(layer);
     window.visualViewport?.addEventListener('resize',schedule);
-    document.addEventListener('visibilitychange',schedule);
+    document.addEventListener('visibilitychange',()=>{syncRail();schedule()});
     TubeLens.on(m=>{if(['init','show','full','resize'].includes(m.op))schedule();});
+    syncRail();
     schedule();
   }
   function viewport(){
@@ -190,7 +207,9 @@
     const movie=document.querySelector('#movie_player');
     const v=TubeLens.video();
     if(!movie||!v||!document.body||!movie.contains(v))return;
+    syncEnded(v);
     if(player!==movie||hooked!==v||!ui){
+      if(hooked!==v)hooked?.removeAttribute('data-tubelens-ended');
       hooked=v;player=movie;
       for(let parent=movie.parentElement;parent&&parent.tagName!=='YTD-WATCH-FLEXY';parent=parent.parentElement){
         if(parent===document.body||parent===html())break;
@@ -247,6 +266,10 @@
         break;
       case 'full':
         fullscreen=!!m.value;
+        if(!fullscreen){
+          const rail=document.getElementById('tubelens-rail');
+          if(rail)rail.inert=false;
+        }
         clearZoom();ui?.onFull(fullscreen);dimensions();resize();
         break;
       case 'play':v?.play().catch(()=>{});break;
@@ -262,7 +285,9 @@
     }
   });
   document.addEventListener('timeupdate',e=>{
-    if(e.target!==hooked||document.hidden)return;
+    if(e.target!==hooked)return;
+    syncEnded(hooked);
+    if(document.hidden)return;
     const now=Date.now();
     if(now-prevAt>2200){prevAt=now;sample();}
     ui?.render();
@@ -270,6 +295,7 @@
   for(const evt of ['playing','pause','play','seeked','loadedmetadata','ended','ratechange','volumechange']){
     document.addEventListener(evt,e=>{
       if(e.target!==TubeLens.video())return;
+      syncEnded(e.target);
       if(!document.hidden){
         enable();ui?.render();
         if(evt==='playing'||evt==='pause'||evt==='ended')ui?.show();
@@ -278,6 +304,9 @@
       sample();
     },true);
   }
+  for(const evt of ['emptied','loadstart'])document.addEventListener(evt,e=>{
+    if(e.target===TubeLens.video())syncEnded(e.target);
+  },true);
   document.addEventListener('visibilitychange',()=>{sample();if(!document.hidden){resize();refresh();}});
   for(const evt of ['yt-page-data-updated','yt-navigate-finish','ytd-watch-player-data-changed'])document.addEventListener(evt,()=>setTimeout(refresh,120));
   TubeLens.ready(()=>{

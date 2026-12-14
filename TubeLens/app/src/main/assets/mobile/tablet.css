@@ -60,6 +60,28 @@ html[data-tubelens-wide] #tubelens-rail{
 #tubelens-rail button[data-tubelens-state=on]{color:var(--tubelens-primary)}
 #tubelens-rail button:is([data-tubelens-state=limit],[data-tubelens-state=error]){color:#c67b00}
 #tubelens-rail button:focus-visible{outline:2px solid var(--tubelens-primary);outline-offset:-2px}
+#tubelens-rail .tl-tab-icon{display:none}
+html[data-tubelens-full] #tubelens-rail{
+  display:flex!important;flex-direction:column;align-items:center;gap:2px;
+  position:fixed;top:calc(var(--tubelens-h) / 2);right:max(8px,env(safe-area-inset-right));
+  padding:3px;z-index:5200;border-radius:26px;background:#171717dd;color:white;
+  translate:var(--tubelens-ox,0px) var(--tubelens-oy,0px);
+  transform:translate(calc(100% + max(10px,env(safe-area-inset-right))),-50%);
+  opacity:0;visibility:hidden;pointer-events:none
+}
+html[data-tubelens-full] #tubelens-rail[data-sliding]{
+  transition:transform 225ms cubic-bezier(.2,.7,.25,1),opacity 190ms ease,visibility 0s linear 225ms
+}
+html[data-tubelens-full] #tubelens-rail[data-visible]{
+  transform:translate(0,-50%);opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s
+}
+html[data-tubelens-full] #tubelens-rail button{
+  width:48px;min-width:48px;height:48px;padding:0;color:inherit;font-size:0
+}
+html[data-tubelens-full] #tubelens-rail button[aria-pressed]::after{display:none}
+html[data-tubelens-full] #tubelens-rail .tl-tab-icon{display:block}
+html[data-tubelens-full] #tubelens-rail :is(.tubelens-translation,button:last-child){display:none!important}
+@media (prefers-reduced-motion:reduce){html[data-tubelens-full] #tubelens-rail{transition:none!important}}
 #tubelens-rail button:active{background:var(--tubelens-box)}
 /* The player can outlive a desktop watch-page reflow. Target its current
    recommendations parent and keep the chat's original iframe attached. */

@@ -422,6 +422,11 @@ public final class MainActivity extends Activity {
                 }
                 break;
             case "meta": metadata(msg.optString("title"),msg.optString("artist"));break;
+            case "seekInterval":
+                int seconds=msg.optInt("seconds");
+                if(visible&&!minimized&&(seconds==5||seconds==10||seconds==15||seconds==20||seconds==30||seconds==60))
+                    app.prefs.putNumber("seekSeconds",seconds);
+                break;
             case "panel": overlay=msg.optBoolean("open");break;
             case "minimize": if(!motion.following())minimize();break;
             case "close": closeVideo();break;

@@ -41,7 +41,7 @@ const TubeLens=(()=>{
   port.onMessage.addListener(msg=>{
     if(!msg?.op)return;
     if(msg.op==='screenFrame'){screenFrame?.(msg);return;}
-    if(msg.op==='init'){debug=msg.value===1;initialized=true;}
+    if(msg.op==='init'){debug=msg.value===1;initialized=true;options.seekSeconds=msg.seekSeconds;}
     if(msg.op==='init'||msg.op==='resize'){
       options.dark=!!msg.dark;options.scale=msg.textScale||1;options.tablet=!!msg.tablet;apply();
     }

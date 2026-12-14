@@ -371,6 +371,7 @@ final class BrowserPane extends FrameLayout {
                 .put("textScale",getResources().getConfiguration().fontScale)
                 .put("tablet",getResources().getConfiguration().smallestScreenWidthDp>=600)
                 .put("width",Math.round(getWidth()/getResources().getDisplayMetrics().density));
+            if(watch&&"init".equals(op))message.put("seekSeconds",host.app.prefs.number("seekSeconds",10));
             if(watch&&host.fullscreen&&("full".equals(op)||"resize".equals(op))){
                 message.put("systemEdge",Math.ceil(PlayerStack.systemEdge(host,getRootWindowInsets())
                         /getResources().getDisplayMetrics().density));

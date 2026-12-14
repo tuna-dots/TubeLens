@@ -1,0 +1,165 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const path=require('node:path');
+
+const asset=name=>path.join(__dirname,'../app/src/main/assets/mobile',name);
+let browser;
+test.before(async()=>{
+  browser=await chromium.launch({executablePath:process.env.TL_BROWSER||undefined,
+    args:['--no-first-run','--disable-background-networking']});
+});
+test.after(async()=>await browser?.close());
+
+async function setup(t,{width=860,height=412,tablet=false,live=false}={}){
+  const page=await browser.newPage({offline:true,isMobile:true,hasTouch:true,
+    viewport:{width,height}});
+  page.setDefaultTimeout(4500);
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  t.after(async()=>{await page.close();assert.deepEqual(errors,[]);});
+  await page.route('**/*',route=>route.fulfill({contentType:'text/html',body:`
+    <!doctype html><html lang="ko"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <style>ytd-watch-flexy,ytd-watch-metadata,ytd-comments{display:block}</style>
+    <ytd-watch-flexy><div id="columns"><div id="primary"><div id="primary-inner">
+    <div id="player-container-outer"><div id="movie_player"><div class="html5-video-container">
+    <video class="html5-main-video" style="background:red"></video></div>
+    <div class="ytp-autonav-endscreen" style="position:absolute;top:40%;left:70%" hidden>
+    <button id="up-next">Next video</button></div></div></div>
+    <div id="below"><div id="above-the-fold"><ytd-watch-metadata><h1>Test</h1></ytd-watch-metadata></div>
+    <ytd-comments id="comments">Comments</ytd-comments></div></div></div>
+    <div id="secondary"><ytd-live-chat-frame id="chat"></ytd-live-chat-frame></div>
+    </div></ytd-watch-flexy></html>`}));
+  await page.goto('https://www.youtube.com/watch?v=abcdefghij1');
+  await page.evaluate(live=>{
+    const handlers=[];
+    window.commands=[];
+    window.native=message=>handlers.forEach(handler=>handler(message));
+    window.browser={runtime:{connectNative:()=>({onMessage:{addListener:fn=>handlers.push(fn)},postMessage:m=>commands.push(m)})}};
+    const state=()=>({enabled:false,tracks:[]});
+    window.Captions={create:()=>({state,update:state})};
+    window.TubeLensTranslate={bind(){}};
+    document.querySelector('#movie_player').wrappedJSObject={getVideoData:()=>({isLive:live})};
+    Object.defineProperty(document.querySelector('video'),'duration',{value:60});
+  },live);
+  for(const file of ['mobile.css','manual.css','tablet.css'])await page.addStyleTag({path:asset(file)});
+  for(const file of ['common.js','player-labels.js','gestures.js','quality.js','adjacent.js','controls.js','watch.js'])await page.addScriptTag({path:asset(file)});
+  await page.evaluate(tablet=>native({op:'init',tablet,dark:true}),tablet);
+  await page.locator('#tubelens-controls').waitFor();
+  return page;
+}
+
+test('watch transport uses adjacent videos, and consecutive taps seek with the saved interval',async t=>{
+  const page=await setup(t,{width:1280,height:800,tablet:true});
+  await page.evaluate(()=>{
+    const v=document.querySelector('video');
+    Object.defineProperty(v,'currentTime',{value:20,writable:true});
+    const a=document.createElement('a');
+    a.href='/watch?v=abcdefghij2';a.className='ytp-next-button';
+    document.querySelector('#movie_player').append(a);
+    document.dispatchEvent(new Event('yt-page-data-updated'));
+    native({op:'init',tablet:true,dark:true,seekSeconds:5});
+    native({op:'full',value:1});
+  });
+  const button=name=>page.getByRole('button',{name,exact:true});
+  assert.ok(await button('이전 영상').isDisabled());
+  await button('다음 영상').tap();
+  assert.ok(await page.evaluate(()=>commands.some(m=>m.kind==='route'&&m.keepFull&&m.url.endsWith('v=abcdefghij2'))));
+  const tap=x=>page.touchscreen.tap(x,210);
+  const time=()=>page.locator('video').evaluate(v=>v.currentTime);
+  await tap(1010);await tap(1010);await tap(1010);
+  assert.equal(await time(),30);
+  await tap(640);
+  await button('재생 설정').tap();
+  await button('두 번 탭 이동 시간').tap();
+  assert.equal(await button('5초').getAttribute('aria-pressed'),'true');
+  await button('15초').tap();
+  assert.ok(await page.evaluate(()=>commands.some(m=>m.kind==='seekInterval'&&m.seconds===15)));
+  await tap(200);await tap(200);
+  assert.equal(await time(),15);
+  await tap(200);await tap(200);
+  assert.equal(await time(),0);
+  await page.waitForTimeout(370);
+  assert.equal(await page.locator('#tubelens-rail').isVisible(),false);
+});
+
+for(const [device,options] of [['phone',{}],['tablet',{width:1280,height:800,tablet:true}]]){
+  test(device+' fullscreen rail follows the seek controls opened by a tap',async t=>{
+    const page=await setup(t,options);
+    const rail=page.locator('#tubelens-rail');
+    const share=rail.getByRole('button',{name:'동영상 공유',exact:true});
+    const strike=page.locator('.tubelens-strike');
+    const full=value=>page.evaluate(value=>native({op:'full',value}),value);
+    const wait=open=>page.waitForFunction(open=>{
+      const rail=document.getElementById('tubelens-rail');
+      return rail.hasAttribute('data-visible')===open&&rail.inert===!open&&
+        getComputedStyle(rail).opacity===(open?'1':'0')&&
+        (open?rail.getBoundingClientRect().right<=innerWidth:rail.getBoundingClientRect().left>=innerWidth);
+    },open);
+    const tap=async()=>strike.tap({position:{x:Math.round((await strike.boundingBox()).width/2),y:85}});
+
+    assert.equal(await rail.isVisible(),device==='tablet');
+    await full(true);
+    await wait(false);
+    await tap();
+    await wait(true);
+    await share.tap();
+    assert.ok(await page.evaluate(()=>commands.some(m=>m.kind==='share')));
+    await rail.getByRole('button',{name:'댓글',exact:true}).tap();
+    await wait(false);
+    const commentBox=await page.locator('ytd-comments').boundingBox();
+    assert.ok(commentBox.x>0&&commentBox.y===51&&commentBox.height>200);
+    await page.evaluate(()=>native({op:'dismiss'}));
+    await wait(false);
+    await tap();
+    await wait(true);
+    await rail.getByRole('button',{name:'실시간 채팅',exact:true}).tap();
+    await wait(false);
+    const chatBox=await page.locator('ytd-live-chat-frame').boundingBox();
+    assert.ok(chatBox.x===commentBox.x&&chatBox.y===51&&chatBox.height===commentBox.height);
+    await page.evaluate(()=>native({op:'dismiss'}));
+    await tap();
+    await wait(true);
+    await tap();
+    await wait(false);
+    await full(false);
+    assert.equal(await rail.isVisible(),device==='tablet');
+  });
+}
+
+test('the black player backdrop applies to the ended frame and clears for replay and autoplay',async t=>{
+  const page=await setup(t);
+  const video=page.locator('video.html5-main-video');
+  const player=page.locator('#movie_player');
+  const upNext=page.locator('.ytp-autonav-endscreen');
+  const media=async(ended,event)=>video.evaluate((node,[ended,event])=>{
+    Object.defineProperty(node,'ended',{value:ended,configurable:true});
+    node.dispatchEvent(new Event(event));
+  },[ended,event]);
+  const opacity=locator=>locator.evaluate(node=>getComputedStyle(node).opacity);
+
+  assert.equal(await opacity(video),'1');
+  await upNext.evaluate(node=>{node.hidden=false});
+  await media(true,'ended');
+  assert.equal(await opacity(video),'0');
+  assert.equal(await player.evaluate(node=>getComputedStyle(node).backgroundColor),'rgb(0, 0, 0)');
+  assert.equal(await upNext.isVisible(),true);
+  assert.equal(await opacity(upNext),'1');
+  await upNext.locator('button').evaluate(node=>node.onclick=()=>node.dataset.clicked='true');
+  await upNext.getByRole('button').tap();
+  assert.equal(await upNext.getByRole('button').getAttribute('data-clicked'),'true');
+  assert.equal(await page.locator('#tubelens-controls .tubelens-play').isVisible(),true);
+  await media(false,'seeked');
+  assert.equal(await opacity(video),'1');
+  await media(true,'ended');
+  await media(false,'loadstart');
+  assert.equal(await opacity(video),'1');
+  await media(true,'ended');
+  await video.evaluate(old=>{
+    const next=document.createElement('video');
+    next.className=old.className;
+    old.replaceWith(next);
+    next.dispatchEvent(new Event('loadedmetadata'));
+  });
+  assert.equal(await opacity(video),'1');
+});

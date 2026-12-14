@@ -64,6 +64,10 @@ html[data-tubelens-ready] #movie_player :is(.html5-video-container,video.html5-m
   position:absolute!important;inset:0!important;margin:0!important;width:100%!important;height:100%!important;
   max-height:none!important;max-width:none!important;object-fit:contain!important
 }
+/* The player background stays black under YouTube's native end overlay. */
+html[data-tubelens-ready] #movie_player:not(.ad-showing,.ad-interrupting) video.html5-main-video[data-tubelens-ended]{
+  opacity:0!important
+}
 html[data-tubelens-full] {--tubelens-h:100dvh;overflow:hidden!important;overscroll-behavior:none!important}
 html[data-tubelens-full] body{overflow:hidden!important;background:black!important}
 html[data-tubelens-full][data-tubelens-crop] #movie_player video.html5-main-video{object-fit:cover!important}
@@ -113,6 +117,15 @@ html[data-tubelens-mode=watch] #tubelens-row button {background:var(--tubelens-b
 #tubelens-reader{position:fixed;top:var(--tubelens-h);left:0;width:var(--tubelens-vw);height:51px;background:var(--tubelens-bg);display:flex;align-items:center;padding-inline:16px 6px;
   font-weight:600;font-size:calc(17px * var(--tubelens-ui,1));border-bottom:1px solid var(--tubelens-line);z-index:5200}
 #tubelens-reader button:first-of-type{margin-left:auto!important}
+html[data-tubelens-full][data-tubelens-reader]{--tl-reader-w:min(100%,clamp(320px,42vw,540px))}
+html[data-tubelens-full] #tubelens-reader{
+  top:0;left:auto;right:0;width:var(--tl-reader-w)
+}
+html[data-tubelens-full][data-tubelens-reader=comments] ytd-comments#comments,
+html[data-tubelens-full][data-tubelens-reader=chat] [data-tubelens-chat]{
+  inset:51px 0 0 auto!important;width:var(--tl-reader-w)!important;
+  height:calc(var(--tubelens-h) - 51px)!important
+}
 #tubelens-controls{position:fixed;top:0;left:0;width:var(--tubelens-vw);height:var(--tubelens-h);z-index:4000;
   user-select:none;color:white!important;touch-action:manipulation;overflow:hidden;pointer-events:none}
 #tubelens-controls:not([data-ad]){touch-action:pinch-zoom}
@@ -159,6 +172,15 @@ html[data-tubelens-mode=watch] #tl-gesture:is([data-action=pull],[data-action=re
 #tubelens-controls .tubelens-mid button svg{width:26px;height:26px}
 #tubelens-controls .tubelens-mid button.tubelens-play{background:#000a!important;width:58px;height:58px}
 #tubelens-controls .tubelens-mid button:active{background:#000d!important}
+#tubelens-controls .tubelens-mid button:disabled{opacity:.38;cursor:default}
+/* Give the native next-up card the video area, while keeping replay available. */
+html[data-tubelens-ready]:has(#movie_player:not(.ad-showing,.ad-interrupting) video[data-tubelens-ended]):has(#movie_player .ytp-autonav-endscreen:not([hidden],[aria-hidden=true],[style*="display: none"],[style*="display:none"])) #tubelens-controls{
+  .tubelens-strike{pointer-events:none}
+  .tubelens-shade{opacity:0}
+  .tubelens-mid{top:4px;left:50%;right:auto;transform:translateX(-50%);gap:2px}
+  .tubelens-mid button{width:40px;min-width:40px;height:40px;min-height:40px}
+  .tubelens-mid button.tubelens-play{width:46px;min-width:46px;height:46px}
+}
 #tubelens-controls button svg{filter:drop-shadow(0 1px 2px #0009)}
 #tubelens-controls .tubelens-mid button.tubelens-play svg{width:31px;height:31px}
 #tubelens-controls .tubelens-base{height:3px;background:#ffffff55;position:absolute;bottom:0;width:100%;pointer-events:none}
