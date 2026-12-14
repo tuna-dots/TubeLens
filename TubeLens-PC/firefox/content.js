@@ -32,7 +32,8 @@
       allowAutoCaptions: value?.allowAutoCaptions === true,
       comments: value?.comments === true,
       chat: value?.chat === true,
-      dual: value?.dual === true,
+      dual: value?.dual !== false,
+      displayOrder: value?.displayOrder === 'original-first' ? 'original-first' : 'translation-first',
       target: LANGUAGES.has(value?.target) ? value.target : 'ko',
       model: typeof value?.model === 'string' ? value.model : '',
       provider: typeof value?.provider === 'string' ? value.provider : 'chatgpt',
@@ -233,18 +234,63 @@
     return node;
   }
 
-  function resultBlock(translation, original) {
+  function resultBlock(translation) {
     const node = document.createElement('div');
     node.className = 'tubelens-pc-result';
     node.lang = current.target;
     node.append(makeText('span', 'tubelens-pc-text', translation));
-    if (current.dual && original) node.append(makeText('span', 'tubelens-pc-original', original));
     return node;
+  }
+
+  function arrangeResult(source, node, anchor, translationOnlyAnchor = anchor) {
+    const originalFirst = current.dual && current.displayOrder === 'original-first';
+    if (!current.dual) {
+      if (translationOnlyAnchor.nextElementSibling !== node) translationOnlyAnchor.after(node);
+    } else if (originalFirst) {
+      if (anchor.nextElementSibling !== node) anchor.after(node);
+    } else if (anchor.previousElementSibling !== node) anchor.before(node);
+    source.classList.toggle('tubelens-pc-source-secondary', current.dual && !originalFirst);
+    source.classList.toggle('tubelens-pc-source-primary', originalFirst);
+    node.classList.toggle('tubelens-pc-result-secondary', originalFirst);
+  }
+
+  function chatOriginalFirst() {
+    return current.dual && current.displayOrder === 'original-first';
+  }
+
+  function arrangeChat(source, node) {
+    const originalFirst = chatOriginalFirst();
+    const neighbor = originalFirst ? source.nextElementSibling : source.previousElementSibling;
+    if (neighbor !== node) {
+      if (originalFirst) source.after(node);
+      else source.before(node);
+    }
+    source.classList.toggle('tubelens-pc-chat-original', current.dual && !originalFirst);
+    source.classList.toggle('tubelens-pc-chat-hidden', !current.dual);
+    source.classList.toggle('tubelens-pc-source-primary', originalFirst);
+    node.classList.toggle('tubelens-pc-chat-secondary', originalFirst);
   }
 
   function releaseSocial(source, {node, kind}) {
     node.remove();
+    source.classList.remove('tubelens-pc-source-primary');
     if (kind === 'chat') source.classList.remove('tubelens-pc-chat-original', 'tubelens-pc-chat-hidden');
+    else source.classList.remove('tubelens-pc-source-secondary');
+  }
+
+  function releaseManual(source, entry) {
+    entry.result?.remove();
+    entry.result = null;
+    source.classList.remove('tubelens-pc-source-primary', 'tubelens-pc-source-secondary');
+    entry.anchor.classList.remove('tubelens-pc-description-primary', 'tubelens-pc-description-secondary');
+  }
+
+  function arrangeManual(source, {anchor, button, kind, result}) {
+    arrangeResult(source, result, anchor, button);
+    if (kind === 'description' && anchor !== source) {
+      anchor.classList.toggle('tubelens-pc-description-primary', source.classList.contains('tubelens-pc-source-primary'));
+      anchor.classList.toggle('tubelens-pc-description-secondary', source.classList.contains('tubelens-pc-source-secondary'));
+    }
   }
 
   function removeOverlay() {
@@ -278,9 +324,8 @@
     cooldown.clear();
     for (const [source, entry] of mounted) releaseSocial(source, entry);
     mounted.clear();
-    for (const entry of manual.values()) {
-      entry.result?.remove();
-      entry.result = null;
+    for (const [source, entry] of manual) {
+      releaseManual(source, entry);
       entry.button.textContent = labels[entry.kind];
       entry.button.disabled = false;
       if (removeManual) entry.button.remove();
@@ -322,7 +367,7 @@
   function scanManual() {
     for (const [source, entry] of manual) {
       if (!source.isConnected || !entry.button.isConnected || readSource(source, entry.kind) !== entry.sourceText) {
-        entry.result?.remove();
+        releaseManual(source, entry);
         entry.button.remove();
         manual.delete(source);
       }
@@ -337,7 +382,8 @@
       const sourceText = readSource(source, kind);
       const button = makeText('button', 'tubelens-pc-button', labels[kind]);
       button.type = 'button';
-      const entry = {button, kind, sourceText, result: null};
+      const anchor = expander || source;
+      const entry = {button, kind, sourceText, anchor, result: null};
       // The collapsed snippet has a fixed height and hides any appended controls.
       if (expander) expander.before(button);
       else source.after(button);
@@ -346,14 +392,14 @@
         if (!event.isTrusted || manual.get(source) !== entry) return;
         if (entry.result) {
           const translated = entry.result.classList.contains('tubelens-pc-result');
-          entry.result.remove();
-          entry.result = null;
+          releaseManual(source, entry);
           button.textContent = labels[kind];
           if (translated) return;
         }
         const show = result => {
           entry.result = result;
-          button.after(result);
+          if (result.classList.contains('tubelens-pc-result')) arrangeManual(source, entry);
+          else button.after(result);
         };
         if (!mode(kind)) {
           show(makeText('span', 'tubelens-pc-note', labels.consent));
@@ -372,7 +418,9 @@
         const errorLabel = outcome === 'busy' ? labels.retryIn.replace('%s', '5') :
           outcome === 'quota' ? labels.quota : labels.retry;
         button.textContent = translation ? labels.original : labels[kind];
-        show(translation ? resultBlock(translation, value) : makeText('span', 'tubelens-pc-note', errorLabel));
+        const result = translation ? resultBlock(translation) : makeText('span', 'tubelens-pc-note', errorLabel);
+        if (translation && kind === 'title') result.classList.add('tubelens-pc-title-result');
+        show(result);
       });
     }
   }
@@ -380,8 +428,9 @@
   function scanSocial(kind) {
     const chat = kind === 'chat';
     for (const [source, entry] of mounted) {
-      if (entry.kind === kind && (!mode(kind) || !source.isConnected || entry.value !== normalize(source.textContent) ||
-          (chat && (!source.matches(selectors.chat) || source.previousElementSibling !== entry.node)))) {
+      if (entry.kind === kind && (!mode(kind) || !source.isConnected || !entry.node.isConnected || entry.value !== normalize(source.textContent) ||
+          (chat && (!source.matches(selectors.chat) ||
+            (chatOriginalFirst() ? source.nextElementSibling : source.previousElementSibling) !== entry.node)))) {
         releaseSocial(source, entry);
         mounted.delete(source);
       }
@@ -398,15 +447,15 @@
       }
       const translation = cache.get(key(kind, value));
       if (!translation || translation === value) continue;
-      const node = chat ? makeText('span', 'tubelens-pc-result tubelens-pc-chat-result', translation) : resultBlock(translation, value);
+      const node = chat ? makeText('span', 'tubelens-pc-result tubelens-pc-chat-result', translation) : resultBlock(translation);
+      const anchor = chat ? source : source.closest('ytd-expander') || source;
       if (chat) {
         node.lang = current.target;
-        source.before(node);
-        source.classList.add(current.dual ? 'tubelens-pc-chat-original' : 'tubelens-pc-chat-hidden');
+        arrangeChat(source, node);
       } else {
-        source.after(node);
+        arrangeResult(source, node, anchor, source);
       }
-      mounted.set(source, {node, kind, value});
+      mounted.set(source, {node, kind, value, anchor});
     }
     if (candidates.size) void translate(kind, [...candidates]);
   }
@@ -431,7 +480,7 @@
     if (combined === original) return removeOverlay();
     if (markedPlayer === player && overlay?.isConnected && overlay.dataset.translation === combined && overlay.dataset.original === original) return;
     removeOverlay();
-    overlay = resultBlock(combined, '');
+    overlay = resultBlock(combined);
     overlay.classList.add('tubelens-pc-caption');
     overlay.dataset.translation = combined;
     overlay.dataset.original = original;
@@ -501,7 +550,19 @@
 
   const applySettings = value => {
     const next = settings(value);
-    if (JSON.stringify(next) === JSON.stringify(current)) return;
+    if (JSON.stringify({...next, dual: current.dual, displayOrder: current.displayOrder}) === JSON.stringify(current)) {
+      if (next.dual === current.dual && next.displayOrder === current.displayOrder) return;
+      current = next;
+      for (const [source, {node, kind, anchor}] of mounted) {
+        if (!source.isConnected) continue;
+        if (kind === 'chat') arrangeChat(source, node);
+        else arrangeResult(source, node, anchor, source);
+      }
+      for (const [source, entry] of manual) {
+        if (source.isConnected && entry.result?.classList.contains('tubelens-pc-result')) arrangeManual(source, entry);
+      }
+      return;
+    }
     const sourceAllowed = !track?.auto || next.allowAutoCaptions;
     clear(false, sourceAllowed && next.consent && next.enabled && next.captions && mode('captions'));
     current = next;

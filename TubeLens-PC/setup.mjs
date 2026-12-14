@@ -275,10 +275,15 @@ export function runSetup(mode, browser, {
       if (!existingOwnerFile) writeFile(ownership, JSON.stringify(active), 0o600, false);
       if (win) {
         // Only the last owner of a shared host removes its saved profile sessions.
-        for (const name of fs.readdirSync(dir)) {
-          if (!/^session-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.dpapi$/.test(name)) continue;
-          const file = path.join(dir, name);
-          if (regularFile(file, uid)) fs.unlinkSync(file);
+        for (const root of [dir, path.join(dir,'api-keys')]) {
+          if(!fs.lstatSync(root,{throwIfNoEntry:false}))continue;
+          directory(root,home,false,uid);
+          for (const name of fs.readdirSync(root)) {
+            if (!/^session-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.dpapi$/.test(name)) continue;
+            const file = path.join(root, name);
+            if (regularFile(file, uid)) fs.unlinkSync(file);
+          }
+          if(root!==dir&&!fs.readdirSync(root).length)fs.rmdirSync(root);
         }
       }
       if (registryValue) adapter.remove(registry);

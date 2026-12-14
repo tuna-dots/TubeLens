@@ -2,7 +2,7 @@
 'use strict';
 const extApi=globalThis.browser??globalThis.chrome;
 const host='kr.tubelens.translate', pending=new Map();
-let port=null,serial=0,session=0;
+let port=null,parked=null,serial=0,session=0;
 let readyProfile,restoring,signingIn,signingOut;
 const providers=new Set(['chatgpt','api','anthropic','gemini','xai','openrouter','local']);
 const legacyProviders=new Set(['chatgpt','api']);
@@ -179,6 +179,7 @@ function connection(){
   const p=extApi.runtime.connectNative(host);
   p.onDisconnect.addListener(()=>{
     void extApi.runtime.lastError;
+    if(parked===p)parked=null;
     if(port!==p)return;
     port=null;
     readyProfile=restoring=undefined;
@@ -209,10 +210,14 @@ function request(type,data={}){
     try{connection().postMessage({type,id,...data});}catch{finish(failure('host'));}
   });
 }
-function loadModels(profile){
-  if(!profile)return request('models');
+const windows=()=>/\bWindows NT\b/i.test(globalThis.navigator?.userAgent||'');
+const nativeScope=(provider,profile)=>({
+  ...(provider==='chatgpt'?{}:{provider}),...(profile&&provider!=='local'?{profile}:{})
+});
+function loadModels(profile,provider='chatgpt'){
+  if(!profile)return request('models',nativeScope(provider));
   if(restoring)return restoring;
-  const result=request('models',{profile});
+  const result=request('models',nativeScope(provider,profile));
   const current=port;
   restoring=result.then(answer=>{
     if(port===current&&!signingOut&&answer.ok)readyProfile=profile;
@@ -221,7 +226,7 @@ function loadModels(profile){
   return restoring;
 }
 async function login(profile){
-  if(!profile&&/\bWindows NT\b/i.test(globalThis.navigator?.userAgent||'')){
+  if(!profile&&windows()){
     // Only this random handle is stored in the browser, never OAuth tokens.
     profile=crypto.randomUUID();
     await extApi.storage.local.set({sessionProfile:profile});
@@ -232,6 +237,58 @@ async function login(profile){
   if(port===current&&!signingOut&&answer.ok)readyProfile=profile;
   return answer;
 }
+async function connectApi(provider,profile,key){
+  if(!profile&&windows()){
+    profile=crypto.randomUUID();
+    await extApi.storage.local.set({sessionProfile:profile});
+  }
+  if(signingOut)return failure('disabled');
+  const result=request('apiConnect',{...nativeScope(provider,profile),key});
+  const current=port,answer=await result;
+  if(port===current&&!signingOut&&answer.ok)readyProfile=profile;
+  return answer;
+}
+function closeSession(park=false){
+  const previous=port;
+  port=null;restoring=readyProfile=undefined;
+  if(park)parked=previous;
+  else if(previous)previous.disconnect();
+  for(const w of pending.values())w.finish(failure('signed_out'));
+}
+// Persist only the random handle and the model/consent for this exact provider.
+// Never carry automatic translation across a provider boundary.
+async function switchLocal(settings,profile,nextProvider){
+  session++;
+  const previous=providerOf(settings);
+  if(port)void request('cancel');
+  const {pausedCloud,pausedLocal}=await extApi.storage.local.get(['pausedCloud','pausedLocal']);
+  const entering=nextProvider==='local';
+  // A separate native port handles Ollama. Keeping the inactive port alive
+  // preserves memory-only credentials and lets a rotating OAuth refresh finish.
+  closeSession(entering);
+  if(!entering){port=parked;parked=null;}
+  const saved=entering?pausedLocal:pausedCloud;
+  const current={provider:previous,consent:hasConsent(settings),model:settings.model||'',profile:profile||null};
+  const restore=saved?.provider===nextProvider&&saved.consent===true;
+  if(!entering&&pausedCloud&&(port||pausedCloud.profile)&&pausedCloud.provider!==nextProvider){
+    // A different cloud provider is a replacement, just like a direct switch.
+    const result=await request('logout',nativeScope(pausedCloud.provider,pausedCloud.profile));
+    closeSession();
+    if(!result.ok)return {...result,settings};
+  }
+  const next={...settings,provider:nextProvider,enabled:false,consent:restore,
+    consentProvider:restore?nextProvider:null,model:restore?saved.model:'',
+    binding:bindingOf(settings)+1};
+  try{
+    await extApi.storage.local.set({settings:next,sessionProfile:!entering&&restore?saved.profile:null,
+      pausedCloud:entering?current:null,pausedLocal:entering?null:current});
+  }catch(e){
+    if(entering){port=parked;parked=null;}
+    else closeSession(true);
+    throw e;
+  }
+  return {ok:true,settings:next};
+}
 async function logout(settings,profile,nextProvider){
   session++;
   readyProfile=undefined;
@@ -239,15 +296,14 @@ async function logout(settings,profile,nextProvider){
   const previousProvider=providerOf(settings);
   const next={...settings,provider:nextProvider,enabled:false,consent:false,consentProvider:null,model:'',
     binding:bindingOf(settings)+1};
-  await extApi.storage.local.set({settings:next});
-  if(!port&&!profile)return {ok:true,settings:next};
-  const result=request('logout',previousProvider==='chatgpt'?(profile?{profile}:{}):{provider:previousProvider});
-  const current=port,answer=await result;
-  if(current&&port===current)current.disconnect();
-  if(port===current)port=null;
-  restoring=undefined;
-  for(const w of pending.values())w.finish(failure('signed_out'));
-  if(profile)await extApi.storage.local.set({sessionProfile:null});
+  const answer=port||profile?await request('logout',nativeScope(previousProvider,profile)):{ok:true};
+  closeSession();
+  if(!answer.ok&&profile&&previousProvider!=='chatgpt'){
+    const stopped={...settings,enabled:false,binding:next.binding};
+    await extApi.storage.local.set({settings:stopped});
+    return {...answer,settings:stopped};
+  }
+  await extApi.storage.local.set({settings:next,sessionProfile:null});
   return {...answer,settings:next};
 }
 async function changeSettings(message){
@@ -263,6 +319,7 @@ async function changeSettings(message){
     for(const key of ['target','model']){
       if(typeof patch[key]==='string'&&patch[key].length<=240)next[key]=patch[key];
     }
+    if(patch.displayOrder==='translation-first'||patch.displayOrder==='original-first')next.displayOrder=patch.displayOrder;
     if(Array.isArray(patch.captionPriority)){
       next.captionPriority=[...new Set(patch.captionPriority.filter(code=>captionLanguages.has(code)))];
     }
@@ -279,7 +336,10 @@ async function changeSettings(message){
   const nextProvider=message.type==='switchProvider'?message.choice:providerOf(settings);
   if(!providers.has(nextProvider))return failure('invalid');
   if(message.type==='switchProvider'&&nextProvider===providerOf(settings))return {ok:true,settings};
-  signingOut=logout(settings,profile,nextProvider).finally(()=>{signingOut=undefined;});
+  const throughLocal=message.type==='switchProvider'&&(nextProvider==='local'||providerOf(settings)==='local');
+  if(throughLocal&&signingIn)return {...failure('busy'),settings};
+  signingOut=(throughLocal?switchLocal(settings,profile,nextProvider):logout(settings,profile,nextProvider))
+    .finally(()=>{signingOut=undefined;});
   return signingOut;
 }
 async function dispatch(m,s){
@@ -291,6 +351,7 @@ async function dispatch(m,s){
     settingsWrite=operation.catch(()=>{});
     return operation;
   }
+  if(panel&&signingOut&&['models','localInfo'].includes(m.type))await signingOut;
   const before=session;
   const {settings={},sessionProfile:profile}=await extApi.storage.local.get(['settings','sessionProfile']);
   if(signingOut||!panel&&before!==session)return failure('disabled');
@@ -306,9 +367,12 @@ async function dispatch(m,s){
     }
     if(!hasConsent(settings))return failure('consent');
     if(provider!=='chatgpt'){
-      if(m.type==='models')return request('models',{provider});
-      if(m.type==='apiConnect'&&typeof m.key==='string'&&/^[A-Za-z0-9_.-]{16,520}$/.test(m.key))
-        return request('apiConnect',{provider,key:m.key});
+      if(m.type==='models')return signingIn||loadModels(profile,provider);
+      if(m.type==='apiConnect'&&typeof m.key==='string'&&/^[A-Za-z0-9_.-]{16,520}$/.test(m.key)){
+        if(signingIn)return failure('busy');
+        signingIn=connectApi(provider,profile,m.key).finally(()=>{signingIn=undefined;});
+        return signingIn;
+      }
       return failure('invalid');
     }
     if(m.type==='login'){
@@ -329,9 +393,9 @@ async function dispatch(m,s){
   if(!matchesBinding(m,settings)||!hasConsent(settings)||!settings.model||settings.target!==m.target)return failure('consent');
   const manual=['title','description'].includes(m.kind);
   if(!manual&&(!['captions','comments','chat'].includes(m.kind)||settings.enabled!==true||settings[m.kind]!==true))return failure('disabled');
-  if(profile&&provider==='chatgpt'&&readyProfile!==profile){
+  if(profile&&provider!=='local'&&readyProfile!==profile){
     if(signingIn)return failure('signed_out');
-    const restored=await loadModels(profile);
+    const restored=await loadModels(profile,provider);
     if(before!==session||signingOut)return failure('disabled');
     if(!restored.ok||!port||readyProfile!==profile)return failure(restored.error||'signed_out');
   }
@@ -345,6 +409,9 @@ extApi.runtime.onMessage.addListener((msg,sender,reply)=>{
 });
 extApi.storage.onChanged.addListener((changes,area)=>{
   if(area==='local'&&changes.settings){
+    const translationSettings=({displayOrder,dual,...rest})=>JSON.stringify(rest);
+    const {oldValue,newValue}=changes.settings;
+    if(translationSettings(oldValue??{})===translationSettings(newValue??{}))return;
     session++;
     if(port)request('cancel');
   }

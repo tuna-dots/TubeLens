@@ -5,7 +5,7 @@ const TubeLens=(()=>{
   let screenFrame;
   const watch=location.hostname==='www.youtube.com';
   let debug=false, initialized=false;
-  const options={ads:true,on:false,manual:false,dual:true,epoch:0,target:'en',dark:matchMedia('(prefers-color-scheme: dark)').matches,scale:1};
+  const options={ads:true,on:false,manual:false,dual:true,originalFirst:false,epoch:0,target:'en',dark:matchMedia('(prefers-color-scheme: dark)').matches,scale:1};
   const send=(kind,body={})=>{try{port.postMessage({kind,...body})}catch{}};
   const on=fn=>listeners.add(fn);
   const log=text=>{if(debug)send('debug',{text:String(text)})};
@@ -45,9 +45,10 @@ const TubeLens=(()=>{
     if(msg.op==='init'||msg.op==='resize'){
       options.dark=!!msg.dark;options.scale=msg.textScale||1;options.tablet=!!msg.tablet;apply();
     }
-    if(msg.op==='config')for(const k of ['on','manual','dual','ads','epoch','captions','comments','chat','target','uiLanguage','captionPriority','allowAutoCaptions']){
+    if(msg.op==='config')for(const k of ['on','manual','dual','originalFirst','ads','epoch','captions','comments','chat','target','uiLanguage','captionPriority','allowAutoCaptions']){
       if(k in msg)options[k]=msg[k];
     }
+    if(msg.op==='displayOrder')options.originalFirst=msg.originalFirst===true;
     if(msg.op==='silence'){
       for(const v of document.querySelectorAll('video,audio'))v.pause();
     }

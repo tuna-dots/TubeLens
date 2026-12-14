@@ -171,6 +171,9 @@ const TubeLensTranslate=(()=>{
     try{if(!state.added.ownerDocument.defaultView)return;}catch{return;}
     state.added.remove();
     if(node.getAttribute('data-tubelens-source')===state.mode)node.removeAttribute('data-tubelens-source');
+    restoreStyles(node,state);
+  }
+  function restoreStyles(node,state){
     // Chat is in a separate document. Undo just the properties we still own,
     // including when a live chat renderer is recycled for the next message.
     for(const {property,old,priority,applied} of state.styles){
@@ -178,6 +181,7 @@ const TubeLensTranslate=(()=>{
       if(old)node.style.setProperty(property,old,priority);
       else node.style.removeProperty(property);
     }
+    state.styles.length=0;
   }
   function restoreAll(){for(const node of rowLinks.keys())restore(node);socialRoot=null;}
   function sourceText(node){
@@ -192,34 +196,48 @@ const TubeLensTranslate=(()=>{
     if(!node.isConnected||!value||value===source)return;
     const anchor=chat?node:node.closest('ytd-expander,ytd-text-inline-expander')||node;
     const previous=rowLinks.get(node);
-    if(previous?.added.isConnected&&previous.source===source&&previous.added.nextElementSibling===anchor)return;
+    if(previous?.added.isConnected&&previous.source===source&&
+        (previous.mode==='primary'?previous.added.previousElementSibling===node:previous.added.nextElementSibling===anchor))return;
     restore(node);
     const result=node.ownerDocument.createElement('span');
     result.className='tubelens-result';result.lang=target();result.dir='auto';
     result.textContent=value;
     result.setAttribute('translate','no');
-    const state={source,added:result,mode:opts.dual?'secondary':'hidden',styles:[]};
+    const state={source,added:result,anchor,chat,mode:'',styles:[]};
+    layoutRow(node,state);
+    rowLinks.set(node,state);
+  }
+  function layoutRow(node,state){
+    const {added:result,anchor,chat}=state;
+    const originalFirst=opts.dual&&opts.originalFirst;
+    restoreStyles(node,state);
+    state.mode=opts.dual?(originalFirst?'primary':'secondary'):'hidden';
     const apply=(property,v)=>{
       const old=node.style.getPropertyValue(property),priority=node.style.getPropertyPriority(property);
       node.style.setProperty(property,v,'important');
       state.styles.push({property,old,priority,applied:node.style.getPropertyValue(property)});
     };
     // Keep the site's original nodes, links, emoji, image and reply controls.
-    // Placing the translation first keeps media below both pieces of text.
-    anchor.before(result);
+    if(originalFirst)node.after(result);
+    else anchor.before(result);
     node.setAttribute('data-tubelens-source',state.mode);
+    result.toggleAttribute('data-tubelens-secondary',originalFirst);
     if(chat){
       const dark=node.ownerDocument.documentElement.hasAttribute('dark')||opts.dark;
-      result.style.cssText='display:inline!important;overflow-wrap:anywhere;white-space:pre-wrap;font-size:inherit;line-height:inherit;margin:0;font-weight:500;';
-      result.style.color='var(--yt-live-chat-primary-text-color,'+(dark?'#f6f6f6':'#171719')+')';
-      if(opts.dual){
-        apply('display','block');apply('color',dark?'#b1b1b8':'#64646b');
+      const gray=dark?'#b1b1b8':'#64646b';
+      result.style.cssText='overflow-wrap:anywhere;white-space:pre-wrap;margin:0;';
+      result.style.setProperty('display',originalFirst?'block':'inline','important');
+      result.style.fontSize=originalFirst?'min(12px,.85em)':'inherit';
+      result.style.lineHeight=originalFirst?'1.42':'inherit';
+      result.style.fontWeight=originalFirst?'400':'500';
+      result.style.color=originalFirst?gray:'var(--yt-live-chat-primary-text-color,'+(dark?'#f6f6f6':'#171719')+')';
+      if(opts.dual&&!originalFirst){
+        apply('display','block');apply('color',gray);
         apply('font-size','12px');apply('line-height','1.42');apply('font-weight','400');
         apply('overflow-wrap','anywhere');
       }
     }
     if(!opts.dual)apply('display','none');
-    rowLinks.set(node,state);
   }
   const selectors={
     comments:'ytd-comment-view-model #content-text,ytd-comment-renderer #content-text,ytm-comment-renderer :is(.comment-text,.YtmCommentRendererText),ytm-comment-view-model #content-text,ytm-comment-view-model .yt-core-attributed-string[role="text"]',
@@ -309,6 +327,17 @@ const TubeLensTranslate=(()=>{
     }catch(e){if(now-lastReport>6500){TubeLens.log('llm error '+e.name+' '+e.lineNumber);lastReport=now;}}
   }
   TubeLens.on(m=>{
+    if(m.op==='displayOrder'){
+      if(opts.dual)for(const [node,state] of rowLinks){
+        try{
+          if(node.isConnected&&state.added.isConnected)layoutRow(node,state);
+        }catch{
+          // A replaced Gecko chat iframe invalidates its DOM wrappers.
+          rowLinks.delete(node);
+        }
+      }
+      return;
+    }
     if(m.op==='config'){
       forget();cache.clear();original();restoreAll();status();
       if(!opts.captions||timeline?.auto&&opts.allowAutoCaptions!==true)timeline=null;

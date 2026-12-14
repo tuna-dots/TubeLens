@@ -444,6 +444,50 @@ for(const [code,[localProvider,localNotice,localConsent,localGet,local_offline,l
     localInstall,localInstalled,localStop,localUse,localRecommended,localEstimate,localDisk,localMemory,localFree,
     localCores,localUnified,localActive,localDisconnect,localPending,localFailedInstall});
 }
+const switchHints={
+  ko:'로컬 번역으로 바꾸면 자동 번역이 꺼집니다. 이전 클라우드 서비스를 다시 선택하면 저장된 연결을 복원합니다.',
+  en:'Switching to local translation turns automatic translation off. Select the previous cloud service to restore its saved connection.',
+  ja:'ローカル翻訳に切り替えると自動翻訳がオフになります。以前のクラウドサービスを選ぶと、保存した接続を復元します。',
+  'zh-Hans':'切换到本地翻译时，自动翻译会关闭。重新选择之前的云服务即可恢复已保存的连接。',
+  'zh-Hant':'切換到本機翻譯時會關閉自動翻譯。再次選取先前的雲端服務即可恢復已儲存的連線。',
+  es:'Cambiar a la traducción local desactiva la traducción automática. Selecciona el servicio anterior en la nube para restaurar la conexión guardada.',
+  pt:'Mudar para a tradução local desativa a tradução automática. Selecione o serviço anterior na nuvem para restaurar a conexão salva.',
+  de:'Beim Wechsel zur lokalen Übersetzung wird die automatische Übersetzung ausgeschaltet. Wähle den vorherigen Cloud-Dienst aus, um die gespeicherte Verbindung wiederherzustellen.',
+  fr:'Le passage à la traduction locale désactive la traduction automatique. Sélectionnez le service cloud précédent pour rétablir la connexion enregistrée.',
+  ru:'При переходе на локальный перевод автоматический перевод отключается. Выберите прежний облачный сервис, чтобы восстановить сохранённое подключение.',
+  it:'Il passaggio alla traduzione locale disattiva la traduzione automatica. Seleziona il servizio cloud precedente per ripristinare la connessione salvata.',
+  tr:'Yerel çeviriye geçince otomatik çeviri kapanır. Kayıtlı bağlantıyı geri yüklemek için önceki bulut hizmetini seçin.',
+  ar:'يؤدي التبديل إلى الترجمة المحلية إلى إيقاف الترجمة التلقائية. اختر الخدمة السحابية السابقة لاستعادة الاتصال المحفوظ.',
+  vi:'Chuyển sang dịch cục bộ sẽ tắt dịch tự động. Chọn lại dịch vụ đám mây trước đó để khôi phục kết nối đã lưu.',
+  id:'Beralih ke terjemahan lokal menonaktifkan terjemahan otomatis. Pilih layanan cloud sebelumnya untuk memulihkan koneksi tersimpan.',
+  hi:'स्थानीय अनुवाद पर जाने से स्वचालित अनुवाद बंद हो जाता है। सहेजा गया कनेक्शन बहाल करने के लिए पिछली क्लाउड सेवा चुनें।',
+  th:'การสลับไปใช้การแปลในเครื่องจะปิดการแปลอัตโนมัติ เลือกบริการคลาวด์เดิมเพื่อกู้คืนการเชื่อมต่อที่บันทึกไว้',
+};
+for(const [code,switchHint] of Object.entries(switchHints))clientStrings[code].switchHint=switchHint;
+
+const displayOrders={
+  en:['Show original text and translation together, except for subtitles','Display order','Translation first','Original text first'],
+  ko:['자막을 제외하고 원문과 번역문 함께 표시','표시 순서','번역문 먼저','원문 먼저'],
+  ja:['字幕以外は原文と翻訳を両方表示','表示順','翻訳を先に表示','原文を先に表示'],
+  'zh-Hans':['同时显示原文和译文（字幕除外）','显示顺序','译文在前','原文在前'],
+  'zh-Hant':['同時顯示原文和譯文（字幕除外）','顯示順序','譯文在前','原文在前'],
+  es:['Mostrar el original y la traducción, excepto en los subtítulos','Orden de visualización','Primero la traducción','Primero el original'],
+  pt:['Mostrar o original e a tradução, exceto nas legendas','Ordem de exibição','Tradução primeiro','Original primeiro'],
+  de:['Original und Übersetzung anzeigen (außer bei Untertiteln)','Anzeigereihenfolge','Übersetzung zuerst','Original zuerst'],
+  fr:['Afficher le texte original et la traduction ensemble, sauf pour les sous-titres','Ordre d’affichage','Traduction en premier','Texte original en premier'],
+  ru:['Показывать оригинал и перевод вместе, кроме субтитров','Порядок отображения','Сначала перевод','Сначала оригинал'],
+  it:['Mostra originale e traduzione insieme, tranne per i sottotitoli','Ordine di visualizzazione','Prima la traduzione','Prima il testo originale'],
+  tr:['Altyazılar dışında özgün metni ve çeviriyi birlikte göster','Gösterim sırası','Önce çeviri','Önce özgün metin'],
+  ar:['عرض النص الأصلي والترجمة معًا، باستثناء الترجمة المصاحبة','ترتيب العرض','الترجمة أولًا','النص الأصلي أولًا'],
+  vi:['Hiện cả văn bản gốc và bản dịch, trừ phụ đề','Thứ tự hiển thị','Bản dịch trước','Văn bản gốc trước'],
+  id:['Tampilkan teks asli dan terjemahan bersama, kecuali untuk subtitel','Urutan tampilan','Terjemahan dulu','Teks asli dulu'],
+  hi:['सबटाइटल को छोड़कर मूल पाठ और अनुवाद साथ दिखाएँ','दिखाने का क्रम','पहले अनुवाद','पहले मूल पाठ'],
+  th:['แสดงต้นฉบับและคำแปลควบคู่กัน ยกเว้นคำบรรยาย','ลำดับการแสดงผล','คำแปลก่อน','ต้นฉบับก่อน'],
+};
+for(const [code,[dual,displayOrder,translationFirst,originalFirst]] of Object.entries(displayOrders)){
+  Object.assign(clientStrings[code],{dual,displayOrder,translationFirst,originalFirst});
+}
+
 function clientLanguage(supported) {
     for (const language of [...(navigator.languages || []), navigator.language, 'en']) {
       try {

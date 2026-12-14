@@ -231,8 +231,8 @@ ${extension('content.css')}
 
 const watch = `<!doctype html><meta charset="UTF-8"><style>
 html { overflow: visible; }
-body { height: 0; margin: 0; overflow-y: scroll; }
-ytd-app, ytd-watch-metadata, ytd-comment-view-model, ytd-expandable-video-description-body-renderer { display: block; }
+body { height: 0; margin: 0; overflow-y: scroll; color: var(--tubelens-pc-primary); }
+ytd-app, ytd-watch-metadata, ytd-comment-view-model, ytd-expandable-video-description-body-renderer, ytd-expander { display: block; }
 main { display: grid; grid-template-columns: 440px 1fr; }
 #movie_player { position: relative; width: 420px; height: 150px; }
 video { width: 100%; height: 100%; }
@@ -243,7 +243,7 @@ iframe { width: 420px; height: 155px; border: 0; }
 <div id="primary">
 <div id="movie_player"><video></video><button class="ytp-subtitles-button" aria-pressed="true">CC</button><div class="ytp-caption-window-container">Native caption</div></div>
 <ytd-watch-metadata><div id="title"><h1><yt-formatted-string>Fixture video title</yt-formatted-string><button type="button">번역</button></h1></div></ytd-watch-metadata>
-<ytd-comment-view-model><span class="kbt-output">Other translation</span><span class="kbt-source" id="content-text">Visible fixture comment</span></ytd-comment-view-model>
+<ytd-comment-view-model><span class="kbt-output">Other translation</span><ytd-expander><span class="kbt-source" id="content-text">Visible <a href="/watch?v=fixture-video">fixture</a> comment</span><button>Read more</button></ytd-expander></ytd-comment-view-model>
 <ytd-comment-view-model><span id="content-text">Contact user@example.com</span></ytd-comment-view-model>
 <ytd-comment-view-model style="display:none"><span id="content-text">Hidden fixture comment</span></ytd-comment-view-model>
 <div id="clipped-comments"><div id="comment-spacer"></div><ytd-comment-view-model><span id="content-text">Clipped fixture comment</span></ytd-comment-view-model></div>
@@ -254,6 +254,7 @@ iframe { width: 420px; height: 155px; border: 0; }
 </aside>
 </main></ytd-app>`;
 const chat = `<!doctype html><meta charset="UTF-8"><style>
+body { color: var(--tubelens-pc-primary); }
 #scroller { height: 72px; overflow-y: auto; }
 yt-live-chat-text-message-renderer { display: block; min-height: 90px; }
 #message { display: inline; }
@@ -295,23 +296,26 @@ function mock(initial) {
   });
 }
 
-async function checkTranslationTypography(translation, {dark, minSize}) {
-  const styles = await translation.evaluate(text => {
-    const translated = getComputedStyle(text);
-    const original = getComputedStyle(text.nextElementSibling);
+async function checkTranslationTypography(primary, secondary, {dark, minSize}) {
+  const styles = await primary.evaluate((first, second) => {
+    const main = getComputedStyle(first);
+    const supporting = getComputedStyle(second);
     return {
-      translatedColor: translated.color,
-      translatedSize: parseFloat(translated.fontSize),
-      originalColor: original.color,
-      originalSize: parseFloat(original.fontSize),
-      originalOpacity: original.opacity,
+      following: Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING),
+      primaryColor: main.color,
+      primarySize: parseFloat(main.fontSize),
+      secondaryColor: supporting.color,
+      secondarySize: parseFloat(supporting.fontSize),
+      secondaryOpacity: supporting.opacity,
     };
-  });
-  assert.equal(styles.translatedColor, dark ? 'rgb(241, 241, 241)' : 'rgb(15, 15, 15)');
-  assert.equal(styles.originalColor, dark ? 'rgb(170, 170, 170)' : 'rgb(96, 96, 96)');
-  assert.equal(styles.originalOpacity, '1');
-  assert.ok(styles.translatedSize >= minSize);
-  assert.ok(styles.originalSize >= 12);
+  }, await secondary.elementHandle());
+  assert.equal(styles.following, true);
+  assert.equal(styles.primaryColor, dark ? 'rgb(241, 241, 241)' : 'rgb(15, 15, 15)');
+  assert.equal(styles.secondaryColor, dark ? 'rgb(170, 170, 170)' : 'rgb(96, 96, 96)');
+  assert.equal(styles.secondaryOpacity, '1');
+  assert.ok(styles.primarySize >= minSize, `${primary} has a primary font of ${styles.primarySize}px, expected at least ${minSize}px`);
+  assert.ok(styles.secondarySize >= 12 && styles.secondarySize < styles.primarySize,
+    `${secondary} has a secondary font of ${styles.secondarySize}px beside a ${styles.primarySize}px primary font`);
 }
 
 test('TubeLens PC translates only eligible visible fixture content and cleans up on disable and navigation', {timeout: 45000}, async () => {
@@ -378,7 +382,7 @@ test('TubeLens PC translates only eligible visible fixture content and cleans up
     await translatedComment.waitFor();
     assert.deepEqual(await page.evaluate(() => window.requests.filter(request => request.kind === 'comments').flatMap(request => request.texts)), ['Visible fixture comment']);
     assert.deepEqual(await frame.locator('body').evaluate(() => window.requests.flatMap(request => request.texts)), ['Visible fixture chat']);
-    assert.equal(await page.getByText('Visible fixture comment', {exact: true}).count(), 2);
+    assert.equal(await page.getByText('Visible fixture comment', {exact: true}).count(), 1);
     await description.click();
     await translatedDescription.waitFor();
     await light.waitFor({state:'detached'});
@@ -388,14 +392,32 @@ test('TubeLens PC translates only eligible visible fixture content and cleans up
       {kind: 'title', texts: ['Fixture video title']},
       {kind: 'description', texts: ['Fixture video description']},
     ]);
+    const pairs = [
+      [translatedTitle, page.locator('h1'), 18],
+      [translatedDescription, page.locator('#attributed-snippet-text'), 14],
+      [translatedComment, page.locator('#content-text.kbt-source'), 14],
+      [translatedChat, originalChat, 14],
+    ];
     for (const dark of [false, true]) {
       await page.locator('html').evaluate((root, state) => root.toggleAttribute('dark', state), dark);
       await frame.locator('html').evaluate((root, state) => root.toggleAttribute('dark', state), dark);
-      await checkTranslationTypography(translatedTitle, {dark, minSize: 18});
-      await checkTranslationTypography(translatedDescription, {dark, minSize: 14});
-      await checkTranslationTypography(translatedComment, {dark, minSize: 14});
-      await checkTranslationTypography(translatedChat, {dark, minSize: 14});
+      for (const [translated, original, minSize] of pairs) {
+        await checkTranslationTypography(translated, original, {dark, minSize});
+      }
     }
+    const watchRequests = await page.evaluate(() => window.requests.length);
+    const chatRequests = await frame.locator('body').evaluate(() => window.requests.length);
+    await page.evaluate(() => window.applyFixtureSettings({displayOrder: 'original-first'}));
+    await frame.locator('body').evaluate(() => window.applyFixtureSettings({displayOrder: 'original-first'}));
+    for (const [translated, original, minSize] of pairs) {
+      await checkTranslationTypography(original, translated, {dark: true, minSize});
+    }
+    assert.equal(await page.getByText('Visible fixture comment', {exact: true}).count(), 1);
+    assert.equal(await page.getByRole('button', {name: 'Read more'}).isVisible(), true);
+    assert.equal(await page.locator('#content-text.kbt-source a').getAttribute('href'), '/watch?v=fixture-video');
+    assert.equal(await frame.locator('#message.kbt-source a').getAttribute('href'), '/watch?v=fixture-video');
+    assert.equal(await page.evaluate(() => window.requests.length), watchRequests);
+    assert.equal(await frame.locator('body').evaluate(() => window.requests.length), chatRequests);
     // YouTube also serves an inline expander with a clipped preview and full text.
     await page.evaluate(() => {
       document.body.style.height = 'auto';

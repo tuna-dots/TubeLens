@@ -26,7 +26,7 @@ final class AppSettings extends Dialog {
     int muted;
     private TextView account,description,status,stats;
     private TextView wifiValue,mobileValue;
-    private Button connect,resumeConsent,other,cancel,retry,usage,models,chooseModel,toggle,target,style,rpm,effort;
+    private Button connect,resumeConsent,other,cancel,retry,usage,models,chooseModel,toggle,target,displayOrder,style,rpm,effort;
     private ScrollView scroll;
     private String activeId="";
 
@@ -202,6 +202,7 @@ final class AppSettings extends Dialog {
         LinearLayout limits=section(options,text(R.string.lens_translation));
         target=button(limits,"",false,this::selectTarget);
         option(limits,text(R.string.lens_dual),"dual");
+        displayOrder=button(limits,"",false,this::selectDisplayOrder);
         style=button(limits,"",false,()->choose(text(R.string.lens_style),new String[]{text(R.string.lens_natural),text(R.string.lens_literal),text(R.string.lens_community)},
             List.of("default","literal","community").indexOf(prefs.style()),i->{
                 prefs.putText("style",new String[]{"default","literal","community"}[i]);app.invalidate(true);
@@ -248,6 +249,12 @@ final class AppSettings extends Dialog {
     }
     private void selectCaptionPriority(){
         new CaptionPriorityEditor().show();
+    }
+    private void selectDisplayOrder(){
+        choose(text(R.string.lens_display_order),new String[]{text(R.string.lens_translation_first),text(R.string.lens_original_first)},
+            prefs.flag(Preferences.ORIGINAL_FIRST,false)?1:0,i->{
+                prefs.putFlag(Preferences.ORIGINAL_FIRST,i==1);app.changed();
+            });
     }
     private final class CaptionPriorityEditor {
         private final List<String> original=prefs.captionPriority();
@@ -487,6 +494,10 @@ final class AppSettings extends Dialog {
         show(stats,ready&&app.translator.calls.get()>0);
         String tone=switch(prefs.style()){case "literal"->text(R.string.lens_literal);case "community"->text(R.string.lens_community);default->text(R.string.lens_natural);};
         target.setText(text(R.string.lens_target_label,prefs.targetSetting().isEmpty()?targetHome():LanguageRules.LABELS[LanguageRules.index(prefs.target())]));
+        displayOrder.setText(text(R.string.lens_display_order)+"\n"+text(
+            prefs.flag(Preferences.ORIGINAL_FIRST,false)?R.string.lens_original_first:R.string.lens_translation_first));
+        boolean showOriginal=prefs.flag("dual",true);
+        displayOrder.setEnabled(showOriginal);displayOrder.setAlpha(showOriginal?1f:.45f);
         style.setText(text(R.string.lens_style_title,tone));
         rpm.setText(text(R.string.lens_rpm_title,prefs.number("rpm",12)));
         show(effort,ready&&LanguageRules.efforts(prefs.model()).length>1);

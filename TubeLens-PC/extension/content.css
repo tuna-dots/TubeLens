@@ -79,7 +79,7 @@ body:has(.html5-video-player.ytp-fullscreen, ytd-watch-flexy[fullscreen]) .tubel
   font-size: max(1em, 14px);
 }
 
-:is(h1, h2) + .tubelens-pc-button + .tubelens-pc-result {
+.tubelens-pc-title-result {
   font-size: max(1em, 18px);
   font-weight: 600;
 }
@@ -88,12 +88,25 @@ body:has(.html5-video-player.ytp-fullscreen, ytd-watch-flexy[fullscreen]) .tubel
   font: 400 12px/1.5 system-ui, sans-serif;
 }
 
-.tubelens-pc-original {
-  display: block;
+.tubelens-pc-result-secondary {
   margin-top: 2px;
   color: var(--yt-spec-text-secondary, var(--tubelens-pc-secondary));
-  font-size: .9em;
-  unicode-bidi: plaintext;
+  font-size: max(.9em, 12px);
+}
+
+.tubelens-pc-source-secondary,
+.tubelens-pc-description-secondary :is(#expanded, #attributed-snippet-text) {
+  color: var(--yt-spec-text-secondary, var(--tubelens-pc-secondary)) !important;
+  font-size: max(.9em, 12px) !important;
+}
+
+.tubelens-pc-source-primary,
+.tubelens-pc-description-primary :is(#expanded, #attributed-snippet-text) {
+  font-size: max(1em, 14px) !important;
+}
+
+:is(h1, h2).tubelens-pc-source-primary {
+  font-size: max(1em, 18px) !important;
 }
 
 .tubelens-pc-chat-result {
@@ -101,6 +114,14 @@ body:has(.html5-video-player.ytp-fullscreen, ytd-watch-flexy[fullscreen]) .tubel
   margin: 0;
   margin-inline-start: .25em;
   color: var(--yt-live-chat-primary-text-color, var(--tubelens-pc-primary));
+}
+
+.tubelens-pc-chat-secondary {
+  display: block;
+  margin: 2px 0 0;
+  color: var(--yt-live-chat-secondary-text-color, var(--tubelens-pc-secondary));
+  font-size: max(.86em, 12px);
+  line-height: 1.35;
 }
 
 #message.tubelens-pc-chat-original {
@@ -130,10 +151,6 @@ body:has(.html5-video-player.ytp-fullscreen, ytd-watch-flexy[fullscreen]) .tubel
   font: 600 clamp(14px, 2vw, 28px)/1.25 system-ui, sans-serif;
   text-align: center;
   pointer-events: none;
-}
-
-.tubelens-pc-caption .tubelens-pc-original {
-  color: #bfc2c7;
 }
 
 :is(.tubelens-pc-captions-visible, .tubelens-pc-generated-off) :is(.ytp-caption-window-container, ytm-caption-window-renderer) {

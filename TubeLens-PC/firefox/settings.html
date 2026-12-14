@@ -5,9 +5,10 @@
 <header><img src="icons/96.png" width="44" height="44" alt=""><h1>TubeLens</h1><small id="version"></small></header>
 <div role="status" id="status"></div>
 <section><h2 id="providerLabel" data-key="provider"></h2>
-<select id="provider" aria-labelledby="providerLabel" disabled><option value="chatgpt">ChatGPT</option><option value="local" data-key="localProvider"></option><option value="api">OpenAI API</option><option value="anthropic">Anthropic Claude API</option><option value="gemini">Google Gemini Developer API</option><option value="xai">xAI Grok API</option><option value="openrouter">OpenRouter API</option></select>
+<select id="provider" aria-labelledby="providerLabel" aria-describedby="switchHint" disabled><option value="chatgpt">ChatGPT</option><option value="local" data-key="localProvider"></option><option value="api">OpenAI API</option><option value="anthropic">Anthropic Claude API</option><option value="gemini">Google Gemini Developer API</option><option value="xai">xAI Grok API</option><option value="openrouter">OpenRouter API</option></select>
+<p id="switchHint" data-key="switchHint"></p>
 <p id="notice" data-key="notice"></p>
-<div id="api" hidden><p id="cost" data-key="cost"></p><p id="routing" data-key="routerPrivacy" hidden></p><p data-key="memory"></p>
+<div id="api" hidden><p id="cost" data-key="cost"></p><p id="routing" data-key="routerPrivacy" hidden></p><p id="keyStorage"></p>
 <label id="keyLabel" for="key" data-key="apiKey"></label>
 <input type="password" id="key" aria-labelledby="keyLabel" maxlength="520" dir="ltr" autocomplete="off" spellcheck="false" autocapitalize="off">
 <a id="getKey" data-key="getKey" target="_blank" rel="noopener noreferrer" hidden></a></div>
@@ -55,6 +56,11 @@
 <p id="captionAutoHint" data-key="captionAutoHint"></p>
 </fieldset>
 <label><input id="dual" type="checkbox"><span data-key="dual"></span></label>
+<label for="displayOrder" data-key="displayOrder"></label>
+<select id="displayOrder" disabled>
+<option value="translation-first" data-key="translationFirst"></option>
+<option value="original-first" data-key="originalFirst"></option>
+</select>
 <p data-key="cc"></p></section>
 <section id="updates"><h2 data-key="updatesTitle"></h2>
 <label><input type="checkbox" id="autoInstall" aria-describedby="updateHint" disabled><span data-key="autoInstall"></span></label>

@@ -25,7 +25,7 @@ test('standalone reader decodes XML, rejects declarations and clips hidden messa
   });
   assert.deepEqual(data,[false,true,false,[{start:3,end:5,source:'A & B'}],[{start:.5,end:1.25,source:'字幕'}],[]]);
 });
-async function fixture(t,{on=true,linked=true,width=408,size=1,dual=true}={}){
+async function fixture(t,{on=true,linked=true,width=408,size=1,dual=true,originalFirst=false}={}){
   const page=await browser.newPage({viewport:{width,height:900},offline:true});
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -40,16 +40,17 @@ async function fixture(t,{on=true,linked=true,width=408,size=1,dual=true}={}){
   await page.goto('https://example.invalid/watch?v=abcdefghij1');
   for(const n of ['mobile.css','manual.css'])await page.addStyleTag({path:file(n)});
   await page.addScriptTag({path:file('track.js')});
-  await page.evaluate(({on,linked,size,dual})=>{
+  await page.evaluate(({on,linked,size,dual,originalFirst})=>{
     window.messages=[];
     window.video={videoId:'abcdefghij1',shortDescription:'Full description\n00:12 http://example.invalid/a\n#end'};
     document.querySelector('#movie_player').getPlayerResponse=()=>({videoDetails:window.video});
     document.documentElement.style.setProperty('--tubelens-ui',size);
     window.TubeLens={watch:true,debug:false,log(){},on(fn){window.reply=fn},ready(fn){fn()},
-      options:{epoch:1,manual:linked,on,dual},destination(a){if(a)return new URL(a.href,location.href)},
+      options:{epoch:1,manual:linked,on,dual,originalFirst},destination(a){if(a)return new URL(a.href,location.href)},
       send(kind,info){window.messages.push({kind,...info})}};
     window.done=(index,text,note='')=>{const m=messages[index];reply({op:'manualResult',epoch:m.epoch,batch:m.batch,items:[text],note})};
-  },{on,linked,size,dual});
+    window.order=originalFirst=>{TubeLens.options.originalFirst=originalFirst;reply({op:'displayOrder',originalFirst});};
+  },{on,linked,size,dual,originalFirst});
   await page.addScriptTag({path:file('manual.js')});
   await page.locator('[data-tl-slot=description] .tl-translate').waitFor({timeout:4000});
   return page;
@@ -98,7 +99,7 @@ test('no configured account opens settings only, without sending title or descri
   assert.deepEqual(await msgs(p),[{kind:'settings'}]);
 });
 test('manual translations honor the source visibility preference and preserve links',async t=>{
-  const p=await fixture(t,{dual:false,on:false});
+  const p=await fixture(t,{dual:false,on:false,originalFirst:true});
   await btn(p,'list').click();
   await p.evaluate(()=>done(0,'다른 동영상'));
   assert.equal(await p.locator('.tl-source').count(),0);
@@ -107,6 +108,26 @@ test('manual translations honor the source visibility preference and preserve li
   await btn(p,'list').click();
   assert.equal(await p.locator('h3').textContent(),'Other video');
   assert.equal((await msgs(p)).length,1);
+});
+test('bilingual metadata switches order and emphasis without another request',async t=>{
+  const p=await fixture(t,{originalFirst:true});
+  for(const kind of ['title','description','list'])await btn(p,kind).click();
+  await p.evaluate(()=>{
+    done(0,'영상 제목');done(1,'첫 줄\n두 번째 줄\n세 번째 줄\n네 번째 줄\n다섯 번째 줄');done(2,'다른 동영상');
+    window.outputs=[...document.querySelectorAll('.tl-value')];
+  });
+  const inspect=()=>p.evaluate(()=>outputs.map(value=>{
+    const first=value.querySelector('.tl-translation,.tl-source'),second=first.nextElementSibling;
+    return [value.isConnected,first.className,first.getBoundingClientRect().bottom<=second.getBoundingClientRect().top,
+      parseFloat(getComputedStyle(first).fontSize)>parseFloat(getComputedStyle(second).fontSize),getComputedStyle(second).color];
+  }));
+  assert.deepEqual(await inspect(),Array(3).fill([true,'tl-source',true,true,'rgb(100, 100, 107)']));
+  await p.locator('.tl-more').click();
+  await p.evaluate(()=>order(false));
+  assert.deepEqual(await inspect(),Array(3).fill([true,'tl-translation',true,true,'rgb(100, 100, 107)']));
+  assert.equal(await p.locator('.tl-more').getAttribute('aria-expanded'),'true');
+  assert.match(await p.locator('.tl-value a').getAttribute('href'),/abcdefghij2/);
+  assert.equal((await msgs(p)).length,3);
 });
 test('the original description can expand even if the translation fits on one line',async t=>{
   const p=await fixture(t,{width:360});
@@ -215,8 +236,8 @@ for(const width of [320,360,412])test('large text, width '+width,async t=>{
   assert.equal(valid,true);
 });
 
-async function socialFixture(t,{chat=false,dual=true,dark=false}={}){
-  const p=await fixture(t,{dual});
+async function socialFixture(t,{chat=false,dual=true,dark=false,originalFirst=false}={}){
+  const p=await fixture(t,{dual,originalFirst});
   await p.evaluate(async({chat,dark})=>{
     document.documentElement.dataset.tubelensReader=chat?'chat':'comments';
     document.documentElement.dataset.tubelensTheme=dark?'dark':'light';
@@ -273,6 +294,29 @@ for(const chat of [false,true])for(const dual of [false,true])
     if(chat)assert.equal(await source.evaluate(el=>el.style.color),'red');
     else assert.equal(await source.locator('a').getAttribute('href'),'#here');
   });
+for(const chat of [false,true])test('switching '+(chat?'chat':'comment')+' order reuses the displayed translation',async t=>{
+  const p=await socialFixture(t,{chat,originalFirst:true});
+  const frame=chat?p.frameLocator('#chatframe'):p;
+  const result=frame.locator('.tubelens-result'),source=frame.locator(chat?'#message':'#content-text');
+  assert.ok(await result.evaluate(el=>el.previousElementSibling===el.ownerDocument.querySelector('#message,#content-text')));
+  await result.evaluate(el=>el.dataset.kept='1');
+  const first=await source.boundingBox(),second=await result.boundingBox();
+  assert.ok(first.y+first.height<=second.y+1);
+  const style=el=>[parseFloat(getComputedStyle(el).fontSize),getComputedStyle(el).color];
+  const [size,color]=await result.evaluate(style);
+  assert.ok((await source.evaluate(style))[0]>size);
+  assert.equal(color,'rgb(100, 100, 107)');
+  if(!chat){
+    assert.ok((await p.locator('#attached').boundingBox()).y>=second.y+second.height-1);
+    assert.equal(await source.locator('a').getAttribute('href'),'#here');
+  }
+  await p.evaluate(()=>order(false));
+  assert.ok((await result.boundingBox()).y<(await source.boundingBox()).y);
+  if(chat)await p.evaluate(()=>order(true));
+  if(chat)assert.equal(await source.evaluate(el=>el.style.color),'red');
+  assert.equal(await result.getAttribute('data-kept'),'1');
+  assert.equal((await msgs(p)).length,1);
+});
 test('replacing the chat document leaves later comment rows usable',async t=>{
   const p=await socialFixture(t,{chat:true});
   await p.evaluate(()=>{
@@ -320,6 +364,9 @@ for(const shorts of [false,true])for(const dual of [false,true])
     assert.equal(await layer.textContent(),'안녕하세요');
     assert.equal(await layer.locator('div').count(),1);
     assert.ok(await native.isHidden());
+    await p.evaluate(()=>order(true));
+    assert.equal(await layer.textContent(),'안녕하세요');
+    assert.equal((await msgs(p)).length,1);
     await p.evaluate(()=>{document.documentElement.setAttribute('data-tubelens-controls','');document.documentElement.setAttribute('data-tubelens-full','')});
     assert.equal(await layer.textContent(),'안녕하세요');
     assert.ok(await native.isHidden());

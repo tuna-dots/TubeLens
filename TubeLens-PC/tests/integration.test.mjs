@@ -115,6 +115,36 @@ test('the settings page persists an ordered, deduplicated caption priority and e
   assert.deepEqual(browser.requests,[]);
 });
 
+test('the settings page persists supported display orders without contacting the translator',async()=>{
+  const browser=browserFixture({releaseRepo:''});
+  const save=displayOrder=>browser.message({type:'saveSettings',provider:'chatgpt',binding:0,patch:{displayOrder}},settingsSender);
+  assert.equal((await save('original-first')).ok,true);
+  assert.equal(browser.readSettings().displayOrder,'original-first');
+  await save('invalid');
+  assert.equal(browser.readSettings().displayOrder,'original-first');
+  await save('translation-first');
+  assert.equal(browser.readSettings().displayOrder,'translation-first');
+  assert.deepEqual(browser.requests,[]);
+});
+
+test('display preferences do not cancel an in-flight translation',async()=>{
+  const browser=browserFixture({releaseRepo:''});
+  assert.equal((await browser.message({type:'models'},settingsSender)).ok,true);
+  let complete;
+  browser.setHandler((message,respond)=>{
+    if(message.type==='translate')complete=()=>respond({id:message.id,ok:true,translations:['done']});
+    else respond({id:message.id,ok:true});
+  });
+  const result=browser.message(translation);
+  await new Promise(resolve=>setImmediate(resolve));
+  await browser.message({type:'saveSettings',provider:'chatgpt',binding:0,patch:{displayOrder:'original-first',dual:false}},settingsSender);
+  complete();
+  const answer=await result;
+  assert.equal(answer.ok,true);
+  assert.deepEqual(answer.translations,['done']);
+  assert.equal(browser.requests.some(message=>message.type==='cancel'),false);
+});
+
 test('only the bound options page can manage local models and a cold translation never starts cloud auth',async()=>{
   const browser=browserFixture({windows:true,releaseRepo:''});
   const session={provider:'local',binding:1};
@@ -423,6 +453,46 @@ test('Windows restores on first authorized use, shares a single model request an
   assert.equal((await cold.message(translation)).error,'consent');
 });
 
+test('Windows preserves only the provider handle across local mode and a cold start',async()=>{
+  for(const provider of ['chatgpt','api','gemini','anthropic','xai','openrouter']){
+    const stored={},first=browserFixture({windows:true,stored});
+    const cloud={provider,binding:1},local={provider:'local',binding:2};
+    first.setSettings({...cloud,consentProvider:provider});
+    const key='fake-'+provider+'-'.repeat(22);
+    assert.ok((await first.message(provider==='chatgpt'?{type:'login',...cloud}:
+      {type:'apiConnect',key,...cloud},settingsSender)).ok);
+    const profile=stored.sessionProfile;
+    assert.match(profile,/^[a-f0-9-]{36}$/);
+    const paused=await first.message({type:'switchProvider',choice:'local',...cloud},settingsSender);
+    assert.equal(paused.settings.enabled,false);
+    assert.equal(paused.settings.consent,false);
+    assert.equal(stored.sessionProfile,null);
+    assert.equal(first.requests.some(m=>m.type==='logout'),false);
+    assert.ok((await first.message({type:'saveSettings',...local,patch:{consent:true,model:'test-local'}},settingsSender)).ok);
+    assert.ok((await first.message({...translation,...local,kind:'title'})).ok);
+    assert.equal(first.requests.at(-1).profile,undefined);
+    assert.equal(JSON.stringify(stored).includes(key),false);
+    const next=browserFixture({windows:true,stored});
+    next.setSettings(first.readSettings());
+    const restored=await next.message({type:'switchProvider',...local,choice:provider},settingsSender);
+    assert.equal(restored.settings.enabled,false);
+    assert.equal(restored.settings.consent,true);
+    assert.equal(restored.settings.model,'fixture-model');
+    assert.equal(stored.sessionProfile,profile);
+    const fresh=browserFixture({windows:true,stored});
+    fresh.setSettings(restored.settings);
+    const active={provider,binding:3};
+    assert.equal((await fresh.message({...translation,...active})).error,'disabled');
+    assert.ok((await fresh.message({...translation,...active,kind:'title'})).ok);
+    assert.deepEqual(fresh.requests.map(m=>m.type),['models','translate']);
+    assert.equal(fresh.requests[0].profile,profile);
+    assert.ok((await fresh.message({type:'logout',...active},settingsSender)).ok);
+    assert.equal(fresh.requests.at(-1).profile,profile);
+    assert.equal(stored.sessionProfile,null);
+    assert.equal(stored.pausedCloud,null);
+  }
+});
+
 test('withdrawing consent during a cold restore suppresses queued translations',async()=>{
   const browser=browserFixture({windows:true,stored:{sessionProfile:crypto.randomUUID()}});
   let finish;
@@ -606,4 +676,60 @@ test('native host delegates sign-in and translation through a local fake account
   assert.equal(JSON.stringify(host.responses).includes('fixture-secret'), false);
   host.child.stdin.end();
   assert.deepEqual(await host.exit, {code: 0, signal: null});
+});
+
+test('native API credentials survive helper exit and a separate local session until a cold logout',
+  {skip:process.platform!=='win32',timeout:30000}, async t=>{
+  const home=await mkdtemp(join(resolve(tmpdir()),'tubelens-api-restart-'));
+  t.after(async()=>{if(dirname(resolve(home))===resolve(tmpdir())&&basename(home).startsWith('tubelens-api-restart-'))
+    await rm(home,{recursive:true,force:true});});
+  for(const name of nativeParts)await copyFile(join(dirname(nativeEntry),name),join(home,name));
+  const provider='api',profile=crypto.randomUUID(),key='sk-'+'fixture'.repeat(4);
+  const scope={provider,profile};
+  const transport=`
+    globalThis.fetch=async (url,opts)=>{
+      if(opts.headers?.Authorization!==${JSON.stringify('Bearer '+key)})throw Error('Unexpected transport');
+      if(url==='https://api.openai.com/v1/models')return Response.json({data:[{id:'gpt-4o'}]});
+      if(url==='https://api.openai.com/v1/responses'){
+        const data=JSON.stringify({type:'response.output_text.delta',delta:JSON.stringify({translations:[{id:0,text:'ok'}]})});
+        return new Response('data: '+data+'\\n\\ndata: {"type":"response.completed"}\\n\\n');
+      }
+      throw Error('External transport is disabled');
+    };`;
+  const first=await launchHost(t,origin,transport,home);
+  first.child.stdin.write(frame({id:1,type:'apiConnect',...scope,key}));
+  assert.deepEqual(await first.reply(1),{id:1,ok:true,models:[{slug:'gpt-4o',name:'gpt-4o'}]});
+  first.child.stdin.write(frame({id:2,type:'models',...scope,profile:crypto.randomUUID()}));
+  assert.equal((await first.reply(2)).error,'invalid');
+  first.child.stdin.write(frame({id:3,type:'logout',...scope,provider:'anthropic'}));
+  assert.equal((await first.reply(3)).error,'invalid');
+  first.child.stdin.end();
+  await first.exit;
+
+  const local=await launchHost(t,origin,blockedFetch,home);
+  local.child.stdin.write(frame({id:1,type:'localStatus',provider:'local'}));
+  assert.deepEqual(await local.reply(1),{id:1,ok:true,download:null});
+  local.child.stdin.end();
+  await local.exit;
+
+  const restored=await launchHost(t,origin,transport,home);
+  restored.child.stdin.write(frame({id:1,type:'models',...scope}));
+  assert.deepEqual(await restored.reply(1),{id:1,ok:true,models:[{slug:'gpt-4o',name:'gpt-4o'}]});
+  restored.child.stdin.write(frame({id:2,...translation,provider,model:'gpt-4o'}));
+  assert.deepEqual(await restored.reply(2),{id:2,ok:true,translations:['ok']});
+  assert.equal(JSON.stringify(restored.responses).includes(key),false);
+  restored.child.stdin.end();
+  await restored.exit;
+
+  const logout=await launchHost(t,origin,blockedFetch,home);
+  logout.child.stdin.write(frame({id:1,type:'logout',...scope}));
+  assert.deepEqual(await logout.reply(1),{id:1,ok:true});
+  logout.child.stdin.end();
+  await logout.exit;
+
+  const last=await launchHost(t,origin,blockedFetch,home);
+  last.child.stdin.write(frame({id:1,type:'models',...scope}));
+  assert.deepEqual(await last.reply(1),{id:1,ok:false,error:'signed_out'});
+  last.child.stdin.end();
+  await last.exit;
 });

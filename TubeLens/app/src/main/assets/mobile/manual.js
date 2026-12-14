@@ -73,14 +73,29 @@
   function failure(s,note){
     end(s);state(s,'retry');tip(note);
   }
+  function layoutResult(result){
+    const text=result.querySelector('.tl-translation'),source=result.querySelector('.tl-source');
+    if(source){
+      if(opts.originalFirst)text.before(source);
+      else text.after(source);
+      source.toggleAttribute('data-tl-secondary',!opts.originalFirst);
+      text.toggleAttribute('data-tl-secondary',!!opts.originalFirst);
+    }
+    const more=result.querySelector('.tl-more');
+    if(more)requestAnimationFrame(()=>{
+      if(!text.isConnected||!text.clientHeight||result.hasAttribute('data-open'))return;
+      const clipped=n=>n&&n.scrollHeight>n.clientHeight+2;
+      more.hidden=!clipped(text)&&!clipped(source);
+    });
+  }
   function render(s,value){
     end(s);
     if(value===s.original){state(s,'idle');tip(labels().same);return;}
     const result=document.createElement('div');
-    result.className='tl-value';result.lang=opts.target||'ko';result.dir='auto';
+    result.className='tl-value';
     result.setAttribute('translate','no');result.setAttribute('aria-live','polite');
     const text=document.createElement('span');
-    text.className='tl-translation';
+    text.className='tl-translation';text.lang=opts.target||'ko';text.dir='auto';
     text.textContent=value;result.append(text);
     let secondary=null;
     if(opts.dual!==false){
@@ -97,11 +112,6 @@
       };
       actions.set(more,()=>expand(!result.hasAttribute('data-open')));
       expand(false);result.append(more);
-      requestAnimationFrame(()=>{
-        if(!text.isConnected||!text.clientHeight||result.hasAttribute('data-open'))return;
-        const clipped=n=>n&&n.scrollHeight>n.clientHeight+2;
-        if(!clipped(text)&&!clipped(secondary))more.remove();
-      });
     }else if(s.type==='list'&&!s.node.closest('a[href]')){
       const dest=TubeLens.destination(s.node.querySelector('a[href]'))||
         TubeLens.destination(s.card?.querySelector('a[href*="/watch?"],a[href^="/live/"],a[href^="/shorts/"]'));
@@ -112,6 +122,7 @@
       }
     }
     s.output=result;s.node.after(result);
+    layoutResult(result);
     s.node.setAttribute('data-tl-replaced','');state(s,'done');
   }
   function request(s){
@@ -231,6 +242,10 @@
   }
   TubeLens.on(m=>{
     if(m.op==='manualResult'){receive(m);return;}
+    if(m.op==='displayOrder'){
+      for(const s of live.values())if(s.output?.isConnected)layoutResult(s.output);
+      return;
+    }
     if(m.op==='reading')reading=!!m.value;
     if(m.op==='show')shown=!!m.value;
     if(m.op==='config'||!reading||!shown)for(const s of live.values()){

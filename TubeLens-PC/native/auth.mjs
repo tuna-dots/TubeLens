@@ -434,6 +434,8 @@ export class Account {
 const SESSION_LIMIT = 128 * 1024;
 const CIPHERTEXT_LIMIT = SESSION_LIMIT + 4096;
 const PROFILE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
+export const isSessionProfile = profile =>
+  typeof profile === 'string' && profile.length === 36 && PROFILE_ID.test(profile);
 
 function localWindowsPath(value) {
   if (typeof value !== 'string' || !/^[a-z]:\\/iu.test(value)
@@ -523,7 +525,7 @@ export class WindowsSessionStore {
   #entropy;
 
   constructor(directory, profile) {
-    if (typeof profile !== 'string' || !PROFILE_ID.test(profile) || profile.length !== 36) {
+    if (!isSessionProfile(profile)) {
       throw new Error('Invalid session profile');
     }
     this.#directory = localWindowsPath(directory);

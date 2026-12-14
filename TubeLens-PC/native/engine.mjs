@@ -209,10 +209,19 @@ export class Engine{
   models=[];tasks=new Set();calls=[];generation=0;
   #local;
   #download;
-  constructor(account,transport=fetch,local={...ollama,hardwareInfo}){
-    this.account=account;this.transport=transport;this.#local=local;
+  #vault;
+  #profile;
+  #credentialMutation=Promise.resolve();
+  constructor(account,transport=fetch,local={...ollama,hardwareInfo},{vault,profile}={}){
+    this.account=account;this.transport=transport;this.#local=local;this.#vault=vault;this.#profile=profile;
   }
   cancel(){this.generation++;for(const c of this.tasks)c.abort();}
+  #mutateCredential(change){
+    // A sign-out must erase a key even if an already-started write finishes late.
+    const result=this.#credentialMutation.then(change);
+    this.#credentialMutation=result.catch(()=>{});
+    return result;
+  }
   #status(){
     const job=this.#download;
     if(!job)return {download:null};
@@ -268,14 +277,19 @@ export class Engine{
   }
   async run(msg,openUrl){
     const {type}=msg;
-    if(type==='update')return releaseStatus(releaseRepo,'0.1.6',this.transport);
+    if(type==='update')return releaseStatus(releaseRepo,'0.1.8',this.transport);
     if(type==='cancel'){this.cancel();return {};}
     if(type==='logout'){
-      const apiOnly=this.#provider!==undefined||isApiService(msg.provider)||msg.provider==='local';
+      const provider=msg.provider??this.#provider??'chatgpt';
+      requireValue((provider==='chatgpt'||provider==='local'||isApiService(provider))&&
+        (!this.#provider||this.#provider===provider));
       this.#download?.controller.abort();
       this.#download=undefined;
       this.cancel();this.models=[];this.#key='';this.#provider=undefined;this.#quotaUntil=0;this.calls=[];
-      if(!apiOnly)await this.account.logout();
+      if(provider==='chatgpt')await this.account.logout();
+      else if(this.#vault&&isApiService(provider)){
+        await this.#mutateCredential(()=>this.#vault.erase(this.#profile,provider));
+      }
       return {};
     }
     const provider=msg.provider??'chatgpt';
@@ -283,9 +297,12 @@ export class Engine{
     const service=apiServices.get(provider);
     requireValue(service||provider==='chatgpt');
     const entering=type==='apiConnect';
+    const restoring=service&&type==='models'&&this.#vault&&!this.#key;
     if(entering){
       requireValue(service&&this.#provider!=='local'&&!this.account.connected&&typeof msg.key==='string'&&service.key.test(msg.key),'invalid');
       this.cancel();this.models=[];this.#key='';this.#provider=provider;this.#quotaUntil=0;this.calls=[];
+    }else if(restoring){
+      requireValue((!this.#provider||this.#provider===provider)&&!this.account.connected,'signed_out');
     }else requireValue(service?this.#provider===provider&&this.#key:this.#provider===undefined,'signed_out');
     if(type==='login'){
       requireValue(!service);
@@ -313,7 +330,14 @@ export class Engine{
     this.tasks.add(c);
     const timeout=setTimeout(()=>c.abort(),55000);
     try{
-      const token=service?(entering?msg.key:this.#key):await this.account.token();
+      let token=this.#key;
+      if(entering)token=msg.key;
+      else if(restoring){
+        await this.#credentialMutation;
+        requireValue(!c.signal.aborted,'disabled');
+        token=await this.#vault.read(this.#profile,provider);
+        requireValue(typeof token==='string'&&service.key.test(token),'signed_out');
+      }else if(!service)token=await this.account.token();
       const headers=service?service.headers(token):bearer(token);
       const opts={headers,redirect:'error',credentials:'omit',cache:'no-store',signal:c.signal};
       if(req){
@@ -322,7 +346,7 @@ export class Engine{
         opts.body=JSON.stringify(service?.build?service.build(req):req);
       }
       requireValue(!c.signal.aborted,'disabled');
-      if(entering&&service.keyUrl){
+      if((entering||restoring)&&service.keyUrl){
         const credential=await this.transport(service.keyUrl,opts);
         await credential.body?.cancel();
         requireValue(credential.ok,credential.status===429?'quota':credential.status===401?'signed_out':'permission');
@@ -348,11 +372,23 @@ export class Engine{
       const info=await readJson(res.body);
       requireValue(this.generation===generation,'disabled');
       requireValue(service||Array.isArray(info?.models),'response');
-      this.models=service?service.readModels(info):info.models.filter(m=>m?.visibility==='list'&&typeof m.slug==='string'&&/^[\w.:/-]{1,128}$/.test(m.slug)).slice(0,150)
+      const models=service?service.readModels(info):info.models.filter(m=>m?.visibility==='list'&&typeof m.slug==='string'&&/^[\w.:/-]{1,128}$/.test(m.slug)).slice(0,150)
         .map(m=>({slug:m.slug,name:String(m.display_name||m.slug).slice(0,120)}));
-      requireValue(this.models.length,'permission');
-      if(entering)this.#key=token;
-      return {models:this.models};
+      requireValue(models.length,'permission');
+      if(entering&&this.#vault){
+        await this.#mutateCredential(()=>{
+          requireValue(!c.signal.aborted,'disabled');
+          return this.#vault.write(this.#profile,provider,token);
+        });
+        requireValue(!c.signal.aborted,'disabled');
+      }
+      if(entering||restoring){
+        requireValue(!this.#provider||this.#provider===provider,'signed_out');
+        this.#provider=provider;
+        this.#key=token;
+      }
+      this.models=models;
+      return {models};
     }finally{
       if(entering&&this.generation===generation&&!this.#key)this.#provider=undefined;
       clearTimeout(timeout);this.tasks.delete(c);

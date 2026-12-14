@@ -145,11 +145,15 @@ public class Check {
    JSONObject defaults=l.config();
    assert defaults.getJSONArray("captionPriority").length()==0;
    assert !defaults.optBoolean("allowAutoCaptions");
+   assert !defaults.optBoolean("originalFirst");
    l.prefs.priority=List.of("ja","zh-Hant","ko");
    l.prefs.putFlag(Preferences.ALLOW_AUTO_CAPTIONS,true);
+   l.prefs.putFlag(Preferences.ORIGINAL_FIRST,true);
    JSONObject custom=l.config();
    assert custom.getJSONArray("captionPriority").equals(l.prefs.priority);
    assert custom.optBoolean("allowAutoCaptions");
+   assert custom.optBoolean("originalFirst");
+   assert custom.get("epoch").equals(defaults.get("epoch"));
    assert custom.get("target").equals(defaults.get("target"));
    assert !custom.optBoolean("captions");
   }finally{l.io.shutdownNow();}
@@ -244,6 +248,7 @@ class R {static class string {
 class BuildConfig {static final String APPLICATION_ID="test";}
 class Preferences {
  static final String ALLOW_AUTO_CAPTIONS="allowAutoCaptions";
+ static final String ORIGINAL_FIRST="originalFirst";
  Map<String,Boolean> flags=new HashMap<>(); Preferences(LensApplication a){}
  boolean flag(String k,boolean d){return flags.getOrDefault(k,d);}
  void putFlag(String k,boolean v){flags.put(k,v);}

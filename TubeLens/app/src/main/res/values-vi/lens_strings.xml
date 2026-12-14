@@ -113,4 +113,7 @@
     <string name="lens_api_auth_failed">Kiểm tra khóa API OpenAI có hợp lệ và có quyền truy cập mô hình hay không.</string>
     <string name="lens_translation_failed">Không thể hoàn tất bản dịch. Hãy thử lại.</string>
     <string name="lens_connection_failed">Không kết nối được. Hãy kiểm tra mạng và thử lại.</string>
+    <string name="lens_display_order">Thứ tự hiển thị bản dịch</string>
+    <string name="lens_translation_first">Bản dịch trước</string>
+    <string name="lens_original_first">Bản gốc trước</string>
 </resources>

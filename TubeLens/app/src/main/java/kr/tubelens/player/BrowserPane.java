@@ -43,6 +43,7 @@ final class BrowserPane extends FrameLayout {
     private volatile WebExtension.Port port;
     private volatile boolean disposed;
     private int lastRevision=-1;
+    private boolean lastOriginalFirst;
     private String lastQuality="";
     private volatile int document;
     boolean canBack;
@@ -338,9 +339,16 @@ final class BrowserPane extends FrameLayout {
         if(port==null||disposed)return;
         syncQuality();
         int revision=host.app.revision.get();
+        boolean originalFirst=host.app.prefs.flag(Preferences.ORIGINAL_FIRST,false);
         if(lastRevision!=revision){
-            try{port.postMessage(host.app.config());lastRevision=revision;}
-            catch(Exception ignored){}
+            try{
+                port.postMessage(host.app.config());lastRevision=revision;lastOriginalFirst=originalFirst;
+            }catch(Exception ignored){}
+        }else if(lastOriginalFirst!=originalFirst){
+            try{
+                port.postMessage(new JSONObject().put("op","displayOrder").put("originalFirst",originalFirst));
+                lastOriginalFirst=originalFirst;
+            }catch(Exception ignored){}
         }
     }
     void translate(JSONObject request){

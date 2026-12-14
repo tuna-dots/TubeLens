@@ -113,4 +113,7 @@
     <string name="lens_api_auth_failed">ตรวจสอบว่าคีย์ OpenAI API ใช้งานได้และเข้าถึงโมเดลนี้ได้</string>
     <string name="lens_translation_failed">แปลไม่สำเร็จ ลองอีกครั้ง</string>
     <string name="lens_connection_failed">เชื่อมต่อไม่ได้ ตรวจสอบเครือข่ายแล้วลองอีกครั้ง</string>
+    <string name="lens_display_order">ลำดับการแสดงคำแปล</string>
+    <string name="lens_translation_first">แสดงคำแปลก่อน</string>
+    <string name="lens_original_first">แสดงต้นฉบับก่อน</string>
 </resources>

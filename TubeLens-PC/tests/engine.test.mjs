@@ -23,6 +23,78 @@ test('API session uses text models, never falls back to OAuth and forgets the cr
   await assert.rejects(engine.run(req),/signed_out/);
 });
 
+test('a validated API key can restore in a new helper and a cold logout removes only the selected provider',async()=>{
+  const profile='00000000-0000-4000-8000-000000000001';
+  const otherProfile='00000000-0000-4000-8000-000000000002';
+  const key='sk-'+'y'.repeat(24);
+  const rejected='sk-'+'z'.repeat(24);
+  const slot=(id,provider)=>id+':'+provider;
+  const records=new Map([
+    [slot(profile,'anthropic'),'sk-ant-'+'a'.repeat(24)],
+    [slot(otherProfile,'api'),'sk-'+'b'.repeat(24)]
+  ]);
+  const vault={
+    read:async(id,provider)=>records.get(slot(id,provider)),
+    write:async(id,provider,value)=>records.set(slot(id,provider),value),
+    erase:async(id,provider)=>records.delete(slot(id,provider))
+  };
+  const unexpectedOAuth=()=>assert.fail('Unexpected OAuth access');
+  const newEngine=()=>new Engine({
+    connected:false,token:unexpectedOAuth,restore:unexpectedOAuth,logout:unexpectedOAuth
+  },async(url,{headers})=>{
+    if(headers.Authorization==='Bearer '+rejected)return new Response(null,{status:401});
+    assert.equal(headers.Authorization,'Bearer '+key);
+    if(url==='https://api.openai.com/v1/models')return Response.json({data:[{id:'gpt-4o'}]});
+    assert.equal(url,'https://api.openai.com/v1/responses');
+    return new Response(fixtureStream([{id:0,text:'하나'},{id:1,text:'둘'}]));
+  },undefined,{vault,profile});
+  const fresh=newEngine();
+  const models={type:'models',provider:'api'};
+  const connect={type:'apiConnect',provider:'api',key};
+  await assert.rejects(fresh.run(models),{message:'signed_out'});
+  await assert.rejects(fresh.run({...connect,key:rejected}),{message:'signed_out'});
+  assert.equal(records.has(slot(profile,'api')),false);
+  await fresh.run(connect);
+  await assert.rejects(fresh.run({...connect,key:rejected}),{message:'signed_out'});
+  await fresh.run({type:'cancel'});
+  assert.equal(records.get(slot(profile,'api')),key);
+
+  const restored=newEngine();
+  const reply=await restored.run(models);
+  assert.deepEqual(reply,{models:[{slug:'gpt-4o',name:'gpt-4o'}]});
+  assert.equal(JSON.stringify(restored).includes(key),false);
+  assert.deepEqual(await restored.run({...message,provider:'api',model:'gpt-4o'}),{translations:['하나','둘']});
+
+  await newEngine().run({type:'logout',provider:'api'});
+  assert.equal(records.has(slot(profile,'api')),false);
+  assert.equal(records.size,2);
+  await assert.rejects(newEngine().run(models),{message:'signed_out'});
+});
+
+test('an API key write that is in progress cannot repopulate the vault after sign-out', {timeout:3000},async()=>{
+  const profile='00000000-0000-4000-8000-000000000001';
+  let stored,releaseWrite,startWrite;
+  const started=new Promise(resolve=>{startWrite=resolve;});
+  const release=new Promise(resolve=>{releaseWrite=resolve;});
+  const vault={
+    write:async(_id,_provider,key)=>{
+      startWrite();
+      await release;
+      stored=key;
+    },
+    erase:async()=>{stored=undefined;}
+  };
+  const engine=new Engine({connected:false},async()=>Response.json({data:[{id:'gpt-4o'}]}),
+    undefined,{vault,profile});
+  const connecting=assert.rejects(engine.run({type:'apiConnect',provider:'api',key:'sk-'+'x'.repeat(24)}),
+    {message:'disabled'});
+  await started;
+  const signedOut=engine.run({type:'logout',provider:'api'});
+  releaseWrite();
+  await Promise.all([connecting,signedOut]);
+  assert.equal(stored,undefined);
+});
+
 const textModes={input_modalities:['text','image'],output_modalities:['text']};
 const chatResponse=content=>({choices:[{finish_reason:'stop',message:{content}}]});
 const services=[

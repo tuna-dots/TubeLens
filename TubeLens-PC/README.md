@@ -1,4 +1,4 @@
-# TubeLens Desktop 0.1.6
+# TubeLens Desktop 0.1.8
 
 [한국어](#한국어) · [English](#english)
 
@@ -40,13 +40,13 @@ Windows에서는 Chrome, Brave, Vivaldi, Opera, 웨일이 Chrome 호스트 등�
 
 ### 소스 ZIP으로 수동 설치
 
-`TubeLens-PC-0.1.6.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
+`TubeLens-PC-0.1.8.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
 
 ### ChatGPT 연결
 
 브라우저의 TubeLens 아이콘에서 설정을 열고, 문구를 OpenAI에 전송하는 데 동의한 뒤 **Continue with ChatGPT**를 누릅니다. 브라우저의 OpenAI 로그인 화면에서 본인 계정으로 권한을 승인하고 TubeLens 설정으로 돌아옵니다. 해당 계정에 제공되는 모델과 번역 언어를 선택합니다. 이 흐름에는 별도 API 키가 필요 없습니다. 번역은 본인 ChatGPT 계정의 플랜 사용량이나 크레딧을 사용합니다. [OpenAI 로그인 안내](https://developers.openai.com/siwc/token-sharing-open-source/sign-in) · [ChatGPT 사용량 설정](https://chatgpt.com/settings/usage)
 
-Windows에서는 업데이트 후 처음 한 번 ChatGPT에 다시 로그인합니다. 이후 같은 브라우저 프로필에서 전송 동의가 유효하면 브라우저나 연결 프로그램을 다시 시작해도 모델을 조회하거나 첫 번역을 요청할 때 연결을 복원합니다. macOS와 Linux에서는 연결 프로그램의 메모리에만 세션을 보관하므로 종료 후 다시 로그인해야 합니다. [개인정보 처리 안내](PRIVACY.md)
+Windows에서는 같은 브라우저 프로필과 Windows 계정에서 전송 동의가 유효하면 브라우저나 연결 프로그램을 다시 시작해도 연결을 복원합니다. 저장된 연결이 없으면 한 번 로그인하세요. macOS와 Linux에서는 세션이 연결 프로그램의 메모리에 보관되므로 종료 후 다시 로그인합니다. [개인정보 처리 안내](PRIVACY.md)
 
 ### Ollama로 이 컴퓨터에서 번역
 
@@ -57,6 +57,8 @@ Windows에서는 업데이트 후 처음 한 번 ChatGPT에 다시 로그인합�
 연결 프로그램은 이 컴퓨터의 루프백 주소 `127.0.0.1:11434`로만 Ollama에 연결합니다. 번역은 설치된 모델로 기기에서 처리하며, 새 모델 다운로드에는 인터넷 연결이 필요합니다. 모델 추천에는 감지된 메모리와 여유 디스크 공간 등을 사용합니다. 번역 속도나 품질은 실측하지 않습니다. [개인정보 처리 안내](PRIVACY.md)
 
 ### 사용 범위와 한계
+
+원문을 함께 표시할 때 제목·설명·댓글·실시간 채팅의 표시 순서를 선택할 수 있습니다. 기본값은 번역 먼저입니다. 원문 먼저를 선택하면 번역문이 작은 회색 글씨로 아래에 표시됩니다. 자막은 기존 방식을 유지합니다.
 
 - `www.youtube.com`과 `m.youtube.com`의 시청 페이지에서 **번역** 버튼으로 제목과 설명을 번역할 수 있습니다. 번역 언어는 17개입니다.
 - 자동 번역은 처음에 꺼져 있습니다. 설정에서 켠 뒤 자막, 화면에 보이는 댓글, 실시간 채팅 중 필요한 항목을 선택합니다. YouTube에서 자막을 켜고 **자막 원문 언어 우선순위**에서 원하는 언어를 순서대로 추가하세요. 기본 순서는 한국어 → 일본어 → 영어 → 기타 언어입니다. **자동 생성 자막 허용**을 켜면 제작자 자막이 없을 때 자동 생성 자막을 사용합니다. YouTube 자동 번역 트랙은 제외하며 번역 대상과 같은 언어의 자막은 전송하지 않습니다.
@@ -70,9 +72,9 @@ Windows에서는 업데이트 후 처음 한 번 ChatGPT에 다시 로그인합�
 
 ### 제거
 
-1. TubeLens 설정에서 **연결 해제 및 동의 철회**를 누릅니다. Windows에서 이 프로필에 저장된 연결을 지우고, 갱신 토큰이 있으면 OpenAI에 폐기를 요청합니다. 원격 폐기를 확인할 수 없다면 ChatGPT 설정에서도 TubeLens 연결을 확인합니다. [ChatGPT 설정](https://chatgpt.com/settings)
+1. TubeLens 설정에서 연결했던 클라우드 서비스를 선택하고 **연결 해제 및 동의 철회** 또는 **API 키 삭제**를 누릅니다. Windows에서는 이 프로필에 저장된 인증 정보도 지웁니다. ChatGPT 갱신 토큰이 있으면 OpenAI에 폐기를 요청합니다. 원격 폐기를 확인할 수 없다면 ChatGPT 설정에서도 TubeLens 연결을 확인합니다. [ChatGPT 설정](https://chatgpt.com/settings)
 2. 브라우저의 확장 관리 페이지에서 TubeLens를 제거합니다. Firefox는 `about:debugging#/runtime/this-firefox`에서 임시 부가 기능을 제거하거나 브라우저를 종료합니다.
-3. 브라우저를 종료한 뒤 간편 설치에서 해당 브라우저의 **등록 제거**를 선택합니다. 소스 ZIP으로 설치했다면 `node setup.mjs remove <브라우저>`를 실행합니다. Windows에서 확장만 제거하면 해당 프로필의 암호화된 세션 파일이 남을 수 있습니다. 공유 호스트의 마지막 등록을 제거하면 남은 세션 파일과 호스트 파일, 번들 런타임을 삭제합니다. 스크립트는 재로그인에 쓰는 로컬 등록 ID 파일 두 개를 보존합니다. TubeLens를 모든 브라우저에서 제거했고 등록 정보도 지우려면 `~/.tubelens-desktop/chatgpt-client.json`과 `~/.tubelens-desktop/chatgpt-host.json`을 삭제합니다.
+3. 브라우저를 종료한 뒤 간편 설치에서 해당 브라우저의 **등록 제거**를 선택합니다. 소스 ZIP으로 설치했다면 `node setup.mjs remove <브라우저>`를 실행합니다. Windows에서 확장만 제거하면 해당 프로필의 암호화된 인증 정보 파일이 남을 수 있습니다. 공유 호스트의 마지막 등록을 제거하면 남은 인증 정보 파일과 호스트 파일, 번들 런타임을 삭제합니다. 스크립트는 재로그인에 쓰는 로컬 등록 ID 파일 두 개를 보존합니다. TubeLens를 모든 브라우저에서 제거했고 등록 정보도 지우려면 `~/.tubelens-desktop/chatgpt-client.json`과 `~/.tubelens-desktop/chatgpt-host.json`을 삭제합니다.
 
 TubeLens에서 연결을 해제하거나 TubeLens를 제거해도 설치된 모델은 Ollama에 남습니다.
 
@@ -118,13 +120,13 @@ On Windows, Chrome, Brave, Vivaldi, Opera, and Whale share the Chrome host regis
 
 ### Manual installation from source ZIP
 
-`TubeLens-PC-0.1.6.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
+`TubeLens-PC-0.1.8.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
 
 ### Connect ChatGPT
 
 Click the TubeLens icon to open settings. Consent to sending selected text to OpenAI, then choose **Continue with ChatGPT**. Authorize the connection with your own account on the OpenAI page, then return to TubeLens and select an available model and target language. The flow requires no separate API key. Translations use your ChatGPT plan allowance or credits. [OpenAI sign-in guide](https://developers.openai.com/siwc/token-sharing-open-source/sign-in) · [ChatGPT usage settings](https://chatgpt.com/settings/usage)
 
-Sign in to ChatGPT once after updating on Windows. After restarting the browser or helper, TubeLens can restore the connection in the same browser profile when you request the model list or make your first authorized translation request, while your consent is in effect. On macOS and Linux, the helper keeps the session in memory. Sign in again after it exits. [Privacy notice](PRIVACY.md)
+On Windows, TubeLens can restore the connection after the browser or helper restarts when you use the same browser profile and Windows account and your consent is still in effect. Sign in once if you have no saved connection. On macOS and Linux, the helper keeps the session in memory. Sign in again after it exits. [Privacy notice](PRIVACY.md)
 
 ### Translate on this computer with Ollama
 
@@ -135,6 +137,8 @@ Sign in to ChatGPT once after updating on Windows. After restarting the browser 
 The helper connects to Ollama only at this computer's loopback address, `127.0.0.1:11434`. Installed models translate on the device. Downloading a model requires an internet connection. Recommendations use detected memory, free disk space, and other hardware information. TubeLens does not benchmark translation speed or quality. [Privacy notice](PRIVACY.md)
 
 ### What it supports
+
+When both languages are visible, choose which text appears first in titles, descriptions, comments and live chat. Translations appear first by default. Choose **Original first** to show the translation underneath in smaller gray text. Caption display stays the same.
 
 - Use the **Translate** buttons to translate titles and descriptions on supported watch pages on `www.youtube.com` and `m.youtube.com`. There are 17 target languages.
 - Automatic translation starts off. Turn it on and select captions, visible comments, live chat, or a combination. Turn on CC in YouTube. You can set your source language order independently of the translation target. The default order is Korean, Japanese, English, then other available languages. Enable auto-generated captions to use them when no creator tracks are available. TubeLens excludes YouTube auto-translations and leaves captions in the target language untouched without sending them for translation.
@@ -148,9 +152,9 @@ The helper connects to Ollama only at this computer's loopback address, `127.0.0
 
 ### Uninstall
 
-1. Choose **Disconnect & withdraw consent** in TubeLens settings. On Windows, this clears the saved connection for this profile. TubeLens requests revocation from OpenAI if a refresh token is available. If remote revocation cannot be confirmed, check the TubeLens connection in ChatGPT settings too. [ChatGPT settings](https://chatgpt.com/settings)
+1. Select the cloud service you connected to in TubeLens settings and choose **Disconnect and withdraw consent** or **Delete API key**. On Windows, this also clears the saved credential for this profile. TubeLens requests revocation from OpenAI if a ChatGPT refresh token is available. If remote revocation cannot be confirmed, check the TubeLens connection in ChatGPT settings too. [ChatGPT settings](https://chatgpt.com/settings)
 2. Remove TubeLens from your browser’s extensions page. In Firefox, remove the temporary add-on at `about:debugging#/runtime/this-firefox` or exit the browser.
-3. Close the browser, then choose **Remove registration** for it in the guided installer. If you used the source ZIP, run `node setup.mjs remove <browser>` instead. If you remove only the extension on Windows, the profile’s encrypted session file can be left behind. Removing the last registration for a shared host deletes any remaining session files along with the host and bundled runtime. The script keeps the two local registration files for future sign-ins. After removing TubeLens from all browsers, you can also delete `~/.tubelens-desktop/chatgpt-client.json` and `~/.tubelens-desktop/chatgpt-host.json` to remove those identifiers.
+3. Close the browser, then choose **Remove registration** for it in the guided installer. If you used the source ZIP, run `node setup.mjs remove <browser>` instead. If you remove only the extension on Windows, the profile’s encrypted credential files can be left behind. Removing the last registration for a shared host deletes any remaining credential files along with the host and bundled runtime. The script keeps the two local registration files for future sign-ins. After removing TubeLens from all browsers, you can also delete `~/.tubelens-desktop/chatgpt-client.json` and `~/.tubelens-desktop/chatgpt-host.json` to remove those identifiers.
 
 Ollama keeps installed models if you disconnect or uninstall TubeLens.
 
@@ -162,11 +166,15 @@ TubeLens Desktop source is licensed under the GNU General Public License v3.0 on
 
 설정에서 **OpenAI API**, **Anthropic Claude API**, **Google Gemini Developer API**, **xAI Grok API**, **OpenRouter API** 중 하나를 선택합니다. 전송 대상과 공급자의 사용 요금을 확인하고 동의한 뒤 본인 키를 입력해 연결합니다. 모델 목록에서 텍스트 번역 모델을 선택하세요. API 사용량은 해당 공급자가 청구하거나 한도에 반영합니다. OpenRouter는 선택한 모델을 호스팅하는 서비스에 번역 텍스트를 전달합니다. [개인정보 처리 안내](PRIVACY.md)
 
-연결 프로그램은 키 하나를 메모리에만 보관합니다. **API 키 삭제**로 기기의 키를 지우고 전송 동의를 철회할 수 있습니다. 연결 프로그램을 다시 시작하면 키를 다시 입력합니다. 공급자를 바꾸면 기존 연결·모델·동의가 초기화되고 자동 번역이 꺼집니다. 새 공급자에 동의한 뒤 다시 연결하세요. 키 자체를 폐기하려면 발급한 공급자의 계정에서 삭제합니다.
+Windows에서는 연결 프로그램이 개인 API 키를 현재 Windows 계정의 DPAPI로 보호해 저장합니다. 같은 브라우저 프로필에서 연결을 다시 사용할 때 키를 다시 입력할 필요가 없습니다. macOS와 Linux에서는 연결 프로그램이 종료되면 키를 다시 입력합니다. **API 키 삭제**로 기기에 저장된 키를 지우고 전송 동의를 철회할 수 있습니다. 키 자체를 폐기하려면 발급한 공급자의 계정에서 삭제합니다.
 
 In settings, choose **OpenAI API**, **Anthropic Claude API**, **Google Gemini Developer API**, **xAI Grok API**, or **OpenRouter API**. Review who will receive your text and how they bill, consent to transmission, and connect with your own API key. Choose a text model from the model list. API usage counts toward the selected provider’s billing or quota. OpenRouter sends translation text to a service that hosts the selected model. [Privacy notice](PRIVACY.md)
 
-The helper keeps one API key in memory. Select **Delete API key** to clear the local copy and withdraw consent. Enter the key again after the helper restarts. Switching services disconnects the previous service, clears its model and consent, and turns automatic translation off. Consent to the new service before reconnecting. Revoke the key with its issuer to invalidate it.
+On Windows, the helper saves the API key using DPAPI protection tied to your Windows account, so you can reuse the connection in the same browser profile. On macOS and Linux, enter the key again after the helper exits. Select **Delete API key** to clear the local copy and withdraw consent. Revoke the key with its issuer to invalidate it.
+
+ChatGPT나 개인 API를 쓰다가 로컬 번역으로 전환하면 기존 클라우드 연결과 동의, 모델 선택이 보관됩니다. 같은 클라우드 서비스를 다시 선택하면 보관한 연결을 복원합니다. macOS와 Linux에서 인증 정보는 연결 프로그램이 실행 중일 때만 유지됩니다. 다른 클라우드 서비스를 선택하면 이전 연결과 동의는 해제됩니다. 번역 방식이 바뀔 때마다 자동 번역은 꺼집니다.
+
+Switching from ChatGPT or a personal API to local translation keeps the previous cloud connection, consent, and model selection. Select the same cloud service to restore the connection. On macOS and Linux, credentials are available while the helper is still running. Choosing a different cloud service disconnects the previous one and clears its consent. Automatic translation turns off each time you switch services.
 
 ## 업데이트 · Updates
 

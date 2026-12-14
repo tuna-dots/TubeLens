@@ -113,4 +113,7 @@
     <string name="lens_api_auth_failed">Verifica che la chiave API di OpenAI sia valida e abbia accesso al modello.</string>
     <string name="lens_translation_failed">Impossibile completare la traduzione. Riprova.</string>
     <string name="lens_connection_failed">Connessione non riuscita. Controlla la rete e riprova.</string>
+    <string name="lens_display_order">Ordine di visualizzazione della traduzione</string>
+    <string name="lens_translation_first">Prima la traduzione</string>
+    <string name="lens_original_first">Prima l’originale</string>
 </resources>

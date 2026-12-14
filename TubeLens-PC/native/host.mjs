@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import {homedir} from 'node:os';
 import {dirname,join} from 'node:path';
-import {Account,WindowsSessionStore} from './auth.mjs';
+import {Account,WindowsSessionStore,isSessionProfile} from './auth.mjs';
+import {apiVault} from './api-vault.mjs';
 import {Engine,Failure,isApiService} from './engine.mjs';
 import {mkdirSync} from 'node:fs';
 import {isUpdateCommand,runUpdate} from './update.mjs';
@@ -13,7 +14,7 @@ const registrationDir=dirname(process.argv[1]);
 const managed=process.argv[1]===join(registrationDir,'launch.mjs')&&
   process.argv[2]==='chrome-extension://lhihngininnhkoioglgmgdkkaonffomb/';
 mkdirSync(directory,{recursive:true,mode:0o700});
-let account=new Account(directory),engine=new Engine(account),boundProfile;
+let account=new Account(directory),engine=new Engine(account),boundProfile,boundProvider;
 let buf=Buffer.alloc(0),running=0;
 function send(msg){
   const body=Buffer.from(JSON.stringify(msg));
@@ -31,20 +32,25 @@ async function dispatch(m){
       const result=await runUpdate(m,{dir:registrationDir,managed});
       return send({id,ok:true,...result});
     }
-    // Each port belongs to one browser profile. An update check may precede sign-in.
+    // Each bound port belongs to one profile and provider. Updates may precede sign-in.
+    const provider=m.provider??'chatgpt';
     if(process.platform==='win32'&&m.profile!==undefined){
-      if(!['login','models','logout'].includes(m.type)||isApiService(m.provider)||m.provider==='local'||
+      const api=isApiService(provider);
+      const operations=api?['apiConnect','models','logout']:['login','models','logout'];
+      if(!isSessionProfile(m.profile)||!(api||provider==='chatgpt')||!operations.includes(m.type)||
           (boundProfile&&boundProfile!==m.profile))throw new Failure('invalid');
       if(!boundProfile){
-        const store=new WindowsSessionStore(registrationDir,m.profile);
         if(account.connected||engine.models.length)throw new Failure('invalid');
+        const store=api?undefined:new WindowsSessionStore(registrationDir,m.profile);
         engine.cancel();
         account.close();
         account=new Account(directory,store);
-        engine=new Engine(account);
+        engine=new Engine(account,undefined,undefined,api?{vault:apiVault,profile:m.profile}:undefined);
         boundProfile=m.profile;
+        boundProvider=provider;
       }
     }
+    if(boundProvider&&provider!==boundProvider&&m.type!=='cancel')throw new Failure('invalid');
     const result=await engine.run(m,open=>send({id,open}));
     send({id,ok:true,...result});
   }catch(e){

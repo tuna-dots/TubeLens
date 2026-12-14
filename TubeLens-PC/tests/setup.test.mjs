@@ -229,6 +229,11 @@ test('Windows Chromium writes its own key and Chrome-compatible targets share ow
   assert.equal(values.size, 2);
     const savedSession = path.join(chrome.dir, 'session-802a4eba-adfb-44c7-9858-7c6fbf342a7e.dpapi');
     const unrelated = path.join(chrome.dir, 'session-user.dpapi');
+    const vault = path.join(chrome.dir,'api-keys');
+    fs.mkdirSync(vault);
+    const apiFile = path.join(vault,path.basename(savedSession));
+    fs.writeFileSync(apiFile,'test ciphertext');
+    fs.writeFileSync(path.join(vault,'unrelated.txt'),'preserve');
     fs.writeFileSync(savedSession, 'mock ciphertext');
     fs.writeFileSync(unrelated, 'other');
   for (const browser of ['chrome', 'brave', 'opera', 'whale']) {
@@ -236,7 +241,10 @@ test('Windows Chromium writes its own key and Chrome-compatible targets share ow
     assert.equal(values.get(chrome.registry), chrome.manifest);
   }
     assert.ok(fs.existsSync(savedSession));
+    assert.ok(fs.existsSync(apiFile));
     runSetup('remove', 'vivaldi', opts);
+    assert.equal(fs.existsSync(apiFile),false);
+    assert.ok(fs.existsSync(path.join(vault,'unrelated.txt')));
     assert.equal(fs.existsSync(savedSession),false);
     assert.ok(fs.existsSync(unrelated));
   assert.equal(values.has(chrome.registry), false);

@@ -4,7 +4,8 @@ import path from 'node:path';
 import {createHash, randomUUID} from 'node:crypto';
 
 const legacyParts = ['host.mjs', 'engine.mjs', 'auth.mjs', 'update.mjs', 'payload.mjs'];
-export const nativeParts = [...legacyParts, 'hardware.mjs', 'ollama.mjs'];
+const localParts = [...legacyParts, 'hardware.mjs', 'ollama.mjs'];
+export const nativeParts = [...localParts, 'api-vault.mjs'];
 export const extensionId = 'lhihngininnhkoioglgmgdkkaonffomb';
 export const currentDirectory = 'current';
 const previousDirectory = '.previous-payload';
@@ -52,7 +53,8 @@ export function payloadVersion(directory) {
     throw Error('Incomplete managed installation');
   }
   const version = extensionVersion(fs.readFileSync(path.join(directory, 'extension', 'manifest.json'), 'utf8'));
-  const parts = compareVersions(version, '0.1.5') < 0 ? legacyParts : nativeParts;
+  const parts = compareVersions(version, '0.1.5') < 0 ? legacyParts :
+    compareVersions(version,'0.1.7') < 0 ? localParts : nativeParts;
   if (!parts.every(file => owned(path.join(directory, 'native', file), false))) {
     throw Error('Incomplete managed installation');
   }

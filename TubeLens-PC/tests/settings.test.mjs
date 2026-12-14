@@ -9,7 +9,7 @@ const [html, locales, script] = await Promise.all(['settings.html', 'locales.js'
 const strings = vm.runInNewContext(locales + '\nclientStrings');
 const modelList = {ok: true, models: [{name: 'Fixture', slug: 'fixture'}]};
 
-async function panel({settings, language = 'en', respond} = {}) {
+async function panel({settings, language = 'en', userAgent = '', respond} = {}) {
   const elements = new Map();
   const messages = [];
   const saves = [];
@@ -65,10 +65,13 @@ async function panel({settings, language = 'en', respond} = {}) {
         return {ok:true};
       }
       if (message.type==='logout'||message.type==='switchProvider'){
-        stored={...stored,provider:message.choice??message.provider,binding:message.binding+1,consent:false,
-          consentProvider:null,enabled:false,model:''};
+        const oldValue=stored;
+        const custom=respond?.(message);
+        stored=custom?.settings??{...stored,provider:message.choice??message.provider,binding:message.binding+1,
+          consent:false,consentProvider:null,enabled:false,model:''};
         saves.push({settings:structuredClone(stored)});
-        return {ok:true,settings:structuredClone(stored)};
+        storageListener({settings:{oldValue,newValue:stored}},'local');
+        return custom??{ok:true,settings:structuredClone(stored)};
       }
       const custom = respond?.(message);
       if(custom) return custom;
@@ -77,7 +80,7 @@ async function panel({settings, language = 'en', respond} = {}) {
     }},
   };
   const context = {
-    chrome, document, navigator: {languages: [language]},
+    chrome, document, navigator: {languages: [language], userAgent},
     Option: class { constructor(text, value) { Object.assign(this, {text, value}); } },
   };
   vm.runInNewContext(locales + '\n' + script, context);
@@ -103,10 +106,10 @@ test('automatic translation is a described switch with localized status and help
   assert.match(html, /<span id="autoStatus" role="status" aria-atomic="true">/);
   assert.equal(Object.keys(strings).length, 17);
   for (const [language, ui] of Object.entries(strings)) {
-    for (const key of ['autoTitle', 'autoOn', 'autoOff', 'autoPaused', 'autoHint', 'autoConnect','providerCost','routerPrivacy','getKey','updatesTitle','autoInstall','updateHint','applyUpdate',
+    for (const key of ['autoTitle', 'autoOn', 'autoOff', 'autoPaused', 'autoHint', 'autoConnect','providerCost','routerPrivacy','getKey','switchHint','updatesTitle','autoInstall','updateHint','applyUpdate',
       'releaseDownloads','updateIdle','updateAvailable','updateRestart','updateManual','updateBusy','updateFailure','updateLastChecked',
       'captionPriorityTitle','captionPriorityHint','captionAutomatic','captionLanguage','captionAdd','captionReset','captionUp','captionDown',
-      'captionRemove','captionSameLanguage','captionAutoLabel','captionAutoHint']) {
+      'captionRemove','captionSameLanguage','captionAutoLabel','captionAutoHint','dual','displayOrder','translationFirst','originalFirst']) {
       assert.ok(ui[key]?.trim(), `${language} ${key}`);
     }
     const {element, document} = await panel({language});
@@ -115,6 +118,21 @@ test('automatic translation is a described switch with localized status and help
     assert.equal(element('autoStatus').textContent, ui.autoOff);
     assert.equal(element('autoConnect').textContent, ui.autoConnect);
   }
+});
+
+test('the display order is saved independently of bilingual visibility and follows external settings changes', async () => {
+  const {element, change, saves, updateSettings} = await panel();
+  assert.equal(element('displayOrder').value, 'translation-first');
+  await change('displayOrder', 'value', 'original-first');
+  assert.equal(saves.at(-1).settings.displayOrder, 'original-first');
+  await change('dual', 'checked', false);
+  assert.equal(element('displayOrder').disabled, true);
+  assert.equal(saves.at(-1).settings.displayOrder, 'original-first');
+  updateSettings({dual: true, displayOrder: 'translation-first'});
+  assert.equal(element('displayOrder').disabled, false);
+  assert.equal(element('displayOrder').value, 'translation-first');
+  const restored = await panel({settings: {displayOrder: 'original-first'}});
+  assert.equal(restored.element('displayOrder').value, 'original-first');
 });
 
 test('caption source preference adds, moves, removes and resets languages independently from target', async () => {
@@ -248,6 +266,47 @@ test('new API services require fresh consent and explicit model selection',async
   assert.equal(element('consent').checked,false);
   assert.equal(element('model').value,'');
   assert.deepEqual(messages.at(-1),{type:'switchProvider',provider:'openrouter',binding:1,choice:'gemini'});
+});
+
+test('returning to the saved cloud provider loads models without entering credentials or enabling automatic translation',async()=>{
+  const cloud={provider:'anthropic',consent:true,consentProvider:'anthropic',model:'chosen'};
+  const restored={...cloud,binding:5,enabled:false};
+  const models=[{name:'First',slug:'first'},{name:'Chosen',slug:'chosen'}];
+  const {element,change,click,messages,saves}=await panel({
+    userAgent:'Mozilla/5.0 (Windows NT 10.0)',
+    settings:{...cloud,binding:3,enabled:true},
+    respond:message=>{
+      if(message.type==='models')return {ok:true,models};
+      if(message.type==='localInfo')return {ok:true,models:[]};
+      if(message.type==='switchProvider'){
+        return {ok:true,settings:message.choice==='local'
+          ?{provider:'local',binding:4,enabled:false,consent:false,model:''}
+          :restored};
+      }
+    },
+  });
+  assert.equal(element('enabled').checked,true);
+  assert.equal(element('keyStorage').textContent,strings.en.encrypted);
+  await change('provider','value','local');
+  assert.equal(element('enabled').checked,false);
+  assert.equal(element('consent').checked,false);
+  await change('provider','value','anthropic');
+  assert.deepEqual(messages.slice(-2),[
+    {type:'switchProvider',provider:'local',binding:4,choice:'anthropic'},
+    {type:'models',provider:'anthropic',binding:5},
+  ]);
+  assert.equal(element('consent').checked,true);
+  assert.equal(element('model').value,'chosen');
+  assert.equal(element('status').textContent,strings.en.ready);
+  assert.equal(element('key').hidden,true);
+  assert.equal(element('key').value,'');
+  assert.equal(element('enabled').checked,false);
+  assert.deepEqual(saves.at(-1),{settings:restored});
+  assert.ok(messages.every(message=>!Object.hasOwn(message,'key')));
+  await click('logout');
+  assert.equal(element('consent').checked,false);
+  assert.equal(element('model').value,'');
+  assert.deepEqual(messages.at(-1),{type:'logout',provider:'anthropic',binding:5});
 });
 
 test('managed installations expose opt-in and manual install, then require a browser restart', async () => {

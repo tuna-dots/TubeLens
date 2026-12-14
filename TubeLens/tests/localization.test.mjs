@@ -23,6 +23,10 @@ test('every display language includes settings, consent text and its formatting 
     for(const [key,value] of en){
       assert.deepEqual(placeholders(localized.get(key)),placeholders(value),code+' '+key);
     }
+    for(const key of ['lens_display_order','lens_translation_first','lens_original_first']){
+      assert.ok(localized.get(key),code+' '+key);
+      if(code!=='en')assert.notEqual(localized.get(key),en.get(key),code+' '+key);
+    }
     for(const key of ['lens_disclosure_content','lens_privacy_details','lens_service_notice']){
       assert.ok(localized.get(key).includes('\\n\\n'),code+' '+key);
       if(code!=='en')assert.notEqual(localized.get(key),en.get(key),code+' '+key);

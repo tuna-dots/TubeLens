@@ -113,4 +113,7 @@
     <string name="lens_api_auth_failed">请检查 OpenAI API 密钥是否有效并有权使用此模型。</string>
     <string name="lens_translation_failed">未能完成翻译。请重试。</string>
     <string name="lens_connection_failed">连接失败。请检查网络后重试。</string>
+    <string name="lens_display_order">翻译显示顺序</string>
+    <string name="lens_translation_first">译文在前</string>
+    <string name="lens_original_first">原文在前</string>
 </resources>

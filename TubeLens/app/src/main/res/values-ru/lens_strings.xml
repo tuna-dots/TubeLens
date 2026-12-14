@@ -113,4 +113,7 @@
     <string name="lens_api_auth_failed">Проверьте, что ключ OpenAI API действителен и даёт доступ к модели.</string>
     <string name="lens_translation_failed">Не удалось завершить перевод. Повторите попытку.</string>
     <string name="lens_connection_failed">Ошибка подключения. Проверьте сеть и повторите попытку.</string>
+    <string name="lens_display_order">Порядок отображения перевода</string>
+    <string name="lens_translation_first">Сначала перевод</string>
+    <string name="lens_original_first">Сначала оригинал</string>
 </resources>

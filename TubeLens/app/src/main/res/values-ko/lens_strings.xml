@@ -113,4 +113,7 @@
     <string name="lens_api_auth_failed">OpenAI API 키가 유효하고 모델을 사용할 권한이 있는지 확인해 주세요.</string>
     <string name="lens_translation_failed">번역을 완료하지 못했습니다. 다시 시도해 주세요.</string>
     <string name="lens_connection_failed">연결에 실패했습니다. 네트워크를 확인하고 다시 시도해 주세요.</string>
+    <string name="lens_display_order">번역 표시 순서</string>
+    <string name="lens_translation_first">번역 먼저</string>
+    <string name="lens_original_first">원문 먼저</string>
 </resources>

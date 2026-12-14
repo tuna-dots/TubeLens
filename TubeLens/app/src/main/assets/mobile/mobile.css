@@ -318,6 +318,13 @@ html[data-tubelens-mode] .tubelens-result{
   display:block!important;white-space:pre-wrap;overflow-wrap:anywhere;font:500 calc(15px * var(--tubelens-scale))/1.5 Roboto,'Noto Sans KR',sans-serif;
   color:var(--tubelens-fg);margin:1px 0 2px;max-width:100%;min-width:0;
 }
+html[data-tubelens-mode] .tubelens-result[data-tubelens-secondary]{
+  font-size:calc(12.5px * var(--tubelens-scale));font-weight:400;line-height:1.48;color:var(--tubelens-original)
+}
+html[data-tubelens-mode] [data-tubelens-source=primary],
+html[data-tubelens-mode] [data-tubelens-source=primary] :is(span,a,yt-formatted-string,yt-attributed-string,b,i){
+  font-size:calc(15px * var(--tubelens-scale))!important
+}
 html[data-tubelens-mode] [data-tubelens-source=secondary],
 html[data-tubelens-reader=comments] ytd-comments#comments #content-text[data-tubelens-source=secondary]{
   font-family:Roboto,'Noto Sans KR',sans-serif!important;font-weight:400!important;

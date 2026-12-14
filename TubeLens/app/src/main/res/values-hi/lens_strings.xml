@@ -113,4 +113,7 @@
     <string name="lens_api_auth_failed">जाँचें कि आपकी OpenAI API कुंजी मान्य है और मॉडल को ऐक्सेस कर सकती है।</string>
     <string name="lens_translation_failed">अनुवाद पूरा नहीं हो सका। फिर से कोशिश करें।</string>
     <string name="lens_connection_failed">कनेक्शन नहीं हो सका। नेटवर्क जाँचकर फिर से कोशिश करें।</string>
+    <string name="lens_display_order">अनुवाद दिखाने का क्रम</string>
+    <string name="lens_translation_first">अनुवाद पहले</string>
+    <string name="lens_original_first">मूल पाठ पहले</string>
 </resources>

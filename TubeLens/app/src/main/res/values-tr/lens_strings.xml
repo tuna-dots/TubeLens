@@ -113,4 +113,7 @@
     <string name="lens_api_auth_failed">OpenAI API anahtarınızın geçerli olduğunu ve modele erişebildiğini kontrol edin.</string>
     <string name="lens_translation_failed">Çeviri tamamlanamadı. Tekrar deneyin.</string>
     <string name="lens_connection_failed">Bağlantı kurulamadı. Ağınızı kontrol edip tekrar deneyin.</string>
+    <string name="lens_display_order">Çeviri görüntüleme sırası</string>
+    <string name="lens_translation_first">Önce çeviri</string>
+    <string name="lens_original_first">Önce özgün metin</string>
 </resources>

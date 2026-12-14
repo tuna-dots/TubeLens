@@ -23,6 +23,13 @@ test('translation requires explicit consent and automatic enablement', () => {
   assert.equal(settings({target: 'zh-TW'}).target, 'ko');
 });
 
+test('bilingual display defaults to translation first and respects a saved original-first preference', () => {
+  assert.equal(settings().dual, true);
+  assert.equal(settings().displayOrder, 'translation-first');
+  assert.equal(settings({displayOrder: 'invalid'}).displayOrder, 'translation-first');
+  assert.equal(settings({dual: false, displayOrder: 'original-first'}).displayOrder, 'original-first');
+});
+
 test('paths distinguish video pages and chat without accepting arbitrary hosts', () => {
   assert.deepEqual(page(new URL('https://www.youtube.com/watch?v=unit-video')), {id: 'unit-video'});
   assert.deepEqual(page(new URL('https://m.youtube.com/shorts/unit-video')), {id: 'unit-video'});

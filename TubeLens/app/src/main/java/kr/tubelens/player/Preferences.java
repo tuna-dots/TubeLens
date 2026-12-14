@@ -7,6 +7,7 @@ import java.util.*;
 
 public final class Preferences {
     static final String ALLOW_AUTO_CAPTIONS="allowAutoCaptions";
+    static final String ORIGINAL_FIRST="originalFirst";
     private static final String CAPTION_PRIORITY="captionPriority";
     final SharedPreferences store;
     public Preferences(Context c){store=c.getSharedPreferences("settings",Context.MODE_PRIVATE);}

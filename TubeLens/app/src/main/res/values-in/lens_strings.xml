@@ -113,4 +113,7 @@
     <string name="lens_api_auth_failed">Pastikan kunci API OpenAI valid dan memiliki akses ke model.</string>
     <string name="lens_translation_failed">Terjemahan gagal diselesaikan. Coba lagi.</string>
     <string name="lens_connection_failed">Koneksi gagal. Periksa jaringan dan coba lagi.</string>
+    <string name="lens_display_order">Urutan tampilan terjemahan</string>
+    <string name="lens_translation_first">Terjemahan terlebih dahulu</string>
+    <string name="lens_original_first">Teks asli terlebih dahulu</string>
 </resources>

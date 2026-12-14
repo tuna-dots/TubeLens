@@ -27,7 +27,7 @@ const apiKeyPages=new Map([
  ['openrouter','https://openrouter.ai/settings/keys'],
 ]);
 const show=key=>{el('status').textContent=key==='signed_out'?'':ui[key]||ui.failed;};
-let state,connected=false,attempt=0,working=false;
+let state,connected=false,attempt=0,working=false,switching=false;
 const scope=()=>({provider:state.provider,binding:state.binding});
 const sameScope=value=>value.provider===state.provider&&value.binding===state.binding;
 const save=patch=>extApi.runtime.sendMessage({type:'saveSettings',...scope(),patch});
@@ -41,6 +41,7 @@ function readSettings(settings={}){
  return {provider,binding,consent,enabled:consent&&settings.enabled===true,
    model:consent&&typeof settings.model==='string'?settings.model:'',
    captions:settings.captions!==false,comments:settings.comments===true,chat:settings.chat===true,dual:settings.dual!==false,
+   displayOrder:settings.displayOrder==='original-first'?'original-first':'translation-first',
    target:Object.hasOwn(targets,settings.target)?settings.target:language,
    captionPriority:readCaptionPriority(settings.captionPriority),allowAutoCaptions:settings.allowAutoCaptions===true};
 }
@@ -231,6 +232,8 @@ function render(){
  el('provider').value=state.provider;
  el('provider').disabled=working;
  el('target').value=state.target;
+ el('displayOrder').value=state.displayOrder;
+ el('displayOrder').disabled=working||!state.dual;
  el('captionSource').disabled=working;
  renderCaptionPriority();
  el('model').value=state.model;
@@ -239,6 +242,7 @@ function render(){
  renderLocal();
  el('keyLabel').textContent=ui.apiKey.replace('OpenAI',recipient);
  el('cost').textContent=state.provider==='api'?ui.cost:ui.providerCost;
+ el('keyStorage').textContent=isWindows?ui.encrypted:ui.memory;
  el('routing').hidden=state.provider!=='openrouter';
  el('login').hidden=api||local;
  el('remember').hidden=api||local||!isWindows;
@@ -255,7 +259,7 @@ function render(){
  el('login').disabled=api||local||!state.consent||working||connected;
  el('useKey').disabled=!api||!state.consent||working||connected||!el('key').value.trim();
  el('logout').disabled=!state.consent||local&&working;
- el('logout').textContent=local?ui.localDisconnect:api&&connected?ui.erase:ui.logout;
+ el('logout').textContent=local?ui.localDisconnect:api?ui.erase:ui.logout;
  el('consent').disabled=working;
  el('reload').disabled=working||!local&&(!state.consent||!connected);
  el('model').disabled=!connected||working;
@@ -278,6 +282,8 @@ async function request(type,choice){
  }
  if(type==='switchProvider')msg.choice=choice;
  const n=++attempt;
+ const transition=type==='logout'||type==='switchProvider';
+ switching=transition;
  el('key').value='';
  working=true;
  render();
@@ -286,22 +292,34 @@ async function request(type,choice){
  delete msg.key;
  const result=await operation.catch(()=>({error:'host'}));
  if(n!==attempt)return;
- working=false;
- if(!['logout','switchProvider'].includes(type)&&!sameScope(msg)){render();return;}
- if(type==='logout'||type==='switchProvider'){
+ working=switching=false;
+ if(!transition&&!sameScope(msg)){render();return;}
+ if(transition){
    if(result.settings){
-     state=readSettings(result.settings);
+     const next=readSettings(result.settings);
+     if(!sameScope(msg)&&!sameScope(next)){
+       if(state.consent||state.provider==='local')return request('models');
+       render();
+       return;
+     }
+     state=next;
      connected=false;
      el('model').replaceChildren();
    }
    show(result.ok?'signed_out':result.error);
    if(result.settings&&state.provider==='local')return localRequest();
+   if(result.ok&&type==='switchProvider'&&state.consent)return request('models');
  }else if(result.ok&&result.models?.length){
    connected=true;
    const legacy=['chatgpt','api'].includes(state.provider);
    el('model').replaceChildren(new Option('—',''),...result.models.map(m=>new Option(m.name,m.slug)));
-   if(!result.models.some(m=>m.slug===state.model))state.model=legacy?result.models[0].slug:'';
-   await save({model:state.model}).catch(()=>{});show('ready');
+   const model=result.models.some(m=>m.slug===state.model)?state.model:legacy?result.models[0].slug:'';
+   if(model!==state.model){
+     await save({model}).catch(()=>{});
+     if(n!==attempt||!sameScope(msg))return;
+     state.model=model;
+   }
+   show('ready');
  }else{
    connected=false;
    if(state.provider!=='chatgpt'&&state.enabled){state.enabled=false;await save({enabled:false});}
@@ -369,9 +387,14 @@ async function start(){
    const next=readSettings(changes.settings.newValue);
    if(sameScope(next)){
      state.target=next.target;
+     state.dual=next.dual;
+     state.displayOrder=next.displayOrder;
      state.captionPriority=next.captionPriority;
      state.allowAutoCaptions=next.allowAutoCaptions;
      el('target').value=state.target;
+     el('dual').checked=state.dual;
+     el('displayOrder').value=state.displayOrder;
+     el('displayOrder').disabled=working||!state.dual;
      el('allowAutoCaptions').checked=state.allowAutoCaptions;
      renderCaptionPriority();
      return;
@@ -381,9 +404,18 @@ async function start(){
    el('key').value='';
    el('model').replaceChildren();
    connected=false;
+   show('signed_out');
+   if(!switching){
+     attempt++;
+     working=false;
+     if(state.consent||state.provider==='local'){
+       void request('models');
+       return;
+     }
+   }
    render();
  });
- for(const k of [...checks,'model','target'])el(k).onchange=async()=>{
+ for(const k of [...checks,'model','target','displayOrder'])el(k).onchange=async()=>{
    if(k==='consent'&&!el(k).checked){await request('logout');return;}
    const value=checks.includes(k)?el(k).checked:el(k).value;
    const before=scope();
