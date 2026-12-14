@@ -577,6 +577,144 @@ async function commentFixture(browser, body, overrides, options = {}) {
   return context;
 }
 
+const reel = id => `<ytd-reel-video-renderer id="${id}" ${id === 'first' ? 'is-active' : ''}>
+  <div id="shorts-player" class="html5-video-player"><video class="html5-main-video"></video></div>
+</ytd-reel-video-renderer>`;
+
+const shortsPlayerFixture = `<!doctype html><style>
+  body { margin: 0; overflow: hidden; }
+  ytd-reel-video-renderer, #movie_player { position: fixed; width: 280px; height: 480px; }
+  ytd-reel-video-renderer { top: 700px; left: 290px; }
+  ytd-reel-video-renderer[is-active] { top: 35px; }
+  #movie_player { top: 35px; left: 0; width: 250px; }
+  #shorts-player { position: relative; width: 100%; height: 100%; }
+  video { display: block; width: 100%; height: 100%; }
+</style>
+<div id="movie_player" class="html5-video-player"><video class="html5-main-video"></video></div>
+<ytd-shorts id="shorts"><div id="shorts-container">${reel('second')}${reel('first')}</div></ytd-shorts>`;
+
+test('Shorts seekbar follows the active reel without translation or playback toggles', {timeout: 30000}, async () => {
+  const browser = await chromium.launch({executablePath: process.env.TL_BROWSER, headless: true, args: ['--host-resolver-rules=MAP * ~NOTFOUND']});
+  try {
+    for (const variant of ['extension', 'firefox']) {
+      const context = await browser.newContext({locale: 'en-US', offline: true, viewport: {width: 900, height: 650}});
+      try {
+        await context.route('**/*', route => new URL(route.request().url()).origin === origin
+          ? route.fulfill({contentType: 'text/html', body: shortsPlayerFixture}) : route.abort());
+        await context.addInitScript({content: `(${mock})({enabled: false, consent: false}); window.connected = false;`});
+        const page = await context.newPage();
+        page.setDefaultTimeout(4000);
+        const errors = [];
+        page.on('pageerror', error => errors.push(String(error)));
+        await page.goto(`${origin}/shorts/first`);
+        await page.evaluate(() => {
+          window.media = {};
+          for (const [id, duration, time, paused] of [
+            ['first', 120, 12, false], ['second', 80, 20, true], ['movie_player', 900, 30, false],
+          ]) {
+            const video = document.querySelector(`#${id} video`);
+            const state = window.media[id] = {duration, time, paused, toggles: 0};
+            Object.defineProperties(video, {
+              duration: {get: () => state.duration},
+              currentTime: {get: () => state.time, set: value => { state.time = value; }},
+              paused: {get: () => state.paused},
+              play: {value: () => { state.toggles++; state.paused = false; return Promise.resolve(); }},
+              pause: {value: () => { state.toggles++; state.paused = true; }},
+            });
+            video.parentElement.addEventListener('click', () => video.paused ? video.play() : video.pause());
+          }
+        });
+        const variantFile = name => path.join(__dirname, '..', variant, name);
+        await page.addStyleTag({path: variantFile('content.css')});
+        for (const script of ['track.js', 'content.js']) await page.addScriptTag({path: variantFile(script)});
+
+        const seek = page.locator('input[type=range].tubelens-pc-shorts-seek');
+        await seek.waitFor();
+        assert.equal(await seek.count(), 1, variant);
+        assert.equal(await seek.getAttribute('min'), '0');
+        assert.equal(await seek.getAttribute('max'), '120');
+        assert.equal(Number(await seek.inputValue()), 12);
+        await page.locator('#first video').evaluate(video => {
+          window.media.first.time = 14;
+          video.dispatchEvent(new Event('timeupdate'));
+        });
+        await page.waitForFunction(() => Number(document.querySelector('input.tubelens-pc-shorts-seek')?.value) === 14);
+        const rect = await seek.boundingBox();
+        const playerRect = await page.locator('#first #shorts-player').boundingBox();
+        const y = rect.y + rect.height / 2;
+        assert.ok(rect.x >= playerRect.x && rect.x + rect.width <= playerRect.x + playerRect.width);
+        assert.ok(y > playerRect.y + playerRect.height * 0.75 && y < playerRect.y + playerRect.height);
+
+        const x = fraction => rect.x + rect.width * fraction;
+        const firstTime = () => page.evaluate(() => window.media.first.time);
+        await page.mouse.click(x(0.3), y);
+        const clicked = await firstTime();
+        assert.ok(clicked > 24 && clicked < 48, `${variant} click sought to ${clicked}s`);
+        await page.mouse.move(x(0.3), y);
+        await page.mouse.down();
+        await page.mouse.move(x(0.78), y, {steps: 8});
+        await page.mouse.up();
+        const forward = await firstTime();
+        assert.ok(forward > 84 && forward < 108, `${variant} forward drag sought to ${forward}s`);
+        await page.mouse.move(x(0.78), y);
+        await page.mouse.down();
+        await page.mouse.move(x(0.18), y, {steps: 8});
+        await page.mouse.up();
+        const backward = await firstTime();
+        assert.ok(backward > 12 && backward < 36, `${variant} backward drag sought to ${backward}s`);
+        await seek.press('ArrowRight');
+        assert.ok(Math.abs(await firstTime() - backward - 5) < 0.1);
+
+        await page.evaluate(() => {
+          document.querySelector('#first').removeAttribute('is-active');
+          document.querySelector('#second').setAttribute('is-active', '');
+          history.pushState({}, '', '/shorts/second');
+          document.dispatchEvent(new Event('yt-navigate-finish'));
+        });
+        await page.waitForFunction(() => document.querySelector('input.tubelens-pc-shorts-seek')?.max === '80');
+        assert.equal(await seek.count(), 1);
+        assert.equal(Number(await seek.inputValue()), 20);
+        await seek.press('ArrowRight');
+        assert.equal(await page.evaluate(() => window.media.second.time), 25);
+        assert.ok(Math.abs(await firstTime() - backward - 5) < 0.1);
+
+        const secondVideo = page.locator('#second video');
+        await secondVideo.evaluate(video => {
+          window.media.second.duration = Infinity;
+          video.dispatchEvent(new Event('durationchange'));
+        });
+        await seek.waitFor({state: 'hidden'});
+        await secondVideo.evaluate(video => {
+          window.media.second.duration = 80;
+          video.dispatchEvent(new Event('durationchange'));
+        });
+        await seek.waitFor();
+        await secondVideo.evaluate(video => { window.reelVideo = video; video.remove(); });
+        await seek.waitFor({state: 'hidden'});
+        await page.locator('#second #shorts-player').evaluate(player => player.append(window.reelVideo));
+        await seek.waitFor();
+        await page.evaluate(() => {
+          history.pushState({}, '', '/watch?v=fixture-video');
+          document.dispatchEvent(new Event('yt-navigate-finish'));
+        });
+        await seek.waitFor({state: 'hidden'});
+
+        const {media, requests} = await page.evaluate(() => ({media: window.media, requests: window.requests}));
+        assert.deepEqual(media.movie_player, {duration: 900, time: 30, paused: false, toggles: 0});
+        assert.equal(media.first.paused, false);
+        assert.equal(media.first.toggles, 0);
+        assert.deepEqual(media.second, {duration: 80, time: 25, paused: true, toggles: 0});
+        assert.deepEqual(requests, []);
+        assert.deepEqual(errors, []);
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
 const commentBatches = page => page.evaluate(() => window.requests
   .filter(request => request.kind === 'comments').map(request => request.texts));
 

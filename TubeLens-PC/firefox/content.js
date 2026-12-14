@@ -580,7 +580,163 @@
     player.classList.add('tubelens-pc-captions-visible');
   }
 
+  // One control follows the visible reel, outside YouTube's swipe handlers.
+  // It also works before the user connects a translation provider.
+  function shortsScrubber() {
+    const names = {en:'Shorts playback position',ko:'쇼츠 재생 위치',ja:'ショートの再生位置',
+      'zh-Hans':'短视频播放位置','zh-Hant':'Shorts 播放位置',es:'Posición del Short',pt:'Posição do Short',
+      de:'Wiedergabeposition des Shorts',fr:'Position de lecture du Short',ru:'Позиция воспроизведения Shorts',
+      it:'Posizione dello Short',tr:'Shorts oynatma konumu',ar:'موضع تشغيل الفيديو القصير',
+      vi:'Vị trí phát Shorts',id:'Posisi pemutaran Shorts',hi:'Shorts चलाने की स्थिति',th:'ตำแหน่งเล่น Shorts'};
+    const range = document.createElement('input');
+    range.type = 'range';
+    range.className = 'tubelens-pc-shorts-seek';
+    range.min = '0';
+    range.step = 'any';
+    range.setAttribute('aria-label', names[clientLanguage(names)]);
+    const tip = document.createElement('span');
+    tip.className = 'tubelens-pc-shorts-time';
+    tip.setAttribute('aria-hidden', 'true');
+    let movie, player, drag, frame, routeId, source, duration;
+    const reelSelector = 'ytd-reel-video-renderer,ytm-reel-video-renderer,ytm-shorts-lockup-view-model';
+    const id = () => location.pathname.match(/^\/shorts\/([\w-]{1,32})\/?$/)?.[1];
+    function active() {
+      const videos = document.querySelectorAll('ytd-shorts video, #shorts-player video, ytd-reel-video-renderer video, ytm-reel-video-renderer video, #shorts-container video');
+      let best, score = 0;
+      for (const video of videos) {
+        const reel = video.closest(reelSelector);
+        if (video.closest('[hidden],[aria-hidden="true"],.ad-showing,.ad-interrupting,.ytp-live') ||
+            !Number.isFinite(video.duration) || video.duration <= 0 || getComputedStyle(video).visibility !== 'visible') continue;
+        const r = video.getBoundingClientRect();
+        const w = Math.min(innerWidth, r.right) - Math.max(0, r.left);
+        const h = Math.min(innerHeight, r.bottom) - Math.max(0, r.top);
+        if (w < 90 || h < 80 || h < r.height * 0.45) continue;
+        const weight = (reel?.matches('[is-active]:not([is-active="false"])') ? 4 : reel ? 2 : 0) + w*h/(innerWidth*innerHeight);
+        if (weight > score) { best = video; score = weight; }
+      }
+      return best;
+    }
+    function stamp(seconds) {
+      const n = Math.max(0, Math.floor(seconds));
+      return Math.floor(n/60) + ':' + String(n%60).padStart(2, '0');
+    }
+    function draw(seconds) {
+      const value = Math.max(0, Math.min(duration, seconds || 0));
+      const text = stamp(value) + ' / ' + stamp(duration);
+      range.value = String(value);
+      range.style.setProperty('--tl-played', value/duration*100 + '%');
+      if (tip.textContent !== text) {
+        tip.textContent = text;
+        range.setAttribute('aria-valuetext', text);
+      }
+    }
+    function stop() {
+      const pointer = drag;
+      drag = undefined;
+      if (pointer != null && range.hasPointerCapture(pointer)) range.releasePointerCapture(pointer);
+      range.removeAttribute('data-scrub');
+    }
+    function hide() {
+      stop();
+      range.remove();
+      tip.remove();
+      player?.removeAttribute('data-tubelens-seek');
+      movie = player = undefined;
+    }
+    function sync() {
+      const key = id();
+      const video = key && !document.hidden && document.body && active();
+      if (!video) { if (movie) hide(); return; }
+      const host = document.fullscreenElement || document.body;
+      if (host === video || !host.contains(video)) return hide();
+      const parent = video.closest('#shorts-player,#movie_player,.html5-video-player') || video.parentElement;
+      if (video !== movie || player !== parent || key !== routeId || video.currentSrc !== source ||
+          duration !== video.duration || range.parentNode !== host) {
+        hide();
+        movie = video;
+        player = parent;
+        source = video.currentSrc;
+        duration = video.duration;
+        routeId = key;
+        range.max = String(duration);
+        player.setAttribute('data-tubelens-seek', '');
+        host.append(range, tip);
+      }
+      const rect = movie.getBoundingClientRect();
+      const box = player.getBoundingClientRect();
+      const left = Math.max(0, rect.left, box.width ? box.left : 0);
+      const right = Math.min(innerWidth, rect.right, box.width ? box.right : innerWidth);
+      const bottom = Math.min(innerHeight, rect.bottom, box.height ? box.bottom : innerHeight);
+      if (right-left < 90 || bottom < 50) return hide();
+      range.style.left = left + 6 + 'px';
+      range.style.width = right-left-12 + 'px';
+      range.style.top = bottom-24 + 'px';
+      tip.style.left = (left+right)/2 + 'px';
+      tip.style.top = bottom-53 + 'px';
+      if (drag == null) draw(movie.currentTime);
+    }
+    function valid() {
+      return movie && movie.isConnected && routeId === id() && source === movie.currentSrc &&
+        duration === movie.duration && movie === active();
+    }
+    function seek(value) {
+      if (!valid()) return hide();
+      const time = Math.max(0, Math.min(duration, value));
+      try { movie.currentTime = time; draw(time); } catch { hide(); }
+    }
+    function at(event) {
+      const rect = range.getBoundingClientRect();
+      return duration * Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    }
+    range.addEventListener('blur', () => range.removeAttribute('data-touch'));
+    range.addEventListener('pointerdown', event => {
+      event.stopPropagation();
+      if (event.button !== 0 || !event.isPrimary || drag != null) return;
+      if (!valid()) return hide();
+      event.preventDefault();
+      range.focus({preventScroll:true});
+      range.setAttribute('data-touch','');
+      range.setPointerCapture(event.pointerId);
+      drag = event.pointerId;
+      range.setAttribute('data-scrub','');
+      draw(at(event));
+    });
+    range.addEventListener('pointermove', event => {
+      if (drag === event.pointerId) draw(at(event));
+    });
+    range.addEventListener('pointerup', event => {
+      event.stopPropagation();
+      if (drag !== event.pointerId) return;
+      seek(at(event));
+      stop();
+    });
+    for (const name of ['pointercancel','lostpointercapture']) range.addEventListener(name, event => {
+      if (drag === event.pointerId) { stop(); sync(); }
+    });
+    for (const name of ['click','dblclick','mousedown','mouseup','keyup']) range.addEventListener(name, e => e.stopPropagation());
+    range.addEventListener('input', () => { if (drag == null) seek(range.valueAsNumber); });
+    range.addEventListener('keydown', event => {
+      range.removeAttribute('data-touch');
+      if (!movie) return;
+      const now = movie.currentTime;
+      const time = {ArrowLeft:now-5,ArrowRight:now+5,ArrowUp:now+5,ArrowDown:now-5,Home:0,End:duration}[event.key];
+      if (typeof time !== 'number') return;
+      event.stopPropagation();
+      event.preventDefault();
+      seek(time);
+    });
+    const queue = () => {
+      if (!frame && (movie || id())) frame = requestAnimationFrame(() => { frame = 0; sync(); });
+    };
+    for (const event of ['scroll','resize','fullscreenchange','loadedmetadata','durationchange','emptied','yt-navigate-finish'])
+      window.addEventListener(event,queue,{capture:true,passive:true});
+    window.addEventListener('pagehide',hide);
+    return sync;
+  }
+  const syncShorts = isTop ? shortsScrubber() : null;
+
   function tick() {
+    syncShorts?.();
     lastTick = Date.now();
     const info = page(new URL(location.href));
     const nextRoute = info.chat ? location.href : info.id ? `${location.pathname}:${info.id}` : '';

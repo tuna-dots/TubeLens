@@ -156,3 +156,64 @@ body:has(.html5-video-player.ytp-fullscreen, ytd-watch-flexy[fullscreen]) .tubel
 :is(.tubelens-pc-captions-visible, .tubelens-pc-generated-off) :is(.ytp-caption-window-container, ytm-caption-window-renderer) {
   visibility: hidden !important;
 }
+
+/* Shorts: leave the track visible and expand the handle on interaction. */
+html:has(input.tubelens-pc-shorts-seek) .ytdReelVideoRendererScrubber,
+[data-tubelens-seek] :is(.ytp-progress-bar-container,.ytp-chrome-bottom .ytp-progress-list) {
+  visibility: hidden !important;
+}
+input.tubelens-pc-shorts-seek {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  position: fixed !important;
+  z-index: 2147483600;
+  box-sizing: border-box;
+  display: block;
+  margin: 0;
+  padding: 0;
+  height: 24px;
+  min-width: 0;
+  border: 0;
+  direction: ltr;
+  background: linear-gradient(to right, #ff174e 0 var(--tl-played), #ffffff65 var(--tl-played) 100%) center 80% / 100% 4px no-repeat;
+  filter: drop-shadow(0 1px 2px #0009);
+  cursor: pointer;
+  touch-action: none;
+}
+input.tubelens-pc-shorts-seek[data-touch]:focus { outline: none !important; box-shadow: none !important; }
+input.tubelens-pc-shorts-seek:focus-visible:not([data-touch]) { outline: 2px solid white !important; outline-offset: 1px; border-radius: 5px; }
+input.tubelens-pc-shorts-seek:is(:hover,:focus-visible:not([data-touch]),[data-scrub]) { background-size: 100% 6px; --tl-size: 14px; }
+input.tubelens-pc-shorts-seek::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  background: #ff174e;
+  width: var(--tl-size, 8px);
+  height: var(--tl-size, 8px);
+  border: 0;
+  border-radius: 50%;
+  transform: translateY(5px);
+}
+input.tubelens-pc-shorts-seek::-moz-range-thumb {
+  background: #ff174e;
+  width: var(--tl-size, 8px);
+  height: var(--tl-size, 8px);
+  border: 0;
+  border-radius: 50%;
+  transform: translateY(5px);
+}
+input.tubelens-pc-shorts-seek::-moz-range-track { background: transparent; }
+.tubelens-pc-shorts-time {
+  display: none;
+  position: fixed;
+  z-index: 2147483601;
+  transform: translateX(-50%);
+  pointer-events: none;
+  color: white;
+  background: #101010e6;
+  border-radius: 6px;
+  padding: 4px 9px;
+  font: 600 13px/18px system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  white-space: nowrap;
+}
+.tubelens-pc-shorts-seek:is([data-scrub],:focus-visible:not([data-touch]),:hover) + .tubelens-pc-shorts-time { display: block; }
