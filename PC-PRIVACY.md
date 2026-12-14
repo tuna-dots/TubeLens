@@ -4,12 +4,12 @@
 
 ## 한국어
 
-시행일 **2026-12-14** · TubeLens Desktop 0.1.12
+시행일 **2026-12-14** · TubeLens Desktop 0.1.13
 
 ### YouTube 이용과 번역
 
 - 브라우저가 YouTube 로그인, 페이지 로드와 재생을 처리합니다. Google과 YouTube는 검색, 재생, 댓글 작성 등 서비스 이용에 수반되는 정보를 받을 수 있습니다. 확장은 지원되는 YouTube 영상 페이지와 채팅에서 번역에 필요한 콘텐츠를 읽습니다. [Google 개인정보처리방침](https://policies.google.com/privacy?hl=ko)
-- 전송에 동의하고 영상 제목이나 설명 옆의 **번역**을 누르면 해당 문구를 보냅니다. 자동 번역은 처음에 꺼져 있습니다. 자동 생성 자막은 별도로 허용한 경우에만 번역 대상에 포함합니다. 출력 언어와 같은 자막은 전송하지 않습니다. 자동 번역을 켠 항목에서는 자막의 현재 구간과 앞으로 최대 약 35초, 화면에 보이는 댓글·답글 또는 실시간 채팅 메시지를 보낼 수 있습니다. **스크롤하기 전에 아래 댓글 최대 6개 미리 번역**을 켜면 열린 댓글창의 화면 바로 아래에서 이미 불러온 댓글도 최대 6개까지 보낼 수 있습니다. 이 옵션은 기본값이 꺼짐이며, 숨겨졌거나 열지 않은 영역은 제외합니다.
+- 전송에 동의하고 영상 제목이나 설명 옆의 **번역**을 누르면 해당 문구를 보냅니다. 자동 번역은 처음에 꺼져 있습니다. 자동 생성 자막은 별도로 허용한 경우에만 번역 대상에 포함합니다. 출력 언어와 같은 자막은 전송하지 않습니다. 자동 번역을 켠 항목에서는 자막의 현재 구간과 앞으로 최대 약 35초, 화면에 보이는 댓글·답글 또는 실시간 채팅 메시지를 보낼 수 있습니다. **스크롤하기 전에 아래 댓글 최대 6개 미리 번역**을 켜면 열린 댓글창의 화면 바로 아래에서 이미 불러온 댓글도 최대 6개까지 보낼 수 있습니다. 이 옵션은 기본값이 꺼짐이며, 화면에 일부만 보이는 긴 댓글은 해당 댓글에 이미 불러온 본문 전체를 나누어 보낼 수 있습니다. 숨겨진 답글이나 닫힌 댓글창은 제외합니다.
 - 흔한 이메일 주소, 전화번호, API 키 패턴이 감지된 댓글·채팅 메시지는 자동 번역에서 제외됩니다. 다른 형식의 연락처, 이름, 링크나 그 밖의 개인정보는 원문에 포함되어 전송될 수 있습니다. 민감한 정보나 아동의 개인정보가 들어간 문구는 번역하지 말고, 그런 내용이 나타날 수 있는 영상에서는 자동 번역을 끄세요.
 - 확장은 텍스트, 번역 지침, 대상 언어와 선택한 모델을 로컬 연결 프로그램에 전달합니다. YouTube 쿠키, 로그인 정보, 자막 요청 헤더, 시청 기록과 영상·음성은 번역 요청에서 제외합니다.
 - ChatGPT나 개인 API 키로 클라우드 번역을 선택하면 연결 프로그램이 동의한 서비스의 HTTPS 주소로 요청을 보냅니다. 모델 조회와 번역은 ChatGPT 접근 토큰 또는 선택한 공급자의 API 키로 인증합니다. OpenAI 번역은 `store: false`로 요청합니다. 서비스는 IP 주소 등 접속 정보를 받을 수 있으며 처리와 보존에는 해당 정책과 계정 설정이 적용됩니다. OpenRouter를 선택하면 OpenRouter가 선택한 모델을 호스팅하는 서비스에 번역 텍스트를 전달합니다. [OpenAI](https://openai.com/ko-KR/policies/kr-privacy-policy/) · [Anthropic](https://www.anthropic.com/legal/privacy) · [Gemini API](https://ai.google.dev/gemini-api/terms) · [xAI](https://x.ai/legal/privacy-policy) · [OpenRouter](https://openrouter.ai/privacy)
@@ -32,7 +32,7 @@
 
 - 로컬 번역으로 전환하면 이전 클라우드 연결과 동의, 모델 선택을 보관합니다. 해당 클라우드 서비스를 다시 선택하면 보관한 연결을 복원합니다. macOS와 Linux에서 인증 정보는 연결 프로그램이 실행 중일 때만 유지됩니다. 다른 클라우드 서비스를 선택하면 이전 클라우드 연결과 동의를 해제합니다. 번역 방식을 바꿀 때마다 자동 번역은 꺼집니다.
 - **연결 해제 및 동의 철회**를 선택하면 추가 전송을 중지하고 자동 번역과 모델 선택을 초기화합니다. Windows에서는 해당 프로필에 저장된 ChatGPT 연결도 삭제합니다. 갱신 토큰을 가져올 수 있으면 OpenAI에 원격 폐기를 요청합니다. 원격 폐기를 확인할 수 없으면 ChatGPT 설정에서 TubeLens 연결을 확인하세요. 이미 보낸 요청은 처리될 수 있습니다. [ChatGPT 사용량 설정](https://chatgpt.com/settings/usage)
-- **API 키 삭제**는 기기의 복사본을 지우고 동의를 철회합니다. 키 자체를 폐기하려면 발급한 공급자의 계정에서 삭제하세요. TubeLens를 제거하려면 연결했던 클라우드 서비스를 선택해 연결을 해제한 뒤 확장과 연결 프로그램을 제거하세요. Windows에서 확장만 제거하면 암호화된 인증 정보 파일이 남을 수 있습니다. 공유 호스트의 마지막 등록을 제거하면 남은 인증 정보 파일이 삭제됩니다. 두 ChatGPT 등록 파일은 연결 해제나 제거 후에도 남으므로, 같은 OS 사용자에서 더 이상 TubeLens를 사용하지 않을 때 직접 삭제할 수 있습니다. [설치 및 제거](PC.md?v=0.1.12#제거)
+- **API 키 삭제**는 기기의 복사본을 지우고 동의를 철회합니다. 키 자체를 폐기하려면 발급한 공급자의 계정에서 삭제하세요. TubeLens를 제거하려면 연결했던 클라우드 서비스를 선택해 연결을 해제한 뒤 확장과 연결 프로그램을 제거하세요. Windows에서 확장만 제거하면 암호화된 인증 정보 파일이 남을 수 있습니다. 공유 호스트의 마지막 등록을 제거하면 남은 인증 정보 파일이 삭제됩니다. 두 ChatGPT 등록 파일은 연결 해제나 제거 후에도 남으므로, 같은 OS 사용자에서 더 이상 TubeLens를 사용하지 않을 때 직접 삭제할 수 있습니다. [설치 및 제거](PC.md?v=0.1.13#제거)
 - TubeLens에서 로컬 번역 동의를 철회하거나 TubeLens를 제거해도 Ollama에 설치된 모델은 남습니다.
 
 ### 업데이트와 문의
@@ -43,12 +43,12 @@
 
 ## English
 
-Effective date **2026-12-14** · TubeLens Desktop 0.1.12
+Effective date **2026-12-14** · TubeLens Desktop 0.1.13
 
 ### Using YouTube and translation
 
 - Your browser handles YouTube sign-in, page loads and playback. Google and YouTube can receive information from searches, playback, comments and other use of their services. The extension reads content for translation on supported video and chat pages. [Google Privacy Policy](https://policies.google.com/privacy)
-- After you consent, choosing **Translate** beside a video title or description sends that text. Automatic translation starts off. Auto-generated captions are eligible only if you allow them. Captions in the target language are not sent. When you enable translation for a category, TubeLens can send captions from the current position and up to about 35 seconds ahead, visible comments and replies, or visible live chat messages. If you enable **Pretranslate up to 6 comments below the screen**, it can also send up to 6 already-loaded comments just below the visible area of the open comments pane. The option is off by default and skips hidden or unopened sections.
+- After you consent, choosing **Translate** beside a video title or description sends that text. Automatic translation starts off. Auto-generated captions are eligible only if you allow them. Captions in the target language are not sent. When you enable translation for a category, TubeLens can send captions from the current position and up to about 35 seconds ahead, visible comments and replies, or visible live chat messages. If you enable **Pretranslate up to 6 comments below the screen**, it can also send up to 6 already-loaded comments just below the visible area of the open comments pane. The option is off by default and skips hidden replies and closed panels. For a visible collapsed comment, the full loaded text may be sent in parts.
 - Automatic translation skips comment and chat messages when it detects common email address, phone number or API key patterns. Other contact formats, names, links and personal information in the source text can still be sent. Avoid translating sensitive information or children's personal information. Turn off automatic translation where that material could appear.
 - The extension passes text, translation instructions, the target language and the selected model to the local helper. Translation requests exclude YouTube cookies, sign-in details, caption request headers, watch history and video or audio.
 - If you choose cloud translation with ChatGPT or a personal API key, the helper sends requests over HTTPS to the service you consented to use. The helper authenticates model listing and translation requests with a ChatGPT access token or the selected provider’s API key. OpenAI translation requests specify `store: false`. Services can receive connection data such as your IP address. Each service’s policies and your account settings govern processing and retention. If you select OpenRouter, it sends translation text to a service that hosts the selected model. [OpenAI](https://openai.com/policies/row-privacy-policy/) · [Anthropic](https://www.anthropic.com/legal/privacy) · [Gemini API](https://ai.google.dev/gemini-api/terms) · [xAI](https://x.ai/legal/privacy-policy) · [OpenRouter](https://openrouter.ai/privacy)
@@ -71,7 +71,7 @@ Effective date **2026-12-14** · TubeLens Desktop 0.1.12
 
 - Switching to local translation keeps the previous cloud connection, consent and model selection. Select that cloud service again to restore the connection. On macOS and Linux, credentials are available while the helper is still running. Choosing a different cloud service disconnects the previous cloud service and clears its consent. Automatic translation turns off each time you switch services.
 - Select **Disconnect and withdraw consent** to stop new sends and reset automatic translation and model selection. On Windows, this also deletes the saved ChatGPT connection for that profile. If the helper can obtain a refresh token, it requests revocation from OpenAI. If revocation cannot be confirmed, check the TubeLens connection in ChatGPT settings. Requests already sent can still complete. [ChatGPT usage settings](https://chatgpt.com/settings/usage)
-- Select **Delete API key** to clear the local copy and withdraw consent. Revoke the key with its issuer to invalidate it. To uninstall TubeLens, select the cloud service you connected to and disconnect before removing the extension and helper. Removing only the extension on Windows can leave encrypted credential files behind. Removing the last registration for a shared host deletes any remaining credential files. The two ChatGPT registration files survive disconnection and uninstallation. You can delete them when that OS user no longer uses TubeLens. [Install and uninstall](PC.md?v=0.1.12#uninstall)
+- Select **Delete API key** to clear the local copy and withdraw consent. Revoke the key with its issuer to invalidate it. To uninstall TubeLens, select the cloud service you connected to and disconnect before removing the extension and helper. Removing only the extension on Windows can leave encrypted credential files behind. Removing the last registration for a shared host deletes any remaining credential files. The two ChatGPT registration files survive disconnection and uninstallation. You can delete them when that OS user no longer uses TubeLens. [Install and uninstall](PC.md?v=0.1.13#uninstall)
 - Withdrawing local translation consent or uninstalling TubeLens leaves the installed models in Ollama.
 
 ### Updates and contact
