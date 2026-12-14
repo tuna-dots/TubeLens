@@ -5,4 +5,17 @@
     <string name="dist_auto_failed">अपने-आप अपडेट पूरा नहीं हुआ। फिर से जाँचें या रिलीज़ पेज खोलें।</string>
     <string name="dist_auto_permission">TubeLens को अपडेट इंस्टॉल करने की अनुमति दें</string>
     <string name="dist_auto_confirm">TubeLens इंस्टॉल करने की पुष्टि करें</string>
+    <string name="dist_update_now">अभी अपडेट करें</string>
+    <string name="dist_update_downloading">अपडेट डाउनलोड हो रहा है और उसकी पुष्टि की जा रही है…</string>
+    <string name="dist_update_installing">अपडेट इंस्टॉल हो रहा है…</string>
+    <string name="dist_update_pause">अपडेट इंस्टॉल करने के लिए प्लेबैक रोकें।</string>
+    <string name="dist_update_failed">अपडेट नहीं हो सका। फिर कोशिश करें।</string>
+    <string name="dist_update_allow">TubeLens को अपडेट इंस्टॉल करने की अनुमति दें, फिर ऐप में लौटें।</string>
+    <string name="dist_update_checking">अपडेट की जाँच की जा रही है…</string>
+    <string name="dist_update_metered">मोबाइल डेटा या मीटर्ड कनेक्शन से अपडेट डाउनलोड करें? डेटा शुल्क लग सकता है।</string>
+    <string name="dist_update_download">डाउनलोड करें</string>
+    <string name="dist_update_available">अपडेट उपलब्ध है</string>
+    <string name="dist_update_later">बाद में</string>
+    <string name="dist_update_startup">ऐप खोलने पर अपडेट और रिलीज़ नोट देखें</string>
+    <string name="dist_update_summary">इस वर्शन की जानकारी के लिए रिलीज़ पेज देखें।</string>
 </resources>

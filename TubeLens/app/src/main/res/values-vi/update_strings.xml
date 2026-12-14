@@ -5,4 +5,17 @@
     <string name="dist_auto_failed">Không thể hoàn tất cập nhật tự động. Hãy kiểm tra lại hoặc mở trang phát hành.</string>
     <string name="dist_auto_permission">Cho phép TubeLens cài đặt bản cập nhật</string>
     <string name="dist_auto_confirm">Xác nhận cài đặt TubeLens</string>
+    <string name="dist_update_now">Cập nhật ngay</string>
+    <string name="dist_update_downloading">Đang tải xuống và xác minh bản cập nhật…</string>
+    <string name="dist_update_installing">Đang cài đặt bản cập nhật…</string>
+    <string name="dist_update_pause">Tạm dừng phát để cài đặt bản cập nhật.</string>
+    <string name="dist_update_failed">Không thể cập nhật. Hãy thử lại.</string>
+    <string name="dist_update_allow">Cho phép TubeLens cài đặt bản cập nhật, sau đó quay lại ứng dụng.</string>
+    <string name="dist_update_checking">Đang kiểm tra bản cập nhật…</string>
+    <string name="dist_update_metered">Tải bản cập nhật xuống bằng dữ liệu di động hoặc kết nối tính phí theo dung lượng? Bạn có thể phải trả phí dữ liệu.</string>
+    <string name="dist_update_download">Tải xuống</string>
+    <string name="dist_update_available">Có bản cập nhật</string>
+    <string name="dist_update_later">Để sau</string>
+    <string name="dist_update_startup">Kiểm tra bản cập nhật và ghi chú phát hành khi mở ứng dụng</string>
+    <string name="dist_update_summary">Xem chi tiết về phiên bản này trên trang phát hành.</string>
 </resources>

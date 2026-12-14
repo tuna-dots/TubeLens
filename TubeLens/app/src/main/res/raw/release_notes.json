@@ -1,0 +1,73 @@
+{
+  "tag": "android-v0.1.30",
+  "notes": {
+    "ko": [
+      "일반 영상과 쇼츠에서 아래 댓글 최대 6개를 미리 번역할 수 있고, 번역이 빠지는 문제를 줄였습니다.",
+      "앱 안에서 바로 업데이트하고 새 버전의 변경 내역을 확인할 수 있습니다."
+    ],
+    "en": [
+      "You can pre-translate up to six comments further down in regular videos and Shorts, and fewer comments are now left untranslated.",
+      "You can update directly in the app and see what’s new in the latest version."
+    ],
+    "ja": [
+      "通常の動画とショート動画で、下に続くコメントを最大6件まで先に翻訳できるようになり、翻訳漏れも減りました。",
+      "アプリから直接アップデートし、新しいバージョンの変更内容を確認できるようになりました。"
+    ],
+    "zh-Hans": [
+      "常规视频和 Shorts 现在可以提前翻译下方最多 6 条评论，并减少了漏译。",
+      "现在可以直接在应用内更新，并查看新版本的更新说明。"
+    ],
+    "zh-Hant": [
+      "一般影片和 Shorts 現在可以先翻譯下方最多 6 則留言，也減少了漏譯的情況。",
+      "現在可以直接在應用程式內更新，並查看新版本的變更內容。"
+    ],
+    "es": [
+      "En los vídeos normales y en Shorts puedes traducir por adelantado hasta seis comentarios de más abajo. Además, ahora se quedan menos comentarios sin traducir.",
+      "Ahora puedes actualizar desde la propia app y consultar las novedades de la nueva versión."
+    ],
+    "pt": [
+      "Em vídeos comuns e Shorts, você pode traduzir antecipadamente até seis comentários mais abaixo. Agora, menos comentários ficam sem tradução.",
+      "Você pode atualizar diretamente no app e conferir as novidades da nova versão."
+    ],
+    "de": [
+      "Bei normalen Videos und Shorts kannst du bis zu sechs weiter unten stehende Kommentare vorab übersetzen lassen. Außerdem bleiben jetzt weniger Kommentare unübersetzt.",
+      "Du kannst die App direkt aktualisieren und nachlesen, was sich in der neuen Version geändert hat."
+    ],
+    "fr": [
+      "Vous pouvez traduire à l’avance jusqu’à six commentaires situés plus bas dans les vidéos classiques et les Shorts. Moins de commentaires restent sans traduction.",
+      "Vous pouvez mettre l’application à jour directement et découvrir les nouveautés de la dernière version."
+    ],
+    "ru": [
+      "В обычных видео и Shorts теперь можно заранее перевести до шести комментариев ниже по списку. Кроме того, теперь меньше комментариев остаётся без перевода.",
+      "Теперь можно обновить приложение прямо из него и посмотреть, что изменилось в новой версии."
+    ],
+    "it": [
+      "Nei video normali e negli Shorts puoi tradurre in anticipo fino a sei commenti più in basso. Ora è anche meno probabile che un commento resti senza traduzione.",
+      "Puoi aggiornare l’app direttamente al suo interno e scoprire le novità della nuova versione."
+    ],
+    "tr": [
+      "Normal videolarda ve Shorts’ta daha aşağıdaki altı yoruma kadar önceden çeviri yapabilirsiniz. Artık daha az yorum çevrilmeden kalıyor.",
+      "Uygulamayı doğrudan uygulama içinden güncelleyebilir ve yeni sürümde nelerin değiştiğini görebilirsiniz."
+    ],
+    "ar": [
+      "يمكنك ترجمة ما يصل إلى ستة تعليقات أسفل القائمة مسبقًا في الفيديوهات العادية ومقاطع Shorts، وأصبح عدد التعليقات التي تبقى دون ترجمة أقل.",
+      "يمكنك التحديث مباشرةً من داخل التطبيق والاطّلاع على التغييرات في الإصدار الجديد."
+    ],
+    "vi": [
+      "Bạn có thể dịch trước tối đa 6 bình luận ở phía dưới trong video thường và Shorts. Giờ đây cũng có ít bình luận bị bỏ sót khi dịch hơn.",
+      "Bạn có thể cập nhật ngay trong ứng dụng và xem các thay đổi trong phiên bản mới."
+    ],
+    "id": [
+      "Pada video biasa dan Shorts, Anda bisa menerjemahkan hingga enam komentar di bagian bawah lebih awal. Kini lebih sedikit komentar yang terlewat saat diterjemahkan.",
+      "Anda bisa memperbarui langsung dari dalam aplikasi dan melihat perubahan pada versi baru."
+    ],
+    "hi": [
+      "सामान्य वीडियो और Shorts में नीचे की छह टिप्पणियों तक का अनुवाद पहले से कर सकते हैं। अब कम टिप्पणियाँ बिना अनुवाद के छूटती हैं।",
+      "अब सीधे ऐप में अपडेट कर सकते हैं और देख सकते हैं कि नए वर्शन में क्या बदला है।"
+    ],
+    "th": [
+      "ในวิดีโอทั่วไปและ Shorts คุณสามารถแปลความคิดเห็นถัดลงไปล่วงหน้าได้สูงสุด 6 รายการ และมีความคิดเห็นที่ตกหล่นจากการแปลน้อยลง",
+      "คุณสามารถอัปเดตได้โดยตรงในแอปและดูสิ่งที่เปลี่ยนแปลงในเวอร์ชันใหม่ได้"
+    ]
+  }
+}

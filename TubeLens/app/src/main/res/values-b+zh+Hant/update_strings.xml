@@ -5,4 +5,17 @@
     <string name="dist_auto_failed">無法完成自動更新。請重新檢查或開啟發行頁面。</string>
     <string name="dist_auto_permission">允許 TubeLens 安裝更新</string>
     <string name="dist_auto_confirm">確認安裝 TubeLens</string>
+    <string name="dist_update_now">立即更新</string>
+    <string name="dist_update_downloading">正在下載並驗證更新…</string>
+    <string name="dist_update_installing">正在安裝更新…</string>
+    <string name="dist_update_pause">請暫停播放以安裝更新。</string>
+    <string name="dist_update_failed">更新失敗。請再試一次。</string>
+    <string name="dist_update_allow">請允許 TubeLens 安裝更新，然後返回應用程式。</string>
+    <string name="dist_update_checking">正在檢查更新…</string>
+    <string name="dist_update_metered">要使用行動數據或計量付費的連線下載更新嗎？可能會產生數據傳輸費用。</string>
+    <string name="dist_update_download">下載</string>
+    <string name="dist_update_available">有可用更新</string>
+    <string name="dist_update_later">稍後</string>
+    <string name="dist_update_startup">開啟應用程式時檢查更新和版本資訊</string>
+    <string name="dist_update_summary">可在發行頁面查看此版本的變更詳情。</string>
 </resources>

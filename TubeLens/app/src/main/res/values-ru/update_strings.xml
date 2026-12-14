@@ -5,4 +5,17 @@
     <string name="dist_auto_failed">Не удалось завершить автообновление. Проверьте ещё раз или откройте страницу выпуска.</string>
     <string name="dist_auto_permission">Разрешить TubeLens устанавливать обновления</string>
     <string name="dist_auto_confirm">Подтвердить установку TubeLens</string>
+    <string name="dist_update_now">Обновить сейчас</string>
+    <string name="dist_update_downloading">Скачивание и проверка обновления…</string>
+    <string name="dist_update_installing">Установка обновления…</string>
+    <string name="dist_update_pause">Приостановите воспроизведение, чтобы установить обновление.</string>
+    <string name="dist_update_failed">Не удалось обновить приложение. Попробуйте ещё раз.</string>
+    <string name="dist_update_allow">Разрешите TubeLens устанавливать обновления, затем вернитесь в приложение.</string>
+    <string name="dist_update_checking">Проверка обновлений…</string>
+    <string name="dist_update_metered">Скачать обновление через мобильную сеть или лимитное подключение? За передачу данных может взиматься плата.</string>
+    <string name="dist_update_download">Скачать</string>
+    <string name="dist_update_available">Доступно обновление</string>
+    <string name="dist_update_later">Позже</string>
+    <string name="dist_update_startup">Проверять обновления и список изменений при запуске приложения</string>
+    <string name="dist_update_summary">Список изменений этой версии можно посмотреть на странице выпуска.</string>
 </resources>

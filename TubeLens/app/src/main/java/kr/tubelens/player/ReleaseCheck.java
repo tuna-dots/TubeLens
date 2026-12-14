@@ -6,29 +6,118 @@ import android.widget.*;
 import java.io.IOException;
 import java.net.URL;
 import javax.net.ssl.HttpsURLConnection;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.ArrayList;
 import java.util.function.Consumer;
 import org.json.*;
 
 final class ReleaseCheck {
-    private static final AtomicBoolean running = new AtomicBoolean();
+    // UI thread only. A manual tap can join the startup check already in flight.
+    private static final ArrayList<Consumer<String>> callbacks = new ArrayList<>();
     private static final String ASSET_CACHE = "releaseAsset";
     private static String source(MainActivity host) { return host.getString(R.string.dist_repository); }
 
-    static void daily(MainActivity host) {
+    private static final String NOTES = "releaseNotes";
+    private static final String SEEN = "releaseNoticeSeen";
+    private static long lastForegroundCheck = -1;
+
+    static void onOpen(MainActivity host) {
         Preferences prefs = host.app.prefs;
         AutoUpdate update = AutoUpdate.supported(host) ? AutoUpdate.get(host.app) : null;
         if (update != null) update.started(host);
-        if (source(host).isEmpty() || !(prefs.flag("releaseDaily", false) || (update != null && update.enabled()))) return;
-        long delta = System.currentTimeMillis() - prefs.store.getLong("releaseLast", 0);
-        if (delta >= 0 && delta < 86_400_000L) {
+        if (source(host).isEmpty()) return;
+        boolean notify = prefs.flag("releaseDaily", true);
+        if (!notify && (update == null || !update.enabled())) return;
+        // Debounce immediate returns from permission dialogs, not a whole day.
+        long now = android.os.SystemClock.elapsedRealtime();
+        long age = System.currentTimeMillis() - prefs.store.getLong("releaseLast", 0);
+        if (notify ? lastForegroundCheck >= 0 && now - lastForegroundCheck < 60_000L
+                   : age >= 0 && age < 86_400_000L) {
             if (update != null) update.discovered(cachedAsset(prefs), false);
+            if (notify && callbacks.isEmpty()) offer(host);
             return;
         }
-        check(host, tag -> {
-            if (tag != null && !tag.isEmpty() && prefs.flag("releaseDaily", false))
-                Toast.makeText(host, host.getString(R.string.dist_available) + " · " + tag, Toast.LENGTH_LONG).show();
+        lastForegroundCheck = now;
+        check(host, tag -> offer(host));
+    }
+
+    private static void offer(MainActivity host) {
+        Preferences prefs = host.app.prefs;
+        if (!prefs.flag("releaseDaily", true) || !host.canShowRelease()) return;
+        String tag = prefs.text("releaseTag", "");
+        boolean fresh = ReleaseVersion.newer(tag, BuildConfig.VERSION_NAME);
+        boolean upgraded = false;
+        if (!fresh) {
+            // A device may already have been upgraded externally or in the background.
+            tag = "android-v" + BuildConfig.VERSION_NAME;
+            if (tag.equals(prefs.text(SEEN, ""))) return;
+            try {
+                var installed = host.getPackageManager().getPackageInfo(host.getPackageName(), 0);
+                upgraded = installed.lastUpdateTime > installed.firstInstallTime;
+            } catch (android.content.pm.PackageManager.NameNotFoundException ignored) { return; }
+        }
+        if (!ReleaseNotes.unseen(tag, prefs.text(SEEN, ""), BuildConfig.VERSION_NAME, upgraded)) return;
+        String json = prefs.text(NOTES, "");
+        if (!fresh) {
+            try (var stream = host.getResources().openRawResource(R.raw.release_notes)) {
+                JSONObject bundled = new JSONObject(Net.read(stream, 24000));
+                if (!tag.equals(bundled.optString("tag"))) return;
+                json = bundled.getJSONObject("notes").toString();
+            } catch (Exception invalid) { return; }
+        }
+        String language = LanguageRules.deviceDefault(host.getResources().getConfiguration().getLocales().get(0));
+        String message = ReleaseNotes.localized(json, language);
+        if (message.isEmpty()) message = host.getString(R.string.dist_update_summary);
+        String version = tag.substring("android-v".length());
+        String title = fresh ? host.getString(R.string.dist_update_available) : host.getString(R.string.app_name);
+        var dialog = new android.app.AlertDialog.Builder(host, host.dark()
+                ? android.R.style.Theme_Material_Dialog_Alert : android.R.style.Theme_Material_Light_Dialog_Alert)
+                .setTitle(host.getString(R.string.dist_version, title, version)).setMessage(message);
+        if (fresh && AutoUpdate.supported(host) && cachedAsset(prefs) != null) {
+            dialog.setNegativeButton(R.string.dist_update_later, null)
+                  .setPositiveButton(R.string.dist_update_now, (d, i) -> host.openUpdate());
+        } else if (fresh) {
+            dialog.setNegativeButton(R.string.dist_update_later, null)
+                  .setPositiveButton(R.string.dist_available, (d, i) -> host.openSettings());
+        } else dialog.setPositiveButton(R.string.lens_close, null);
+        dialog.show();
+        prefs.putText(SEEN, tag);
+    }
+
+    static void resumed(MainActivity host) {
+        if (AutoUpdate.supported(host)) AutoUpdate.get(host.app).resumed();
+    }
+
+    private static void updateNow(AppSettings d, AutoUpdate update, TextView status) {
+        if (update.actionText() == R.string.dist_auto_confirm) {
+            update.act(d.host);
+            return;
+        }
+        if (update.manualBusy()) return;
+        status.setText(d.text(R.string.dist_update_checking));
+        check(d.host, tag -> {
+            if (!d.isShowing() || !d.host.updateScreenVisible()) return;
+            status.setText("");
+            if (tag == null || tag.isEmpty()) {
+                status.setText(d.text(tag == null ? R.string.dist_failed : R.string.dist_latest));
+                return;
+            }
+            ReleaseAsset next = cachedAsset(d.prefs);
+            if (next == null || !tag.equals(next.tag())) {
+                status.setText(d.text(R.string.dist_update_failed));
+                return;
+            }
+            if (!update.needsMeteredConsent(next)) {
+                update.updateNow(next, false);
+                return;
+            }
+            d.dialog().setMessage(d.text(R.string.dist_update_metered))
+                    .setNegativeButton(d.text(R.string.dist_cancel), null)
+                    .setPositiveButton(d.text(R.string.dist_update_download), (dialog, which) -> {
+                        if (d.isShowing() && d.host.updateScreenVisible() && next.equals(cachedAsset(d.prefs)))
+                            update.updateNow(next, true);
+                    }).show();
         });
+        d.updateRelease();
     }
 
     static void stopped(MainActivity host) {
@@ -38,6 +127,13 @@ final class ReleaseCheck {
     static void controls(AppSettings d, LinearLayout parent) {
         boolean enabled = !source(d.host).isEmpty();
         TextView status = d.label(parent, enabled ? "" : d.text(R.string.dist_notready), 14, d.muted);
+        AutoUpdate updater = AutoUpdate.supported(d.host) ? AutoUpdate.get(d.host.app) : null;
+        Button now = updater == null ? null : d.button(parent, d.text(R.string.dist_update_now), true,
+                () -> updateNow(d, updater, status));
+        d.runUpdate = now == null ? null : () -> {
+            d.scrollToUpdate(now);
+            updateNow(d, updater, status);
+        };
         Button link = d.button(parent, d.text(R.string.dist_available), false, () -> {
             String tag = d.prefs.text("releaseTag", "");
             if (enabled && ReleaseVersion.newer(tag, BuildConfig.VERSION_NAME))
@@ -57,15 +153,15 @@ final class ReleaseCheck {
             });
         }).setEnabled(enabled);
         CheckBox daily = new CheckBox(d.host);
-        daily.setText(d.text(R.string.dist_daily));
+        daily.setText(d.text(R.string.dist_update_startup));
         daily.setTextColor(d.muted);
         daily.setEnabled(enabled);
-        daily.setChecked(enabled && d.prefs.flag("releaseDaily", false));
+        daily.setChecked(enabled && d.prefs.flag("releaseDaily", true));
         daily.setOnCheckedChangeListener((view, value) -> d.prefs.putFlag("releaseDaily", value));
         parent.addView(daily);
 
-        if (!AutoUpdate.supported(d.host)) return;
-        AutoUpdate automatic = AutoUpdate.get(d.host.app);
+        if (updater == null) return;
+        AutoUpdate automatic = updater;
         CheckBox auto = new CheckBox(d.host);
         auto.setText(d.text(R.string.dist_auto));
         auto.setTextColor(d.muted);
@@ -78,6 +174,9 @@ final class ReleaseCheck {
         TextView autoStatus = d.label(parent, "", 14, d.muted);
         Button action = d.button(parent, "", false, () -> automatic.act(d.host));
         d.releaseAutoUi = () -> {
+            boolean available = callbacks.isEmpty() && !automatic.manualBusy();
+            now.setEnabled(available);
+            now.setAlpha(available ? 1f : 0.55f);
             int state = automatic.statusText();
             int actionLabel = automatic.actionText();
             autoStatus.setVisibility(state == 0 ? View.GONE : View.VISIBLE);
@@ -91,28 +190,34 @@ final class ReleaseCheck {
 
     private static void check(MainActivity host, Consumer<String> done) {
         String repo = source(host);
-        if (repo.isEmpty() || !running.compareAndSet(false, true)) { done.accept(null); return; }
+        if (repo.isEmpty()) { done.accept(null); return; }
+        callbacks.add(tag -> {
+            if (!host.isFinishing() && !host.isDestroyed()) done.accept(tag);
+        });
+        if (callbacks.size() > 1) return;
         Preferences prefs = host.app.prefs;
         prefs.store.edit().putLong("releaseLast", System.currentTimeMillis()).apply();
         host.app.io.execute(() -> {
             String result = null;
             try {
                 Release release = query(repo);
-                prefs.store.edit().putString("releaseTag", release.tag())
+                prefs.store.edit().putString("releaseTag", release.tag()).putString(NOTES, release.notes())
                         .putString(ASSET_CACHE, release.json() == null ? "" : release.json().toString()).apply();
                 result = release.tag();
             } catch (Exception ignored) { }
-            finally { running.set(false); }
             String tag = result;
             host.runOnUiThread(() -> {
                 if (AutoUpdate.supported(host) && tag != null)
                     AutoUpdate.get(host.app).discovered(cachedAsset(prefs), true);
-                if (!host.isFinishing() && !host.isDestroyed()) done.accept(tag);
+                var pending = new ArrayList<>(callbacks);
+                callbacks.clear();
+                for (Consumer<String> callback : pending) callback.accept(tag);
+                host.app.changed();
             });
         });
     }
 
-    private record Release(String tag, JSONObject json) {}
+    private record Release(String tag, JSONObject json, String notes) {}
 
     private static Release query(String repo) throws Exception {
         HttpsURLConnection connection = (HttpsURLConnection) new URL("https://api.github.com/repos/" + repo + "/releases?per_page=30").openConnection();
@@ -136,7 +241,8 @@ final class ReleaseCheck {
                     best = tag.substring("android-v".length());
                 }
             }
-            return new Release(tag, ReleaseAsset.REPOSITORY.equals(repo) ? assetJson(found, tag) : null);
+            return new Release(tag, ReleaseAsset.REPOSITORY.equals(repo) ? assetJson(found, tag) : null,
+                    found == null ? "" : ReleaseNotes.extract(found.optString("body", "")));
         } finally {
             connection.disconnect();
         }

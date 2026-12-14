@@ -28,6 +28,15 @@ final class AppSettings extends Dialog {
     private TextView wifiValue,mobileValue;
     private Button connect,resumeConsent,other,cancel,retry,usage,models,chooseModel,toggle,target,displayOrder,style,rpm,effort;
     private ScrollView scroll;
+    Runnable runUpdate;
+    void scrollToUpdate(View button){
+        scroll.post(()->{
+            android.graphics.Rect rect=new android.graphics.Rect();
+            button.getDrawingRect(rect);
+            scroll.offsetDescendantRectToMyCoords(button,rect);
+            scroll.scrollTo(0,Math.max(0,rect.top-dp(36)));
+        });
+    }
     private LocalModelSettings localModels;
     private String activeId="";
 

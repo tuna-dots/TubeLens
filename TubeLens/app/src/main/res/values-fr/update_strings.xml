@@ -5,4 +5,17 @@
     <string name="dist_auto_failed">Impossible de terminer la mise à jour automatique. Vérifiez à nouveau ou ouvrez la page de la version.</string>
     <string name="dist_auto_permission">Autoriser TubeLens à installer les mises à jour</string>
     <string name="dist_auto_confirm">Confirmer l’installation de TubeLens</string>
+    <string name="dist_update_now">Mettre à jour maintenant</string>
+    <string name="dist_update_downloading">Téléchargement et vérification de la mise à jour…</string>
+    <string name="dist_update_installing">Installation de la mise à jour…</string>
+    <string name="dist_update_pause">Mettez la lecture en pause pour installer la mise à jour.</string>
+    <string name="dist_update_failed">Impossible d’effectuer la mise à jour. Réessayez.</string>
+    <string name="dist_update_allow">Autorisez TubeLens à installer les mises à jour, puis revenez dans l’application.</string>
+    <string name="dist_update_checking">Recherche de mises à jour…</string>
+    <string name="dist_update_metered">Télécharger la mise à jour via les données mobiles ou une connexion limitée ? Des frais de données peuvent s’appliquer.</string>
+    <string name="dist_update_download">Télécharger</string>
+    <string name="dist_update_available">Mise à jour disponible</string>
+    <string name="dist_update_later">Plus tard</string>
+    <string name="dist_update_startup">Rechercher les mises à jour et les notes de version à l’ouverture de l’application</string>
+    <string name="dist_update_summary">Consultez la page de publication pour connaître les détails de cette version.</string>
 </resources>

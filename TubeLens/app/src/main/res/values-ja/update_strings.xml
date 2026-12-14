@@ -5,4 +5,17 @@
     <string name="dist_auto_failed">自動更新を完了できませんでした。再度確認するか、リリースページを開いてください。</string>
     <string name="dist_auto_permission">TubeLens の更新インストールを許可</string>
     <string name="dist_auto_confirm">TubeLens のインストールを確認</string>
+    <string name="dist_update_now">今すぐ更新</string>
+    <string name="dist_update_downloading">更新をダウンロードして検証しています…</string>
+    <string name="dist_update_installing">更新をインストールしています…</string>
+    <string name="dist_update_pause">更新をインストールするには、再生を一時停止してください。</string>
+    <string name="dist_update_failed">更新できませんでした。もう一度お試しください。</string>
+    <string name="dist_update_allow">TubeLens に更新のインストールを許可してから、アプリに戻ってください。</string>
+    <string name="dist_update_checking">更新を確認しています…</string>
+    <string name="dist_update_metered">モバイルデータ通信または従量制の接続で更新をダウンロードしますか？通信料がかかる場合があります。</string>
+    <string name="dist_update_download">ダウンロード</string>
+    <string name="dist_update_available">更新があります</string>
+    <string name="dist_update_later">後で</string>
+    <string name="dist_update_startup">アプリを開いたときに更新とリリースノートを確認</string>
+    <string name="dist_update_summary">このバージョンの変更内容はリリースページで確認できます。</string>
 </resources>

@@ -5,4 +5,17 @@
     <string name="dist_auto_failed">Pembaruan otomatis tidak selesai. Periksa lagi atau buka halaman rilis.</string>
     <string name="dist_auto_permission">Izinkan TubeLens memasang pembaruan</string>
     <string name="dist_auto_confirm">Konfirmasi pemasangan TubeLens</string>
+    <string name="dist_update_now">Perbarui sekarang</string>
+    <string name="dist_update_downloading">Mengunduh dan memverifikasi pembaruan…</string>
+    <string name="dist_update_installing">Memasang pembaruan…</string>
+    <string name="dist_update_pause">Jeda pemutaran untuk memasang pembaruan.</string>
+    <string name="dist_update_failed">Pembaruan gagal. Coba lagi.</string>
+    <string name="dist_update_allow">Izinkan TubeLens memasang pembaruan, lalu kembali ke aplikasi.</string>
+    <string name="dist_update_checking">Memeriksa pembaruan…</string>
+    <string name="dist_update_metered">Unduh pembaruan menggunakan data seluler atau koneksi berkuota? Biaya data mungkin berlaku.</string>
+    <string name="dist_update_download">Unduh</string>
+    <string name="dist_update_available">Pembaruan tersedia</string>
+    <string name="dist_update_later">Nanti</string>
+    <string name="dist_update_startup">Periksa pembaruan dan catatan rilis saat membuka aplikasi</string>
+    <string name="dist_update_summary">Lihat detail versi ini di halaman rilis.</string>
 </resources>

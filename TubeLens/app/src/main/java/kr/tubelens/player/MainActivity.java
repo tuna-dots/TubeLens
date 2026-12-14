@@ -461,6 +461,14 @@ public final class MainActivity extends Activity {
             Toast.makeText(this,error,Toast.LENGTH_LONG).show();
         announced=error;
     }
+    boolean canShowRelease(){
+        return visible && !closing && !isFinishing() && !isDestroyed() && settings==null
+            && !openPreferences && pending==null && !immersive() && !playing;
+    }
+    void openUpdate(){
+        openSettings();
+        if(settings!=null && settings.runUpdate!=null)settings.runUpdate.run();
+    }
     void openSettings(){
         if(settings!=null||closing||isFinishing())return;
         stack.abort();motion.abortScreen();
@@ -572,7 +580,7 @@ public final class MainActivity extends Activity {
     @Override protected void onStart(){
         super.onStart();visible=true;startPoll();trace("start");
         syncRing();
-        ReleaseCheck.daily(this);
+        ReleaseCheck.onOpen(this);
         if(player!=null){
             player.send("background",0);
             if(mediaReady)PlayerService.publishFrom(this);
@@ -585,12 +593,15 @@ public final class MainActivity extends Activity {
         if(app.prefs.enabled())app.refreshModels(false);
         sync();
     }
+    boolean updateScreenVisible(){
+        return visible && !closing && !isFinishing() && !isDestroyed() && settings!=null && settings.isShowing();
+    }
     boolean updatePlaybackIdle(){
         return !playing && (player==null || mediaReady) && pending==null && !feedFull
             && (feed==null || !feed.updatePlaybackPossible())
             && !getSystemService(android.media.AudioManager.class).isMusicActive();
     }
-    @Override protected void onResume(){super.onResume();app.auth.foreground(true);if(settings!=null)settings.updateRelease();}
+    @Override protected void onResume(){super.onResume();app.auth.foreground(true);if(settings!=null){ReleaseCheck.resumed(this);settings.updateRelease();}}
     @Override protected void onPause(){app.auth.foreground(false);super.onPause();}
     @Override protected void onStop(){
         visible=false;

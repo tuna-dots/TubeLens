@@ -56,6 +56,7 @@ final class AutoUpdate {
     private final ConnectivityManager connectivity;
     private final AtomicInteger generation = new AtomicInteger();
     private WeakReference<MainActivity> activity = new WeakReference<>(null);
+    private final ManualUpdate manual = new ManualUpdate();
     private ReleaseAsset asset;
     private Download download;
     private Intent confirmation;
@@ -91,12 +92,46 @@ final class AutoUpdate {
 
     boolean enabled() { return supported(app) && app.prefs.flag(OPT_IN, false); }
 
+    private boolean active() { return manual.matches(asset) || enabled(); }
+
+    boolean needsMeteredConsent(ReleaseAsset next) {
+        if (next.equals(asset) && (download != null || busy || sessionId() >= 0)) return false;
+        return stagedFile(next) == null && connectivity.isActiveNetworkMetered();
+    }
+
+    boolean manualBusy() { return manual.active() && (busy || sessionId() >= 0); }
+
+    // The setting remains independent. A manual request can take over an
+    // automatic download of the same release, without downloading it twice.
+    void updateNow(ReleaseAsset next, boolean metered) {
+        if (!supported(app) || !ReleaseVersion.newer(next.tag(), BuildConfig.VERSION_NAME)) return;
+        manual.begin(next, metered);
+        failed = false;
+        discovered(next, true);
+        advanceManual();
+    }
+
+    void resumed() {
+        if (manual.active()) advanceManual();
+    }
+
+    private void advanceManual() {
+        MainActivity host = activity.get();
+        if (!manual.matches(asset) || download == null || busy || failed || sessionId() >= 0
+                || host == null || !host.updateScreenVisible()) return;
+        if (!packages.canRequestPackageInstalls()) {
+            if (manual.takePermissionPrompt()) act(host);
+        } else if (host.updatePlaybackIdle()) {
+            stageInstall(true);
+        }
+    }
+
     void started(MainActivity host) {
         activity = new WeakReference<>(host);
         app.main.removeCallbacks(tryInstall);
         int id = sessionId();
-        recoverConfirmation = enabled() && app.prefs.flag(NEEDS_CONFIRMATION, false) && confirmation == null;
-        if (id >= 0 && (!enabled() || installer.getSessionInfo(id) == null
+        recoverConfirmation = active() && app.prefs.flag(NEEDS_CONFIRMATION, false) && confirmation == null;
+        if (id >= 0 && (!active() || installer.getSessionInfo(id) == null
                 || recoverConfirmation)) {
             clearSession(id, true);
             if (recoverConfirmation) app.prefs.putFlag(NEEDS_CONFIRMATION, true);
@@ -109,7 +144,7 @@ final class AutoUpdate {
 
     void setEnabled(boolean enabled) {
         app.prefs.putFlag(OPT_IN, enabled && supported(app));
-        if (!enabled) {
+        if (!enabled && !manual.active()) {
             generation.incrementAndGet();
             app.main.removeCallbacks(tryInstall);
             dropDownload();
@@ -117,12 +152,20 @@ final class AutoUpdate {
             recoverConfirmation = false;
         }
         watchWifi();
-        failed = false;
+        if (!manual.active()) failed = false;
         app.changed();
     }
 
     void discovered(ReleaseAsset next, boolean retry) {
-        if (!enabled()) return;
+        if (manual.active() && !manual.matches(next)) {
+            manual.clear();
+            generation.incrementAndGet();
+            dropDownload();
+            clearSession(sessionId(), true);
+            recoverConfirmation = false;
+            asset = null;
+        }
+        if (!active() && !manual.matches(next)) return;
         if (!java.util.Objects.equals(asset, next)) {
             generation.incrementAndGet();
             String stagedDigest = app.prefs.text(STAGED_DIGEST, "");
@@ -133,7 +176,7 @@ final class AutoUpdate {
             }
             failed = false;
             asset = next;
-        } else if (retry) failed = false;
+        } else if (retry && !manual.active()) failed = false;
         if (next == null && sessionId() < 0 && !app.prefs.text(STAGED_FILE, "").isEmpty()) dropDownload();
         prepare();
         app.changed();
@@ -149,9 +192,12 @@ final class AutoUpdate {
         }
     }
 
-    private Network wifi() {
-        Network network = connectivity.getActiveNetwork();
-        return network != null && usableWifi(network) ? network : null;
+    private boolean usable(Network network, boolean oneShot, boolean metered) {
+        if (!oneShot) return usableWifi(network);
+        NetworkCapabilities caps = connectivity.getNetworkCapabilities(network);
+        return network.equals(connectivity.getActiveNetwork()) && caps != null
+                && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                && (metered || caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED));
     }
 
     private boolean usableWifi(Network network) {
@@ -164,10 +210,18 @@ final class AutoUpdate {
     }
 
     private void prepare() {
-        if (cleaning || !enabled() || asset == null || busy || failed || download != null || sessionId() >= 0) return;
+        if (cleaning || !active() || asset == null || busy || failed || download != null || sessionId() >= 0) return;
         File staged = stagedFile(asset);
-        Network network = wifi();
-        if (network == null && staged == null) return;
+        boolean oneShot = manual.matches(asset);
+        boolean metered = manual.allowsMetered();
+        Network network = connectivity.getActiveNetwork();
+        if (staged == null && (network == null || !usable(network, oneShot, metered))) {
+            if (oneShot) {
+                failed = true;
+                app.changed();
+            }
+            return;
+        }
         ReleaseAsset release = asset;
         int token = generation.get();
         busy = true;
@@ -177,7 +231,7 @@ final class AutoUpdate {
             try {
                 if (file == null) {
                     file = File.createTempFile(TEMP_PREFIX, ".apk", app.getCacheDir());
-                    fetch(network, release, token, file);
+                    fetch(network, release, token, file, oneShot, metered);
                 } else verifyFile(release, file);
                 verifyApk(release, file);
                 verified = new Download(release, file);
@@ -187,13 +241,14 @@ final class AutoUpdate {
             Download result = verified;
             app.main.post(() -> {
                 busy = false;
-                if (generation.get() == token && enabled()) {
+                if (generation.get() == token && active()) {
                     download = result;
-                    failed = result == null && (staged != null || network != null && usableWifi(network));
+                    failed = result == null && (manual.active() || staged != null || network != null && usableWifi(network));
                     if (result != null)
                         app.prefs.store.edit().putString(STAGED_FILE, result.file().getName())
                                 .putString(STAGED_DIGEST, result.asset().digest()).apply();
-                    scheduleInstall();
+                    if (manual.active()) advanceManual();
+                    else scheduleInstall();
                     if (result == null && !failed) prepare();
                 } else {
                     if (result != null) result.file().delete();
@@ -222,10 +277,10 @@ final class AutoUpdate {
         if (!MessageDigest.isEqual(digest.digest(), hash(release.digest()))) throw new IOException();
     }
 
-    private void fetch(Network network, ReleaseAsset release, int token, File file) throws Exception {
+    private void fetch(Network network, ReleaseAsset release, int token, File file, boolean oneShot, boolean metered) throws Exception {
         URI url = release.url();
         for (int redirects = 0; redirects <= 3; redirects++) {
-            checkDownload(network, token);
+            checkDownload(network, token, oneShot, metered);
             HttpsURLConnection connection = (HttpsURLConnection) network.openConnection(url.toURL());
             connection.setInstanceFollowRedirects(false);
             connection.setConnectTimeout(10_000);
@@ -249,7 +304,7 @@ final class AutoUpdate {
                 try (InputStream in = connection.getInputStream(); OutputStream out = new FileOutputStream(file)) {
                     byte[] buffer = new byte[128 * 1024];
                     for (int length; (length = in.read(buffer)) != -1; ) {
-                        checkDownload(network, token);
+                        checkDownload(network, token, oneShot, metered);
                         size += length;
                         if (size > release.size()) throw new IOException();
                         digest.update(buffer, 0, length);
@@ -266,8 +321,8 @@ final class AutoUpdate {
         throw new IOException();
     }
 
-    private void checkDownload(Network network, int token) throws IOException {
-        if (generation.get() != token || !enabled() || !usableWifi(network)) throw new IOException();
+    private void checkDownload(Network network, int token, boolean oneShot, boolean metered) throws IOException {
+        if (generation.get() != token || !usable(network, oneShot, metered)) throw new IOException();
     }
 
     private static byte[] hash(String digest) {
@@ -294,7 +349,7 @@ final class AutoUpdate {
     private void scheduleInstall() {
         app.main.removeCallbacks(tryInstall);
         MainActivity host = activity.get();
-        if (host != null && !host.visible && download != null && !busy && !failed && enabled())
+        if (!manual.active() && host != null && !host.visible && download != null && !busy && !failed && enabled())
             app.main.postDelayed(tryInstall, 1200);
     }
 
@@ -304,15 +359,17 @@ final class AutoUpdate {
     }
 
     private void installWhenIdle() {
-        if (recoverConfirmation || !idle()) return;
+        if (manual.active() || recoverConfirmation || !idle()) return;
         stageInstall(false);
     }
 
     private void stageInstall(boolean explicit) {
-        if (download == null || busy || failed || !enabled() || !packages.canRequestPackageInstalls() || sessionId() >= 0) return;
+        if (download == null || busy || failed || !active() || !packages.canRequestPackageInstalls() || sessionId() >= 0) return;
         Download ready = download;
         int token = generation.get();
+        boolean requireConfirmation = explicit && !manual.matches(ready.asset());
         busy = true;
+        app.changed();
         app.io.execute(() -> {
             int id = -1;
             try {
@@ -320,7 +377,7 @@ final class AutoUpdate {
                 PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
                 params.setAppPackageName(app.getPackageName());
                 params.setSize(ready.asset().size());
-                if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(explicit
+                if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(requireConfirmation
                         ? PackageInstaller.SessionParams.USER_ACTION_REQUIRED : PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
                 id = installer.createSession(params);
                 try (PackageInstaller.Session session = installer.openSession(id);
@@ -347,11 +404,12 @@ final class AutoUpdate {
     private void commit(int id, int token, boolean explicit) {
         busy = false;
         MainActivity host = activity.get();
-        boolean canProceed = explicit ? host != null && host.visible && host.updatePlaybackIdle() : idle();
-        if (!enabled() || generation.get() != token || !canProceed || !packages.canRequestPackageInstalls()) {
+        boolean canProceed = explicit ? host != null && host.updateScreenVisible() && host.updatePlaybackIdle() : idle() && !manual.active();
+        if (!active() || generation.get() != token || !canProceed || !packages.canRequestPackageInstalls()) {
             abandon(id);
             prepare();
-            scheduleInstall();
+            if (manual.active()) advanceManual();
+            else scheduleInstall();
         } else if (id < 0) {
             failed = true;
             dropDownload();
@@ -424,26 +482,27 @@ final class AutoUpdate {
         if (id < 0 || result.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, id) != id
                 || !("tubelens-install:" + id).equals(result.getDataString())) return;
         int status = result.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
-        if (enabled() && status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+        if (active() && status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             confirmation = Build.VERSION.SDK_INT >= 33 ? result.getParcelableExtra(Intent.EXTRA_INTENT, Intent.class)
                     : result.getParcelableExtra(Intent.EXTRA_INTENT);
             if (confirmation != null) {
                 app.prefs.putFlag(NEEDS_CONFIRMATION, true);
-                if (recoverConfirmation) {
+                if (recoverConfirmation || manual.active()) {
                     recoverConfirmation = false;
                     MainActivity host = activity.get();
-                    if (host != null && host.visible && host.updatePlaybackIdle()) act(host);
+                    if (host != null && host.visible && (!manual.active() || host.updateScreenVisible()) && host.updatePlaybackIdle()) act(host);
                 }
             }
             else {
                 failed = true;
                 clearSession(id, true);
             }
-        } else if (enabled() && Build.VERSION.SDK_INT >= 34 && status == PackageInstaller.STATUS_FAILURE_TIMEOUT) {
+        } else if (!manual.active() && enabled() && Build.VERSION.SDK_INT >= 34 && status == PackageInstaller.STATUS_FAILURE_TIMEOUT) {
             clearSession(id, true);
             scheduleInstall();
         } else {
             failed = status != PackageInstaller.STATUS_SUCCESS;
+            if (!failed) manual.clear();
             clearSession(id, failed);
             dropDownload();
         }
@@ -451,6 +510,14 @@ final class AutoUpdate {
     }
 
     int statusText() {
+        if (manual.active()) {
+            if (failed) return R.string.dist_update_failed;
+            if (confirmation != null) return 0;
+            if (sessionId() >= 0 || busy && download != null) return R.string.dist_update_installing;
+            if (download == null) return R.string.dist_update_downloading;
+            if (!packages.canRequestPackageInstalls()) return R.string.dist_update_allow;
+            return R.string.dist_update_pause;
+        }
         if (!enabled()) return 0;
         if (failed || asset == null && ReleaseVersion.newer(app.prefs.text("releaseTag", ""), BuildConfig.VERSION_NAME))
             return R.string.dist_auto_failed;
@@ -460,7 +527,7 @@ final class AutoUpdate {
     }
 
     int actionText() {
-        if (!enabled() || failed) return 0;
+        if (!active() || failed) return 0;
         if (confirmation != null) return R.string.dist_auto_confirm;
         if (download != null && !packages.canRequestPackageInstalls()) return R.string.dist_auto_permission;
         if (download != null && recoverConfirmation && !busy && sessionId() < 0) return R.string.dist_auto_confirm;
@@ -476,7 +543,7 @@ final class AutoUpdate {
                 if (confirmation != null) host.startActivity(confirmation);
                 else if (recoverConfirmation) stageInstall(true);
             } else {
-                Toast.makeText(host, R.string.dist_auto_wait, Toast.LENGTH_LONG).show();
+                Toast.makeText(host, manual.active() ? R.string.dist_update_pause : R.string.dist_auto_wait, Toast.LENGTH_LONG).show();
             }
         } catch (RuntimeException unavailable) {
             Toast.makeText(host, R.string.dist_auto_failed, Toast.LENGTH_LONG).show();

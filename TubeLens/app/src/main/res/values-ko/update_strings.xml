@@ -5,4 +5,17 @@
     <string name="dist_auto_failed">자동 업데이트를 완료하지 못했습니다. 다시 확인하거나 릴리스 페이지를 열어 주세요.</string>
     <string name="dist_auto_permission">튜브렌즈의 업데이트 설치 허용</string>
     <string name="dist_auto_confirm">튜브렌즈 설치 확인</string>
+    <string name="dist_update_now">지금 업데이트</string>
+    <string name="dist_update_downloading">업데이트를 다운로드하고 검증하는 중…</string>
+    <string name="dist_update_installing">업데이트 설치 중…</string>
+    <string name="dist_update_pause">업데이트를 설치하려면 재생을 일시 정지해 주세요.</string>
+    <string name="dist_update_failed">업데이트하지 못했습니다. 다시 시도해 주세요.</string>
+    <string name="dist_update_allow">튜브렌즈의 업데이트 설치를 허용한 다음 앱으로 돌아와 주세요.</string>
+    <string name="dist_update_checking">업데이트 확인 중…</string>
+    <string name="dist_update_metered">모바일 데이터 또는 데이터 사용량에 따라 과금되는 연결로 업데이트를 다운로드할까요? 데이터 요금이 부과될 수 있습니다.</string>
+    <string name="dist_update_download">다운로드</string>
+    <string name="dist_update_available">새 버전이 있어요</string>
+    <string name="dist_update_later">나중에</string>
+    <string name="dist_update_startup">앱을 열 때 새 버전과 변경 내역 확인</string>
+    <string name="dist_update_summary">새 버전의 변경 내역은 릴리스 페이지에서 확인할 수 있습니다.</string>
 </resources>
