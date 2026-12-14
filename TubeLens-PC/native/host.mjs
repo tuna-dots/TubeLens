@@ -33,7 +33,7 @@ async function dispatch(m){
     }
     // Each port belongs to one browser profile. An update check may precede sign-in.
     if(process.platform==='win32'&&m.profile!==undefined){
-      if(!['login','models','logout'].includes(m.type)||isApiService(m.provider)||
+      if(!['login','models','logout'].includes(m.type)||isApiService(m.provider)||m.provider==='local'||
           (boundProfile&&boundProfile!==m.profile))throw new Failure('invalid');
       if(!boundProfile){
         const store=new WindowsSessionStore(registrationDir,m.profile);

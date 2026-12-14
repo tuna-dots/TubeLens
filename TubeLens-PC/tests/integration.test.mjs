@@ -4,6 +4,7 @@ import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {mkdtemp, readFile, readdir, rm, copyFile, mkdir, writeFile} from 'node:fs/promises';
 import {WindowsSessionStore} from '../native/auth.mjs';
+import {nativeParts} from '../native/payload.mjs';
 import {tmpdir} from 'node:os';
 import {basename, dirname, join, resolve} from 'node:path';
 import test from 'node:test';
@@ -112,6 +113,28 @@ test('the settings page persists an ordered, deduplicated caption priority and e
   assert.deepEqual(browser.readSettings().captionPriority,[]);
   assert.equal(browser.readSettings().allowAutoCaptions,false);
   assert.deepEqual(browser.requests,[]);
+});
+
+test('only the bound options page can manage local models and a cold translation never starts cloud auth',async()=>{
+  const browser=browserFixture({windows:true,releaseRepo:''});
+  const session={provider:'local',binding:1};
+  const send=(type,extra={})=>browser.message({...session,type,...extra},settingsSender);
+  browser.setSettings({...session,consent:false,consentProvider:null});
+  for(const type of ['localInfo','localInstall','localCancel','localStatus']){
+    assert.equal((await browser.message({...session,type,slug:'qwen3:8b'})).error,'invalid');
+    assert.equal((await send(type,{binding:0})).error,'disabled');
+  }
+  assert.equal((await send('localInstall',{slug:'qwen3:8b'})).error,'consent');
+  assert.equal(browser.requests.length,0);
+  browser.setSettings({consent:true,consentProvider:'local',model:'qwen3:8b'});
+  assert.equal((await browser.message({...translation,...session})).ok,true);
+  assert.deepEqual(browser.requests.map(m=>m.type),['translate']);
+  assert.equal(browser.requests[0].provider,'local');
+  assert.equal((await send('apiConnect',{key:'x'.repeat(20)})).error,'invalid');
+  assert.equal((await send('localInstall',{slug:'qwen3:8b',key:'unused',url:'https://invalid.test'})).ok,true);
+  assert.deepEqual(Object.keys(browser.requests.at(-1)).sort(),['id','provider','slug','type']);
+  assert.equal((await send('localInfo')).ok,true);
+  assert.equal(browser.tabs.length,0);
 });
 
 test('API credentials and update operations are restricted to the settings page',async()=>{
@@ -507,7 +530,7 @@ test('separate Windows helper processes restore, rotate, translate and remove th
   const home=await mkdtemp(join(resolve(tmpdir()),'tubelens-restart-'));
   t.after(async()=>{if(dirname(resolve(home))===resolve(tmpdir())&&basename(home).startsWith('tubelens-restart-'))
     await rm(home,{recursive:true,force:true});});
-  for(const name of ['host.mjs','auth.mjs','engine.mjs','update.mjs','payload.mjs'])await copyFile(join(dirname(nativeEntry),name),join(home,name));
+  for(const name of nativeParts)await copyFile(join(dirname(nativeEntry),name),join(home,name));
   const dir=join(home,'.tubelens-desktop'),profile=crypto.randomUUID();
   const store=new WindowsSessionStore(home,profile);
   await mkdir(dir);

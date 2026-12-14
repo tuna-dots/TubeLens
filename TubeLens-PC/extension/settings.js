@@ -18,7 +18,7 @@ if(typeof ui.sponsorUrl==='string'&&/^https:\/\/github\.com\/sponsors\/[a-z0-9]+
 for(const [code,name] of Object.entries(targets))el('target').add(new Option(name,code));
 const checks=['enabled','captions','comments','chat','dual','consent','allowAutoCaptions'];
 const providers=new Map([['chatgpt','OpenAI'],['api','OpenAI'],['anthropic','Anthropic'],
- ['gemini','Google'],['xai','xAI'],['openrouter','OpenRouter']]);
+ ['gemini','Google'],['xai','xAI'],['openrouter','OpenRouter'],['local','Ollama']]);
 const apiKeyPages=new Map([
  ['api','https://platform.openai.com/api-keys'],
  ['anthropic','https://platform.claude.com/keys/api-keys'],
@@ -117,8 +117,114 @@ function addCaptionLanguage(){
  return saveCaptionPriority([...state.captionPriority,code],el('captionAdd'),()=>
    el('captionLanguage').disabled?el('captionPriority').lastElementChild?.querySelector('button:not(:disabled)'):el('captionLanguage'));
 }
+let localInfo,download,poll,localAttempt=0,installChoice;
+function resetLocal(){
+ if(poll)clearTimeout(poll);
+ localAttempt++;
+ localInfo=download=installChoice=poll=undefined;
+}
+function renderLocal(){
+ const local=state.provider==='local';
+ el('localPanel').hidden=!local;
+ if(!local)return;
+ const running=download?.state==='running';
+ el('download').hidden=!running;
+ if(running){
+   el('downloadStatus').textContent=ui.localPending+' · '+download.slug+' · '+download.progress+'%';
+   el('downloadProgress').value=download.progress;
+ }
+ const info=localInfo;
+ el('localIssue').textContent=info?.issue?ui[info.issue]||ui.host:
+   download?.state==='failed'?ui.localFailedInstall:info&&!info.models.length&&!running?ui.local_missing:'';
+ el('getOllama').hidden=!['local_offline','local_failed'].includes(info?.issue);
+ const hw=info?.hardware;
+ el('hardware').hidden=!hw;
+ if(!hw){el('localModels').replaceChildren();return;}
+ const number=value=>Number(value.toFixed(1)).toLocaleString(language);
+ const choice=info.catalog.find(model=>model.slug===hw.recommended);
+ const path={cpu:'CPU',gpu:'GPU',unified:ui.localUnified};
+ el('recommendation').textContent=choice?
+   [ui.localRecommended,choice.name,path[hw.reason]].join(' · '):hw.reason==='disk'?ui.localDisk:ui.localMemory;
+ el('resources').textContent=[
+   hw.cores&&ui.localCores+' '+hw.cores,
+   Number.isFinite(hw.ramGb)&&(hw.unified?ui.localUnified:'RAM')+' '+number(hw.ramGb)+' GiB',
+   Number.isFinite(hw.vramGb)&&!hw.unified&&'VRAM '+number(hw.vramGb)+' GiB',
+   Number.isFinite(hw.freeDiskGb)&&ui.localFree+' '+number(hw.freeDiskGb)+' GiB'
+ ].filter(Boolean).join(' · ');
+ el('localModels').replaceChildren(...info.catalog.map(model=>{
+   const row=document.createElement('div'),label=document.createElement('div');
+   const name=document.createElement('strong'),meta=document.createElement('p');
+   const button=document.createElement('button');
+   const installed=info.models.some(m=>m.slug===model.slug);
+   const selected=installed&&state.model===model.slug;
+   const lowDisk=!installed&&Number.isFinite(hw.freeDiskGb)&&hw.freeDiskGb<model.sizeGb*1e9/2**30+2;
+   row.className='local-row';
+   row.dataset.recommended=String(choice===model);
+   name.textContent=model.name;
+   meta.textContent=[number(model.sizeGb)+' GB',installed&&ui.localInstalled,lowDisk&&ui.localDisk].filter(Boolean).join(' · ');
+   label.append(name,meta);
+   button.type='button';
+   if(choice!==model||installed)button.className='secondary';
+   button.disabled=working||!state.consent||!!info.issue||selected||running||lowDisk;
+   button.textContent=selected?ui.localActive:installed?ui.localUse:ui.localInstall;
+   button.setAttribute('aria-label',button.textContent+' '+model.name);
+   button.onclick=()=>{
+     if(installed){el('model').value=model.slug;return el('model').onchange();}
+     return localRequest('localInstall',model.slug);
+   };
+   row.append(label,button);
+   return row;
+ }));
+}
+async function localRequest(type='localInfo',slug){
+ if(state.provider!=='local')return;
+ if(poll)clearTimeout(poll);
+ const token=++localAttempt;
+ const message={type,...scope(),...(slug?{slug}:{})};
+ if(type==='localInstall')installChoice=slug;
+ if(type==='localCancel')installChoice=undefined;
+ if(type!=='localStatus'){working=true;render();}
+ const result=await extApi.runtime.sendMessage(message).catch(()=>({error:'host'}));
+ if(token!==localAttempt||!sameScope(message))return;
+ working=false;
+ if(!result.ok){
+   connected=false;
+   resetLocal();
+   show(result.error==='invalid'?'host':result.error);
+   render();
+   return;
+ }
+ download=result.download;
+ if(type==='localInfo'){
+   localInfo=result;
+   const models=result.models;
+   connected=!!models.length&&!result.issue&&state.consent;
+   el('model').replaceChildren(new Option('—',''),...models.map(m=>new Option(m.name,m.slug)));
+   if(connected){
+     const preferred=installChoice||state.model;
+     const suggested=models.find(m=>m.slug===result.hardware.recommended);
+     const next=models.some(m=>m.slug===preferred)?preferred:preferred?'':suggested?.slug||(models.length===1?models[0].slug:'');
+     if(next!==state.model){
+       const saved=await save({model:next}).catch(()=>({}));
+       if(token!==localAttempt||!sameScope(message))return;
+       if(saved.ok)state.model=next;
+       else{connected=false;show('host');}
+     }
+   }
+   if(download?.state!=='running')installChoice=undefined;
+   if(connected||!state.consent||result.issue||!models.length)show(connected&&state.model?'ready':'signed_out');
+ }else if(download?.state!=='running'){
+   if(download?.state!=='done')installChoice=undefined;
+   return localRequest();
+ }
+ if(download?.state==='running')poll=setTimeout(()=>localRequest('localStatus'),900);
+ if(type==='localStatus'){
+   el('downloadStatus').textContent=ui.localPending+' · '+download.slug+' · '+download.progress+'%';
+   el('downloadProgress').value=download.progress;
+ }else render();
+}
 function render(){
- const api=state.provider!=='chatgpt';
+ const local=state.provider==='local',api=!local&&state.provider!=='chatgpt';
  const recipient=providers.get(state.provider);
  const available=state.consent&&connected&&!!state.model;
  for(const k of checks)el(k).checked=state[k]===true;
@@ -128,13 +234,14 @@ function render(){
  el('captionSource').disabled=working;
  renderCaptionPriority();
  el('model').value=state.model;
- el('notice').textContent=ui.notice.replace('OpenAI',recipient);
- el('consentText').textContent=ui.consent.replace('OpenAI',recipient);
+ el('notice').textContent=local?ui.localNotice:ui.notice.replace('OpenAI',recipient);
+ el('consentText').textContent=local?ui.localConsent:ui.consent.replace('OpenAI',recipient);
+ renderLocal();
  el('keyLabel').textContent=ui.apiKey.replace('OpenAI',recipient);
  el('cost').textContent=state.provider==='api'?ui.cost:ui.providerCost;
  el('routing').hidden=state.provider!=='openrouter';
- el('login').hidden=api;
- el('remember').hidden=api||!isWindows;
+ el('login').hidden=api||local;
+ el('remember').hidden=api||local||!isWindows;
  el('api').hidden=!api;
  el('useKey').hidden=!api||connected;
  el('key').hidden=connected;
@@ -145,12 +252,12 @@ function render(){
  else link.removeAttribute('href');
  link.hidden=!keyPage;
  el('key').disabled=working||!api||connected;
- el('login').disabled=api||!state.consent||working||connected;
+ el('login').disabled=api||local||!state.consent||working||connected;
  el('useKey').disabled=!api||!state.consent||working||connected||!el('key').value.trim();
- el('logout').disabled=!state.consent;
- el('logout').textContent=api&&connected?ui.erase:ui.logout;
+ el('logout').disabled=!state.consent||local&&working;
+ el('logout').textContent=local?ui.localDisconnect:api&&connected?ui.erase:ui.logout;
  el('consent').disabled=working;
- el('reload').disabled=!state.consent||working||!connected;
+ el('reload').disabled=working||!local&&(!state.consent||!connected);
  el('model').disabled=!connected||working;
  const autoStatus=el('autoStatus');
  const autoState=!state.enabled?'off':available?'on':'paused';
@@ -162,6 +269,8 @@ function render(){
  for(const k of ['target','dual','comments','captions','chat'])el(k).disabled=working;
 }
 async function request(type,choice){
+ if(type==='models'&&state.provider==='local')return localRequest();
+ if(type==='switchProvider'||type==='logout')resetLocal();
  const msg={type,...scope()};
  if(type==='apiConnect'){
    if(state.provider==='chatgpt'||!state.consent)return;
@@ -186,6 +295,7 @@ async function request(type,choice){
      el('model').replaceChildren();
    }
    show(result.ok?'signed_out':result.error);
+   if(result.settings&&state.provider==='local')return localRequest();
  }else if(result.ok&&result.models?.length){
    connected=true;
    const legacy=['chatgpt','api'].includes(state.provider);
@@ -266,6 +376,7 @@ async function start(){
      renderCaptionPriority();
      return;
    }
+   resetLocal();
    state=next;
    el('key').value='';
    el('model').replaceChildren();
@@ -277,11 +388,15 @@ async function start(){
    const value=checks.includes(k)?el(k).checked:el(k).value;
    const before=scope();
    const result=await save(k==='consent'?{consent:true,target:state.target}:{[k]:value}).catch(()=>({error:'host'}));
-   if(result.ok&&sameScope(before))state[k]=value;
+   if(result.ok&&sameScope(before)){
+     state[k]=value;
+     if(k==='consent'&&state.provider==='local')return localRequest();
+   }
    else show(result.error);
    render();
  };
  el('provider').onchange=()=>request('switchProvider',el('provider').value);
+ el('cancelDownload').onclick=()=>localRequest('localCancel');
  el('captionAdd').onclick=addCaptionLanguage;
  el('captionReset').onclick=()=>saveCaptionPriority([],el('captionReset'),()=>el('captionLanguage'));
  el('key').oninput=render;
@@ -293,6 +408,6 @@ async function start(){
  el('apply').onclick=()=>refreshUpdate('updateApply');
  render();
  void refreshUpdate();
- if(state.consent)await request('models');
+ if(state.consent||state.provider==='local')await request('models');
 }
 start().catch(()=>show('failed'));

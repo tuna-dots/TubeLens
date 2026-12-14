@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {deflateRawSync} from 'node:zlib';
 import test from 'node:test';
 import {installerExtensionPath, registrationFor, runSetup} from '../setup.mjs';
-import {activePayload, registrationLock} from '../native/payload.mjs';
+import {activePayload, nativeParts, registrationLock} from '../native/payload.mjs';
 import {manualUrl, runUpdate} from '../native/update.mjs';
 
 const bundle = fileURLToPath(new URL('..', import.meta.url));
@@ -72,9 +72,23 @@ function zip(entries) {
   return Buffer.concat([...local, directory, end]);
 }
 
+test('a 0.1.4 installation can upgrade to a payload that requires the local model helper modules',async t=>{
+  const {dir,extension}=fixture(t);
+  const location=activePayload(dir).location;
+  const file=path.join(extension,'manifest.json');
+  fs.writeFileSync(file,JSON.stringify({...manifest,version:'0.1.4'}));
+  for(const name of ['hardware.mjs','ollama.mjs'])fs.unlinkSync(path.join(location,'native',name));
+  assert.equal(activePayload(dir).version,'0.1.4');
+  const result=await runUpdate({type:'updateApply',version:'0.1.4'},{dir,managed:true,...release()});
+  assert.equal(result.state,'applied');
+  const updated=activePayload(dir);
+  assert.equal(updated.version,nextVersion);
+  for(const name of nativeParts)assert.ok(fs.existsSync(path.join(updated.location,'native',name)));
+});
+
 function release({badSignature = false, signed = true, change = () => {}, version = nextVersion} = {}) {
   const files = new Map();
-  for (const file of ['host.mjs', 'engine.mjs', 'auth.mjs', 'update.mjs', 'payload.mjs']) {
+  for (const file of nativeParts) {
     files.set('TubeLens-PC/native/' + file, fs.readFileSync(path.join(bundle, 'native', file)));
   }
   files.set('TubeLens-PC/extension/manifest.json', Buffer.from(JSON.stringify({...manifest, version})));

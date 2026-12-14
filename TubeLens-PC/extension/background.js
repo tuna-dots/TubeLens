@@ -4,7 +4,7 @@ const extApi=globalThis.browser??globalThis.chrome;
 const host='kr.tubelens.translate', pending=new Map();
 let port=null,serial=0,session=0;
 let readyProfile,restoring,signingIn,signingOut;
-const providers=new Set(['chatgpt','api','anthropic','gemini','xai','openrouter']);
+const providers=new Set(['chatgpt','api','anthropic','gemini','xai','openrouter','local']);
 const legacyProviders=new Set(['chatgpt','api']);
 const captionLanguages=new Set(['ko','en','ja','zh-Hans','zh-Hant','es','pt','fr','de','it','ru','tr','ar','hi','id','vi','th']);
 const providerOf=settings=>settings.provider??'chatgpt';
@@ -203,7 +203,8 @@ function request(type,data={}){
   return new Promise(resolve=>{
     const id=++serial;
     const finish=answer=>{pending.delete(id);clearTimeout(timer);resolve(answer);};
-    const timer=setTimeout(()=>finish(failure('timeout')),type==='login'?710000:70000);
+    const timer=setTimeout(()=>finish(failure('timeout')),type==='login'?710000:
+      data.provider==='local'&&type==='translate'?315000:70000);
     pending.set(id,{type,finish,opened:new Set()});
     try{connection().postMessage({type,id,...data});}catch{finish(failure('host'));}
   });
@@ -297,6 +298,12 @@ async function dispatch(m,s){
   if(!providers.has(provider))return failure('invalid');
   if(panel){
     if(!matchesBinding(m,settings))return failure('disabled');
+    if(provider==='local'){
+      if(['localInfo','localStatus','localCancel'].includes(m.type))return request(m.type,{provider});
+      if(m.type!=='localInstall'||typeof m.slug!=='string'||m.slug.length>64)return failure('invalid');
+      if(!hasConsent(settings))return failure('consent');
+      return request('localInstall',{provider,slug:m.slug});
+    }
     if(!hasConsent(settings))return failure('consent');
     if(provider!=='chatgpt'){
       if(m.type==='models')return request('models',{provider});
@@ -328,7 +335,7 @@ async function dispatch(m,s){
     if(before!==session||signingOut)return failure('disabled');
     if(!restored.ok||!port||readyProfile!==profile)return failure(restored.error||'signed_out');
   }
-  if(!port)return failure('signed_out');
+  if(!port&&provider!=='local')return failure('signed_out');
   const reply=await request('translate',{kind:m.kind,texts:m.texts,target:m.target,model:settings.model,
     ...(provider==='chatgpt'?{}:{provider})});
   return before===session?reply:failure('disabled');

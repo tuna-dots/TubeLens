@@ -24,6 +24,15 @@ test('settings localize in 17 languages and switching providers forgets consent 
           if(m.type==='updatePreference')return {ok:true,enabled:m.enabled};
           if(m.type==='updateCheck')return {ok:true,state:'available',latestVersion:'0.1.4',managed:true};
           if(m.type==='updateApply')return {ok:true,state:'applied',latestVersion:'0.1.4',managed:true};
+          if(m.type==='localInfo')return {ok:true,hardware:{cores:8,ramGb:16,vramGb:8,freeDiskGb:75,
+            recommended:'qwen3:8b',reason:'gpu'},catalog:[{slug:'qwen3:8b',name:'Qwen3 8B',sizeGb:5.2}],
+            issue:window.offline?'local_offline':undefined,models:window.installed?[{slug:'qwen3:8b',name:'Qwen3 8B'}]:[]};
+          if(m.type==='localInstall')return {ok:true,download:{state:'running',slug:m.slug,progress:30}};
+          if(m.type==='localStatus'){
+            window.installed=window.complete;
+            return {ok:true,download:{state:window.installed?'done':'running',slug:'qwen3:8b',progress:70}};
+          }
+          if(m.type==='localCancel')return {ok:true,download:null};
           if(m.type==='saveSettings'){
             storage.settings={...storage.settings,...m.patch};
             if(m.patch.consent)storage.settings.consentProvider=m.provider;
@@ -51,7 +60,33 @@ test('settings localize in 17 languages and switching providers forgets consent 
       assert.equal(await page.locator('#enabled').isDisabled(),true);
       assert.equal(await page.locator('#autoHint').isVisible(),true);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),360);
+      await page.selectOption('#provider','local');
+      await page.waitForSelector('.local-row button');
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),360);
+      assert.ok(await page.locator('#login').isHidden());
+      assert.ok(await page.locator('#api').isHidden());
+      assert.ok(await page.locator('.local-row button').isDisabled());
+      assert.match(await page.textContent('#recommendation'),/Qwen3 8B/);
     }
+    await page.evaluate(()=>{window.offline=true;});
+    await page.click('#reload');
+    assert.equal(await page.getAttribute('#getOllama','href'),'https://ollama.com/download');
+    assert.ok(await page.isVisible('#getOllama'));
+    await page.evaluate(()=>{window.offline=false;});
+    await page.check('#consent');
+    await page.click('.local-row button');
+    assert.ok(await page.isVisible('#download'));
+    await page.click('#cancelDownload');
+    await page.waitForSelector('#download',{state:'hidden'});
+    await page.evaluate(()=>{window.complete=true;});
+    await page.click('.local-row button');
+    await page.waitForFunction(()=>window.stored.settings.model==='qwen3:8b');
+    assert.equal(await page.inputValue('#model'),'qwen3:8b');
+    assert.equal(await page.isChecked('#enabled'),false);
+    assert.equal(await page.locator('#enabled').isDisabled(),false);
+    assert.equal(await page.evaluate(()=>/hardware|vramGb|freeDiskGb/.test(JSON.stringify(window.stored))),false);
+    await page.selectOption('#provider','chatgpt');
+    assert.ok(await page.isHidden('#localPanel'));
     await page.addInitScript(()=>{window.managed=true});
     await page.reload();
     assert.equal(await page.locator('#autoInstall').isChecked(),false);

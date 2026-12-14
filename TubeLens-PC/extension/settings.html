@@ -5,13 +5,23 @@
 <header><img src="icons/96.png" width="44" height="44" alt=""><h1>TubeLens</h1><small id="version"></small></header>
 <div role="status" id="status"></div>
 <section><h2 id="providerLabel" data-key="provider"></h2>
-<select id="provider" aria-labelledby="providerLabel" disabled><option value="chatgpt">ChatGPT</option><option value="api">OpenAI API</option><option value="anthropic">Anthropic Claude API</option><option value="gemini">Google Gemini Developer API</option><option value="xai">xAI Grok API</option><option value="openrouter">OpenRouter API</option></select>
+<select id="provider" aria-labelledby="providerLabel" disabled><option value="chatgpt">ChatGPT</option><option value="local" data-key="localProvider"></option><option value="api">OpenAI API</option><option value="anthropic">Anthropic Claude API</option><option value="gemini">Google Gemini Developer API</option><option value="xai">xAI Grok API</option><option value="openrouter">OpenRouter API</option></select>
 <p id="notice" data-key="notice"></p>
 <div id="api" hidden><p id="cost" data-key="cost"></p><p id="routing" data-key="routerPrivacy" hidden></p><p data-key="memory"></p>
 <label id="keyLabel" for="key" data-key="apiKey"></label>
 <input type="password" id="key" aria-labelledby="keyLabel" maxlength="520" dir="ltr" autocomplete="off" spellcheck="false" autocapitalize="off">
 <a id="getKey" data-key="getKey" target="_blank" rel="noopener noreferrer" hidden></a></div>
 <label><input type="checkbox" id="consent"><span id="consentText" data-key="consent"></span></label>
+<div id="localPanel" hidden>
+<p id="localIssue" role="status"></p>
+<a id="getOllama" data-key="localGet" href="https://ollama.com/download" target="_blank" rel="noopener noreferrer" hidden></a>
+<div id="hardware" hidden><strong id="recommendation"></strong>
+<p id="resources"></p><p data-key="localEstimate"></p></div>
+<div id="localModels"></div>
+<div id="download" hidden><div class="buttons"><span id="downloadStatus" role="status"></span>
+<button type="button" id="cancelDownload" class="secondary" data-key="localStop"></button></div>
+<progress id="downloadProgress" aria-labelledby="downloadStatus" max="100"></progress></div>
+</div>
 <div class="buttons"><button id="login" data-key="signIn" disabled></button><button id="useKey" data-key="connect" hidden disabled></button><button class="secondary" id="logout" data-key="logout"></button><button class="secondary" id="reload" data-key="refresh"></button></div>
 <p id="remember" data-key="remember" hidden></p>
 <label for="model" data-key="model"></label><select id="model" disabled></select>

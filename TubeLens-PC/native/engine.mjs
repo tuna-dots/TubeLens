@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import * as ollama from './ollama.mjs';
+import {catalog,hardwareInfo} from './hardware.mjs';
 const languages=new Set(['ko','en','ja','zh-Hans','zh-Hant','es','pt','de','fr','ru','it','tr','ar','vi','id','hi','th']);
 const kinds=new Map([
  ['title','One video title. Preserve the tone, names and formatting.'],
@@ -187,29 +189,102 @@ function parseTranslations(result,length){
   }
   return values;
 }
+// Some smaller chat models embellish even a literal translation with reaction emoji.
+function stripAddedEmoji(text,source){
+  const original=new Map();
+  for(const glyph of source.match(/\p{RGI_Emoji}/gv)??[])original.set(glyph,(original.get(glyph)??0)+1);
+  const clean=text.replace(/\p{RGI_Emoji}/gv,glyph=>{
+    const left=original.get(glyph);
+    if(!left)return '';
+    original.set(glyph,left-1);
+    return glyph;
+  }).trim();
+  requireValue(clean.length,'local_failed');
+  return clean;
+}
 export class Engine{
   #key='';
   #provider;
   #quotaUntil=0;
   models=[];tasks=new Set();calls=[];generation=0;
-  constructor(account,transport=fetch){this.account=account;this.transport=transport;}
+  #local;
+  #download;
+  constructor(account,transport=fetch,local={...ollama,hardwareInfo}){
+    this.account=account;this.transport=transport;this.#local=local;
+  }
   cancel(){this.generation++;for(const c of this.tasks)c.abort();}
+  #status(){
+    const job=this.#download;
+    if(!job)return {download:null};
+    const {slug,progress,state}=job;
+    return {download:{slug,progress,state}};
+  }
+  async #runLocal(msg){
+    requireValue(!this.account.connected&&!this.#key&&(!this.#provider||this.#provider==='local'),'signed_out');
+    const {type,slug}=msg;
+    requireValue(['localInfo','localInstall','localStatus','localCancel','translate'].includes(type));
+    this.#provider='local';
+    if(type==='localStatus')return this.#status();
+    if(type==='localCancel'){
+      this.#download?.controller.abort();
+      this.#download=undefined;
+      return this.#status();
+    }
+    if(type==='localInstall'){
+      requireValue(catalog.some(item=>item.slug===slug));
+      requireValue(this.#download?.state!=='running','busy');
+      const controller=new AbortController();
+      const job=this.#download={controller,slug,state:'running',progress:0};
+      // A settings refresh or a change in caption preferences must not interrupt the pull.
+      this.#local.pullLocal(slug,controller.signal,n=>{job.progress=n;}).then(
+        ()=>{job.state='done';},()=>{job.state='failed';});
+      return this.#status();
+    }
+    const c=new AbortController();
+    if(type==='translate')requireValue(this.tasks.size<2,'busy');
+    this.tasks.add(c);
+    try{
+      if(type==='localInfo'){
+        const [hardware,found]=await Promise.all([this.#local.hardwareInfo(),this.#local.listLocal(c.signal)
+          .then(models=>({models}),e=>({models:[],issue:e.message==='local_offline'?'local_offline':'local_failed'}))]);
+        requireValue(!c.signal.aborted,'disabled');
+        return {hardware,catalog,...found,...this.#status()};
+      }
+      // Recheck installation on every batch, including the first one after a browser restart.
+      const models=await this.#local.listLocal(c.signal);
+      requireValue(models.some(m=>m.slug===msg.model),'local_missing');
+      const req=payload(msg,models);
+      const language=new Intl.DisplayNames(['en'],{type:'language'}).of(msg.target);
+      req.instructions+=' Write natural, fluent '+language+'. Translate the full meaning faithfully. Do not reply to the speaker. Never invent or remove details, reactions or emojis.';
+      const result=await this.#local.chatLocal(req,c.signal);
+      requireValue(!c.signal.aborted,'disabled');
+      const translations=parseTranslations(result,msg.texts.length);
+      return {translations:translations.map((text,i)=>stripAddedEmoji(text,msg.texts[i]))};
+    }catch(error){
+      if(error instanceof Failure)throw error;
+      if(c.signal.aborted)throw new Failure('disabled');
+      throw new Failure(['local_missing','local_offline'].includes(error.message)?error.message:'local_failed');
+    }finally{this.tasks.delete(c);}
+  }
   async run(msg,openUrl){
     const {type}=msg;
-    if(type==='update')return releaseStatus(releaseRepo,'0.1.4',this.transport);
+    if(type==='update')return releaseStatus(releaseRepo,'0.1.5',this.transport);
     if(type==='cancel'){this.cancel();return {};}
     if(type==='logout'){
-      const apiOnly=this.#provider!==undefined||isApiService(msg.provider);
+      const apiOnly=this.#provider!==undefined||isApiService(msg.provider)||msg.provider==='local';
+      this.#download?.controller.abort();
+      this.#download=undefined;
       this.cancel();this.models=[];this.#key='';this.#provider=undefined;this.#quotaUntil=0;this.calls=[];
       if(!apiOnly)await this.account.logout();
       return {};
     }
     const provider=msg.provider??'chatgpt';
+    if(provider==='local')return this.#runLocal(msg);
     const service=apiServices.get(provider);
     requireValue(service||provider==='chatgpt');
     const entering=type==='apiConnect';
     if(entering){
-      requireValue(service&&!this.account.connected&&typeof msg.key==='string'&&service.key.test(msg.key),'invalid');
+      requireValue(service&&this.#provider!=='local'&&!this.account.connected&&typeof msg.key==='string'&&service.key.test(msg.key),'invalid');
       this.cancel();this.models=[];this.#key='';this.#provider=provider;this.#quotaUntil=0;this.calls=[];
     }else requireValue(service?this.#provider===provider&&this.#key:this.#provider===undefined,'signed_out');
     if(type==='login'){

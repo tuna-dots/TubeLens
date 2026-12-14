@@ -1,4 +1,4 @@
-# TubeLens Desktop 0.1.4
+# TubeLens Desktop 0.1.5
 
 [한국어](#한국어) · [English](#english)
 
@@ -38,13 +38,21 @@ Windows에서는 Chrome, Brave, Vivaldi, Opera, 웨일이 Chrome 호스트 등�
 
 ### 소스 ZIP으로 수동 설치
 
-`TubeLens-PC-0.1.4.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
+`TubeLens-PC-0.1.5.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
 
 ### ChatGPT 연결
 
 브라우저의 TubeLens 아이콘에서 설정을 열고, 문구를 OpenAI에 전송하는 데 동의한 뒤 **Continue with ChatGPT**를 누릅니다. 브라우저의 OpenAI 로그인 화면에서 본인 계정으로 권한을 승인하고 TubeLens 설정으로 돌아옵니다. 해당 계정에 제공되는 모델과 번역 언어를 선택합니다. 이 흐름에는 별도 API 키가 필요 없습니다. 번역은 본인 ChatGPT 계정의 플랜 사용량이나 크레딧을 사용합니다. [OpenAI 로그인 안내](https://developers.openai.com/siwc/token-sharing-open-source/sign-in) · [ChatGPT 사용량 설정](https://chatgpt.com/settings/usage)
 
 Windows에서는 업데이트 후 처음 한 번 ChatGPT에 다시 로그인합니다. 이후 같은 브라우저 프로필에서 전송 동의가 유효하면 브라우저나 연결 프로그램을 다시 시작해도 모델을 조회하거나 첫 번역을 요청할 때 연결을 복원합니다. macOS와 Linux에서는 연결 프로그램의 메모리에만 세션을 보관하므로 종료 후 다시 로그인해야 합니다. [개인정보 처리 안내](PRIVACY.md)
+
+### Ollama로 이 컴퓨터에서 번역
+
+1. TubeLens 설정에서 Ollama를 선택하면 연결 프로그램이 기기의 하드웨어 정보와 설치된 로컬 모델 목록을 조회합니다. Ollama가 실행 중이지 않으면 공식 설치 페이지에서 최신 버전을 받아 실행한 뒤 TubeLens에서 모델 목록을 새로고침합니다. 로컬 실행을 지정하는 `:local`을 지원하는 Ollama 버전이 필요합니다. 이전 버전에서는 목록을 조회할 수 있어도 번역에 실패할 수 있습니다. [Ollama 공식 다운로드](https://ollama.com/download)
+2. **로컬 Ollama로 번역 허용**에 체크합니다. 설치된 로컬 모델은 목록에서 선택할 수 있습니다. 새 모델이 필요하면 `qwen3:1.7b`, `qwen3:4b-instruct`, `qwen3:8b`, `gemma3:12b` 중 하나의 설치 버튼을 누릅니다. 다운로드 진행률을 확인하거나 도중에 취소할 수 있으며, 설치에 성공하면 해당 모델이 번역용으로 선택됩니다.
+3. 번역 언어를 선택합니다. 자동 번역을 사용하려면 설정에서 별도로 켠 뒤 자막, 댓글 또는 실시간 채팅 중 필요한 항목을 선택합니다.
+
+연결 프로그램은 이 컴퓨터의 루프백 주소 `127.0.0.1:11434`로만 Ollama에 연결합니다. 번역은 설치된 모델로 기기에서 처리하며, 새 모델 다운로드에는 인터넷 연결이 필요합니다. 모델 추천에는 감지된 메모리와 여유 디스크 공간 등을 사용합니다. 번역 속도나 품질은 실측하지 않습니다. [개인정보 처리 안내](PRIVACY.md)
 
 ### 사용 범위와 한계
 
@@ -63,6 +71,8 @@ Windows에서는 업데이트 후 처음 한 번 ChatGPT에 다시 로그인합�
 1. TubeLens 설정에서 **연결 해제 및 동의 철회**를 누릅니다. Windows에서 이 프로필에 저장된 연결을 지우고, 갱신 토큰이 있으면 OpenAI에 폐기를 요청합니다. 원격 폐기를 확인할 수 없다면 ChatGPT 설정에서도 TubeLens 연결을 확인합니다. [ChatGPT 설정](https://chatgpt.com/settings)
 2. 브라우저의 확장 관리 페이지에서 TubeLens를 제거합니다. Firefox는 `about:debugging#/runtime/this-firefox`에서 임시 부가 기능을 제거하거나 브라우저를 종료합니다.
 3. 브라우저를 종료한 뒤 간편 설치에서 해당 브라우저의 **등록 제거**를 선택합니다. 소스 ZIP으로 설치했다면 `node setup.mjs remove <브라우저>`를 실행합니다. Windows에서 확장만 제거하면 해당 프로필의 암호화된 세션 파일이 남을 수 있습니다. 공유 호스트의 마지막 등록을 제거하면 남은 세션 파일과 호스트 파일, 번들 런타임을 삭제합니다. 스크립트는 재로그인에 쓰는 로컬 등록 ID 파일 두 개를 보존합니다. TubeLens를 모든 브라우저에서 제거했고 등록 정보도 지우려면 `~/.tubelens-desktop/chatgpt-client.json`과 `~/.tubelens-desktop/chatgpt-host.json`을 삭제합니다.
+
+TubeLens에서 연결을 해제하거나 TubeLens를 제거해도 설치된 모델은 Ollama에 남습니다.
 
 ### 라이선스
 
@@ -104,13 +114,21 @@ On Windows, Chrome, Brave, Vivaldi, Opera, and Whale share the Chrome host regis
 
 ### Manual installation from source ZIP
 
-`TubeLens-PC-0.1.4.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
+`TubeLens-PC-0.1.5.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
 
 ### Connect ChatGPT
 
 Click the TubeLens icon to open settings. Consent to sending selected text to OpenAI, then choose **Continue with ChatGPT**. Authorize the connection with your own account on the OpenAI page, then return to TubeLens and select an available model and target language. The flow requires no separate API key. Translations use your ChatGPT plan allowance or credits. [OpenAI sign-in guide](https://developers.openai.com/siwc/token-sharing-open-source/sign-in) · [ChatGPT usage settings](https://chatgpt.com/settings/usage)
 
 Sign in to ChatGPT once after updating on Windows. After restarting the browser or helper, TubeLens can restore the connection in the same browser profile when you request the model list or make your first authorized translation request, while your consent is in effect. On macOS and Linux, the helper keeps the session in memory. Sign in again after it exits. [Privacy notice](PRIVACY.md)
+
+### Translate on this computer with Ollama
+
+1. In TubeLens settings, choose **On this computer · Ollama**. The helper checks this computer's hardware and lists locally installed models. If Ollama is unavailable, install and run the latest version from its official download page, then refresh the model list in TubeLens. You need an Ollama version that supports the `:local` suffix. Older versions may list models but fail to translate. [Official Ollama download](https://ollama.com/download)
+2. Check **Allow translation with local Ollama**. Select a model you already have, or click **Install** for one of the four offered models (`qwen3:1.7b`, `qwen3:4b-instruct`, `qwen3:8b`, or `gemma3:12b`). You can see the download progress and cancel while it is running. TubeLens selects the model after it installs successfully.
+3. Choose a target language. To translate captions, comments, or live chat automatically, turn on automatic translation separately in settings and select the categories you want.
+
+The helper connects to Ollama only at this computer's loopback address, `127.0.0.1:11434`. Installed models translate on the device. Downloading a model requires an internet connection. Recommendations use detected memory, free disk space, and other hardware information. TubeLens does not benchmark translation speed or quality. [Privacy notice](PRIVACY.md)
 
 ### What it supports
 
@@ -130,6 +148,8 @@ Sign in to ChatGPT once after updating on Windows. After restarting the browser 
 2. Remove TubeLens from your browser’s extensions page. In Firefox, remove the temporary add-on at `about:debugging#/runtime/this-firefox` or exit the browser.
 3. Close the browser, then choose **Remove registration** for it in the guided installer. If you used the source ZIP, run `node setup.mjs remove <browser>` instead. If you remove only the extension on Windows, the profile’s encrypted session file can be left behind. Removing the last registration for a shared host deletes any remaining session files along with the host and bundled runtime. The script keeps the two local registration files for future sign-ins. After removing TubeLens from all browsers, you can also delete `~/.tubelens-desktop/chatgpt-client.json` and `~/.tubelens-desktop/chatgpt-host.json` to remove those identifiers.
 
+Ollama keeps installed models if you disconnect or uninstall TubeLens.
+
 ### License
 
 TubeLens Desktop source is licensed under the GNU General Public License v3.0 only (`GPL-3.0-only`). TubeLens is an independent project without affiliation with YouTube, Google, or OpenAI. The Node.js license and third-party notices are included in the installer at `runtime/LICENSE`. [TubeLens license](LICENSE)
@@ -146,13 +166,13 @@ The helper keeps one API key in memory. Select **Delete API key** to clear the l
 
 ## 업데이트 · Updates
 
-Chromium 계열 브라우저에서 설치 프로그램이 표시한 확장 폴더(`~/.tubelens-desktop/<브라우저 등록 폴더>/current/extension`)를 로드하면 TubeLens 설정에서 업데이트를 설치할 수 있습니다. 이전에 압축을 푼 폴더에서 확장을 로드했다면 0.1.4 설치 프로그램을 실행하고 화면에 표시된 새 폴더를 한 번 로드합니다. Firefox 임시 부가 기능과 소스에서 직접 로드한 확장은 **릴리스 다운로드**에서 새 버전을 받아 수동으로 설치합니다.
+0.1.4부터 Chromium 계열 브라우저에서 설치 프로그램이 표시한 확장 폴더(`~/.tubelens-desktop/<브라우저 등록 폴더>/current/extension`)를 로드하면 TubeLens 설정에서 업데이트를 설치할 수 있습니다. 이전에 압축을 푼 폴더에서 확장을 로드했다면 최신 설치 프로그램을 실행하고 화면에 표시된 새 폴더를 한 번 로드합니다. Firefox 임시 부가 기능과 소스에서 직접 로드한 확장은 **릴리스 다운로드**에서 새 버전을 받아 수동으로 설치합니다.
 
 - **업데이트 확인**으로 최신 버전을 확인합니다. 지원되는 설치에서 새 버전이 있으면 **업데이트 설치**를 선택할 수 있습니다.
 - **자동으로 업데이트 설치**는 기본적으로 꺼져 있습니다. 켜면 브라우저를 시작할 때 24시간에 최대 한 번 확인하고 검증된 업데이트를 설치합니다. **매일 GitHub에서 업데이트 확인**만 켜면 설치 없이 릴리스만 확인합니다. 이전의 매일 확인 설정은 그대로 사용합니다.
 - 업데이트를 설치하면 브라우저를 완전히 종료한 뒤 다시 엽니다. 브라우저를 계속 실행 중인 다른 프로필에도 업데이트를 적용하려면 함께 닫습니다.
 
-In a Chromium-based browser, load the unpacked extension folder shown by the installer (`~/.tubelens-desktop/<browser registration>/current/extension`) to install updates from TubeLens settings. If you previously loaded the extension from an extracted archive, run the 0.1.4 installer and load the new folder it shows once. For a temporary Firefox add-on or an extension loaded from source, use **Release downloads** and install the new version manually.
+Starting with 0.1.4, Chromium-based browsers can install updates from TubeLens settings when they load the unpacked extension folder shown by the installer (`~/.tubelens-desktop/<browser registration>/current/extension`). If you previously loaded the extension from an extracted archive, run the latest installer and load the new folder it shows once. For a temporary Firefox add-on or an extension loaded from source, use **Release downloads** and install the new version manually.
 
 - Select **Check for updates** to look for a new version. On a supported installation, choose **Install update** when one is available.
 - **Install updates automatically** defaults to off. When enabled, TubeLens checks for and installs verified updates at browser startup at most once every 24 hours. Enable only **Check GitHub daily** to keep the startup check without automatic installation. Any previous daily check preference still applies.
