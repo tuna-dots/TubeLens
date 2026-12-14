@@ -3,7 +3,7 @@
 
 globalThis.TubeLensUpdateNotesState = (() => {
   const key = 'updateNotesState';
-  const release = '0.1.21';
+  const release = '0.1.22';
   const legacyKeys = ['updateCache', 'settings', 'sessionProfile', 'autoUpdateEnabled', 'daily', 'lastCheck'];
   const versionPattern = /^\d{1,9}\.\d{1,9}\.\d{1,9}$/;
 

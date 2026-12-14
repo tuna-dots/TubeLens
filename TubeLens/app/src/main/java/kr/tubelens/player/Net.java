@@ -64,8 +64,59 @@ public final class Net {
         }
     }
 
-    static ApiException responseError(int status,String body){String code="http_"+status,param="";try{Object error=new JSONObject(body).opt("error");if(error instanceof JSONObject object){code=object.optString("code",code);param=object.optString("param","");}else if(error instanceof String text&&text.matches("[a-zA-Z0-9_]+"))code=text;}catch(Exception ignored){}return new ApiException(code,status,param);}
-    public static void check(HttpURLConnection c) throws Exception{int s=c.getResponseCode();if(s<200||s>=300){String body="";try{body=read(c.getErrorStream(),64000);}catch(IOException ignored){}ApiException error=responseError(s,body);String after=c.getHeaderField("Retry-After");if(after!=null){try{error.retryAfterMs=after.matches("[0-9]+")?Math.multiplyExact(Long.parseLong(after),1000):Math.max(0,java.time.ZonedDateTime.parse(after,java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli()-System.currentTimeMillis());}catch(Exception ignored){error.retryAfterMs=Long.MAX_VALUE;}}throw error;}}
+    static ApiException responseError(int status,String body){
+        String code="http_"+status,param="";
+        long retryAfter=0;
+        try{
+            Object error=new JSONObject(body).opt("error");
+            if(error instanceof JSONObject object){
+                code=object.optString("code",code);
+                param=object.optString("param","");
+                JSONArray details=object.optJSONArray("details");
+                for(int i=0;details!=null&&i<details.length();i++){
+                    JSONObject detail=details.optJSONObject(i);
+                    if(detail==null)continue;
+                    switch(detail.optString("@type")){
+                        case "type.googleapis.com/google.rpc.ErrorInfo" -> {
+                            if("API_KEY_INVALID".equals(detail.optString("reason")))code="api_key_invalid";
+                        }
+                        case "type.googleapis.com/google.rpc.RetryInfo" -> {
+                            String delay=detail.optString("retryDelay");
+                            if(delay.matches("[0-9]+(\\.[0-9]{1,9})?s")){
+                                java.time.Duration duration=java.time.Duration.parse("PT"+delay);
+                                long ms=duration.toMillis();
+                                if(duration.getNano()%1_000_000!=0)ms=Math.addExact(ms,1);
+                                retryAfter=Math.max(retryAfter,ms);
+                            }
+                        }
+                    }
+                }
+            }else if(error instanceof String text&&text.matches("[a-zA-Z0-9_]+"))code=text;
+        }catch(Exception ignored){}
+        ApiException error=new ApiException(code,status,param);
+        error.retryAfterMs=retryAfter;
+        return error;
+    }
+    public static void check(HttpURLConnection c) throws Exception{
+        int status=c.getResponseCode();
+        if(status>=200&&status<300)return;
+        String body="";
+        try{body=read(c.getErrorStream(),64000);}catch(IOException ignored){}
+        ApiException error=responseError(status,body);
+        String header=c.getHeaderField("Retry-After");
+        if(header!=null){
+            String after=header.trim();
+            try{
+                long delay=after.matches("[0-9]+")?Math.multiplyExact(Long.parseLong(after),1000):
+                    java.time.ZonedDateTime.parse(after,java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME)
+                        .toInstant().toEpochMilli()-System.currentTimeMillis();
+                error.retryAfterMs=Math.max(error.retryAfterMs,delay);
+            }catch(ArithmeticException|NumberFormatException tooLarge){
+                error.retryAfterMs=Long.MAX_VALUE;
+            }catch(java.time.DateTimeException ignored){}
+        }
+        throw error;
+    }
     public static JSONObject json(String url,String token,String body,String type) throws Exception{HttpURLConnection c=open(url,token,body,type);try{check(c);String text=read(c.getInputStream(),1000000);return text.trim().isEmpty()?new JSONObject():new JSONObject(text);}finally{c.disconnect();}}
     public static String read(InputStream in,int max) throws IOException{if(in==null)return "";ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buffer=new byte[4096];int n;while((n=in.read(buffer))!=-1){if(out.size()+n>max)throw new IOException("응답이 너무 큽니다.");out.write(buffer,0,n);}return new String(out.toByteArray(),StandardCharsets.UTF_8);}
     public static String form(String... values){StringBuilder b=new StringBuilder();for(int i=0;i<values.length;i+=2){if(b.length()>0)b.append('&');b.append(android.net.Uri.encode(values[i])).append('=').append(android.net.Uri.encode(values[i+1]));}return b.toString();}

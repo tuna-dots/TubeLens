@@ -17,4 +17,15 @@
     <string name="compat_use_saved">使用已儲存的 API 連線</string>
     <string name="compat_erase_saved">刪除已儲存的 API 金鑰</string>
     <string name="compat_erase_saved_confirm">要從這部裝置刪除為 %1$s 儲存的 API 金鑰嗎？</string>
+    <string name="api_gemini_model_unavailable">儲存的 Gemini 模型無法翻譯，請選擇文字模型。</string>
+    <string name="api_automatic_invalid_request">請求無效，已暫停自動翻譯。請選擇其他模型或通過連線測試後再啟用。</string>
+    <string name="api_automatic_three_failures">連續失敗三次，已暫停自動翻譯。請通過連線測試或選擇其他模型後再啟用。</string>
+    <string name="api_test_check_model">測試請求遭拒，請選擇此金鑰可用的文字模型。</string>
+    <string name="api_test_check_permissions">存取遭拒，請檢查專案、模型權限和計費設定。</string>
+    <string name="api_test_service_unavailable">服務暫時無法使用，請稍後重試。</string>
+    <string name="api_test_check_response">無法讀取翻譯結果，請檢查語言、提示詞和模型。</string>
+    <string name="api_test_check_network">無法連線至 API，請檢查網路及 API 位址。</string>
+    <string name="api_usage_summary">本次工作階段的 API 請求數 %1$d\n%2$s</string>
+    <string name="api_tokens_reported">%2$d 個回應共回報 %1$d 個權杖</string>
+    <string name="api_tokens_unavailable">尚無權杖用量資料</string>
 </resources>

@@ -17,4 +17,15 @@
     <string name="compat_use_saved">Usar la conexión de API guardada</string>
     <string name="compat_erase_saved">Eliminar clave de API guardada</string>
     <string name="compat_erase_saved_confirm">¿Eliminar de este dispositivo la clave de API guardada para %1$s?</string>
+    <string name="api_gemini_model_unavailable">El modelo de Gemini guardado no sirve para traducir. Elige un modelo de texto.</string>
+    <string name="api_automatic_invalid_request">Solicitud no válida. Para reanudar la traducción automática, cambia de modelo o supera la prueba de conexión.</string>
+    <string name="api_automatic_three_failures">Traducción automática en pausa tras tres fallos. Cambia de modelo o supera la prueba de conexión.</string>
+    <string name="api_test_check_model">Prueba rechazada. Elige un modelo de texto disponible con tu clave.</string>
+    <string name="api_test_check_permissions">Acceso denegado. Revisa el proyecto, los permisos y la facturación.</string>
+    <string name="api_test_service_unavailable">Servicio no disponible. Inténtalo más tarde.</string>
+    <string name="api_test_check_response">Respuesta no válida. Revisa el idioma, las instrucciones y el modelo.</string>
+    <string name="api_test_check_network">No hay conexión. Revisa la red y la URL de la API.</string>
+    <string name="api_usage_summary">Solicitudes API en esta sesión %1$d\n%2$s</string>
+    <string name="api_tokens_reported">%1$d tokens en %2$d respuestas con datos</string>
+    <string name="api_tokens_unavailable">Aún no hay datos de tokens</string>
 </resources>

@@ -38,6 +38,7 @@
       target: LANGUAGES.has(value?.target) ? value.target : 'ko',
       model: typeof value?.model === 'string' ? value.model : '',
       modelBlocked: !!value?.model && Array.isArray(value.blockedModels) && value.blockedModels.includes(value.model),
+      autoStop: Object.hasOwn(value?.autoFailures || {}, value?.model) ? value.autoFailures[value.model]?.reason || '' : '',
       provider: typeof value?.provider === 'string' ? value.provider : 'chatgpt',
       binding: Number.isSafeInteger(value?.binding) ? value.binding : 0,
       consent: value?.consent === true&&(value.consentProvider===(value.provider??'chatgpt')||
@@ -107,6 +108,25 @@
     }
     return 'en';
   }
+  const apiErrors = {
+    "en": ["The selected model rejected the request. Choose another model, or run the connection test in settings.", "Automatic translation paused after 3 failed requests. Run the connection test, translate a title, or choose another model.", "The saved Gemini model is unavailable for translation. Choose a text model."],
+    "ko": ["선택한 모델이 요청을 거절했어요. 설정에서 다른 모델을 고르거나 연결을 테스트해 주세요.", "요청이 3회 실패해 자동 번역을 멈췄어요. 연결을 테스트하거나, 제목을 번역하거나, 다른 모델을 선택해 주세요.", "저장된 Gemini 모델은 번역에 사용할 수 없어요. 텍스트 모델을 선택해 주세요."],
+    "ja": ["選んだモデルがリクエストを拒否しました。設定で別のモデルを選ぶか、接続をテストしてください。", "リクエストが3回失敗したため、自動翻訳を一時停止しました。接続をテストするか、タイトルを翻訳するか、別のモデルを選んでください。", "保存済みの Gemini モデルは翻訳に使えません。テキストモデルを選んでください。"],
+    "zh-Hans": ["所选模型拒绝了请求。请在设置中选择其他模型或测试连接。", "请求失败 3 次，已暂停自动翻译。请测试连接、翻译标题或选择其他模型。", "已保存的 Gemini 模型无法用于翻译。请选择文本模型。"],
+    "zh-Hant": ["選取的模型拒絕了要求。請在設定中選擇其他模型或測試連線。", "要求失敗 3 次，已暫停自動翻譯。請測試連線、翻譯標題或選擇其他模型。", "已儲存的 Gemini 模型無法用於翻譯。請選擇文字模型。"],
+    "es": ["El modelo rechazó la solicitud. Elige otro modelo o prueba la conexión en los ajustes.", "La traducción automática se pausó tras 3 solicitudes fallidas. Prueba la conexión, traduce un título o elige otro modelo.", "El modelo de Gemini guardado no admite traducciones. Elige un modelo de texto."],
+    "pt": ["O modelo rejeitou a solicitação. Escolha outro modelo ou teste a conexão nas configurações.", "A tradução automática foi pausada após 3 falhas. Teste a conexão, traduza um título ou escolha outro modelo.", "O modelo do Gemini salvo não pode traduzir. Escolha um modelo de texto."],
+    "fr": ["Le modèle a rejeté la requête. Choisissez un autre modèle ou testez la connexion dans les réglages.", "La traduction automatique est suspendue après 3 échecs. Testez la connexion, traduisez un titre ou choisissez un autre modèle.", "Le modèle Gemini enregistré ne peut pas traduire. Choisissez un modèle de texte."],
+    "de": ["Das Modell hat die Anfrage abgelehnt. Wähle ein anderes Modell oder teste die Verbindung in den Einstellungen.", "Die automatische Übersetzung wurde nach 3 fehlgeschlagenen Anfragen pausiert. Teste die Verbindung, übersetze einen Titel oder wähle ein anderes Modell.", "Das gespeicherte Gemini-Modell kann nicht übersetzen. Wähle ein Textmodell."],
+    "it": ["Il modello ha rifiutato la richiesta. Scegli un altro modello o verifica la connessione nelle impostazioni.", "Traduzione automatica in pausa dopo 3 richieste fallite. Verifica la connessione, traduci un titolo o scegli un altro modello.", "Il modello Gemini salvato non supporta la traduzione. Scegli un modello di testo."],
+    "ru": ["Модель отклонила запрос. Выберите другую модель или проверьте подключение в настройках.", "Автоперевод приостановлен после 3 ошибок. Проверьте подключение, переведите заголовок или выберите другую модель.", "Сохранённая модель Gemini недоступна для перевода. Выберите текстовую модель."],
+    "tr": ["Model isteği reddetti. Ayarlarda başka bir model seçin veya bağlantıyı test edin.", "Otomatik çeviri 3 başarısız istekten sonra duraklatıldı. Bağlantıyı test edin, bir başlığı çevirin veya başka bir model seçin.", "Kayıtlı Gemini modeli çeviri yapamıyor. Bir metin modeli seçin."],
+    "ar": ["رفض النموذج الطلب. اختر نموذجًا آخر أو اختبر الاتصال من الإعدادات.", "توقفت الترجمة التلقائية بعد فشل 3 طلبات. اختبر الاتصال أو ترجم عنوانًا أو اختر نموذجًا آخر.", "نموذج Gemini المحفوظ غير متاح للترجمة. اختر نموذجًا نصيًا."],
+    "hi": ["मॉडल ने अनुरोध अस्वीकार कर दिया। सेटिंग में दूसरा मॉडल चुनें या कनेक्शन जाँचें।", "3 अनुरोध विफल होने पर अपने आप अनुवाद रुक गया। कनेक्शन जाँचें, कोई शीर्षक अनुवाद करें या दूसरा मॉडल चुनें।", "सहेजा गया Gemini मॉडल अनुवाद के लिए उपलब्ध नहीं है। टेक्स्ट मॉडल चुनें।"],
+    "id": ["Model menolak permintaan. Pilih model lain atau uji koneksi di pengaturan.", "Terjemahan otomatis dijeda setelah 3 permintaan gagal. Uji koneksi, terjemahkan judul, atau pilih model lain.", "Model Gemini yang tersimpan tidak dapat menerjemahkan. Pilih model teks."],
+    "vi": ["Mô hình đã từ chối yêu cầu. Hãy chọn mô hình khác hoặc kiểm tra kết nối trong phần cài đặt.", "Đã tạm dừng dịch tự động sau 3 yêu cầu thất bại. Hãy kiểm tra kết nối, dịch một tiêu đề hoặc chọn mô hình khác.", "Mô hình Gemini đã lưu không thể dịch. Hãy chọn một mô hình văn bản."],
+    "th": ["โมเดลปฏิเสธคำขอ เลือกโมเดลอื่นหรือทดสอบการเชื่อมต่อในการตั้งค่า", "หยุดการแปลอัตโนมัติชั่วคราวหลังคำขอล้มเหลว 3 ครั้ง ทดสอบการเชื่อมต่อ แปลชื่อวิดีโอ หรือเลือกโมเดลอื่น", "โมเดล Gemini ที่บันทึกไว้ไม่รองรับการแปล เลือกโมเดลข้อความ"],
+  };
   const videoLabels = {"en":{"title":"Translate title","description":"Translate description","original":"Hide translation","pending":"Translating…","retry":"Translation failed. Check the connection in settings.","consent":"Allow translation in the extension settings first.","retryIn":"Try again in %s s.","quota":"Check your usage and rate limits."},"ko":{"title":"제목 번역","description":"설명 번역","original":"번역 닫기","pending":"번역 중…","retry":"번역할 수 없어요. 설정에서 연결 상태를 확인해 주세요.","consent":"확장 프로그램 설정에서 전송에 동의해 주세요.","retryIn":"%s초 후 다시 시도해 주세요.","quota":"사용량과 요청 한도를 확인하세요."},"ja":{"title":"タイトルを翻訳","description":"説明を翻訳","original":"翻訳を閉じる","pending":"翻訳中…","retry":"設定で接続を確認してください。","consent":"拡張機能の設定で送信に同意してください。","retryIn":"%s秒後に再試行してください。","quota":"使用量とリクエスト制限を確認してください。"},"zh-Hans":{"title":"翻译标题","description":"翻译简介","original":"隐藏译文","pending":"翻译中…","retry":"请在设置中检查连接。","consent":"请先在扩展设置中同意发送。","retryIn":"请在%s秒后重试。","quota":"请检查用量和请求限制。"},"zh-Hant":{"title":"翻譯標題","description":"翻譯說明","original":"隱藏譯文","pending":"翻譯中…","retry":"請在設定中檢查連線。","consent":"請先在擴充功能設定中同意傳送。","retryIn":"請在%s秒後重試。","quota":"請檢查用量和請求限制。"},"es":{"title":"Traducir título","description":"Traducir descripción","original":"Ocultar traducción","pending":"Traduciendo…","retry":"Comprueba la conexión en los ajustes.","consent":"Autoriza el envío en los ajustes de la extensión.","retryIn":"Reintenta en %s s.","quota":"Revisa el consumo y los límites."},"pt":{"title":"Traduzir título","description":"Traduzir descrição","original":"Ocultar tradução","pending":"Traduzindo…","retry":"Verifique a conexão nas configurações.","consent":"Autorize o envio nas configurações da extensão.","retryIn":"Tente em %s s.","quota":"Confira o uso e os limites."},"de":{"title":"Titel übersetzen","description":"Beschreibung übersetzen","original":"Übersetzung ausblenden","pending":"Wird übersetzt…","retry":"Prüfe die Verbindung in den Einstellungen.","consent":"Bitte erlaube die Übertragung in der Erweiterung.","retryIn":"In %s s erneut versuchen.","quota":"Nutzung und Limits prüfen."},"fr":{"title":"Traduire le titre","description":"Traduire la description","original":"Masquer la traduction","pending":"Traduction…","retry":"Vérifiez la connexion dans les réglages.","consent":"Autorisez l’envoi dans les réglages de l’extension.","retryIn":"Réessayez dans %s s.","quota":"Vérifiez la consommation et les limites."},"ru":{"title":"Перевести название","description":"Перевести описание","original":"Скрыть перевод","pending":"Перевод…","retry":"Проверьте подключение в настройках.","consent":"Разрешите отправку в настройках расширения.","retryIn":"Повторите через %s с.","quota":"Проверьте расход и лимиты."},"it":{"title":"Traduci titolo","description":"Traduci descrizione","original":"Nascondi traduzione","pending":"Traduzione…","retry":"Verifica la connessione nelle impostazioni.","consent":"Autorizza l’invio nelle impostazioni dell’estensione.","retryIn":"Riprova tra %s s.","quota":"Controlla utilizzo e limiti."},"tr":{"title":"Başlığı çevir","description":"Açıklamayı çevir","original":"Çeviriyi gizle","pending":"Çevriliyor…","retry":"Ayarlardan bağlantıyı kontrol edin.","consent":"Eklenti ayarlarından gönderime izin verin.","retryIn":"%s sn sonra tekrar deneyin.","quota":"Kullanımı ve sınırları kontrol edin."},"ar":{"title":"ترجمة العنوان","description":"ترجمة الوصف","original":"إخفاء الترجمة","pending":"جارٍ الترجمة…","retry":"تحقق من الاتصال في الإعدادات.","consent":"اسمح بالإرسال في إعدادات الإضافة.","retryIn":"حاول بعد %s ثانية.","quota":"تحقق من الاستخدام والحدود."},"vi":{"title":"Dịch tiêu đề","description":"Dịch mô tả","original":"Ẩn bản dịch","pending":"Đang dịch…","retry":"Kiểm tra kết nối trong cài đặt.","consent":"Cho phép gửi trong cài đặt tiện ích.","retryIn":"Thử lại sau %s giây.","quota":"Kiểm tra mức dùng và giới hạn."},"id":{"title":"Terjemahkan judul","description":"Terjemahkan deskripsi","original":"Sembunyikan terjemahan","pending":"Menerjemahkan…","retry":"Periksa koneksi di setelan.","consent":"Izinkan pengiriman di setelan ekstensi.","retryIn":"Coba lagi dalam %s dtk.","quota":"Periksa penggunaan dan batas."},"hi":{"title":"शीर्षक का अनुवाद करें","description":"विवरण का अनुवाद करें","original":"अनुवाद छिपाएँ","pending":"अनुवाद जारी है…","retry":"सेटिंग में कनेक्शन जाँचें।","consent":"एक्सटेंशन सेटिंग में भेजने की अनुमति दें।","retryIn":"%s सेकंड बाद कोशिश करें।","quota":"उपयोग और सीमाएँ जाँचें।"},"th":{"title":"แปลชื่อวิดีโอ","description":"แปลคำอธิบาย","original":"ซ่อนคำแปล","pending":"กำลังแปล…","retry":"ตรวจสอบการเชื่อมต่อในการตั้งค่า","consent":"โปรดอนุญาตให้ส่งข้อความในการตั้งค่าส่วนขยาย","retryIn":"ลองอีกครั้งใน %s วินาที","quota":"ตรวจสอบการใช้งานและขีดจำกัด"}};
   const labels = videoLabels[clientLanguage(videoLabels)];
   const selectors = {
@@ -167,7 +187,7 @@
   extension.runtime.onMessage?.addListener((msg, sender, reply) => {
     if (sender.id !== extension.runtime.id) return;
     if (isTop && msg?.type === 'captionStatus') {
-      reply({ok:true,...ccStats,source:mode('captions') ? ccStats.source : 'off'});
+      reply({ok:true,...ccStats,state:mode('captions') && current.autoStop || ccStats.state,source:mode('captions') ? ccStats.source : 'off'});
       return;
     }
     if (msg?.type === 'translationRow') {
@@ -176,7 +196,7 @@
       return;
     }
     if (!isTop || msg?.type !== 'commentStatus') return;
-    reply({ok: true, ...stats, state: !mode('comments') ? 'off' : stats.state});
+    reply({ok: true, ...stats, state: !mode('comments') ? 'off' : current.autoStop || stats.state});
   });
   let commentBatch = MAX_LINES;
   const deferred = new Map();
@@ -274,6 +294,10 @@
   function mode(kind) {
     return current.consent && (kind === 'title' || kind === 'description' || (current.enabled && current[kind]));
   }
+  function apiErrorLabel(outcome) {
+    const index = ['bad_request', 'paused', 'unsupported_model'].indexOf(outcome);
+    return apiErrors[clientLanguage(apiErrors)][index];
+  }
 
   function key(kind, value) {
     return `${kind}\u0000${value}`;
@@ -283,7 +307,7 @@
     const info = page(new URL(location.href));
     const validPage = kind === 'chat' ? info.chat : isTop && info.id;
     if (!validPage || !mode(kind) || document.hidden || (!stillRequested &&
-        (current.modelBlocked || busy.has(kind) || (cooldown.get(kind) ?? 0) > Date.now()))) return false;
+        (current.modelBlocked || current.autoStop || busy.has(kind) || (cooldown.get(kind) ?? 0) > Date.now()))) return false;
     const social = kind === 'comments' || kind === 'chat';
     const batch = uniqueBatch(values.filter(value => !cache.has(key(kind, value)) && !pending.has(key(kind, value))));
     const starter = social && !started.has(kind) && batch.length > 3;
@@ -354,7 +378,7 @@
         if (kind === 'comments') {
           stats.state = ['busy','quota','response','timeout','signed_out','invalid','disabled','consent','host','permission'].includes(response?.error) ? response.error : 'error';
         }
-        if (response?.error === 'permission') return false;
+        if (['permission', 'bad_request', 'paused', 'unsupported_model'].includes(response?.error)) return response.error;
         // A malformed multi-row response should not block every subsequent
         // comment. Split on a fresh scan so old or closed panels cannot retry.
         if (kind === 'comments' && (response?.invalidRows === true || response?.ok === true)) {
@@ -580,6 +604,10 @@
           show(makeText('span', 'tubelens-pc-note', labels.consent));
           return;
         }
+        if (current.provider === 'gemini' && (!current.model || current.autoStop === 'unsupported_model')) {
+          show(makeText('span', 'tubelens-pc-note', apiErrorLabel('unsupported_model')));
+          return;
+        }
         const readValue = () => full?.isConnected && expander.contains(full) ? readSource(full, kind) : readSource(source, kind);
         const value = readValue();
         const saved = generation;
@@ -591,7 +619,7 @@
         button.disabled = false;
         const translation = outcome === true && cache.get(key(kind, value));
         const errorLabel = outcome === 'busy' ? labels.retryIn.replace('%s', '5') :
-          outcome === 'quota' ? labels.quota : labels.retry;
+          outcome === 'quota' ? labels.quota : apiErrorLabel(outcome) || labels.retry;
         button.textContent = translation ? labels.original : labels[kind];
         const result = translation ? resultBlock(translation) : makeText('span', 'tubelens-pc-note', errorLabel);
         if (translation && kind === 'title') result.classList.add('tubelens-pc-title-result');
@@ -1184,11 +1212,14 @@
     const next = settings(value);
     if (promptChanged) promptRevision++;
     if (!promptChanged && JSON.stringify({...next, dual: current.dual, displayOrder: current.displayOrder,
-      modelBlocked: current.modelBlocked}) === JSON.stringify(current)) {
-      const recovered = current.modelBlocked && !next.modelBlocked;
+      modelBlocked: current.modelBlocked, autoStop: current.autoStop}) === JSON.stringify(current)) {
+      const recovered = current.modelBlocked && !next.modelBlocked || current.autoStop && !next.autoStop;
       const layoutChanged = next.dual !== current.dual || next.displayOrder !== current.displayOrder;
       current = next;
-      if (recovered) scheduleRows();
+      if (recovered) {
+        cooldown.clear();
+        scheduleRows();
+      }
       if (!layoutChanged) return;
       for (const [source, entry] of mounted) {
         if (!source.isConnected) continue;

@@ -17,4 +17,15 @@
     <string name="compat_use_saved">保存したAPI接続を使用</string>
     <string name="compat_erase_saved">保存したAPIキーを削除</string>
     <string name="compat_erase_saved_confirm">%1$s の保存済みAPIキーをこの端末から削除しますか？</string>
+    <string name="api_gemini_model_unavailable">保存済みの Gemini モデルは翻訳に使えません。テキストモデルを選んでください。</string>
+    <string name="api_automatic_invalid_request">無効なリクエストのため自動翻訳を停止しました。別のモデルを選ぶか接続テストに成功すると再開できます。</string>
+    <string name="api_automatic_three_failures">3 回連続で失敗したため自動翻訳を停止しました。接続テストに成功するか別のモデルを選ぶと再開できます。</string>
+    <string name="api_test_check_model">テストが拒否されました。このキーで使えるテキストモデルを選んでください。</string>
+    <string name="api_test_check_permissions">アクセスが拒否されました。プロジェクト、モデルの権限、請求設定を確認してください。</string>
+    <string name="api_test_service_unavailable">サービスが一時的に利用できません。後でお試しください。</string>
+    <string name="api_test_check_response">翻訳結果を読み取れません。言語、翻訳指示、モデルを確認してください。</string>
+    <string name="api_test_check_network">API に接続できません。接続状況と API の URL を確認してください。</string>
+    <string name="api_usage_summary">このセッションの API リクエスト数 %1$d\n%2$s</string>
+    <string name="api_tokens_reported">応答 %2$d 件で報告されたトークン数 %1$d</string>
+    <string name="api_tokens_unavailable">トークン数はまだ報告されていません</string>
 </resources>

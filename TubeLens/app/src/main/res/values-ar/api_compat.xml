@@ -17,4 +17,15 @@
     <string name="compat_use_saved">استخدام اتصال API المحفوظ</string>
     <string name="compat_erase_saved">حذف مفتاح API محفوظ</string>
     <string name="compat_erase_saved_confirm">هل تريد حذف مفتاح API المحفوظ لـ %1$s من هذا الجهاز؟</string>
+    <string name="api_gemini_model_unavailable">نموذج Gemini المحفوظ غير مناسب. اختر نموذجًا نصيًا.</string>
+    <string name="api_automatic_invalid_request">طلب غير صالح. توقف الترجمة التلقائية مؤقتًا حتى تغيير النموذج أو نجاح اختبار الاتصال.</string>
+    <string name="api_automatic_three_failures">توقفت الترجمة التلقائية بعد ثلاث محاولات فاشلة. غيّر النموذج أو اجتز اختبار الاتصال.</string>
+    <string name="api_test_check_model">رُفض الاختبار. اختر نموذجًا نصيًا متاحًا للمفتاح.</string>
+    <string name="api_test_check_permissions">رُفض الوصول. تحقق من المشروع والأذونات والفوترة.</string>
+    <string name="api_test_service_unavailable">الخدمة غير متاحة حاليًا. حاول لاحقًا.</string>
+    <string name="api_test_check_response">تعذر قراءة الترجمة. تحقق من اللغة والتعليمات والنموذج.</string>
+    <string name="api_test_check_network">تعذر الاتصال. تحقق من الشبكة وعنوان الواجهة.</string>
+    <string name="api_usage_summary">طلبات الواجهة لهذه الجلسة %1$d\n%2$s</string>
+    <string name="api_tokens_reported">عدد الرموز %1$d في %2$d من الردود التي أبلغت عن الاستخدام</string>
+    <string name="api_tokens_unavailable">لا بيانات عن الرموز حتى الآن</string>
 </resources>

@@ -13,6 +13,17 @@
     <string name="compat_test_result">Expected language: %1$s\nSource: %2$s\nModel response: %3$s\nCheck the response for language and meaning.</string>
     <string name="compat_test_failed">The test translation failed. Check the API URL, key, model ID, and account access.</string>
     <string name="compat_test_notice">Send one sample sentence to %1$s with %2$s. API usage charges may apply.</string>
+    <string name="api_gemini_model_unavailable">The saved Gemini model is unavailable for text translation. Choose a text model to continue.</string>
+    <string name="api_automatic_invalid_request">The API rejected the request. Automatic translation is paused. Choose a different model or run a successful connection test to enable it again.</string>
+    <string name="api_automatic_three_failures">Automatic translation paused after three consecutive failures. Run a successful connection test or choose a different model to enable it again.</string>
+    <string name="api_test_check_model">The API rejected the sample request. Choose a text model available to this API key and test again.</string>
+    <string name="api_test_check_permissions">The API denied access. Check the key’s project, model permissions, and billing, then test again.</string>
+    <string name="api_test_service_unavailable">The provider is temporarily unavailable. Check the provider’s status and test again later.</string>
+    <string name="api_test_check_response">The model did not return a usable translation. Check the selected language, translation instructions, and model.</string>
+    <string name="api_test_check_network">Could not reach the API. Check your internet connection and the API address, then test again.</string>
+    <string name="api_usage_summary">This session · API requests %1$d\n%2$s</string>
+    <string name="api_tokens_reported">Reported tokens %1$d across %2$d responses</string>
+    <string name="api_tokens_unavailable">No token usage reported yet</string>
     <string name="compat_use_chatgpt">Switch to ChatGPT</string>
     <string name="compat_use_saved">Use saved API connection</string>
     <string name="compat_erase_saved">Delete saved API key</string>

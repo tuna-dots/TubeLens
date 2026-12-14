@@ -1,5 +1,6 @@
 package kr.tubelens.player;
 
+import android.os.SystemClock;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.InputStream;
@@ -26,11 +27,29 @@ class ModelGateway {
         });
     static { DISCONNECT.allowCoreThreadTimeOut(true); }
     record Model(String slug,String label){}
+    record Usage(long requests,long tokens,long reports){}
     private static final String API="https://api.openai.com/v1/";
     private final LensApplication app;
     private final ConcurrentHashMap<HttpURLConnection,BooleanSupplier> active=new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<ApiEndpoint,Usage> usage=new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<ApiEndpoint,Long> retryAt=new ConcurrentHashMap<>();
 
     ModelGateway(LensApplication app){this.app=app;}
+
+    Usage usage(ApiEndpoint endpoint){
+        return usage.getOrDefault(endpoint,new Usage(0,0,0));
+    }
+
+    long rateLimitRemaining(ApiEndpoint endpoint){
+        return endpoint==null?0:Math.max(0,retryAt.getOrDefault(endpoint,0L)-SystemClock.elapsedRealtime());
+    }
+
+    private void reportUsage(ApiEndpoint endpoint,long tokens){
+        if(endpoint==null||tokens<0)return;
+        usage.computeIfPresent(endpoint,(key,current)->
+            new Usage(current.requests(),current.tokens()+tokens,current.reports()+1));
+        if(app.observer!=null)app.changed();
+    }
 
     List<Model> models(ApiProvider provider, BooleanSupplier valid) throws Exception {
         ApiEndpoint endpoint = endpoint(provider);
@@ -69,17 +88,21 @@ class ModelGateway {
     }
     String complete(ApiProvider provider, JSONObject body, BooleanSupplier valid, ResponseCodec.PartialRows partial) throws Exception {
         ApiEndpoint endpoint = endpoint(provider);
+        String model=body.getString("model");
+        if(provider==ApiProvider.GEMINI&&!provider.acceptsModel(model))
+            throw new Net.ApiException("unsupported_model",400,"");
         if (provider != null && provider != ApiProvider.OPENAI) {
-            JSONObject response = apiJson(endpoint, body.getString("model"), "",
+            JSONObject response = apiJson(endpoint, model, "",
                 ProviderProtocol.request(provider, body).toString(), valid);
+            reportUsage(endpoint,ProviderProtocol.reportedTokens(provider,response));
             return ProviderProtocol.output(provider, response);
         }
         String payload = body.toString();
-        HttpURLConnection connection = connection(endpoint, body.getString("model"), "", payload, valid);
+        HttpURLConnection connection = connection(endpoint, model, "", payload, valid);
         try {
-            send(connection, payload, valid);
+            send(endpoint, connection, payload, valid);
             try (InputStreamReader reader = new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8)) {
-                return ResponseCodec.read(reader,partial);
+                return ResponseCodec.read(reader,partial,tokens->reportUsage(endpoint,tokens));
             }
         } finally { close(connection); }
     }
@@ -94,7 +117,7 @@ class ModelGateway {
                                String body, BooleanSupplier valid) throws Exception {
         HttpURLConnection connection = connection(endpoint, model, cursor, body, valid);
         try {
-            send(connection, body, valid);
+            send(endpoint, connection, body, valid);
             try (InputStream stream = connection.getInputStream()) {
                 return new JSONObject(Net.read(stream, body == null ? 8000000 : 1000000));
             }
@@ -104,6 +127,7 @@ class ModelGateway {
     private HttpURLConnection connection(ApiEndpoint endpoint, String model, String cursor,
                                          String body, BooleanSupplier valid) throws Exception {
         if (!valid.getAsBoolean() || !app.hasEndpointConsent(endpoint)) throw new TranslationCancelled();
+        checkRateLimit(endpoint);
         String token = endpoint == null ? app.auth.token() : app.credentials.apiKey(endpoint);
         if (!valid.getAsBoolean() || !app.hasEndpointConsent(endpoint)) throw new TranslationCancelled();
         HttpURLConnection connection = endpoint == null
@@ -118,10 +142,31 @@ class ModelGateway {
         return connection;
     }
 
-    private void send(HttpURLConnection connection, String body, BooleanSupplier valid) throws Exception {
+    private void checkRateLimit(ApiEndpoint endpoint) throws Net.ApiException {
+        long wait=rateLimitRemaining(endpoint);
+        if(wait<=0)return;
+        Net.ApiException limited=new Net.ApiException("http_429",429,"");
+        limited.retryAfterMs=wait;
+        throw limited;
+    }
+
+    private void send(ApiEndpoint endpoint, HttpURLConnection connection, String body, BooleanSupplier valid) throws Exception {
         if (!valid.getAsBoolean()) throw new TranslationCancelled();
+        checkRateLimit(endpoint);
+        if(endpoint!=null&&body!=null)usage.compute(endpoint,(key,current)->
+            current==null?new Usage(1,0,0):new Usage(current.requests()+1,current.tokens(),current.reports()));
         Net.writeBody(connection, body);
-        Net.check(connection);
+        try{Net.check(connection);}
+        catch(Net.ApiException error){
+            if(endpoint!=null&&error.status==429){
+                long now=SystemClock.elapsedRealtime();
+                long wait=error.retryAfterMs>0?error.retryAfterMs:60_000;
+                retryAt.merge(endpoint,now+Math.min(wait,Long.MAX_VALUE-now),Math::max);
+            }
+            throw error;
+        }finally{
+            if(endpoint!=null&&body!=null&&app.observer!=null)app.changed();
+        }
     }
 
     private void close(HttpURLConnection connection) {

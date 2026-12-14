@@ -17,4 +17,15 @@
     <string name="compat_use_saved">Kayıtlı API bağlantısını kullan</string>
     <string name="compat_erase_saved">Kayıtlı API anahtarını sil</string>
     <string name="compat_erase_saved_confirm">%1$s için kayıtlı API anahtarı bu cihazdan silinsin mi?</string>
+    <string name="api_gemini_model_unavailable">Kayıtlı Gemini modeli uygun değil. Bir metin modeli seçin.</string>
+    <string name="api_automatic_invalid_request">Geçersiz istek. Otomatik çeviri duraklatıldı. Modeli değiştirin veya bağlantı testini başarıyla tamamlayın.</string>
+    <string name="api_automatic_three_failures">Üç hatadan sonra otomatik çeviri duraklatıldı. Modeli değiştirin veya bağlantı testini başarıyla tamamlayın.</string>
+    <string name="api_test_check_model">Test reddedildi. Anahtarınızla kullanılabilen bir metin modeli seçin.</string>
+    <string name="api_test_check_permissions">Erişim reddedildi. Projeyi, izinleri ve faturayı kontrol edin.</string>
+    <string name="api_test_service_unavailable">Hizmet kullanılamıyor. Daha sonra tekrar deneyin.</string>
+    <string name="api_test_check_response">Geçersiz yanıt. Dili, talimatları ve modeli kontrol edin.</string>
+    <string name="api_test_check_network">Bağlantı kurulamadı. Ağı ve API adresini kontrol edin.</string>
+    <string name="api_usage_summary">Bu oturumdaki API istekleri %1$d\n%2$s</string>
+    <string name="api_tokens_reported">%2$d yanıtta bildirilen token sayısı %1$d</string>
+    <string name="api_tokens_unavailable">Henüz token verisi yok</string>
 </resources>

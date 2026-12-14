@@ -13,8 +13,7 @@ final class ProviderProtocol {
         String name = id;
         if (provider == ApiProvider.GEMINI) {
             if (!id.startsWith("models/") ||
-                !contains(item.optJSONArray("supportedGenerationMethods"), "generateContent") ||
-                id.matches(".*(image|audio|tts|robotics|computer-use|embedding).*")) return null;
+                !contains(item.optJSONArray("supportedGenerationMethods"), "generateContent")) return null;
             id = id.substring("models/".length());
             name = item.optString("displayName", id);
         } else if (provider == ApiProvider.ANTHROPIC) {
@@ -50,6 +49,25 @@ final class ProviderProtocol {
         if (provider == ApiProvider.ANTHROPIC && response.optBoolean("has_more"))
             return response.optString("last_id");
         return provider == ApiProvider.GEMINI ? response.optString("nextPageToken") : "";
+    }
+
+    static long reportedTokens(ApiProvider provider, JSONObject response) {
+        JSONObject usage = response.optJSONObject(provider == ApiProvider.GEMINI ? "usageMetadata" : "usage");
+        if (usage == null) return -1;
+        if (provider == ApiProvider.ANTHROPIC) {
+            long input = tokenCount(usage, "input_tokens");
+            long output = tokenCount(usage, "output_tokens");
+            if (input < 0 || output < 0) return -1;
+            return input + output + Math.max(0, tokenCount(usage, "cache_creation_input_tokens"))
+                + Math.max(0, tokenCount(usage, "cache_read_input_tokens"));
+        }
+        return tokenCount(usage, provider == ApiProvider.GEMINI ? "totalTokenCount" : "total_tokens");
+    }
+
+    private static long tokenCount(JSONObject usage, String field) {
+        if (!(usage.opt(field) instanceof Number number)) return -1;
+        long count = number.longValue();
+        return count >= 0 && count <= Integer.MAX_VALUE && number.doubleValue() == count ? count : -1;
     }
 
     private static boolean contains(JSONArray values, String expected) {

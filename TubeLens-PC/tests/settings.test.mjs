@@ -9,7 +9,7 @@ const [html, locales, compatible, script] = await Promise.all(['settings.html', 
 const strings = vm.runInNewContext(locales + '\nclientStrings');
 const modelList = {ok: true, models: [{name: 'Fixture', slug: 'fixture'}]};
 
-async function panel({settings, language = 'en', userAgent = '', respond} = {}) {
+async function panel({settings, apiUsage, language = 'en', userAgent = '', respond} = {}) {
   const elements = new Map();
   const messages = [];
   const saves = [];
@@ -53,7 +53,7 @@ async function panel({settings, language = 'en', userAgent = '', respond} = {}) 
   let storageListener;
   const chrome = {
     storage: {local: {
-      get: async () => ({settings:structuredClone(stored)}),
+      get: async () => ({settings:structuredClone(stored),apiUsage:structuredClone(apiUsage)}),
       set: async value => { saves.push(structuredClone(value)); },
     }, onChanged: {addListener: listener => { storageListener=listener; }}},
     runtime: {getManifest: () => ({version: '0.1.4'}), sendMessage: async message => {
@@ -114,7 +114,7 @@ test('automatic translation is a described switch with localized status and help
       'releaseDownloads','updateIdle','updateAvailable','updateRestart','updateManual','updateBusy','updateFailure','updateLastChecked',
       'captionPriorityTitle','captionPriorityHint','captionAutomatic','captionLanguage','captionAdd','captionReset','captionUp','captionDown',
       'captionRemove','captionSameLanguage','captionAutoLabel','captionAutoHint','dual','displayOrder','translationFirst','originalFirst',
-      'models_unverified','key_rejected','permission','sample_changed','busy',
+      'models_unverified','key_rejected','permission','sample_changed','busy','bad_request','paused','modelUnavailable','apiTitleNotice','usageHeading','usageUnknown',
       'settingsTab','promptTab','promptLabel','promptHint','promptExample','promptWarning','promptSave','promptReset',
       'promptSaved','promptOff','promptFailed']) {
       assert.ok(ui[key]?.trim(), `${language} ${key}`);
@@ -519,4 +519,41 @@ test('model permission changes from any tab pause only that model and preserve c
  assert.equal(element('useKey').disabled,false);
  await click('useKey');
  assert.equal(element('status').textContent,strings.en.models_unverified);
+});
+
+
+test('Gemini clears a stale non-text selection and requires a text-model choice before testing',async()=>{
+ const scope={provider:'gemini',binding:7};
+ const {element,change,click,messages}=await panel({
+   settings:{...scope,consent:true,consentProvider:'gemini',model:'gemini-transcribe',target:'ko',enabled:true},
+   respond:message=>message.type==='models'?{ok:true,models:[{slug:'gemini-text',name:'Gemini Text'}]}:
+     message.type==='apiTest'?{ok:true,translations:['Test translation']}:undefined
+ });
+ assert.deepEqual(messages.find(message=>message.type==='saveSettings'),{type:'saveSettings',...scope,
+   expectedModel:'gemini-transcribe',patch:{model:''}});
+ assert.equal(element('model').value,'');
+ assert.equal(element('apiReport').textContent,strings.en.modelUnavailable);
+ assert.equal(element('apiTest').disabled,true);
+ assert.equal(element('autoStatus').dataset.state,'paused');
+ assert.ok(!element('model').children.some(item=>item.value==='gemini-transcribe'));
+ await change('model','value','gemini-text');
+ assert.equal(element('apiProbe').hidden,false);
+ assert.match(element('testCost').textContent,/sample title/);
+ await click('apiTest');
+ assert.deepEqual(messages.at(-1),{type:'apiTest',...scope,model:'gemini-text',target:'ko'});
+ assert.match(element('apiReport').textContent,/Test translation/);
+});
+
+test('API usage displays actual requests and distinguishes reported zero from unavailable tokens',async()=>{
+ const {element}=await panel({
+   settings:{provider:'gemini'},
+   apiUsage:{
+     gemini:{requests:2,inputTokens:0,inputTokensReported:1,totalTokens:5,totalTokensReported:1},
+     anthropic:{requests:1}
+   }
+ });
+ assert.equal(element('apiUsage').hidden,false);
+ const [anthropic,gemini]=element('apiUsageRows').children;
+ assert.match(anthropic.textContent,/Anthropic.*Requests 1.*Total tokens Unknown/);
+ assert.match(gemini.textContent,/Google.*Requests 2.*Input tokens 0 reported \(partial\).*Output tokens Unknown.*Total tokens 5 reported \(partial\)/);
 });

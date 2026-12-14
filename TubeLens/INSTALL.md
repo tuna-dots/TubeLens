@@ -23,8 +23,8 @@ TubeLens 서명 인증서 SHA-256
 Windows PowerShell에서 파일 해시와 서명을 확인하는 예입니다. 두 번째 명령에는 Android SDK Build Tools의 apksigner가 필요합니다.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\TubeLens-0.1.42-arm64-v8a.apk
-apksigner verify --print-certs .\TubeLens-0.1.42-arm64-v8a.apk
+Get-FileHash -Algorithm SHA256 -LiteralPath .\TubeLens-0.1.43-arm64-v8a.apk
+apksigner verify --print-certs .\TubeLens-0.1.43-arm64-v8a.apk
 ```
 
 ## 설치와 사용

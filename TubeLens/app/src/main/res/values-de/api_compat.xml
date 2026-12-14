@@ -17,4 +17,15 @@
     <string name="compat_use_saved">Gespeicherte API-Verbindung verwenden</string>
     <string name="compat_erase_saved">Gespeicherten API-Schlüssel löschen</string>
     <string name="compat_erase_saved_confirm">Den gespeicherten API-Schlüssel für %1$s von diesem Gerät löschen?</string>
+    <string name="api_gemini_model_unavailable">Das gespeicherte Gemini-Modell ist ungeeignet. Wähle ein Textmodell.</string>
+    <string name="api_automatic_invalid_request">Ungültige Anfrage. Die automatische Übersetzung pausiert bis zum Modellwechsel oder erfolgreichen Verbindungstest.</string>
+    <string name="api_automatic_three_failures">Nach drei Fehlern pausiert die automatische Übersetzung bis zum Modellwechsel oder erfolgreichen Verbindungstest.</string>
+    <string name="api_test_check_model">Test abgelehnt. Wähle ein für deinen Schlüssel verfügbares Textmodell.</string>
+    <string name="api_test_check_permissions">Zugriff verweigert. Prüfe Projekt, Berechtigungen und Abrechnung.</string>
+    <string name="api_test_service_unavailable">Dienst vorübergehend nicht verfügbar. Versuche es später erneut.</string>
+    <string name="api_test_check_response">Unlesbare Antwort. Prüfe Sprache, Anweisungen und Modell.</string>
+    <string name="api_test_check_network">Keine Verbindung. Prüfe das Netzwerk und die API-Adresse.</string>
+    <string name="api_usage_summary">API-Anfragen dieser Sitzung %1$d\n%2$s</string>
+    <string name="api_tokens_reported">%1$d Token in %2$d Antworten gemeldet</string>
+    <string name="api_tokens_unavailable">Noch keine Token gemeldet</string>
 </resources>

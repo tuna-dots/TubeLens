@@ -17,4 +17,15 @@
     <string name="compat_use_saved">Dùng kết nối API đã lưu</string>
     <string name="compat_erase_saved">Xóa khóa API đã lưu</string>
     <string name="compat_erase_saved_confirm">Xóa khóa API đã lưu cho %1$s khỏi thiết bị này?</string>
+    <string name="api_gemini_model_unavailable">Mô hình Gemini đã lưu không phù hợp. Hãy chọn mô hình văn bản.</string>
+    <string name="api_automatic_invalid_request">Yêu cầu không hợp lệ. Tạm dừng dịch tự động đến khi đổi mô hình hoặc thử kết nối thành công.</string>
+    <string name="api_automatic_three_failures">Tạm dừng dịch tự động sau ba lỗi. Hãy đổi mô hình hoặc thử kết nối thành công.</string>
+    <string name="api_test_check_model">Thử nghiệm bị từ chối. Chọn mô hình văn bản dùng được với khóa này.</string>
+    <string name="api_test_check_permissions">Truy cập bị từ chối. Kiểm tra dự án, quyền và thanh toán.</string>
+    <string name="api_test_service_unavailable">Dịch vụ tạm ngừng. Vui lòng thử lại sau.</string>
+    <string name="api_test_check_response">Phản hồi không hợp lệ. Kiểm tra ngôn ngữ, hướng dẫn và mô hình.</string>
+    <string name="api_test_check_network">Không thể kết nối. Kiểm tra mạng và địa chỉ API.</string>
+    <string name="api_usage_summary">Yêu cầu API trong phiên %1$d\n%2$s</string>
+    <string name="api_tokens_reported">%1$d token được báo cáo trong %2$d phản hồi</string>
+    <string name="api_tokens_unavailable">Chưa có số liệu token</string>
 </resources>

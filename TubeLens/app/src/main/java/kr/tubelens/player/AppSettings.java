@@ -680,8 +680,7 @@ final class AppSettings extends Dialog {
         });
     }
     private void selectModel(String model){
-        prefs.putText("model",model);prefs.putText("reasoning","default");
-        app.lastError="";app.invalidate(true);
+        app.selectTranslationModel(model);
         app.message(text(prefs.enabled()?R.string.lens_translating:R.string.lens_model_selected));
     }
     private void editModel(){
@@ -705,8 +704,7 @@ final class AppSettings extends Dialog {
         ApiEndpoint endpoint=app.endpoint();
         String model=prefs.model();
         String targetCode=prefs.target(),tone=prefs.style();
-        if(endpoint==null||!endpoint.provider().compatible||!app.hasEndpointConsent(endpoint)
-            ||!endpoint.provider().acceptsModel(model))return;
+        if(!app.canTestTranslation(endpoint,model))return;
         dialog().setTitle(R.string.compat_test).setMessage(text(R.string.compat_test_notice,endpoint.base(),model))
             .setNegativeButton(R.string.lens_cancel,null).setPositiveButton(R.string.compat_test,(d,i)->{
                 if(model.equals(prefs.model())&&targetCode.equals(prefs.target())&&tone.equals(prefs.style()))
@@ -716,6 +714,7 @@ final class AppSettings extends Dialog {
     private void toggle(){
         if(prefs.enabled()){app.stop();app.message(text(R.string.lens_automatic_stopped));return;}
         if(app.localMode()){if(!app.local.ready())return;}
+        else if(app.automaticPauseMessage()!=0)return;
         else if(!app.hasModel(prefs.model())){pickModel();return;}
         if(!prefs.flag("captions",true)&&!prefs.flag("comments",true)&&!prefs.flag("chat",true)){
             Toast.makeText(host,text(R.string.lens_select_items),Toast.LENGTH_SHORT).show();return;
@@ -753,23 +752,26 @@ final class AppSettings extends Dialog {
         models.setEnabled(!app.loading);models.setText(app.loading?text(R.string.lens_loading_models):text(R.string.lens_refresh_models));
         String current=prefs.model();
         boolean compatible=consent&&keyMode&&provider.compatible;
+        boolean apiTest=consent&&keyMode;
         show(manualModel,compatible&&!pending);
-        show(testModel,compatible&&!pending);
+        show(testModel,apiTest&&!pending);
         testModel.setText(text(app.testing?R.string.compat_test_wait:R.string.compat_test));
-        testModel.setEnabled(compatible&&!app.testing&&provider.acceptsModel(current));
+        testModel.setEnabled(apiTest&&!app.testing&&app.canTestTranslation(endpoint,current));
         Translator.Sample sample=app.translationSample;
-        show(testResult,compatible&&!pending&&(sample!=null||app.translationTestFailed));
+        show(testResult,apiTest&&!pending&&(sample!=null||app.translationTestFailed));
         testResult.setText(sample!=null?text(R.string.compat_test_result,
             LanguageRules.LABELS[LanguageRules.index(sample.target())],sample.source(),sample.response())
-            :app.translationTestFailed?text(R.string.compat_test_failed):"");
+            :app.translationTestError!=0?text(app.translationTestError):"");
         for(ModelGateway.Model m:app.models)if(m.slug().equals(current)){current=m.label();break;}
         chooseModel.setText(current.isEmpty()?text(R.string.lens_choose_model):text(R.string.lens_model_title,current));
         toggle.setText(prefs.enabled()?text(R.string.lens_automatic_off):text(R.string.lens_automatic_on));
-        boolean canToggle=!pending&&(prefs.enabled()||((ready||(keyMode&&consent))&&!current.isEmpty()));
+        int automaticPause=keyMode&&consent&&!app.localMode()?app.automaticPauseMessage():0;
+        boolean canToggle=!pending&&(prefs.enabled()||
+            (automaticPause==0&&(ready||(keyMode&&consent))&&!current.isEmpty()));
         toggle.setEnabled(canToggle);
         toggle.setAlpha(canToggle?1f:.45f);
-        status.setTextColor(app.lastError.isEmpty()?muted:accent);
-        String notice=app.lastError.isEmpty()?app.status:app.lastError;
+        status.setTextColor(app.lastError.isEmpty()&&automaticPause==0?muted:accent);
+        String notice=automaticPause!=0?text(automaticPause):app.lastError.isEmpty()?app.status:app.lastError;
         show(status,!notice.isEmpty());status.setText(statusText(notice));
         stats.setText(text(R.string.lens_usage_summary,app.translator.calls.get(),app.translator.lines.get()));
         show(stats,ready&&app.translator.calls.get()>0);
@@ -791,7 +793,11 @@ final class AppSettings extends Dialog {
             show(resumeConsent,!consent&&!pending&&!signingOut);
             show(chooseModel,consent&&!pending&&(!compatible||!app.models.isEmpty()||!current.isEmpty()));
             show(models,consent&&!pending);
-            show(stats,consent&&app.translator.calls.get()>0);
+            ModelGateway.Usage session=app.api.usage(endpoint);
+            String tokens=session.reports()==0?text(R.string.api_tokens_unavailable):
+                text(R.string.api_tokens_reported,session.tokens(),session.reports());
+            stats.setText(text(R.string.api_usage_summary,session.requests(),tokens));
+            show(stats,consent);
             show(effort,provider==ApiProvider.OPENAI&&consent&&LanguageRules.efforts(prefs.model()).length>1);
         }
         if(app.localMode()){
@@ -801,6 +807,7 @@ final class AppSettings extends Dialog {
             description.setText(text(available?R.string.local_lab_ready:app.local.isFailed()?R.string.local_lab_failed:R.string.local_lab_missing));
             toggle.setEnabled(available||prefs.enabled());
             toggle.setAlpha(toggle.isEnabled()?1f:.45f);
+            stats.setText(text(R.string.lens_usage_summary,app.translator.calls.get(),app.translator.lines.get()));
             show(stats,app.translator.calls.get()>0);
             localModels.refresh();
         }

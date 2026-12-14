@@ -17,4 +17,15 @@
     <string name="compat_use_saved">Usa la connessione API salvata</string>
     <string name="compat_erase_saved">Elimina chiave API salvata</string>
     <string name="compat_erase_saved_confirm">Eliminare da questo dispositivo la chiave API salvata per %1$s?</string>
+    <string name="api_gemini_model_unavailable">Il modello Gemini salvato non è adatto. Scegli un modello di testo.</string>
+    <string name="api_automatic_invalid_request">Richiesta non valida. Traduzione automatica in pausa fino al cambio di modello o al superamento del test di connessione.</string>
+    <string name="api_automatic_three_failures">Traduzione automatica sospesa dopo tre errori. Cambia modello o supera il test di connessione.</string>
+    <string name="api_test_check_model">Test rifiutato. Scegli un modello di testo disponibile con la tua chiave.</string>
+    <string name="api_test_check_permissions">Accesso negato. Verifica progetto, autorizzazioni e fatturazione.</string>
+    <string name="api_test_service_unavailable">Servizio non disponibile. Riprova più tardi.</string>
+    <string name="api_test_check_response">Risposta non valida. Verifica lingua, istruzioni e modello.</string>
+    <string name="api_test_check_network">Connessione non riuscita. Verifica la rete e l’indirizzo API.</string>
+    <string name="api_usage_summary">Richieste API nella sessione %1$d\n%2$s</string>
+    <string name="api_tokens_reported">%1$d token segnalati in %2$d risposte</string>
+    <string name="api_tokens_unavailable">Nessun dato sui token</string>
 </resources>

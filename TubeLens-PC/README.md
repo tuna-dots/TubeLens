@@ -1,10 +1,12 @@
-# TubeLens Desktop 0.1.21
+# TubeLens Desktop 0.1.22
 
 쇼츠 하단 진행바를 클릭하거나 드래그해 재생 위치를 바꿀 수 있습니다. 진행바에 키보드 초점을 두면 좌우 방향키로 5초씩 이동할 수 있습니다. 번역 연결은 필요하지 않습니다.
 
 [한국어](#한국어) · [English](#english)
 
 ## 한국어
+
+Gemini 설정에서 이전 모델이 사라졌다면 텍스트 생성 모델을 직접 선택하세요. 자동 번역을 켜기 전에 짧은 예문으로 연결을 시험할 수 있습니다. 테스트에도 API 사용료가 발생할 수 있습니다. 잘못된 요청으로 자동 번역이 중지되면 모델과 키를 확인하고 연결을 다시 시험하세요. 요청 횟수와 토큰 수는 이 기기에서 확인한 값입니다. 제공자가 사용량을 반환하지 않은 경우 실제 토큰 합계와 다를 수 있습니다.
 
 댓글과 채팅은 처음에 최대 3개를 번역합니다. ChatGPT와 OpenAI API에서는 완성된 줄부터 표시하고, 자막은 재생 위치에서 최대 60초 앞까지 준비합니다. 같은 탭에서 최근 영상 세 개로 돌아가면 메모리에 남은 댓글과 자막 번역을 다시 사용합니다. 새로고침하거나 번역 연결을 해제하면 이 기록은 사라집니다.
 
@@ -48,7 +50,7 @@ Windows에서는 Chrome, Brave, Vivaldi, Opera, 웨일이 Chrome 호스트 등�
 
 ### 소스 ZIP으로 수동 설치
 
-`TubeLens-PC-0.1.21.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
+`TubeLens-PC-0.1.22.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
 
 ### ChatGPT 연결
 
@@ -103,6 +105,8 @@ TubeLens Desktop 소스에는 GNU General Public License v3.0 only(`GPL-3.0-only
 
 ## English
 
+If your Gemini selection is missing, choose a text generation model. Test the connection with a short sample before enabling automatic translation. The test may incur API charges. If invalid requests pause translation, check the model and key and test again. Local request counts and reported token totals may differ from your bill, especially when a provider omits usage details.
+
 TubeLens starts with up to three comments or chat messages. ChatGPT and the OpenAI API can display individual translations as they finish. Captions are prepared up to 60 seconds ahead. Within the same tab, recent comments and captions from up to three previous videos can be reused from memory. Reloading the page or disconnecting the translation service clears these results.
 
 Set **Cloud requests per minute** to a value from 1 to 60. The default is 12. A single request may include several lines. Increasing the limit can increase plan usage or API charges. Provider limits still apply.
@@ -147,7 +151,7 @@ On Windows, Chrome, Brave, Vivaldi, Opera, and Whale share the Chrome host regis
 
 ### Manual installation from source ZIP
 
-`TubeLens-PC-0.1.21.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
+`TubeLens-PC-0.1.22.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
 
 ### Connect ChatGPT
 

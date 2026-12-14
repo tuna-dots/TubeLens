@@ -78,7 +78,7 @@ public class Uri {
 }`,
 'android/os/Looper.java':'package android.os; public class Looper { public static Looper getMainLooper(){return null;} }',
 'android/os/Handler.java':'package android.os; public class Handler {public Handler(Looper l){} public void post(Runnable r){r.run();}}',
-'android/os/SystemClock.java':'package android.os; public class SystemClock {public static long elapsedRealtime(){return 0;}}',
+'android/os/SystemClock.java':'package android.os; public class SystemClock {public static volatile long now; public static long elapsedRealtime(){return now;}}',
 'org/json/JSONObject.java':`package org.json;
 public class JSONObject extends java.util.HashMap<String,Object>{
  public JSONObject(){}
@@ -538,7 +538,9 @@ public class Check {
 class R {static class string {
  static final int lens_rate_limited=1,lens_api_auth_failed=2,lens_retry_sign_in=3,lens_connection_failed=4,
   dist_no_models=5,lens_choose_model=6,lens_translating=7,lens_translated=8,
-  compat_models_unavailable=9;
+  compat_models_unavailable=9,api_gemini_model_unavailable=10,api_automatic_invalid_request=11,
+  api_automatic_three_failures=12,api_test_check_model=13,api_test_check_permissions=14,
+  api_test_service_unavailable=15,api_test_check_response=16,api_test_check_network=17,compat_test_failed=18;
 }}
 class BuildConfig {static final String APPLICATION_ID="test";static boolean LOCAL_MODELS;}
 class LocalTranslator {

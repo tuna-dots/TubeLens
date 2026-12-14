@@ -17,4 +17,15 @@
     <string name="compat_use_saved">ใช้การเชื่อมต่อ API ที่บันทึกไว้</string>
     <string name="compat_erase_saved">ลบคีย์ API ที่บันทึกไว้</string>
     <string name="compat_erase_saved_confirm">ลบคีย์ API ของ %1$s ที่บันทึกไว้จากอุปกรณ์นี้หรือไม่</string>
+    <string name="api_gemini_model_unavailable">โมเดล Gemini ที่บันทึกไว้ไม่เหมาะสำหรับการแปล โปรดเลือกโมเดลข้อความ</string>
+    <string name="api_automatic_invalid_request">คำขอไม่ถูกต้อง พักการแปลอัตโนมัติแล้ว โปรดเปลี่ยนโมเดลหรือทดสอบการเชื่อมต่อให้สำเร็จ</string>
+    <string name="api_automatic_three_failures">พักการแปลอัตโนมัติหลังจากล้มเหลวสามครั้ง โปรดเปลี่ยนโมเดลหรือทดสอบการเชื่อมต่อให้สำเร็จ</string>
+    <string name="api_test_check_model">คำขอทดสอบถูกปฏิเสธ เลือกโมเดลข้อความที่ใช้ได้กับคีย์นี้</string>
+    <string name="api_test_check_permissions">ถูกปฏิเสธการเข้าถึง ตรวจสอบโปรเจกต์ สิทธิ์และการเรียกเก็บเงิน</string>
+    <string name="api_test_service_unavailable">บริการไม่พร้อมใช้งาน โปรดลองอีกครั้งภายหลัง</string>
+    <string name="api_test_check_response">อ่านคำแปลไม่ได้ ตรวจสอบภาษา คำสั่งและโมเดล</string>
+    <string name="api_test_check_network">เชื่อมต่อไม่ได้ ตรวจสอบเครือข่ายและที่อยู่ API</string>
+    <string name="api_usage_summary">คำขอ API ในเซสชันนี้ %1$d\n%2$s</string>
+    <string name="api_tokens_reported">รายงาน %1$d โทเค็นจาก %2$d คำตอบ</string>
+    <string name="api_tokens_unavailable">ยังไม่มีข้อมูลโทเค็น</string>
 </resources>

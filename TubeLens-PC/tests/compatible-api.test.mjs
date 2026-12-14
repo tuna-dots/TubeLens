@@ -87,9 +87,9 @@ test('fixed presets discover models at their own HTTPS API roots',async()=>{
     await assert.rejects(engine.run({type:'apiConnect',provider,key,baseUrl,consent:true}),{message:'invalid'});
     assert.deepEqual(calls,[]);
     assert.deepEqual(await engine.run({type:'apiConnect',provider,key,consent:true}),{...available,auth:'unverified'});
-    assert.deepEqual(await engine.run({type:'apiTest',provider,model,consent:true,translationPrompt}),{translations:samples});
+    assert.deepEqual(await engine.run({type:'apiTest',provider,model,consent:true,translationPrompt}),{translations:samples,requestCount:1});
     assert.deepEqual(await engine.run({type:'translate',provider,model,kind:'comments',target:'ko',
-      texts:['A comment.'],translationPrompt}),{translations:['댓글입니다.']});
+      texts:['A comment.'],translationPrompt}),{translations:['댓글입니다.'],requestCount:1});
     assert.deepEqual(calls,[base+'/models',base+'/chat/completions',base+'/chat/completions']);
   }
 });
@@ -104,9 +104,9 @@ test('automatic discovery failure leaves a manual model available after its test
   await assert.rejects(engine.run({...consent,type:'apiConnect',key}),{message:'models_unavailable'});
   await assert.rejects(engine.run({...consent,type:'apiTest',model}),{message:'signed_out'});
   assert.deepEqual(await engine.run({...consent,type:'apiTest',model,key,texts:['private page text']}),
-    {translations:samples});
+    {translations:samples,requestCount:1});
   await assert.rejects(engine.run({...scope,type:'models'}),{message:'signed_out'});
-  assert.deepEqual(await engine.run({...consent,type:'apiConnect',key,model}),{...available,auth:'verified'});
+  assert.deepEqual(await engine.run({...consent,type:'apiConnect',key,model}),{...available,auth:'verified',requestCount:1});
   assert.deepEqual(await engine.run({...scope,type:'models'}),{...available,auth:'verified'});
   assert.deepEqual(calls,[baseUrl+'/models',baseUrl+'/chat/completions',baseUrl+'/chat/completions']);
 });
@@ -125,7 +125,7 @@ test('custom API translations send page text only to the consented endpoint and 
   await assert.rejects(engine.run({...scope,...translate,baseUrl:baseUrl+'/different'}),{message:'signed_out'});
   await assert.rejects(engine.run({...scope,...translate,model:'other'}),{message:'invalid'});
   await assert.rejects(engine.run({...scope,type:'apiTest',model}),{message:'consent'});
-  assert.deepEqual(await engine.run({...scope,...translate}),{translations:['페이지 원문']});
+  assert.deepEqual(await engine.run({...scope,...translate}),{translations:['페이지 원문'],requestCount:1});
   assert.deepEqual(calls,[baseUrl+'/models',baseUrl+'/chat/completions']);
 });
 
@@ -184,7 +184,7 @@ test('compatible sessions do not save redirects or replace the working key after
   assert.equal(records.size,0);
   await engine.run({...consent,type:'apiConnect',key,model});
   await assert.rejects(engine.run({...consent,type:'apiConnect',model,key:'denied-key'}),{message:'key_rejected'});
-  assert.deepEqual(await engine.run({...consent,type:'apiTest',model}),{translations:samples});
+  assert.deepEqual(await engine.run({...consent,type:'apiTest',model}),{translations:samples,requestCount:1});
   assert.equal([...records.values()][0].key,key);
 });
 
@@ -237,7 +237,7 @@ test('public model discovery never establishes translation access, and 401 and 4
   assert.deepEqual(await engine.run({...connect,key:'limited-key'}),{...available,auth:'unverified'});
   await assert.rejects(engine.run(test),{message:'permission'});
   assert.deepEqual(await engine.run({...scope,type:'models'}),{...available,auth:'unverified'});
-  assert.deepEqual(await engine.run({...connect,key:'working-key',model,target:'ko'}),{...available,auth:'verified'});
+  assert.deepEqual(await engine.run({...connect,key:'working-key',model,target:'ko'}),{...available,auth:'verified',requestCount:1});
 });
 
 test('regular requests and both paid sample paths share the configured minute budget',async()=>{

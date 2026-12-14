@@ -56,13 +56,39 @@ const report=message=>{
  el('apiReport').textContent=message||'';
  el('apiReport').hidden=!message;
 };
-const testNotice=(base,model,target)=>
- ui.compat_test_notice.replace('%1$s',()=>base).replace('%2$s',()=>model)+' '+ui.target+' · '+targets[target];
+const testNotice=(base,model,target,compatible=true)=>
+ ui[compatible?'compat_test_notice':'apiTitleNotice'].replace('%1$s',()=>base).replace('%2$s',()=>model)+
+ ' '+ui.target+' · '+targets[target];
+let apiUsage={};
+const numberFormat=new Intl.NumberFormat(language);
+function renderUsage(){
+ const items=[];
+ for(const [id,name] of providers){
+   if(id==='chatgpt'||id==='local'||id!==state.provider&&!apiUsage[id])continue;
+   const data=apiUsage[id]||{};
+   const count=Number.isSafeInteger(data.requests)?data.requests:0;
+   const token=(key)=>{
+     const reported=data[key+'Reported'];
+     if(!reported)return ui.usageUnknown;
+     const value=numberFormat.format(data[key]);
+     return reported<count?ui.usagePartial.replace('%s',()=>value):value;
+   };
+   const item=document.createElement('li');
+   const service=id==='custom'?ui.compat_custom:id==='gemini'?'Google Gemini':name+(id==='api'?' API':'');
+   item.textContent=[service,
+     ui.usageRequests.replace('%s',()=>numberFormat.format(count)),
+     ui.usageInput.replace('%s',()=>token('inputTokens')),ui.usageOutput.replace('%s',()=>token('outputTokens')),
+     ui.usageTotal.replace('%s',()=>token('totalTokens'))].join(' · ');
+   items.push(item);
+ }
+ el('apiUsage').hidden=!items.length;
+ el('apiUsageRows').replaceChildren(...items);
+}
 let state,connected=false,auth='',models=[],attempt=0,working=false,switching=false,selectionWrites=0;
 let status='signed_out';
 const modelBlocked=()=>state?.blockedModels.includes(state.model);
 function renderStatus(){
- const key=connected&&modelBlocked()?'permission':status;
+ const key=connected&&modelBlocked()?'permission':state?.autoStop||status;
  el('status').textContent=key==='signed_out'?'':ui[key]||ui.failed;
 }
 const show=key=>{status=key;renderStatus();};
@@ -84,11 +110,13 @@ const cleanPrompt=value=>value.replace(/\r\n?/g,'\n').trim();
 function readSettings(settings={}){
  const provider=providers.has(settings.provider)?settings.provider:'chatgpt';
  const binding=Number.isSafeInteger(settings.binding)?settings.binding:0;
+ const autoReason=Object.hasOwn(settings.autoFailures||{},settings.model)?settings.autoFailures[settings.model]?.reason:'';
  const consent=settings.consent===true&&(settings.consentProvider===provider||
    (!settings.consentProvider&&!binding&&['chatgpt','api'].includes(provider)));
  return {provider,binding,consent,baseUrl:provider==='custom'&&consent?customBase(settings.baseUrl):'',rpm:Number.isInteger(settings.rpm)&&settings.rpm>=1&&settings.rpm<=60?settings.rpm:12,enabled:consent&&settings.enabled===true,
    model:consent&&typeof settings.model==='string'?settings.model:'',
    blockedModels:consent&&Array.isArray(settings.blockedModels)?settings.blockedModels:[],
+   autoStop:consent&&['bad_request','paused','unsupported_model'].includes(autoReason)?autoReason:'',
    captions:settings.captions!==false,comments:settings.comments===true,commentAhead:settings.commentAhead===true,chat:settings.chat===true,dual:settings.dual!==false,
    displayOrder:settings.displayOrder==='original-first'?'original-first':'translation-first',
    target:Object.hasOwn(targets,settings.target)?settings.target:language,
@@ -303,7 +331,7 @@ async function localRequest(type='localInfo',slug){
 }
 let renderedModels,renderedExtra;
 function renderModels(){
- const extra=state.model&&!models.some(model=>model.slug===state.model)?state.model:'';
+ const extra=state.provider!=='gemini'&&state.model&&!models.some(model=>model.slug===state.model)?state.model:'';
  if(models!==renderedModels||extra!==renderedExtra){
    const options=models.map(m=>new Option(m.name,m.slug));
    if(extra)options.push(new Option(extra,extra));
@@ -333,15 +361,16 @@ function render(){
  el('manualPanel').hidden=!service||connected;
  el('manualModel').disabled=working||connected;
  el('manualHelp').textContent=manual?(compatibleModel(manual)?testNotice(base,manual,state.target):ui.compat_model_invalid):ui.modelsAuto;
- el('apiProbe').hidden=!service||!connected;
+ el('apiProbe').hidden=!api||!connected;
  const selected=models.some(model=>model.slug===state.model);
- el('testCost').textContent=selected?testNotice(base,state.model,state.target):'';
+ el('testCost').textContent=selected?testNotice(base||recipient,state.model,state.target,!!service):'';
  el('apiTest').disabled=working||selectionWrites>0||!connected||!selected;
  el('useKey').textContent=service&&manual?ui.compat_test:ui.connect;
- const available=state.consent&&connected&&selected&&!modelBlocked();
+ const available=state.consent&&connected&&selected&&!modelBlocked()&&!state.autoStop;
  renderStatus();
  for(const k of checks)el(k).checked=state[k]===true;
  el('provider').value=state.provider;
+ renderUsage();
  el('provider').disabled=working;
  el('cloudRate').hidden=local;
  el('rpm').disabled=working||local;
@@ -464,14 +493,17 @@ async function request(type,choice){
    auth=result.auth||'';
    const legacy=['chatgpt','api'].includes(state.provider);
    const manual=msg.model&&msg.selectedModel===state.model&&msg.target===state.target;
-   const model=manual?msg.model:legacy&&!models.some(item=>item.slug===state.model)?models[0].slug:state.model;
+   const unavailable=!models.some(item=>item.slug===state.model);
+   const staleGemini=state.provider==='gemini'&&!!state.model&&unavailable;
+   const model=manual?msg.model:staleGemini?'':legacy&&unavailable?models[0].slug:state.model;
    el('manualModel').value='';
    let saved;
-   if(model!==state.model&&models.some(item=>item.slug===model)){
+   if(model!==state.model&&(staleGemini||models.some(item=>item.slug===model))){
      saved=await save({model},state.model).catch(()=>({error:'host'}));
      if(n!==attempt||!sameScope(msg))return;
    }
    if(manual&&(!saved||saved.ok))report(ui.compat_test_passed);
+   if(staleGemini&&saved?.ok)report(ui.modelUnavailable);
    show(auth==='unverified'?'models_unverified':'ready');
  }else{
    connected=false;
@@ -538,7 +570,7 @@ async function captionReport(){
  const report=el('commentReport');
  const ko=language==='ko';
  report.textContent=data?.ok?
-  [ui.captions,data.source,(ko?'구간 ':'CC ')+data.rows,(ko?'요청 ':'→ ')+data.sent,(ko?'표시 ':'✓ ')+data.shown,data.state].join(' · '):
+  [ui.captions,data.source,(ko?'구간 ':'CC ')+data.rows,(ko?'요청 ':'→ ')+data.sent,(ko?'표시 ':'✓ ')+data.shown,ui[data.state]||data.state].join(' · '):
   (ko?'영상 탭을 새로고침하고 그 탭에서 튜브렌즈 아이콘을 눌러 주세요.':'Reload the video and click the TubeLens icon in that tab.');
  report.hidden=false;
 }
@@ -548,7 +580,7 @@ async function commentReport(){
  const ko=language==='ko';
  report.textContent=data?.ok?
   (ko?'댓글 · 발견 '+data.found+' · 미번역 노출 '+data.visible+' · 요청 '+data.sent+' · 표시 '+data.shown:
-   ui.comments+' · DOM '+data.found+' · visible untranslated '+data.visible+' · sent '+data.sent+' · shown '+data.shown)+' · '+data.state:
+   ui.comments+' · DOM '+data.found+' · visible untranslated '+data.visible+' · sent '+data.sent+' · shown '+data.shown)+' · '+(ui[data.state]||data.state):
   (ko?'영상 탭을 새로고침하고 댓글을 연 뒤 그 탭에서 튜브렌즈 아이콘을 눌러 주세요.':'Reload the video, open comments and click the TubeLens icon in that tab.');
  report.hidden=false;
 }
@@ -559,10 +591,15 @@ async function start(){
  el('captionCheck').textContent=language==='ko'?'자막 진단':ui.captions+' · Diagnostics';
  el('captionCheck').onclick=captionReport;
  if(globalThis.TubeLensUpdateNotes)el('releaseHistory').append(globalThis.TubeLensUpdateNotes.render(document,language));
- const {settings={}}=await extApi.storage.local.get('settings');
+ const {settings={},apiUsage:storedUsage={}}=await extApi.storage.local.get(['settings','apiUsage']);
  state=readSettings(settings);
+ apiUsage=storedUsage;
  extApi.storage.onChanged?.addListener((changes,area)=>{
    if(area!=='local')return;
+   if(changes.apiUsage){
+     apiUsage=changes.apiUsage.newValue||{};
+     renderUsage();
+   }
    if(changes.updateCache||!preferenceLoading&&(changes.autoUpdateEnabled||changes.daily))void refreshUpdate();
    if(!changes.settings)return;
    const next=readSettings(changes.settings.newValue);

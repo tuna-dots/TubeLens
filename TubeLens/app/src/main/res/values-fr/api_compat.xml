@@ -17,4 +17,15 @@
     <string name="compat_use_saved">Utiliser la connexion API enregistrée</string>
     <string name="compat_erase_saved">Supprimer une clé API enregistrée</string>
     <string name="compat_erase_saved_confirm">Supprimer de cet appareil la clé API enregistrée pour %1$s ?</string>
+    <string name="api_gemini_model_unavailable">Le modèle Gemini enregistré ne convient pas. Choisissez un modèle de texte.</string>
+    <string name="api_automatic_invalid_request">Requête invalide. Traduction automatique suspendue jusqu’au changement de modèle ou à la réussite du test de connexion.</string>
+    <string name="api_automatic_three_failures">Traduction automatique suspendue après trois échecs. Changez de modèle ou réussissez le test de connexion.</string>
+    <string name="api_test_check_model">Test refusé. Choisissez un modèle de texte accessible avec votre clé.</string>
+    <string name="api_test_check_permissions">Accès refusé. Vérifiez le projet, les autorisations et la facturation.</string>
+    <string name="api_test_service_unavailable">Service indisponible. Réessayez plus tard.</string>
+    <string name="api_test_check_response">Réponse inutilisable. Vérifiez la langue, les consignes et le modèle.</string>
+    <string name="api_test_check_network">Connexion impossible. Vérifiez le réseau et l’adresse de l’API.</string>
+    <string name="api_usage_summary">Requêtes API de cette session %1$d\n%2$s</string>
+    <string name="api_tokens_reported">%1$d jetons signalés dans %2$d réponses</string>
+    <string name="api_tokens_unavailable">Aucun décompte de jetons reçu</string>
 </resources>

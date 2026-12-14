@@ -4,7 +4,9 @@
 
 ## 한국어
 
-시행일 **2026-12-15** · TubeLens Desktop 0.1.21
+시행일 **2026-12-15** · TubeLens Desktop 0.1.22
+
+API 번역과 연결 시험의 요청 횟수 및 제공자가 응답에 포함한 토큰 수를 브라우저의 로컬 저장소에 집계합니다. 이 통계에는 API 키와 번역 원문을 저장하지 않습니다. 시험은 선택한 서비스에 예문을 보내며 비용이 발생할 수 있습니다.
 
 ### YouTube 이용과 번역
 
@@ -45,7 +47,9 @@
 
 ## English
 
-Effective date **2026-12-15** · TubeLens Desktop 0.1.21
+Effective date **2026-12-15** · TubeLens Desktop 0.1.22
+
+TubeLens counts API translation and sample requests and records token counts supplied by the provider in local browser storage. These counters contain no API keys or source text. A connection test sends a sample to your selected provider and may incur charges.
 
 ### Using YouTube and translation
 

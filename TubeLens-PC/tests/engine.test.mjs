@@ -11,14 +11,18 @@ test('API session uses text models, never falls back to OAuth and forgets the cr
     assert.equal(JSON.stringify(opts.body??'').includes(key),false);
     if(url==='https://api.openai.com/v1/models')return Response.json({data:['gpt-4o','gpt-4o','gpt-4o-realtime-preview','gpt-image-1','whisper-1'].map(id=>({id}))});
     assert.equal(url,'https://api.openai.com/v1/responses');
-    return new Response(fixtureStream([{id:0,text:'하나'},{id:1,text:'둘'}]));
+    return new Response(fixtureStream([{id:0,text:'하나'},{id:1,text:'둘'}],{
+      input_tokens:25,output_tokens:12,total_tokens:37
+    }));
   });
   const list=await engine.run({type:'apiConnect',provider:'api',key});
   assert.deepEqual(list.models,[{slug:'gpt-4o',name:'gpt-4o'}]);
   assert.equal(JSON.stringify(engine).includes(key),false);
   const req={...message,provider:'api',model:'gpt-4o'};
   const progress=[];
-  assert.deepEqual((await engine.run(req,undefined,(...row)=>progress.push(row))).translations,['하나','둘']);
+  assert.deepEqual(await engine.run(req,undefined,(...row)=>progress.push(row)),{
+    translations:['하나','둘'],requestCount:1,usage:{inputTokens:25,outputTokens:12,totalTokens:37}
+  });
   assert.deepEqual(progress,[[0,'하나'],[1,'둘']]);
   await assert.rejects(engine.run({...req,provider:'chatgpt'}),/signed_out/);
   await engine.run({type:'logout'});
@@ -65,7 +69,7 @@ test('a validated API key can restore in a new helper and a cold logout removes 
   const reply=await restored.run(models);
   assert.deepEqual(reply,{models:[{slug:'gpt-4o',name:'gpt-4o'}]});
   assert.equal(JSON.stringify(restored).includes(key),false);
-  assert.deepEqual(await restored.run({...message,provider:'api',model:'gpt-4o'}),{translations:['하나','둘']});
+  assert.deepEqual(await restored.run({...message,provider:'api',model:'gpt-4o'}),{translations:['하나','둘'],requestCount:1});
 
   await newEngine().run({type:'logout',provider:'api'});
   assert.equal(records.has(slot(profile,'api')),false);
@@ -104,7 +108,8 @@ const services=[
     provider:'anthropic',keyPrefix:'sk-ant-',slug:'claude-fixture',header:'x-api-key',
     modelUrl:'https://api.anthropic.com/v1/models?limit=100',url:'https://api.anthropic.com/v1/messages',
     list:{data:[{id:'claude-fixture',display_name:'Fixture'},null,{id:'other'}]},
-    result:text=>({stop_reason:'end_turn',content:[{type:'thinking',thinking:'ignored'},{type:'text',text}]}),
+    result:text=>({stop_reason:'end_turn',content:[{type:'thinking',thinking:'ignored'},{type:'text',text}],
+      usage:{input_tokens:14,cache_creation_input_tokens:2,cache_read_input_tokens:4,output_tokens:8}}),
     prompt:req=>req.messages[0].content
   },{
     provider:'gemini',keyPrefix:'AIza',slug:'gemini-fixture',header:'x-goog-api-key',
@@ -113,15 +118,19 @@ const services=[
     list:{models:[
       {name:'models/gemini-fixture',displayName:'Fixture',supportedGenerationMethods:['generateContent']},
       {name:'models/gemini-image-fixture',supportedGenerationMethods:['generateContent']},
+      {name:'models/gemini-3.1-flash-transcribe-preview',supportedGenerationMethods:['generateContent']},
+      {name:'models/gemini-embedding-001',supportedGenerationMethods:['generateContent']},
+      {name:'models/gemini-other',supportedGenerationMethods:['generateContent'],outputModalities:['AUDIO']},
       {name:'models/gemini-fixture/../bad',supportedGenerationMethods:['generateContent']},
     ]},
-    result:text=>({candidates:[{finishReason:'STOP',content:{parts:[{thought:true,text:'ignored'},{text}]}}]}),
+    result:text=>({candidates:[{finishReason:'STOP',content:{parts:[{thought:true,text:'ignored'},{text}]}}],
+      usageMetadata:{promptTokenCount:20,candidatesTokenCount:6,thoughtsTokenCount:2,totalTokenCount:28}}),
     prompt:req=>req.contents[0].parts[0].text
   },{
     provider:'xai',keyPrefix:'xai-',slug:'grok-fixture',header:'Authorization',
     modelUrl:'https://api.x.ai/v1/language-models',url:'https://api.x.ai/v1/chat/completions',
     list:{models:[{id:'grok-fixture',...textModes},{id:'grok-imagine',output_modalities:['image']}]},
-    result:chatResponse,prompt:req=>req.messages[1].content
+    result:text=>({...chatResponse(text),usage:{prompt_tokens:20,completion_tokens:8,total_tokens:28}}),prompt:req=>req.messages[1].content
   },{
     provider:'openrouter',keyPrefix:'sk-or-v1-',slug:'example/fixture:free',header:'Authorization',
     modelUrl:'https://openrouter.ai/api/v1/models',url:'https://openrouter.ai/api/v1/chat/completions',
@@ -130,7 +139,7 @@ const services=[
       {id:'openrouter/auto',architecture:textModes},
       {id:'example/embed',architecture:textModes,endpoints:['/api/v1/embeddings']},
     ]},
-    result:chatResponse,prompt:req=>req.messages[1].content
+    result:text=>({...chatResponse(text),usage:{prompt_tokens:20,completion_tokens:8,total_tokens:28}}),prompt:req=>req.messages[1].content
   }
 ];
 
@@ -138,7 +147,7 @@ for(const service of services)test(`${service.provider} uses its own authenticat
   const {provider,keyPrefix,slug,header,modelUrl,url,list,result,prompt}=service;
   const key=keyPrefix+'a'.repeat(24),calls=[];
   const translationPrompt='Use everyday phrasing.';
-  const output=JSON.stringify({translations:[{id:1,text:'둘'},{id:0,text:'하나'}]});
+  let testing=false;
   const engine=new Engine({...account(),connected:false,token(){assert.fail('OAuth must stay isolated');}},async(target,options)=>{
     calls.push(target);
     assert.equal(options.redirect,'error');
@@ -151,11 +160,12 @@ for(const service of services)test(`${service.provider} uses its own authenticat
     assert.equal(options.method,'POST');
     assert.equal(options.body.includes(key),false);
     const body=JSON.parse(options.body);
-    assert.deepEqual(JSON.parse(prompt(body)),{items:[{id:0,text:'First'},{id:1,text:'Second'}]});
+    assert.deepEqual(JSON.parse(prompt(body)),{items:testing?[{id:0,text:'A Walk Through the City'}]:[{id:0,text:'First'},{id:1,text:'Second'}]});
     const instructions=body.system??body.systemInstruction?.parts[0].text??body.messages[0].content;
-    assert.ok(instructions.includes(translationPrompt));
+    assert.equal(instructions.includes(translationPrompt),!testing);
     if(provider==='openrouter')assert.deepEqual(body.provider,{allow_fallbacks:false});
     if(provider==='anthropic')assert.match(options.headers['anthropic-version'],/^\d{4}-\d\d-\d\d$/);
+    const output=JSON.stringify({translations:testing?[{id:0,text:'도시 산책'}]:[{id:1,text:'둘'},{id:0,text:'하나'}]});
     return Response.json(result(provider==='xai'?'\x60\x60\x60json\n'+output+'\n\x60\x60\x60':output));
   });
   const connect={type:'apiConnect',provider,key};
@@ -165,12 +175,124 @@ for(const service of services)test(`${service.provider} uses its own authenticat
   assert.deepEqual(models.map(m=>m.slug),[slug]);
   const req={...message,provider,model:slug,translationPrompt};
   await assert.rejects(engine.run({...req,provider:'api'}),/signed_out/);
-  await assert.rejects(engine.run({...req,model:'another-model'}),/invalid/);
-  assert.deepEqual((await engine.run(req)).translations,['하나','둘']);
+  await assert.rejects(engine.run({...req,model:'another-model'}),{message:provider==='gemini'?'unsupported_model':'invalid'});
+  const usage={inputTokens:20,outputTokens:8,totalTokens:28};
+  assert.deepEqual(await engine.run(req),{translations:['하나','둘'],requestCount:1,usage});
+  const sample={type:'apiTest',provider,model:slug,target:'ko',consent:true,
+    texts:['Do not send supplied text.'],translationPrompt};
+  await assert.rejects(engine.run({...sample,consent:false}),{message:'consent'});
+  if(provider==='gemini'){
+    for(const model of ['gemini-3.1-flash-transcribe-preview','gemini-other'])
+      await assert.rejects(engine.run({...sample,model}),{message:'unsupported_model'});
+    // An older helper can have retained the retired selection in its model list.
+    engine.models.push({slug:'gemini-3.1-flash-transcribe-preview'});
+    await assert.rejects(engine.run({...req,model:'gemini-3.1-flash-transcribe-preview'}),{message:'unsupported_model'});
+  }
+  testing=true;
+  assert.deepEqual(await engine.run(sample),{translations:['도시 산책'],requestCount:1,usage});
   await engine.run({type:'logout',provider});
   await assert.rejects(engine.run(req),/signed_out/);
-  assert.deepEqual(calls,provider==='openrouter'?['https://openrouter.ai/api/v1/key',modelUrl,url]:[modelUrl,url]);
+  assert.deepEqual(calls,provider==='openrouter'?['https://openrouter.ai/api/v1/key',modelUrl,url,url]:[modelUrl,url,url]);
   assert.equal(JSON.stringify(engine).includes(key),false);
+});
+
+test('Gemini 400 and 422 retain usage and block only that model until a successful test',async()=>{
+  const request={type:'translate',provider:'gemini',model:'gemini-first',kind:'comments',target:'ko',texts:['First']};
+  const sample={...request,type:'apiTest',consent:true};
+  const usage={inputTokens:20,outputTokens:2,totalTokens:22};
+  const usageMetadata={promptTokenCount:20,thoughtsTokenCount:2,totalTokenCount:22};
+  let posts=0;
+  const engine=new Engine({connected:false},async(url,opts)=>{
+    if(opts.method!=='POST')return Response.json({models:['gemini-first','gemini-second'].map(slug=>({
+      name:'models/'+slug,supportedGenerationMethods:['generateContent']
+    }))});
+    posts++;
+    if(posts===1||posts===3)return Response.json({usageMetadata},{status:posts===1?400:422});
+    return Response.json({candidates:[{finishReason:'STOP',content:{parts:[
+      {text:'{"translations":[{"id":0,"text":"번역"}]}'}
+    ]}}]});
+  });
+  await engine.run({type:'apiConnect',provider:'gemini',key:'x'.repeat(24)});
+  await assert.rejects(engine.run(request),{message:'bad_request',requestCount:1,requestFailed:true,usage});
+  await assert.rejects(engine.run(request),error=>error.message==='bad_request'&&error.requestCount===undefined);
+  assert.equal(posts,1);
+  assert.deepEqual((await engine.run({...request,model:'gemini-second'})).translations,['번역']);
+  await assert.rejects(engine.run(sample),{message:'bad_request',requestCount:1,requestFailed:true,usage});
+  await assert.rejects(engine.run(request),error=>error.message==='bad_request'&&error.requestCount===undefined);
+  assert.equal(posts,3);
+  assert.deepEqual((await engine.run(sample)).translations,['번역']);
+  assert.deepEqual((await engine.run(request)).translations,['번역']);
+  assert.equal(posts,5);
+});
+
+test('three consecutive actual inference failures pause a model and a manual title can recover it',async()=>{
+  const request={type:'translate',provider:'api',model:'gpt-4o',kind:'comments',target:'ko',texts:['First']};
+  let posts=0;
+  const engine=new Engine({connected:false},async(_url,opts)=>{
+    if(opts.method!=='POST')return Response.json({data:[{id:'gpt-4o'},{id:'gpt-4.1'}]});
+    posts++;
+    if(posts===1||posts===4)throw new TypeError('mock network failure');
+    if(posts===2||posts===5)return new Response(null,{status:503});
+    if(posts===6)return new Response(sse({type:'response.incomplete',response:{
+      usage:{input_tokens:15,output_tokens:3,total_tokens:18}
+    }}));
+    return new Response(fixtureStream([{id:0,text:'번역'}]));
+  });
+  await engine.run({type:'apiConnect',provider:'api',key:'sk-'+'x'.repeat(24)});
+  const failed={message:'response',requestCount:1,requestFailed:true};
+  await assert.rejects(engine.run(request),failed);
+  await assert.rejects(engine.run(request),failed);
+  assert.deepEqual((await engine.run(request)).translations,['번역']);
+  await assert.rejects(engine.run(request),failed);
+  await assert.rejects(engine.run(request),failed);
+  await assert.rejects(engine.run(request),{...failed,usage:{inputTokens:15,outputTokens:3,totalTokens:18}});
+  await assert.rejects(engine.run(request),error=>error.message==='paused'&&error.requestCount===undefined);
+  assert.equal(posts,6);
+  assert.deepEqual((await engine.run({...request,model:'gpt-4.1'})).translations,['번역']);
+  await assert.rejects(engine.run(request),{message:'paused'});
+  assert.deepEqual((await engine.run({...request,kind:'title'})).translations,['번역']);
+  assert.deepEqual((await engine.run(request)).translations,['번역']);
+  assert.equal(posts,9);
+});
+
+test('an attempted and cancelled API translation is counted without incrementing failures',async()=>{
+  let started;
+  const waiting=new Promise(resolve=>{started=resolve;});
+  let posts=0;
+  const engine=new Engine({connected:false},async(_url,opts)=>{
+    if(opts.method!=='POST')return Response.json({data:[{id:'gpt-4o'}]});
+    if(++posts===3)return new Promise((_,reject)=>{
+      opts.signal.addEventListener('abort',()=>reject(opts.signal.reason),{once:true});
+      started();
+    });
+    if(posts<3)return new Response(null,{status:503});
+    return new Response(fixtureStream([{id:0,text:'번역'}]));
+  });
+  const request={type:'translate',provider:'api',model:'gpt-4o',kind:'comments',target:'ko',texts:['First'],id:123};
+  await engine.run({type:'apiConnect',provider:'api',key:'sk-'+'x'.repeat(24)});
+  await assert.rejects(engine.run(request),{message:'response',requestFailed:true});
+  await assert.rejects(engine.run(request),{message:'response',requestFailed:true});
+  const cancelled=assert.rejects(engine.run(request),error=>
+    error.message==='disabled'&&error.requestCount===1&&error.requestFailed===undefined);
+  await waiting;
+  await engine.run({type:'cancelTranslation',requestId:123});
+  await cancelled;
+  assert.deepEqual((await engine.run(request)).translations,['번역']);
+});
+
+test('an OpenAI title test retains usage from a completed refusal',async()=>{
+  const engine=new Engine({connected:false},async(_url,opts)=>{
+    if(opts.method!=='POST')return Response.json({data:[{id:'gpt-4o'}]});
+    const {input}=JSON.parse(opts.body);
+    assert.deepEqual(JSON.parse(input[0].content),{items:[{id:0,text:'A Walk Through the City'}]});
+    const refusal=sse({type:'response.refusal.delta',delta:'refusal'});
+    const finished=sse({type:'response.completed',response:{usage:{input_tokens:20,output_tokens:4,total_tokens:24}}});
+    return new Response(refusal+finished);
+  });
+  await engine.run({type:'apiConnect',provider:'api',key:'sk-'+'x'.repeat(24)});
+  await assert.rejects(engine.run({type:'apiTest',provider:'api',model:'gpt-4o',consent:true}),{
+    message:'response',requestCount:1,requestFailed:true,usage:{inputTokens:20,outputTokens:4,totalTokens:24}
+  });
 });
 
 test('release check is local-only until configured and accepts only increasing stable desktop tags',async()=>{
@@ -195,9 +317,10 @@ const sse = event => `data: ${JSON.stringify(event)}\r\n\r\n`;
 const complete = sse({type: 'response.completed'});
 const output = delta => sse({type: 'response.output_text.delta', delta});
 
-function fixtureStream(rows) {
+function fixtureStream(rows,usage) {
   const text = JSON.stringify({translations: rows});
-  return output(text.slice(0, 30)) + output(text.slice(30)) + complete;
+  return output(text.slice(0, 30)) + output(text.slice(30)) +
+    (usage?sse({type:'response.completed',response:{usage}}):complete);
 }
 
 async function* byteChunks(text, size = 7) {

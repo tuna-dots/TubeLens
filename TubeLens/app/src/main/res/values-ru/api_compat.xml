@@ -17,4 +17,15 @@
     <string name="compat_use_saved">Использовать сохранённое подключение к API</string>
     <string name="compat_erase_saved">Удалить сохранённый ключ API</string>
     <string name="compat_erase_saved_confirm">Удалить с этого устройства сохранённый ключ API для %1$s?</string>
+    <string name="api_gemini_model_unavailable">Сохранённая модель Gemini не подходит. Выберите текстовую модель.</string>
+    <string name="api_automatic_invalid_request">Неверный запрос. Автоперевод остановлен до смены модели или успешной проверки подключения.</string>
+    <string name="api_automatic_three_failures">После трёх ошибок автоперевод остановлен до смены модели или успешной проверки подключения.</string>
+    <string name="api_test_check_model">Тест отклонён. Выберите текстовую модель, доступную для этого ключа.</string>
+    <string name="api_test_check_permissions">Доступ запрещён. Проверьте проект, разрешения и оплату.</string>
+    <string name="api_test_service_unavailable">Сервис недоступен. Повторите попытку позже.</string>
+    <string name="api_test_check_response">Неверный ответ. Проверьте язык, инструкции и модель.</string>
+    <string name="api_test_check_network">Нет связи с API. Проверьте сеть и адрес API.</string>
+    <string name="api_usage_summary">Запросов API за сеанс %1$d\n%2$s</string>
+    <string name="api_tokens_reported">Токенов %1$d по данным из %2$d ответов</string>
+    <string name="api_tokens_unavailable">Пока нет данных о токенах</string>
 </resources>

@@ -24,6 +24,8 @@ const openrouter='https://openrouter.ai/api/v1/';
 const bearer=token=>({Authorization:'Bearer '+token});
 const idPattern=/^[A-Za-z0-9][\w.-]{0,127}$/;
 const routerIdPattern=/^[A-Za-z0-9][\w.-]{0,79}\/[A-Za-z0-9][\w.:-]{0,159}$/;
+const geminiTextModel=slug=>typeof slug==='string'&&slug.startsWith('gemini-')&&idPattern.test(slug)&&
+  !/(?:^|[-_.])(?:tts|audio|image|embedding|robotics|live|computer-use|transcrib\w*|transcription|speech|voice|stt)(?:[-_.]|$)/i.test(slug);
 
 const apiServices=new Map([
   ['api',{
@@ -43,10 +45,13 @@ const apiServices=new Map([
     translateUrl:model=>gemini+'models/'+encodeURIComponent(model)+':generateContent',
     key:/^(?!sk-|xai-)[A-Za-z0-9_.-]{16,515}$/,
     headers:key=>({'x-goog-api-key':key}),
-    readModels:info=>modelList(info?.models,m=>
-      m?.supportedGenerationMethods?.includes?.('generateContent')&&typeof m.name==='string'&&
-      /^models\/gemini-/.test(m.name)&&!/(?:^|-)(tts|audio|image|robotics|live|computer-use)(?:-|$)/i.test(m.name)
-        ?m.name.slice(7):null,m=>m.displayName),
+    readModels:info=>modelList(info?.models,m=>{
+      const slug=typeof m?.name==='string'&&m.name.startsWith('models/')?m.name.slice(7):undefined;
+      const methods=m?.supportedGenerationMethods;
+      if(!Array.isArray(methods)||!methods.includes('generateContent')||!geminiTextModel(slug))return;
+      if(Array.isArray(m.outputModalities)&&!m.outputModalities.some(mode=>typeof mode==='string'&&/^text$/i.test(mode)))return;
+      return slug;
+    },m=>m.displayName),
     build:({instructions,input})=>({
       systemInstruction:{parts:[{text:instructions}]},
       contents:[{role:'user',parts:[{text:input[0].content}]}],
@@ -93,6 +98,34 @@ function chatPayload({model,instructions,input}){
 function chatText(info){
   const choice=info?.choices?.[0];
   return !info?.error&&choice?.finish_reason==='stop'&&!choice.message?.refusal&&choice.message?.content;
+}
+const tokenCount=value=>Number.isSafeInteger(value)&&value>=0?value:undefined;
+function sumTokens(...values){
+  const counts=values.map(tokenCount);
+  if(counts.some(count=>count!==undefined))return tokenCount(counts.reduce((sum,count)=>sum+(count??0),0));
+}
+function apiUsage(provider,info){
+  const usage=provider==='gemini'?info?.usageMetadata:info?.usage??info?.error?.usage;
+  if(!usage||typeof usage!=='object')return;
+  let input,output,total;
+  if(provider==='gemini'){
+    input=sumTokens(usage.promptTokenCount,usage.toolUsePromptTokenCount);
+    output=sumTokens(usage.candidatesTokenCount,usage.thoughtsTokenCount);
+    total=tokenCount(usage.totalTokenCount);
+  }else if(provider==='anthropic'){
+    input=sumTokens(usage.input_tokens,usage.cache_creation_input_tokens,usage.cache_read_input_tokens);
+    output=tokenCount(usage.output_tokens);
+  }else{
+    input=tokenCount(usage.input_tokens??usage.prompt_tokens);
+    output=tokenCount(usage.output_tokens??usage.completion_tokens);
+    total=tokenCount(usage.total_tokens);
+  }
+  if(total===undefined&&input!==undefined&&output!==undefined)total=sumTokens(input,output);
+  if(input!==undefined||output!==undefined||total!==undefined)return {
+    ...(input===undefined?{}:{inputTokens:input}),
+    ...(output===undefined?{}:{outputTokens:output}),
+    ...(total===undefined?{}:{totalTokens:total})
+  };
 }
 function compatibleModels(info){
   return modelList(info?.data,m=>{
@@ -223,8 +256,8 @@ function reportCompleteRows(length,onRow){
     }
   };
 }
-export async function receive(body,length,onRow){
-  let carry='',result='',done=false,bytes=0;
+export async function receive(body,length,onRow,onUsage){
+  let carry='',result='',done=false,refused=false,bytes=0;
   const decoder=new TextDecoder();
   const report=onRow&&reportCompleteRows(length,onRow);
   function line(row){
@@ -232,12 +265,20 @@ export async function receive(body,length,onRow){
     const text=row.slice(5).trim();
     if(!text||text==='[DONE]')return;
     const e=JSON.parse(text);
-    if(e.type==='response.output_text.delta'&&typeof e.delta==='string'){
+    if(!refused&&e.type==='response.output_text.delta'&&typeof e.delta==='string'){
       result+=e.delta;
       if(result.length<=100000)report?.(result);
     }
-    else if(e.type==='response.completed')done=true;
-    else if(['response.failed','response.incomplete','error','response.refusal.delta'].includes(e.type))throw new Failure('response');
+    else if(e.type==='response.completed'){
+      onUsage?.(e.response);
+      done=true;
+    }else if(e.type==='response.refusal.delta'&&onUsage){
+      // Read the terminal event so a billed refusal retains its usage.
+      refused=true;
+    }else if(['response.failed','response.incomplete','error','response.refusal.delta'].includes(e.type)){
+      onUsage?.(e.response??e);
+      throw new Failure('response');
+    }
   }
   for await(const chunk of body){
     bytes+=chunk.length;requireValue(bytes<=4*1024*1024,'response');
@@ -247,7 +288,7 @@ export async function receive(body,length,onRow){
     if(done)break;
   }
   if(!done)line(carry+decoder.decode());
-  requireValue(done,'response');
+  requireValue(done&&!refused,'response');
   return parseTranslations(result,length);
 }
 function parseTranslations(result,length){
@@ -297,6 +338,7 @@ export class Engine{
   #compatibleAuth='unverified';
   #modelAccess=new Map();
   #modelSequence=0;
+  #apiFailures=new Map();
   #quotaUntil=0;
   models=[];tasks=new Map();calls=[];generation=0;
   #local;
@@ -311,11 +353,14 @@ export class Engine{
     this.tasks.set(controller,msg.type==='translate'?msg.id:undefined);
   }
   cancel(){this.generation++;for(const c of this.tasks.keys())c.abort();}
-  #checkModelAccess(model,recovery){
-    if(!recovery)requireValue(!this.#modelAccess.get(model)?.denied,'permission');
+  #checkModelAccess(model,recovery,api=false){
+    if(recovery)return;
+    const issue=this.#modelAccess.get(model)?.issue;
+    if(issue)throw new Failure(issue);
+    if(api&&this.#apiFailures.get(model)>=3)throw new Failure('paused');
   }
-  #recordModelAccess(model,order,denied){
-    if(order>(this.#modelAccess.get(model)?.order||0))this.#modelAccess.set(model,{order,denied});
+  #recordModelAccess(model,order,issue){
+    if(order>(this.#modelAccess.get(model)?.order||0))this.#modelAccess.set(model,{order,issue});
   }
   #mutateCredential(change){
     // A sign-out must erase a key even if an already-started write finishes late.
@@ -337,6 +382,57 @@ export class Engine{
     const now=Date.now(),wait=retryDelay(res.headers.get('Retry-After'),now);
     if(wait&&this.generation===generation)this.#quotaUntil=Math.max(this.#quotaUntil,now+wait);
     throw new Failure('quota',wait);
+  }
+  async #translateApi({provider,req,length,recovery,order,generation,transport,url,opts,usingSavedKey=true,onRow}){
+    const {signal}=opts;
+    const stillCurrent=()=>!signal.aborted&&this.generation===generation;
+    requireValue(stillCurrent(),'disabled');
+    if(usingSavedKey)this.#checkModelAccess(req.model,recovery,true);
+    const compatible=isCompatibleApi(provider);
+    let usage;
+    const takeUsage=info=>{usage=apiUsage(provider,info)??usage;};
+    const metadata=()=>({requestCount:1,...(usage?{usage}:{})});
+    try{
+      const res=await transport(url,opts);
+      if(!res.ok){
+        const issue=[400,422].includes(res.status)?'bad_request':
+          [402,403].includes(res.status)?'permission':
+          res.status===401?(compatible?'key_rejected':'signed_out'):'response';
+        if(usingSavedKey&&stillCurrent()&&(issue==='permission'||issue==='bad_request'))
+          this.#recordModelAccess(req.model,order,issue);
+        if(res.headers.get('content-type')?.includes('json')){
+          try{takeUsage(await readJson(res.body));}catch{}
+        }else await res.body?.cancel().catch(()=>{});
+        this.#failQuota(res,generation);
+        throw new Failure(issue);
+      }
+      let translations;
+      if(provider==='api')translations=await receive(res.body,length,onRow,takeUsage);
+      else{
+        const info=await readJson(res.body);
+        takeUsage(info);
+        let result=compatible?chatText(info):apiServices.get(provider).read(info);
+        if(compatible&&typeof result==='string')result=result.replace(/^\s*<think>[\s\S]*?<\/think>\s*/,'');
+        translations=parseTranslations(result,length);
+      }
+      requireValue(stillCurrent(),'disabled');
+      if(usingSavedKey&&order>=(this.#modelAccess.get(req.model)?.order??0)){
+        if(recovery||(this.#apiFailures.get(req.model)??0)<3)this.#apiFailures.delete(req.model);
+        if(recovery)this.#recordModelAccess(req.model,order);
+        if(compatible&&this.#compatibleAuth!=='key_rejected')this.#compatibleAuth='verified';
+      }
+      return {translations,...metadata()};
+    }catch(cause){
+      if(this.generation!==generation||signal.aborted&&signal.reason!=='timeout')
+        throw Object.assign(new Failure('disabled'),metadata());
+      const error=cause instanceof Failure&&cause.message!=='disabled'?cause:new Failure('response');
+      if(usingSavedKey&&order>=(this.#modelAccess.get(req.model)?.order??0)){
+        const failures=this.#apiFailures.get(req.model)??0;
+        this.#apiFailures.set(req.model,Math.min(failures+1,3));
+        if(error.message==='key_rejected')this.#compatibleAuth=error.message;
+      }
+      throw Object.assign(error,metadata(),{requestFailed:true});
+    }
   }
   async #runCompatible(msg){
     const {type,provider}=msg;
@@ -374,15 +470,16 @@ export class Engine{
     const recovery=testing||['title','description'].includes(msg.kind);
     const order=++this.#modelSequence;
     if(req){
-      if(translating)this.#checkModelAccess(req.model,recovery);
+      if(translating)this.#checkModelAccess(req.model,recovery,true);
       this.#checkRate(msg.rpm);
     }
     if(entering)this.cancel();
     const c=new AbortController(),generation=this.generation;
     this.#track(c,msg);
-    const timeout=setTimeout(()=>c.abort(),55000);
+    const timeout=setTimeout(()=>c.abort('timeout'),55000);
     const stillCurrent=()=>requireValue(!c.signal.aborted&&this.generation===generation,'disabled');
     const transport=provider==='custom'&&this.transport===fetch?requestCustomApi:this.transport;
+    let inference;
     try{
       const restoring=type==='models'&&!token&&this.#vault;
       if(restoring){
@@ -403,34 +500,22 @@ export class Engine{
           const body=chatPayload(req);
           if(provider==='deepseek')body.thinking={type:'disabled'};
           opts.body=JSON.stringify(body);
-        }
-        stillCurrent();
-        const res=await transport(baseUrl+(req?'/chat/completions':'/models'),opts);
-        if(!res.ok){
-          const issue=res.status===401?'key_rejected':[402,403].includes(res.status)?'permission':
-            !req&&(res.status===400||res.status===404||res.status===405||res.status===422||res.status===501)
-              ?'models_unavailable':'response';
-          if(usingSavedKey&&!c.signal.aborted&&this.generation===generation){
-            if(issue==='key_rejected')this.#compatibleAuth=issue;
-            if(req&&issue==='permission')this.#recordModelAccess(req.model,order,true);
-          }
-          await res.body?.cancel().catch(()=>{});
-          this.#failQuota(res,generation);
-          throw new Failure(issue);
-        }
-        if(req){
-          const content=chatText(await readJson(res.body));
-          const translations=parseTranslations(typeof content==='string'
-            ?content.replace(/^\s*<think>[\s\S]*?<\/think>\s*/,''):content,length);
-          stillCurrent();
-          if(!entering){
-            if(usingSavedKey&&this.#compatibleAuth!=='key_rejected'){
-              this.#compatibleAuth='verified';
-              if(recovery)this.#recordModelAccess(req.model,order,false);
-            }
-            return {translations};
-          }
+          const {translations,...metadata}=await this.#translateApi({provider,req,length,recovery,order,generation,
+            transport,url:baseUrl+'/chat/completions',opts,usingSavedKey});
+          if(!entering)return {translations,...metadata};
+          inference=metadata;
         }else{
+          stillCurrent();
+          const res=await transport(baseUrl+'/models',opts);
+          if(!res.ok){
+            const issue=res.status===401?'key_rejected':[402,403].includes(res.status)?'permission':
+              [400,404,405,422,501].includes(res.status)?'models_unavailable':'response';
+            if(usingSavedKey&&issue==='key_rejected'&&!c.signal.aborted&&this.generation===generation)
+              this.#compatibleAuth=issue;
+            await res.body?.cancel().catch(()=>{});
+            this.#failQuota(res,generation);
+            throw new Failure(issue);
+          }
           try{
             models=compatibleModels(await readJson(res.body));
           }catch{
@@ -452,12 +537,14 @@ export class Engine{
         this.#provider=provider;this.#key=token;this.#baseUrl=baseUrl;this.#manualModel=manualModel;
         this.#compatibleAuth=entering&&req?'verified':'unverified';
         this.#modelAccess.clear();
+        this.#apiFailures.clear();
       }
       if(usingSavedKey)requireValue(this.#compatibleAuth!=='key_rejected','key_rejected');
       this.models=models;
-      return {models,auth:this.#compatibleAuth};
+      return {models,auth:this.#compatibleAuth,...inference};
     }catch(error){
-      stillCurrent();
+      if(!req)stillCurrent();
+      if(inference)throw Object.assign(error instanceof Failure?error:new Failure('response'),inference);
       throw error;
     }finally{clearTimeout(timeout);this.tasks.delete(c);}
   }
@@ -516,7 +603,7 @@ export class Engine{
   }
   async run(msg,openUrl,onRow){
     const {type}=msg;
-    if(type==='update')return releaseStatus(releaseRepo,'0.1.21',this.transport);
+    if(type==='update')return releaseStatus(releaseRepo,'0.1.22',this.transport);
     if(type==='cancel'){this.cancel();return {};}
     if(type==='cancelTranslation'){
       requireValue(Number.isSafeInteger(msg.requestId)&&msg.requestId>0);
@@ -539,6 +626,7 @@ export class Engine{
       this.#baseUrl=undefined;this.#manualModel=undefined;
       this.#compatibleAuth='unverified';
       this.#modelAccess.clear();
+      this.#apiFailures.clear();
       if(provider==='chatgpt')await this.account.logout();
       else if(this.#vault&&isApiService(provider)){
         await this.#mutateCredential(()=>this.#vault.erase(this.#profile,provider,baseUrl));
@@ -550,12 +638,13 @@ export class Engine{
     if(isCompatibleApi(provider))return this.#runCompatible(msg);
     const service=apiServices.get(provider);
     requireValue(service||provider==='chatgpt');
-    const entering=type==='apiConnect';
+    const entering=type==='apiConnect',testing=type==='apiTest';
     const restoring=service&&type==='models'&&this.#vault&&!this.#key;
     if(entering){
       requireValue(service&&this.#provider!=='local'&&!this.account.connected&&typeof msg.key==='string'&&service.key.test(msg.key),'invalid');
       this.cancel();this.models=[];this.#key='';this.#provider=provider;this.#quotaUntil=0;this.calls=[];
       this.#modelAccess.clear();
+      this.#apiFailures.clear();
     }else if(restoring){
       requireValue((!this.#provider||this.#provider===provider)&&!this.account.connected,'signed_out');
     }else requireValue(service?this.#provider===provider&&this.#key:this.#provider===undefined,'signed_out');
@@ -565,7 +654,11 @@ export class Engine{
       await this.account.login(openUrl);
       this.#modelAccess.clear();
     }
-    requireValue(entering||['models','login','translate'].includes(type));
+    requireValue(entering||testing||['models','login','translate'].includes(type));
+    if(testing){
+      requireValue(service);
+      requireValue(msg.consent===true,'consent');
+    }
     if(!service&&type==='models'&&!this.account.connected){
       const before=this.generation;
       await this.account.restore?.();
@@ -574,16 +667,21 @@ export class Engine{
     }
     requireValue(service||this.account.connected,'signed_out');
     const translating=type==='translate';
-    const req=translating?payload(msg,this.models):null;
-    const recovery=['title','description'].includes(msg.kind);
+    if((translating||testing)&&provider==='gemini'){
+      requireValue(geminiTextModel(msg.model)&&this.models.some(model=>model.slug===msg.model),'unsupported_model');
+    }
+    const req=testing?payload({model:msg.model,target:msg.target??'ko',kind:'title',
+      texts:['A Walk Through the City']},this.models):translating?payload(msg,this.models):null;
+    const length=testing?1:msg.texts?.length;
+    const recovery=testing||['title','description'].includes(msg.kind);
     const order=++this.#modelSequence;
-    if(translating){
-      this.#checkModelAccess(req.model,recovery);
+    if(req){
+      this.#checkModelAccess(req.model,recovery,!!service);
       this.#checkRate(msg.rpm);
     }
     const c=new AbortController(),generation=this.generation;
     this.#track(c,msg);
-    const timeout=setTimeout(()=>c.abort(),55000);
+    const timeout=setTimeout(()=>c.abort('timeout'),55000);
     try{
       let token=this.#key;
       if(entering)token=msg.key;
@@ -610,23 +708,24 @@ export class Engine{
       const url=service
         ?(req?service.translateUrl(req.model):service.modelsUrl)
         :openAI+(req?'responses':'models');
+      const report=onRow&&progressiveKinds.has(msg.kind)?(index,text)=>{
+        if(!c.signal.aborted&&this.generation===generation)onRow(index,text);
+      }:undefined;
+      if(req&&service)return await this.#translateApi({provider,req,length,recovery,order,generation,
+        transport:this.transport,url,opts,onRow:report});
       if(req)this.#checkModelAccess(req.model,recovery);
       const res=await this.transport(url,opts);
       this.#failQuota(res,generation);
       if(!res.ok){
         const issue=res.status===401?'signed_out':[402,403].includes(res.status)?'permission':'response';
         if(req&&issue==='permission'&&!c.signal.aborted&&this.generation===generation)
-          this.#recordModelAccess(req.model,order,true);
+          this.#recordModelAccess(req.model,order,issue);
         throw new Failure(issue);
       }
       if(req){
-        const translations=service?.read
-          ?parseTranslations(service.read(await readJson(res.body)),msg.texts.length)
-          :await receive(res.body,msg.texts.length,onRow&&progressiveKinds.has(msg.kind)?(index,text)=>{
-            if(!c.signal.aborted&&this.generation===generation)onRow(index,text);
-          }:undefined);
+        const translations=await receive(res.body,length,report);
         requireValue(!c.signal.aborted&&this.generation===generation,'disabled');
-        if(recovery)this.#recordModelAccess(req.model,order,false);
+        if(recovery)this.#recordModelAccess(req.model,order);
         return {translations};
       }
       const info=await readJson(res.body);

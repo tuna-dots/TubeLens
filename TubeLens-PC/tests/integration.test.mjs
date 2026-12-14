@@ -883,7 +883,7 @@ test('native API credentials survive helper exit and a separate local session un
   restored.child.stdin.write(frame({id:1,type:'models',...scope}));
   assert.deepEqual(await restored.reply(1),{id:1,ok:true,models:[{slug:'gpt-4o',name:'gpt-4o'}]});
   restored.child.stdin.write(frame({id:2,...translation,provider,model:'gpt-4o'}));
-  assert.deepEqual(await restored.reply(2),{id:2,ok:true,translations:['ok']});
+  assert.deepEqual(await restored.reply(2),{id:2,ok:true,translations:['ok'],requestCount:1});
   assert.equal(JSON.stringify(restored.responses).includes(key),false);
   restored.child.stdin.end();
   await restored.exit;
@@ -1104,4 +1104,95 @@ test('a delayed denial cannot override a newer successful sample for the same mo
   assert.equal(browser.readSettings().blockedModels,undefined);
   assert.equal((await browser.message(auto)).ok,true);
   assert.equal(count,3);
+});
+
+
+test('Gemini blocks rejected automatic translations across tabs and worker restarts until an explicit recovery',async()=>{
+  const stored={};
+  const browser=browserFixture({releaseRepo:'',stored});
+  const scope={provider:'gemini',binding:3};
+  const model='gemini-text';
+  const panel=m=>browser.message({...m,...scope},settingsSender);
+  const send=(kind='comments',sender=pageSender)=>browser.message({...translation,...scope,kind},sender);
+  const settings={...scope,consentProvider:scope.provider,model};
+  browser.setSettings(settings);
+  const connect={type:'apiConnect',key:'fixture-key-value'};
+  let outcome={ok:false,error:'bad_request',requestFailed:true,requestCount:1};
+  browser.setHandler((m,reply)=>reply({id:m.id,...(m.type==='translate'||m.type==='apiTest'?outcome:{ok:true})}));
+  assert.equal((await panel(connect)).ok,true);
+  assert.equal((await send()).error,'bad_request');
+  assert.equal((await send('comments',{...pageSender,tab:{...pageSender.tab,id:2}})).error,'bad_request');
+  assert.equal(browser.requests.filter(m=>m.type==='translate').length,1);
+  assert.deepEqual(structuredClone(stored.apiUsage.gemini),{requests:1,inputTokens:0,inputTokensReported:0,
+    outputTokens:0,outputTokensReported:0,totalTokens:0,totalTokensReported:0});
+
+  const cold=browserFixture({releaseRepo:''});
+  cold.setSettings(browser.readSettings(),true);
+  const request={...translation,...scope};
+  assert.equal((await cold.message(request)).error,'bad_request');
+  assert.deepEqual(cold.requests,[]);
+
+  outcome={ok:true,translations:['translation'],requestCount:1,usage:{inputTokens:0,outputTokens:2,totalTokens:2}};
+  assert.equal((await panel({type:'apiTest',model,target:'ko',texts:['must not be sent']})).ok,true);
+  assert.deepEqual(browser.requests.at(-1),{type:'apiTest',id:3,provider:'gemini',model,target:'ko',consent:true});
+  assert.equal((await send()).ok,true);
+  assert.equal(stored.apiUsage.gemini.requests,3);
+  assert.equal(stored.apiUsage.gemini.inputTokens,0);
+  assert.equal(stored.apiUsage.gemini.inputTokensReported,2);
+  assert.equal(stored.apiUsage.gemini.totalTokens,4);
+});
+
+test('the third actual paid automatic failure pauses a model, and unrelated replies do not count',async()=>{
+  const browser=browserFixture({releaseRepo:''});
+  const scope={provider:'gemini',binding:4};
+  const panel=m=>browser.message({...m,...scope},settingsSender);
+  const model='gemini-text';
+  browser.setSettings({...scope,consentProvider:scope.provider,model});
+  const send=(kind='comments')=>browser.message({...translation,...scope,kind});
+  let outcome={ok:false,error:'busy'};
+  browser.setHandler((m,reply)=>reply({id:m.id,...(m.type==='translate'?outcome:{ok:true})}));
+  await panel({type:'apiConnect',key:'fixture-key-value'});
+  for(let n=0;n<3;n++)assert.equal((await send()).error,'busy');
+  assert.equal(browser.readSettings().autoFailures,undefined);
+  outcome={ok:false,error:'response',requestCount:1,requestFailed:true};
+  for(let n=0;n<3;n++)assert.equal((await send()).error,'response');
+  assert.deepEqual(browser.readSettings().autoFailures[model],{count:3,reason:'paused'});
+  assert.equal((await send()).error,'paused');
+  assert.equal(browser.requests.filter(m=>m.type==='translate').length,6);
+  assert.equal((await panel({type:'saveSettings',patch:{model:'different-text'}})).ok,true);
+  outcome={ok:true,translations:['ok']};
+  assert.equal((await send()).ok,true);
+  assert.equal((await panel({type:'saveSettings',patch:{model}})).ok,true);
+  assert.equal((await send()).error,'paused');
+  assert.equal((await send('title')).ok,true);
+  assert.equal((await send()).ok,true);
+});
+
+
+test('cancelling an in-flight paid request retains usage reported by the native helper',async()=>{
+  const stored={};
+  const browser=browserFixture({releaseRepo:'',stored});
+  const scope={provider:'gemini',binding:8};
+  browser.setSettings({...scope,consentProvider:scope.provider});
+  const owner={...pageSender,tab:{...pageSender.tab,id:34}};
+  let complete;
+  let sent;
+  const dispatched=new Promise(resolve=>{sent=resolve;});
+  browser.setHandler((m,reply)=>{
+    if(m.type==='translate'){
+      complete=()=>reply({id:m.id,ok:false,error:'disabled',requestCount:1});
+      sent();
+    }else reply({id:m.id,ok:true});
+  });
+  await browser.message({type:'apiConnect',...scope,key:'fixture-key-value'},settingsSender);
+  const jobId=crypto.randomUUID();
+  const request=browser.message({...translation,...scope,jobId},owner);
+  await dispatched;
+  assert.equal((await browser.message({type:'cancelTranslation',jobId},owner)).ok,true);
+  assert.equal((await request).error,'disabled');
+  complete();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(stored.apiUsage.gemini.requests,1);
+  assert.equal(stored.apiUsage.gemini.totalTokensReported,0);
+  assert.equal(browser.readSettings().autoFailures,undefined);
 });

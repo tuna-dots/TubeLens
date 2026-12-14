@@ -17,4 +17,15 @@
     <string name="compat_use_saved">Gunakan koneksi API yang tersimpan</string>
     <string name="compat_erase_saved">Hapus kunci API tersimpan</string>
     <string name="compat_erase_saved_confirm">Hapus kunci API yang disimpan untuk %1$s dari perangkat ini?</string>
+    <string name="api_gemini_model_unavailable">Model Gemini tersimpan tidak sesuai. Pilih model teks.</string>
+    <string name="api_automatic_invalid_request">Permintaan tidak valid. Terjemahan otomatis dijeda hingga model diganti atau uji koneksi berhasil.</string>
+    <string name="api_automatic_three_failures">Terjemahan otomatis dijeda setelah tiga kegagalan. Ganti model atau lakukan uji koneksi hingga berhasil.</string>
+    <string name="api_test_check_model">Uji ditolak. Pilih model teks yang tersedia untuk kunci Anda.</string>
+    <string name="api_test_check_permissions">Akses ditolak. Periksa proyek, izin, dan penagihan.</string>
+    <string name="api_test_service_unavailable">Layanan tidak tersedia. Coba lagi nanti.</string>
+    <string name="api_test_check_response">Respons tidak valid. Periksa bahasa, petunjuk, dan model.</string>
+    <string name="api_test_check_network">Tidak dapat terhubung. Periksa jaringan dan alamat API.</string>
+    <string name="api_usage_summary">Permintaan API sesi ini %1$d\n%2$s</string>
+    <string name="api_tokens_reported">%1$d token dilaporkan dalam %2$d respons</string>
+    <string name="api_tokens_unavailable">Belum ada data token</string>
 </resources>

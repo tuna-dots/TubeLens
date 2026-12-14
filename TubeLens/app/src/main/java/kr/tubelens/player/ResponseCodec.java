@@ -3,6 +3,7 @@ package kr.tubelens.player;
 import java.io.*;
 import java.util.*;
 import java.util.function.BiConsumer;
+import java.util.function.LongConsumer;
 import java.util.regex.Pattern;
 import org.json.*;
 
@@ -12,11 +13,18 @@ public final class ResponseCodec {
         return read(source,null);
     }
     static String read(Reader source,PartialRows partial) throws Exception{
+        return read(source,partial,null);
+    }
+    static String read(Reader source,PartialRows partial,LongConsumer tokens) throws Exception{
         BufferedReader reader=new BufferedReader(source);StringBuilder data=new StringBuilder(),output=new StringBuilder();boolean completed=false,refused=false;int size=0;
         String line;while((line=reader.readLine())!=null){size+=line.length();if(size>1000000)throw new IOException("번역 응답이 너무 큽니다.");
             if(!line.isEmpty()){if(line.startsWith("data:")){if(data.length()>0)data.append('\n');data.append(line.substring(5).trim());}continue;}
             if(data.length()==0)continue;String raw=data.toString();data.setLength(0);if(raw.equals("[DONE]"))continue;
             JSONObject event=new JSONObject(raw);String type=event.optString("type");
+            if(tokens!=null&&(type.equals("response.completed")||type.equals("response.incomplete")||type.equals("response.failed"))){
+                JSONObject response=event.optJSONObject("response");
+                if(response!=null)tokens.accept(ProviderProtocol.reportedTokens(ApiProvider.OPENAI,response));
+            }
             if(type.equals("response.output_text.delta")){
                 output.append(event.getString("delta"));
                 if(output.length()>120000)throw new Net.ApiException("translation_format",0,"");

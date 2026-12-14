@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 'use strict';
 if(typeof importScripts==='function')importScripts('compatible.js','update-notes-state.js');
-const parked=new Map();
+const parked=new Map(),cancelledUsage=new Map();
 const extApi=globalThis.browser??globalThis.chrome;
 const host='kr.tubelens.translate', pending=new Map();
 let port=null,serial=0,session=0;
@@ -19,6 +19,13 @@ const hasConsent=settings=>settings.consent===true&&
 const matchesBinding=(message,settings)=>bindingOf(message)===bindingOf(settings)&&
   (message.provider===providerOf(settings)||(message.provider===undefined&&!bindingOf(settings)));
 const blockedModels=settings=>Array.isArray(settings.blockedModels)?settings.blockedModels:[];
+const paidProvider=provider=>provider!=='chatgpt'&&provider!=='local'&&providers.has(provider);
+const autoFailureOf=settings=>Object.hasOwn(settings.autoFailures||{},settings.model)?settings.autoFailures[settings.model]:undefined;
+const autoStop=settings=>{
+  const reason=autoFailureOf(settings)?.reason;
+  return ['bad_request','paused','unsupported_model'].includes(reason)?reason:'';
+};
+const tokenFields=['inputTokens','outputTokens','totalTokens'];
 const translationPromptLimit=1000;
 const normalizeTranslationPrompt=value=>typeof value==='string'&&value.length<=translationPromptLimit
   ?value.replace(/\r\n?/g,'\n').trim():'';
@@ -203,12 +210,18 @@ function connection(){
   p.onDisconnect.addListener(()=>{
     void extApi.runtime.lastError;
     for(const [name,held] of parked)if(held===p)parked.delete(name);
+    for(const [id,job] of cancelledUsage)if(job.port===p)cancelledUsage.delete(id);
     if(port!==p)return;
     port=null;
     readyProfile=restoring=undefined;
     for(const [id,w] of pending){w.finish(failure('host'));}
   });
   p.onMessage.addListener(m=>{
+    const cancelled=cancelledUsage.get(m.id);
+    if(cancelled?.port===p&&m.progress!==true){
+      cancelledUsage.delete(m.id);
+      if(hasUsageCount(m))void withSettingsWrite(()=>recordUsage(cancelled.provider,m)).catch(()=>{});
+    }
     if(port!==p)return;
     const w=pending.get(m.id);
     if(!w)return;
@@ -234,7 +247,7 @@ function request(type,data={},progress,job){
     const finish=answer=>{pending.delete(id);clearTimeout(timer);resolve(answer);};
     const timer=setTimeout(()=>finish(failure('timeout')),type==='login'?710000:
       data.provider==='local'&&type==='translate'?315000:70000);
-    pending.set(id,{type,finish,progress,opened:new Set()});
+    pending.set(id,{type,provider:data.provider,finish,progress,opened:new Set()});
     try{connection().postMessage({type,id,...data});}catch{finish(failure('host'));}
   });
 }
@@ -278,6 +291,9 @@ async function connectApi(provider,profile,key,options,message,manual){
   const started=manual?await startPaidApi(message,start):start();
   if(!started.result)return started;
   const {result,current}=started,answer=await result;
+  if(manual&&hasUsageCount(answer)){
+    await withSettingsWrite(()=>recordUsage(provider,answer));
+  }
   if(port===current&&!signingOut&&answer.ok){
     readyProfile=profile;
     await withSettingsWrite(async()=>{
@@ -285,7 +301,8 @@ async function connectApi(provider,profile,key,options,message,manual){
       if(!matchesBinding(message,settings))return;
       credentialRevision++;
       modelAccessOrder.clear();
-      if(blockedModels(settings).length)await extApi.storage.local.set({settings:{...settings,blockedModels:[]}});
+      if(blockedModels(settings).length||settings.autoFailures)
+        await extApi.storage.local.set({settings:{...settings,blockedModels:[],autoFailures:{}}});
     });
   }
   return answer;
@@ -307,22 +324,68 @@ function startPaidApi(message,start){
     return error?failure(error):start(Number.isInteger(settings.rpm)?{rpm:settings.rpm}:{},settings);
   });
 }
+const hasUsageCount=reply=>Number.isSafeInteger(reply.requestCount)&&reply.requestCount>0;
+async function recordUsage(provider,reply){
+  const {apiUsage={}}=await extApi.storage.local.get('apiUsage');
+  const previous=apiUsage[provider]||{};
+  const next={requests:(previous.requests||0)+reply.requestCount};
+  for(const key of tokenFields){
+    const reported=reply.usage?.[key];
+    const known=Number.isSafeInteger(reported)&&reported>=0;
+    next[key]=(previous[key]||0)+(known?reported:0);
+    next[key+'Reported']=(previous[key+'Reported']||0)+(known?reply.requestCount:0);
+  }
+  await extApi.storage.local.set({apiUsage:{...apiUsage,[provider]:next}});
+}
+function nextAutoFailure(current,reply,recovery){
+  if(recovery&&reply.ok&&reply.translations?.length)return undefined;
+  const previous=autoFailureOf(current);
+  if(autoStop(current))return previous;
+  if(['bad_request','paused','unsupported_model'].includes(reply.error))
+    return {count:reply.error==='paused'?3:1,reason:reply.error};
+  if(reply.requestFailed===true){
+    const count=(previous?.count||0)+1;
+    return count>=3?{count:3,reason:'paused'}:{count};
+  }
+  if(reply.ok&&reply.translations?.length)return undefined;
+  return previous;
+}
 function startModelRequest(settings,type,data,progress,job,recovery=false){
-  const order=++accessSequence,revision=credentialRevision;
+  const order=++accessSequence,revision=credentialRevision,startedSession=session;
   const {model}=data;
   const scope={provider:providerOf(settings),binding:bindingOf(settings)};
   const result=request(type,data,progress,job).then(async reply=>{
     const denied=reply.error==='permission';
-    if(scope.provider==='local'||!denied&&!(recovery&&reply.ok&&reply.translations?.length))return reply;
+    const recovered=recovery&&reply.ok&&reply.translations?.length;
+    const paid=paidProvider(scope.provider);
+    const countUsage=paid&&hasUsageCount(reply);
+    const trackFailure=paid&&(reply.requestFailed===true||['bad_request','paused','unsupported_model'].includes(reply.error)||
+      reply.ok&&reply.translations?.length);
+    if(scope.provider==='local'||!denied&&!recovered&&!countUsage&&!trackFailure)return reply;
     await withSettingsWrite(async()=>{
+      if(countUsage)await recordUsage(scope.provider,reply);
       const {settings:current={}}=await extApi.storage.local.get('settings');
       if(!matchesBinding(scope,current)||!hasConsent(current)||job?.cancelled||
          revision!==credentialRevision||order<(modelAccessOrder.get(model)||0))return;
-      modelAccessOrder.set(model,order);
-      const blocked=blockedModels(current);
-      if(blocked.includes(model)===denied)return;
-      await extApi.storage.local.set({settings:{...current,
-        blockedModels:denied?[...blocked,model]:blocked.filter(slug=>slug!==model)}});
+      const next={...current};
+      let changed=false;
+      if(denied||recovered){
+        modelAccessOrder.set(model,order);
+        const blocked=blockedModels(current);
+        if(blocked.includes(model)!==denied){
+          next.blockedModels=denied?[...blocked,model]:blocked.filter(slug=>slug!==model);
+          changed=true;
+        }
+      }
+      if(trackFailure&&startedSession===session&&model===current.model){
+        const autoFailure=nextAutoFailure(current,reply,recovery);
+        if(autoFailure!==autoFailureOf(current)){
+          next.autoFailures={...current.autoFailures,[model]:autoFailure};
+          if(!autoFailure)delete next.autoFailures[model];
+          changed=true;
+        }
+      }
+      if(changed)await extApi.storage.local.set({settings:next});
     });
     return reply;
   });
@@ -349,12 +412,14 @@ async function switchProvider(settings,profile,nextProvider){
     (nextProvider!=='custom'||!!customBase(saved.baseUrl));
   delete slots[nextProvider];
   if(hasConsent(settings))slots[previous]={provider:previous,consent:true,model:settings.model||'',
-    profile:profile||null,blockedModels:blockedModels(settings),...destination(settings)};
+    profile:profile||null,blockedModels:blockedModels(settings),autoFailures:settings.autoFailures||null,...destination(settings)};
   else delete slots[previous];
   const next={...settings,provider:nextProvider,enabled:false,consent:restore,
     consentProvider:restore?nextProvider:null,model:restore?saved.model:'',binding:bindingOf(settings)+1};
   delete next.blockedModels;
   if(restore&&blockedModels(saved).length)next.blockedModels=blockedModels(saved);
+  delete next.autoFailures;
+  if(restore&&saved.autoFailures)next.autoFailures=saved.autoFailures;
   delete next.baseUrl;
   if(restore&&nextProvider==='custom')next.baseUrl=customBase(saved.baseUrl);
   await extApi.storage.local.set({settings:next,sessionProfile:restore?saved.profile:null,
@@ -377,6 +442,7 @@ async function logout(settings,profile,nextProvider){
     binding:bindingOf(settings)+1};
   delete next.blockedModels;
   delete next.baseUrl;
+  delete next.autoFailures;
   const answer=port||profile?await request('logout',{...nativeScope(previousProvider,profile),...destination(settings)}):{ok:true};
   closeSession();
   if(!answer.ok&&profile&&previousProvider!=='chatgpt'){
@@ -451,6 +517,11 @@ function cancelTranslation(id){
   const current=pending.get(id);
   if(current?.type!=='translate')return;
   try{port?.postMessage({type:'cancelTranslation',id:++serial,requestId:id});}catch{}
+  // A native cancellation can still report an already submitted POST.
+  if(port&&paidProvider(current.provider)){
+    cancelledUsage.set(id,{port,provider:current.provider});
+    if(cancelledUsage.size>128)cancelledUsage.delete(cancelledUsage.keys().next().value);
+  }
   current.finish(failure('disabled'));
 }
 async function routeMessage(m,s){
@@ -507,7 +578,7 @@ async function dispatch(m,s,job){
       if(m.type==='models')return signingIn||loadModels(profile,provider,settings);
       const compatible=compatibleServices.has(provider);
       if(compatible&&provider==='custom'&&m.type!=='models'&&customBase(m.baseUrl)!==settings.baseUrl)return failure('consent');
-      if(m.type==='apiTest'&&compatible){
+      if(m.type==='apiTest'){
         const error=sampleSelection(m,settings);
         if(error)return failure(error);
         if(signingIn)return failure('busy');
@@ -566,6 +637,7 @@ async function dispatch(m,s,job){
   const manual=recovery||draft;
   if(!manual&&(!['captions','comments','chat'].includes(m.kind)||settings.enabled!==true||settings[m.kind]!==true))return failure('disabled');
   if(!recovery&&blockedModels(settings).includes(settings.model))return failure('permission');
+  if(!recovery&&autoStop(settings))return failure(autoStop(settings));
   if(profile&&provider!=='local'&&readyProfile!==profile){
     if(signingIn)return failure('signed_out');
     const restored=await loadModels(profile,provider,settings);
@@ -590,6 +662,7 @@ async function dispatch(m,s,job){
        current.model!==settings.model||!matchesTarget(current)||
        !manual&&(current.enabled!==true||current[m.kind]!==true))return failure('disabled');
     if(!recovery&&blockedModels(current).includes(current.model))return failure('permission');
+    if(!recovery&&autoStop(current))return failure(autoStop(current));
     if(provider!=='local'&&(!port||signingIn))return failure('signed_out');
     const translationPrompt=normalizeTranslationPrompt(current.translationPrompt);
     return startModelRequest(current,'translate',{kind:m.kind,texts:m.texts,target:m.target,model:current.model,
@@ -605,7 +678,7 @@ extApi.runtime.onMessage.addListener((msg,sender,reply)=>{
 });
 extApi.storage.onChanged.addListener((changes,area)=>{
   if(area==='local'&&changes.settings){
-    const translationSettings=({displayOrder,dual,rpm,blockedModels,translationPrompt,...rest})=>JSON.stringify(rest);
+    const translationSettings=({displayOrder,dual,rpm,blockedModels,autoFailures,translationPrompt,...rest})=>JSON.stringify(rest);
     const {oldValue,newValue}=changes.settings;
     if(translationSettings(oldValue??{})===translationSettings(newValue??{}))return;
     session++;

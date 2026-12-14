@@ -71,7 +71,9 @@ enum ApiProvider {
             case OPENAI -> id.matches("gpt-[0-9][a-zA-Z0-9._-]{0,110}") &&
                 !id.matches(".*(audio|realtime|transcribe|tts|image|search|codex|deep-research).*");
             case ANTHROPIC -> id.matches("claude-[A-Za-z0-9._-]{1,120}");
-            case GEMINI -> id.matches("gemini-[A-Za-z0-9._-]{1,120}");
+            case GEMINI -> id.matches("gemini-[A-Za-z0-9._-]{1,120}") &&
+                !id.toLowerCase(java.util.Locale.ROOT)
+                    .matches(".*(transcrib|transcript|image|audio|speech|voice|tts|live|music|video-gen|robotics|computer-use|embedding).*");
             case XAI -> id.matches("grok-[A-Za-z0-9._-]{1,120}");
             case OPENROUTER -> id.matches("[A-Za-z0-9_-]+/[A-Za-z0-9][A-Za-z0-9._:-]{0,180}") &&
                 !id.startsWith("openrouter/");

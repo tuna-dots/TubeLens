@@ -13,6 +13,17 @@
     <string name="compat_test_result">요청한 언어: %1$s\n원문: %2$s\n모델 응답: %3$s\n응답의 언어와 내용이 맞는지 확인하세요.</string>
     <string name="compat_test_failed">번역 테스트에 실패했습니다. API 주소, 키, 모델 ID, 계정 권한을 확인해 주세요.</string>
     <string name="compat_test_notice">예문 한 문장을 %1$s에 보내 %2$s 모델로 번역합니다. API 사용 요금이 부과될 수 있습니다.</string>
+    <string name="api_gemini_model_unavailable">저장된 Gemini 모델은 텍스트 번역에 사용할 수 없습니다. 텍스트 모델을 선택해 주세요.</string>
+    <string name="api_automatic_invalid_request">API가 요청을 거부해 자동 번역을 중지했습니다. 다른 모델을 선택하거나 연결 테스트가 성공하면 다시 켤 수 있습니다.</string>
+    <string name="api_automatic_three_failures">요청이 3회 연속 실패해 자동 번역을 중지했습니다. 연결 테스트가 성공하거나 다른 모델을 선택하면 다시 켤 수 있습니다.</string>
+    <string name="api_test_check_model">API가 테스트 요청을 거부했습니다. 이 API 키로 사용할 수 있는 텍스트 모델을 선택한 뒤 다시 테스트해 주세요.</string>
+    <string name="api_test_check_permissions">API 접근이 거부되었습니다. 키의 프로젝트, 모델 권한, 결제 설정을 확인한 뒤 다시 테스트해 주세요.</string>
+    <string name="api_test_service_unavailable">API 서비스에 일시적으로 연결할 수 없습니다. 서비스 상태를 확인하고 잠시 후 다시 테스트해 주세요.</string>
+    <string name="api_test_check_response">모델에서 사용할 수 있는 번역을 받지 못했습니다. 출력 언어, 번역 지침, 모델을 확인해 주세요.</string>
+    <string name="api_test_check_network">API에 연결하지 못했습니다. 인터넷 연결과 API 주소를 확인한 뒤 다시 테스트해 주세요.</string>
+    <string name="api_usage_summary">이번 실행 · API 요청 %1$d회\n%2$s</string>
+    <string name="api_tokens_reported">응답 %2$d건에서 보고된 토큰 %1$d개</string>
+    <string name="api_tokens_unavailable">토큰 사용량이 아직 보고되지 않았습니다</string>
     <string name="compat_use_chatgpt">ChatGPT로 전환</string>
     <string name="compat_use_saved">저장된 API 연결 사용</string>
     <string name="compat_erase_saved">저장된 API 키 삭제</string>

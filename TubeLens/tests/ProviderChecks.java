@@ -4,6 +4,7 @@ import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.json.JSONArray;
@@ -53,7 +54,7 @@ final class ProviderChecks {
     private static boolean probe;
     private static String sampleResponse = "Tren yakında kalkıyor.";
     private static volatile CatalogDelay catalogDelay;
-    private static int opened;
+    private static volatile int opened;
     private static volatile int status = 200;
     private record CatalogDelay(CountDownLatch started,CountDownLatch released) {
         CatalogDelay(){this(new CountDownLatch(1),new CountDownLatch(1));}
@@ -98,6 +99,14 @@ final class ProviderChecks {
                     .put("input", new JSONArray().put(new JSONObject().put("content", "source-only")));
                 String result = app.api.complete(provider,request,()->true);
                 assert result.equals("fixture output") : result;
+                ModelGateway.Usage usage=app.api.usage(endpoint);
+                assert usage.requests()==1&&usage.reports()==(provider==ApiProvider.CUSTOM?0:1);
+                assert usage.tokens()==switch(provider){
+                    case GEMINI -> 17;
+                    case ANTHROPIC -> 14;
+                    case CUSTOM -> 0;
+                    default -> 11;
+                };
                 status = 302;
                 before = opened;
                 try { app.api.complete(provider,request,()->true); throw new AssertionError("Redirect followed"); }
@@ -105,6 +114,8 @@ final class ProviderChecks {
                 assert opened == before + 1;
                 status = 200;
             }
+            geminiRecovery(app);
+            provider=ApiProvider.CUSTOM;
             customProfiles(app);
             app.changeConnection(null,null,true);
             assert app.credentials.apiEndpoint()==null && !app.hasConsent() && !app.manualReady();
@@ -122,6 +133,94 @@ final class ProviderChecks {
         } finally {
             app.io.shutdownNow();
         }
+    }
+
+    private static void geminiRecovery(LensApplication app) throws Exception {
+        provider=ApiProvider.GEMINI;
+        ApiEndpoint endpoint=ApiEndpoint.preset(provider);
+        app.changeConnection(endpoint,credential(provider),false);
+        String model=MODELS.get(provider),stale="gemini-3.5-transcribe";
+        app.prefs.putText("model",stale);
+        app.prefs.setEnabled(true);
+        int before=opened;
+        try {
+            app.api.complete(provider,new JSONObject().put("model",stale),()->true);
+            throw new AssertionError("Unsupported Gemini model reached inference");
+        } catch(Net.ApiException expected) {assert expected.status==400;}
+        assert opened==before&&!app.hasModel(stale);
+        app.refreshModels(true);
+        await(()->!app.loading);
+        assert app.prefs.model().isEmpty()&&!app.prefs.enabled()&&app.models.size()==1;
+
+        app.selectTranslationModel(model);
+        probe=true;
+        app.prefs.setEnabled(true);
+        status=400;
+        before=opened;
+        translate(app,1,false);
+        await(()->!app.prefs.enabled());
+        assert opened==before+1&&app.automaticPauseMessage()==R.string.api_automatic_invalid_request;
+        translate(app,2,false);
+        assert opened==before+1;
+        app.selectTranslationModel(model);
+        assert app.automaticPauseMessage()==R.string.api_automatic_invalid_request;
+        app.testTranslation(endpoint);
+        await(()->!app.testing);
+        assert app.translationTestFailed&&app.translationTestError==R.string.api_test_check_model;
+        assert app.automaticPauseMessage()==R.string.api_automatic_invalid_request;
+
+        status=200;
+        ModelGateway.Usage usageBefore=app.api.usage(endpoint);
+        app.testTranslation(endpoint);
+        await(()->!app.testing);
+        assert app.translationSample.response().equals(sampleResponse)&&app.automaticPauseMessage()==0;
+        ModelGateway.Usage usageAfter=app.api.usage(endpoint);
+        assert usageAfter.requests()==usageBefore.requests()+1&&usageAfter.tokens()==usageBefore.tokens()+17;
+
+        app.prefs.setEnabled(true);
+        status=422;
+        before=opened;
+        translate(app,3,true);
+        await(()->!app.prefs.enabled());
+        assert opened==before+1&&app.automaticPauseMessage()==R.string.api_automatic_invalid_request;
+        app.selectTranslationModel("gemini-3.5-flash");
+        assert app.automaticPauseMessage()==0;
+        app.selectTranslationModel(model);
+
+        app.prefs.setEnabled(true);
+        status=503;
+        before=opened;
+        for(int batch=4;batch<=5;batch++){
+            assert "error".equals(translate(app,batch,false).get(5,TimeUnit.SECONDS).optString("note"));
+            assert app.prefs.enabled()&&app.automaticPauseMessage()==0;
+        }
+        translate(app,6,false);
+        await(()->!app.prefs.enabled());
+        assert opened==before+3&&app.automaticPauseMessage()==R.string.api_automatic_three_failures;
+
+        status=429;
+        app.testTranslation(endpoint);
+        await(()->!app.testing);
+        assert app.translationTestError==R.string.lens_rate_limited&&app.api.rateLimitRemaining(endpoint)==12_250;
+        before=opened;
+        status=200;
+        app.testTranslation(endpoint);
+        await(()->!app.testing);
+        assert opened==before&&app.translationTestError==R.string.lens_rate_limited;
+        android.os.SystemClock.now+=12_250;
+        app.testTranslation(endpoint);
+        await(()->!app.testing);
+        assert opened==before+1&&!app.translationTestFailed&&app.automaticPauseMessage()==0;
+        probe=false;
+    }
+
+    private static CompletableFuture<JSONObject> translate(LensApplication app,int batch,boolean manual){
+        CompletableFuture<JSONObject> result=new CompletableFuture<>();
+        JSONObject request=new JSONObject().put("batch",batch).put("epoch",app.revision.get())
+            .put("category",manual?"title":"captions").put("items",array("The train leaves soon."));
+        if(manual)request.put("kind","manual");
+        app.translator.submit(request,()->true,result::complete);
+        return result;
     }
 
     private static void customProfiles(LensApplication app) throws Exception {
@@ -271,7 +370,15 @@ final class ProviderChecks {
                 String response = models ? modelResponse(address.contains("after_id")).toString() : translation();
                 return new ByteArrayInputStream(response.getBytes(StandardCharsets.UTF_8));
             }
+            public InputStream getErrorStream(){
+                if(status!=429)return null;
+                JSONObject retry=new JSONObject().put("@type","type.googleapis.com/google.rpc.RetryInfo")
+                    .put("retryDelay","12.25s");
+                String body=new JSONObject().put("error",new JSONObject().put("details",array(retry))).toString();
+                return new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8));
+            }
             public String getHeaderField(String name){
+                if(status==429&&name.equalsIgnoreCase("Retry-After"))return "12";
                 return name.equalsIgnoreCase("Location")?"https://redirect.example/leak":null;
             }
             public void connect(){}
@@ -295,6 +402,15 @@ final class ProviderChecks {
             model = modalities().put("id","latest").put("aliases",array(id));
         }
         JSONArray rows = array(model);
+        if(provider==ApiProvider.GEMINI){
+            for(String excluded:List.of("gemini-3.5-transcribe","gemini-3.5-flash-preview-TTS",
+                "gemini-3.5-native-audio","gemini-3.5-image")){
+                rows.put(new JSONObject().put("name","models/"+excluded)
+                    .put("supportedGenerationMethods",array("generateContent")));
+            }
+            rows.put(new JSONObject().put("name","models/gemini-live-3.5")
+                .put("supportedGenerationMethods",array("bidiGenerateContent")));
+        }
         if (provider == ApiProvider.OPENROUTER) {
             model.put("architecture",modalities());
             rows.put(new JSONObject().put("id",id+":batch").put("architecture",modalities()));
@@ -313,10 +429,18 @@ final class ProviderChecks {
                 assert body.getJSONArray("messages").getJSONObject(0).getString("content").equals("source-only");
             }
             case GEMINI -> {
-                assert body.getJSONObject("systemInstruction").getJSONArray("parts").getJSONObject(0)
-                    .getString("text").equals("Return translation JSON only.");
-                assert body.getJSONArray("contents").getJSONObject(0).getJSONArray("parts").getJSONObject(0)
-                    .getString("text").equals("source-only");
+                String instructions=body.getJSONObject("systemInstruction").getJSONArray("parts").getJSONObject(0)
+                    .getString("text");
+                String input=body.getJSONArray("contents").getJSONObject(0).getJSONArray("parts").getJSONObject(0)
+                    .getString("text");
+                if(probe){
+                    assert instructions.contains("Give only JSON with a translations array.");
+                    assert new JSONObject(input).getJSONArray("items").getJSONObject(0)
+                        .getString("text").equals("The train leaves soon.");
+                }else{
+                    assert instructions.equals("Return translation JSON only.");
+                    assert input.equals("source-only");
+                }
             }
             default -> {
                 JSONArray messages = body.getJSONArray("messages");
@@ -342,14 +466,19 @@ final class ProviderChecks {
             .put("source_language","en").put("text",sampleResponse))).toString():"fixture output";
         return switch (provider) {
             case OPENAI -> "data: "+new JSONObject().put("type","response.output_text.delta").put("delta",text)
-                +"\n\ndata: "+new JSONObject().put("type","response.completed")+"\n\n";
+                +"\n\ndata: "+new JSONObject().put("type","response.completed")
+                    .put("response",new JSONObject().put("usage",new JSONObject().put("total_tokens",11)))+"\n\n";
             case ANTHROPIC -> new JSONObject().put("stop_reason","end_turn")
                 .put("content",array(new JSONObject().put("type","thinking").put("text","hidden"),
-                    new JSONObject().put("type","text").put("text",text))).toString();
+                    new JSONObject().put("type","text").put("text",text)))
+                .put("usage",new JSONObject().put("input_tokens",5).put("output_tokens",6)
+                    .put("cache_read_input_tokens",3)).toString();
             case GEMINI -> new JSONObject().put("candidates",array(new JSONObject().put("finishReason","STOP")
                 .put("content",new JSONObject().put("parts",array(new JSONObject().put("thought",true)
-                    .put("text","hidden"),new JSONObject().put("text",text)))))).toString();
-            default -> chatReply("stop",text).toString();
+                    .put("text","hidden"),new JSONObject().put("text",text))))))
+                .put("usageMetadata",new JSONObject().put("totalTokenCount",17)).toString();
+            case CUSTOM -> chatReply("stop",text).toString();
+            default -> chatReply("stop",text).put("usage",new JSONObject().put("total_tokens",11)).toString();
         };
     }
 

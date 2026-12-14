@@ -17,4 +17,15 @@
     <string name="compat_use_saved">सहेजे गए API कनेक्शन का उपयोग करें</string>
     <string name="compat_erase_saved">सहेजी गई API कुंजी हटाएँ</string>
     <string name="compat_erase_saved_confirm">क्या इस डिवाइस से %1$s की सहेजी गई API कुंजी हटाएँ?</string>
+    <string name="api_gemini_model_unavailable">सहेजा गया Gemini मॉडल उपयुक्त नहीं है। टेक्स्ट मॉडल चुनें।</string>
+    <string name="api_automatic_invalid_request">अनुरोध अमान्य है। अपने आप होने वाला अनुवाद रुका है। मॉडल बदलें या कनेक्शन की जाँच सफलतापूर्वक पूरी करें।</string>
+    <string name="api_automatic_three_failures">तीन विफलताओं के बाद अनुवाद रुका है। मॉडल बदलें या कनेक्शन की जाँच सफलतापूर्वक पूरी करें।</string>
+    <string name="api_test_check_model">जाँच अस्वीकार हुई। अपनी कुंजी के लिए उपलब्ध टेक्स्ट मॉडल चुनें।</string>
+    <string name="api_test_check_permissions">पहुँच नहीं मिली। प्रोजेक्ट, अनुमतियाँ और बिलिंग जाँचें।</string>
+    <string name="api_test_service_unavailable">सेवा उपलब्ध नहीं है। बाद में कोशिश करें।</string>
+    <string name="api_test_check_response">उत्तर अमान्य है। भाषा, निर्देश और मॉडल जाँचें।</string>
+    <string name="api_test_check_network">कनेक्शन नहीं हुआ। नेटवर्क और API पता जाँचें।</string>
+    <string name="api_usage_summary">इस सत्र में API अनुरोध %1$d\n%2$s</string>
+    <string name="api_tokens_reported">%2$d उत्तरों में बताए गए टोकन %1$d</string>
+    <string name="api_tokens_unavailable">टोकन की जानकारी अभी उपलब्ध नहीं है</string>
 </resources>

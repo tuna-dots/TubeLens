@@ -22,6 +22,7 @@ final class Translator {
     private final LinkedHashMap<String,String> cache=new LinkedHashMap<>(128,.75f,true);
     private final ArrayDeque<Long> starts=new ArrayDeque<>();
     private long generation;
+    private int consecutiveFailures;
     private record Batch(Object pane,boolean comments){}
     private final Map<BooleanSupplier,Batch> running=new java.util.IdentityHashMap<>();
     private int busyOther;
@@ -47,10 +48,15 @@ final class Translator {
     synchronized void resetConnection() {
         cancel(true,true);
         starts.clear();
+        consecutiveFailures=0;
         calls.set(0);
         hits.set(0);
         lines.set(0);
         millis = 0;
+    }
+    synchronized void resumeAutomatic(){
+        consecutiveFailures=0;
+        app.prefs.putText("apiAutomaticPause","");
     }
     static boolean manualRequest(JSONObject msg){
         String type=msg.optString("category");
@@ -134,6 +140,8 @@ final class Translator {
         final String prompt=app.prefs.translationPrompt();
         final ApiEndpoint endpoint = local?null:app.endpoint();
         final ApiProvider provider = endpoint==null?null:endpoint.provider();
+        final boolean automaticApi=provider!=null&&!manual;
+        if(automaticApi&&app.automaticPauseMessage()!=0)return;
         final boolean responses = provider == null || provider == ApiProvider.OPENAI;
         final String identity=endpoint+"|"+model+"|"+target+"|"+style+"|"+effort;
         final boolean targetTrack=type.equals("captions")&&target.equals(LanguageRules.supported(language));
@@ -150,7 +158,7 @@ final class Translator {
         }
         if(unique.isEmpty()){answer.accept(response(id,revision,result,0,""));return;}
         if(running.size()>=(local?1:2)){answer.accept(response(id,revision,result,800,"busy"));return;}
-        if(!draft&&!local&&app.models.isEmpty()&&(provider==null||!provider.compatible)){
+        if((!draft||provider==ApiProvider.GEMINI)&&!local&&app.models.isEmpty()&&(provider==null||!provider.compatible)){
             app.refreshModels(false);
             answer.accept(response(id,revision,result,app.loading?2500:8000,"models"));return;
         }
@@ -182,7 +190,7 @@ final class Translator {
             long before=SystemClock.elapsedRealtime();
             long delay=0;String note="";
             try{
-                if(!ok.getAsBoolean())return;
+                if(!ok.getAsBoolean()||(automaticApi&&app.automaticPauseMessage()!=0))return;
                 List<ResponseCodec.Item> translated;
                 if(local){
                     try{translated=app.local.translate(missing,target,type,style,prompt,ok);}
@@ -191,13 +199,14 @@ final class Translator {
                     translated=request(provider,model,target,style,effort,prompt,missing,type,language,ok,responses&&!plain&&!draft,partial);
                 }catch(Net.ApiException e){
                     boolean format=e.status==400&&(e.param.equals("text")||e.param.startsWith("text.format"));
-                    if(draft||!responses||!format||plain||!ok.getAsBoolean())throw e;
+                    if(draft||provider!=null||!format||plain||!ok.getAsBoolean())throw e;
                     plain=true;
                     if(acquire()!=0)throw e;
                     translated=request(provider,model,target,style,effort,prompt,missing,type,language,ok,false,partial);
                 }
                 synchronized(this){
                     if(!ok.getAsBoolean())return;
+                    if(automaticApi)consecutiveFailures=0;
                     for(int i=0;i<source.size();i++){
                         String text=source.get(i);
                         Integer index=unique.get(text);
@@ -214,15 +223,32 @@ final class Translator {
             }catch(TranslationCancelled ignored){return;}
             catch(Exception e){
                 if(!ok.getAsBoolean())return;
+                boolean paused=false;
+                boolean invalid=provider!=null&&e instanceof Net.ApiException api
+                    &&(api.status==400||api.status==422)&&!api.refusal();
+                if((automaticApi&&!(e instanceof Net.ApiException refusal&&refusal.refusal()))
+                    ||(invalid&&app.prefs.enabled())){
+                    synchronized(this){
+                        if(!ok.getAsBoolean())return;
+                        if(app.automaticPauseMessage()==0&&(invalid||++consecutiveFailures>=3)){
+                            app.prefs.putText("apiAutomaticPause",invalid?"invalid_request":"three_failures");
+                            paused=true;
+                        }
+                    }
+                }
                 if(!local&&type.equals("comments")&&e instanceof Net.ApiException formatError&&"translation_format".equals(formatError.code)){
                     note="invalid_rows";
                 }else if(e instanceof Net.ApiException err&&err.refusal()){
                     for(int i=0;i<source.size();i++)if(result.get(i).isEmpty())result.set(i,source.get(i));
                     note="refused";
                 }else{delay=15000;note="error";}
-                if((!draft||local)&&!"invalid_rows".equals(note))app.main.post(()->{
+                boolean stopAutomatic=paused;
+                if(stopAutomatic||(!draft||local)&&!"invalid_rows".equals(note))app.main.post(()->{
                     if(!ok.getAsBoolean())return;
-                    if(local)app.local.failed();
+                    if(stopAutomatic){
+                        int message=app.automaticPauseMessage();
+                        if(message!=0){app.stop();app.error(app.getString(message));}
+                    }else if(local)app.local.failed();
                     else app.failure(e);
                 });
             }finally{

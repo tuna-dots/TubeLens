@@ -31,6 +31,7 @@ public class LensApplication extends Application {
     volatile boolean loading,quota,testing;
     volatile Translator.Sample translationSample;
     volatile boolean translationTestFailed;
+    volatile int translationTestError;
     private BooleanSupplier testRequest;
     volatile List<ModelGateway.Model> models=List.of();
     private final AtomicInteger catalogVersion=new AtomicInteger();
@@ -46,6 +47,9 @@ public class LensApplication extends Application {
         api=makeGateway();
         translator=new Translator(this);
         if(BuildConfig.LOCAL_MODELS)local=new LocalTranslator(this);
+        if(automaticPauseMessage()!=0&&!localMode())prefs.setEnabled(false);
+        if(provider()==ApiProvider.GEMINI&&!prefs.model().isEmpty()&&!ApiProvider.GEMINI.acceptsModel(prefs.model()))
+            clearUnavailableGeminiModel();
     }
     ModelGateway makeGateway(){return new ModelGateway(this);}
     void changed(){main.post(()->{Runnable r=observer;if(r!=null)r.run();});}
@@ -114,6 +118,7 @@ public class LensApplication extends Application {
             translator.resetConnection();
             lastError = status = "";
             if (!cleared) throw new java.io.IOException("Could not save translation settings");
+            prefs.putText("apiAutomaticPause","");
             if (endpoint != null || credentials.apiEndpoint() != null) credentials.setApiConnection(endpoint, key, erase);
             if (endpoint != null) TranslationConsent.setAccepted(prefs, endpoint);
         } finally {
@@ -143,6 +148,8 @@ public class LensApplication extends Application {
                     if(compatible){
                         if(catalog.isEmpty())message(getString(R.string.compat_models_unavailable));
                         else if(status.equals(getString(R.string.compat_models_unavailable)))message("");
+                    }else if(provider==ApiProvider.GEMINI&&!prefs.model().isEmpty()&&!hasModel(prefs.model())){
+                        clearUnavailableGeminiModel();
                     }else if(catalog.isEmpty()){stop();error(getString(R.string.dist_no_models));}
                     else if(!prefs.model().isEmpty()&&!hasModel(prefs.model())){
                         stop();prefs.putText("model","");error(getString(R.string.lens_choose_model));
@@ -159,37 +166,83 @@ public class LensApplication extends Application {
     }
     boolean hasModel(String slug){
         ApiProvider provider = provider();
+        if(provider==ApiProvider.GEMINI&&!provider.acceptsModel(slug))return false;
         if(provider!=null&&provider.compatible&&prefs.model().equals(slug)&&provider.acceptsModel(slug))return true;
         for(ModelGateway.Model m:models)if(m.slug().equals(slug))return true;
         return false;
     }
+    private void clearUnavailableGeminiModel(){
+        stop();
+        prefs.putText("model","");
+        error(getString(R.string.api_gemini_model_unavailable));
+    }
+    void selectTranslationModel(String model){
+        boolean changed=!model.equals(prefs.model());
+        prefs.putText("model",model);
+        prefs.putText("reasoning","default");
+        lastError="";
+        invalidate(true);
+        if(changed)translator.resumeAutomatic();
+    }
+    int automaticPauseMessage(){
+        return switch(prefs.text("apiAutomaticPause","")){
+            case "invalid_request" -> R.string.api_automatic_invalid_request;
+            case "three_failures" -> R.string.api_automatic_three_failures;
+            default -> 0;
+        };
+    }
+    boolean canTestTranslation(ApiEndpoint endpoint,String model){
+        return endpoint!=null&&endpoint.provider().acceptsModel(model)&&hasModel(model)
+            &&hasEndpointConsent(endpoint)&&!auth.signingOut();
+    }
     void testTranslation(ApiEndpoint endpoint){
-        if(testing||endpoint==null||!endpoint.provider().compatible||!hasEndpointConsent(endpoint)||auth.signingOut())return;
         String model=prefs.model(),target=prefs.target(),style=prefs.style(),prompt=prefs.translationPrompt();
-        if(!endpoint.provider().acceptsModel(model))return;
+        if(testing||!canTestTranslation(endpoint,model))return;
         int generation=revision.get();
         BooleanSupplier valid=()->generation==revision.get()&&hasEndpointConsent(endpoint)&&!auth.signingOut();
         testRequest=valid;
         testing=true;
         translationSample=null;
         translationTestFailed=false;
+        translationTestError=0;
         changed();
         io.execute(()->{
-            Translator.Sample sample;
+            Translator.Sample sample=null;
+            int testError=0;
             try {
                 if(!valid.getAsBoolean())return;
                 sample=translator.test(endpoint.provider(),model,target,style,prompt,valid);
-            } catch(Exception e){sample=null;}
+            } catch(Exception e){testError=testFailureMessage(e);}
             Translator.Sample result=sample;
+            int error=testError;
             main.post(()->{
                 if(!valid.getAsBoolean())return;
+                if(result!=null){
+                    if(automaticPauseMessage()!=0||quota){quota=false;lastError=status="";}
+                    translator.resumeAutomatic();
+                }
                 translationSample=result;
                 translationTestFailed=result==null;
+                translationTestError=error;
                 testRequest=null;
                 testing=false;
                 changed();
             });
         });
+    }
+    private static int testFailureMessage(Exception error){
+        if(error instanceof Net.ApiException api){
+            if(api.code.equals("api_key_invalid")||api.status==401)return R.string.lens_api_auth_failed;
+            return switch(api.status){
+                case 400,404,422 -> R.string.api_test_check_model;
+                case 402,429 -> R.string.lens_rate_limited;
+                case 403 -> R.string.api_test_check_permissions;
+                case 500,502,503,504 -> R.string.api_test_service_unavailable;
+                default -> api.refusal()||"translation_format".equals(api.code)||"target_language".equals(api.code)
+                    ?R.string.api_test_check_response:R.string.compat_test_failed;
+            };
+        }
+        return Net.networkFailure(error)?R.string.api_test_check_network:R.string.compat_test_failed;
     }
     void setTranslationPrompt(String value){
         String prompt=TranslationPrompt.normalize(value);
@@ -210,6 +263,7 @@ public class LensApplication extends Application {
         testing=false;
         translationSample=null;
         translationTestFailed=false;
+        translationTestError=0;
         translator.cancel(clear,all);changed();
     }
     void stop(){
