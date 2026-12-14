@@ -1,4 +1,4 @@
-# TubeLens Desktop 0.1.5
+# TubeLens Desktop 0.1.6
 
 [한국어](#한국어) · [English](#english)
 
@@ -22,6 +22,8 @@
 3. 설치 화면에서 사용할 브라우저를 고르고 **등록 또는 업데이트**를 선택합니다. 필요하면 먼저 브라우저를 완전히 종료합니다. 등록은 현재 OS 사용자 기준이며 관리자 권한이나 `sudo`가 필요 없습니다. 연결 프로그램과 런타임은 `~/.tubelens-desktop/` 하위에 복사됩니다.
 4. 브라우저에서 설치 화면에 표시된 확장 관리 주소를 엽니다. 기존 TubeLens 확장이 있으면 끄거나 제거합니다. **개발자 모드**를 켜고 **압축해제된 확장 프로그램 로드**에서 설치 화면에 표시된 사용자 `extension` 폴더를 선택합니다. Firefox 140 이상에서는 **임시 부가 기능 로드**에서 압축을 푼 폴더의 `firefox/manifest.json`을 선택합니다. Firefox를 쓰는 동안에는 압축을 푼 폴더를 보관하고, 브라우저를 재시작할 때마다 부가 기능을 다시 로드합니다. [Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) · [Edge](https://learn.microsoft.com/microsoft-edge/extensions-chromium/getting-started/extension-sideloading) · [Firefox](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Your_first_WebExtension#installing) · [Vivaldi](https://help.vivaldi.com/desktop/appearance-customization/extensions/) · [웨일](https://developers.whale.naver.com/tutorials/debugging/)
 
+Windows에서 기존 버전을 업데이트할 때는 0.1.6 설치 파일을 풀고 `Install TubeLens.exe`에서 사용하는 브라우저의 **등록 또는 업데이트**를 한 번 실행합니다. 이 과정에서 명령 프롬프트 창을 띄우지 않는 연결 프로그램 실행 파일이 설치됩니다.
+
 ### 브라우저 등록 경로
 
 | 브라우저 | 운영체제 | 확장 관리 |
@@ -38,7 +40,7 @@ Windows에서는 Chrome, Brave, Vivaldi, Opera, 웨일이 Chrome 호스트 등�
 
 ### 소스 ZIP으로 수동 설치
 
-`TubeLens-PC-0.1.5.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
+`TubeLens-PC-0.1.6.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
 
 ### ChatGPT 연결
 
@@ -98,6 +100,8 @@ The primary desktop target is Chrome on Windows x64. Other browsers and platform
 3. Select the browser and choose **Register or update**. Close the browser first if needed. This registers the Native Messaging helper for your OS user. Administrator privileges and `sudo` are unnecessary. The installer copies the helper and runtime under `~/.tubelens-desktop/`.
 4. Open the extensions page shown in the installer. Disable or remove an earlier TubeLens extension if present. Enable **Developer mode**, choose **Load unpacked**, and select the per-user `extension` folder shown by the installer. In Firefox 140 or later, choose **Load Temporary Add-on** and select `firefox/manifest.json` from the extracted archive. Keep the extracted files and load the add-on again each time Firefox restarts. [Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) · [Edge](https://learn.microsoft.com/microsoft-edge/extensions-chromium/getting-started/extension-sideloading) · [Firefox](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Your_first_WebExtension#installing) · [Vivaldi](https://help.vivaldi.com/desktop/appearance-customization/extensions/) · [Whale](https://developers.whale.naver.com/tutorials/debugging/)
 
+If you are upgrading on Windows, extract the 0.1.6 installer, open `Install TubeLens.exe`, and choose **Register or update** once for your browser. This installs the launcher that starts the helper without opening a console window.
+
 ### Browser registration paths
 
 | Browser | Operating systems | Extension management |
@@ -114,7 +118,7 @@ On Windows, Chrome, Brave, Vivaldi, Opera, and Whale share the Chrome host regis
 
 ### Manual installation from source ZIP
 
-`TubeLens-PC-0.1.5.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
+`TubeLens-PC-0.1.6.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
 
 ### Connect ChatGPT
 
