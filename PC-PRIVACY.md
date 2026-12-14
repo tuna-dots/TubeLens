@@ -4,7 +4,7 @@
 
 ## 한국어
 
-시행일 **2026-12-14** · TubeLens Desktop 0.1.6
+시행일 **2026-12-14** · TubeLens Desktop 0.1.8
 
 ### YouTube 이용과 번역
 
@@ -23,15 +23,16 @@
 ### 연결 및 로컬 저장소
 
 - ChatGPT 연결은 OpenAI 로그인·동의 화면과 기기 내 임시 콜백을 사용합니다. 연결 프로그램은 OpenAI에 OS 사용자별 무작위 등록 식별자와 인증 정보를 보내고 ID 토큰을 검증합니다. 번역은 ChatGPT 플랜 사용량이나 크레딧에 반영될 수 있습니다.
-- Windows에서 업데이트 후 한 번 로그인해야 연결을 저장할 수 있습니다. 로그인에 성공하면 확장은 해당 브라우저 프로필의 무작위 UUID를 로컬 확장 저장소(`storage.local`)에 보관합니다. 연결 프로그램은 갱신 토큰, OpenAI가 허용한 권한 범위와 계정 확인용 메타데이터를 현재 Windows 사용자의 DPAPI로 암호화해 `~/.tubelens-desktop/<호스트 폴더>/session-<uuid>.dpapi`에 저장합니다. 접근 토큰과 API 키는 메모리에만 보관합니다. 비밀번호는 OpenAI 로그인 화면에서만 입력합니다. 전송 동의가 유효하면 같은 프로필에서 모델 목록을 조회하거나 첫 번째 허용된 번역을 요청할 때 연결을 복원합니다.
-- macOS와 Linux에서는 접근·갱신 토큰을 연결 프로그램의 메모리에만 보관합니다. 연결 프로그램을 종료하면 다시 로그인해야 합니다.
-- 개인 API 키를 쓰려면 설정에서 OpenAI API, Anthropic Claude API, Google Gemini Developer API, xAI Grok API, OpenRouter API 중 하나를 선택하고 전송과 과금 안내를 확인합니다. 연결 프로그램은 입력한 키 하나를 메모리에 보관하고 선택한 공급자에만 인증 헤더로 보냅니다. 연결을 끊거나 연결 프로그램이 종료되면 다시 입력해야 합니다.
+- Windows에서 확장은 해당 브라우저 프로필의 무작위 UUID를 로컬 확장 저장소(`storage.local`)에 보관합니다. 연결 프로그램은 ChatGPT 갱신 토큰, OpenAI가 허용한 권한 범위와 계정 확인용 메타데이터를 현재 Windows 사용자의 DPAPI로 암호화해 `~/.tubelens-desktop/<호스트 폴더>/session-<uuid>.dpapi`에 저장합니다. 접근 토큰은 연결 프로그램의 메모리에 보관합니다. 비밀번호는 OpenAI 로그인 화면에서만 입력합니다.
+- 연결 프로그램은 개인 API 키를 선택한 공급자에만 인증 헤더로 보냅니다. Windows에서는 같은 Windows 사용자의 DPAPI로 키를 보호해 `~/.tubelens-desktop/<호스트 폴더>/api-keys/` 아래에 해당 브라우저 프로필의 암호화된 파일을 저장합니다. API 키와 ChatGPT 토큰은 브라우저 확장 저장소에 저장하지 않습니다.
+- Windows에서는 같은 브라우저 프로필에서 전송 동의가 유효할 때 모델 목록을 조회하거나 번역을 요청하면 저장된 연결을 복원합니다. macOS와 Linux에서는 토큰과 키를 연결 프로그램의 메모리에만 보관하므로 연결 프로그램이 종료되면 다시 연결해야 합니다.
 - 브라우저는 확장 저장소에 언어, 모델, 번역 옵션과 동의를 보관합니다. 원문과 번역문은 페이지 메모리에서 일시적으로 처리합니다. `~/.tubelens-desktop/`의 `chatgpt-client.json`과 `chatgpt-host.json`에 발급 클라이언트 ID와 무작위 호스트 ID, 재연결 계정을 확인할 SHA-256 해시가 남습니다. 같은 OS 사용자에서 TubeLens 브라우저 연결 프로그램들이 이 등록 정보를 공유합니다.
 
 ### 동의 철회와 데이터 삭제
 
-- **연결 해제 및 동의 철회**를 선택하면 추가 전송을 중지하고 이 브라우저의 자동 번역과 모델 선택을 초기화합니다. 서비스 전환도 이 브라우저의 기존 연결과 동의를 해제합니다. Windows에서는 해당 프로필에 저장된 로컬 연결을 삭제합니다. 갱신 토큰을 가져올 수 있으면 OpenAI에 원격 폐기를 요청합니다. 원격 폐기를 확인할 수 없으면 ChatGPT 설정에서 TubeLens 연결을 확인하세요. 이미 보낸 요청은 처리될 수 있습니다. [ChatGPT 사용량 설정](https://chatgpt.com/settings/usage)
-- **API 키 삭제**는 기기의 복사본을 지우고 동의를 철회합니다. 키 자체를 폐기하려면 발급한 공급자의 계정에서 삭제하세요. TubeLens를 제거하려면 설정에서 연결을 먼저 해제한 뒤 확장과 연결 프로그램을 제거하세요. Windows에서 확장만 제거하면 참조할 프로필이 없는 암호화된 세션 파일이 남을 수 있습니다. 공유 호스트의 마지막 등록을 제거하면 남은 세션 파일이 삭제됩니다. 두 등록 파일은 연결 해제나 제거 후에도 남으므로, 같은 OS 사용자에서 더 이상 TubeLens를 사용하지 않을 때 직접 삭제할 수 있습니다. [설치 및 제거](PC.md#제거)
+- 로컬 번역으로 전환하면 이전 클라우드 연결과 동의, 모델 선택을 보관합니다. 해당 클라우드 서비스를 다시 선택하면 보관한 연결을 복원합니다. macOS와 Linux에서 인증 정보는 연결 프로그램이 실행 중일 때만 유지됩니다. 다른 클라우드 서비스를 선택하면 이전 클라우드 연결과 동의를 해제합니다. 번역 방식을 바꿀 때마다 자동 번역은 꺼집니다.
+- **연결 해제 및 동의 철회**를 선택하면 추가 전송을 중지하고 자동 번역과 모델 선택을 초기화합니다. Windows에서는 해당 프로필에 저장된 ChatGPT 연결도 삭제합니다. 갱신 토큰을 가져올 수 있으면 OpenAI에 원격 폐기를 요청합니다. 원격 폐기를 확인할 수 없으면 ChatGPT 설정에서 TubeLens 연결을 확인하세요. 이미 보낸 요청은 처리될 수 있습니다. [ChatGPT 사용량 설정](https://chatgpt.com/settings/usage)
+- **API 키 삭제**는 기기의 복사본을 지우고 동의를 철회합니다. 키 자체를 폐기하려면 발급한 공급자의 계정에서 삭제하세요. TubeLens를 제거하려면 연결했던 클라우드 서비스를 선택해 연결을 해제한 뒤 확장과 연결 프로그램을 제거하세요. Windows에서 확장만 제거하면 암호화된 인증 정보 파일이 남을 수 있습니다. 공유 호스트의 마지막 등록을 제거하면 남은 인증 정보 파일이 삭제됩니다. 두 ChatGPT 등록 파일은 연결 해제나 제거 후에도 남으므로, 같은 OS 사용자에서 더 이상 TubeLens를 사용하지 않을 때 직접 삭제할 수 있습니다. [설치 및 제거](PC.md?v=0.1.8#제거)
 - TubeLens에서 로컬 번역 동의를 철회하거나 TubeLens를 제거해도 Ollama에 설치된 모델은 남습니다.
 
 ### 업데이트와 문의
@@ -42,7 +43,7 @@
 
 ## English
 
-Effective date **2026-12-14** · TubeLens Desktop 0.1.6
+Effective date **2026-12-14** · TubeLens Desktop 0.1.8
 
 ### Using YouTube and translation
 
@@ -61,15 +62,16 @@ Effective date **2026-12-14** · TubeLens Desktop 0.1.6
 ### Connections and local storage
 
 - ChatGPT sign-in uses OpenAI's sign-in and authorization page and a temporary callback on the device. The helper sends a random registration identifier for the OS user and authentication data to OpenAI and validates the ID token. Translations may count toward your ChatGPT plan usage or credits.
-- On Windows, sign in once after updating to save the connection. After successful sign-in, the extension keeps a random UUID for that browser profile in local extension storage (`storage.local`). The helper encrypts the refresh token, granted scope and account binding metadata with Windows Data Protection API (DPAPI) for the current Windows user. It saves them in `~/.tubelens-desktop/<host folder>/session-<uuid>.dpapi`. Access tokens and API keys stay in memory. You enter your password only on OpenAI’s sign-in page. While consent is in effect, the helper restores the same profile’s saved connection when you request the model list or make the first authorized translation request.
-- On macOS and Linux, the helper keeps access and refresh tokens in memory. Sign in again after the helper exits.
-- To use an API key, choose OpenAI API, Anthropic Claude API, Google Gemini Developer API, xAI Grok API, or OpenRouter API and review the data transfer and billing notice. The local helper keeps one key in memory and sends it in an authentication header to the selected provider. Enter the key again after disconnecting or exiting the helper.
+- On Windows, the extension keeps a random UUID for the browser profile in local extension storage (`storage.local`). The helper encrypts the ChatGPT refresh token, granted scope and account binding metadata using Windows Data Protection API (DPAPI) for the current Windows user. It saves them in `~/.tubelens-desktop/<host folder>/session-<uuid>.dpapi`. The helper keeps access tokens in memory. You enter your password only on OpenAI’s sign-in page.
+- The helper sends personal API keys in an authentication header only to the selected provider. On Windows, it protects the key with DPAPI for the current user and saves the browser profile’s encrypted file under `~/.tubelens-desktop/<host folder>/api-keys/`. Browser extension storage holds neither API keys nor ChatGPT tokens.
+- On Windows, when consent is in effect, the helper restores the saved connection for the same profile when you request the model list or an authorized translation. On macOS and Linux, the helper keeps tokens and keys in memory. Connect again after the helper exits.
 - The browser's extension storage holds your language, model, translation settings and consent. The page temporarily handles source text and translations in memory. The files `chatgpt-client.json` and `chatgpt-host.json` in `~/.tubelens-desktop/` retain the issued client ID, random host ID and a SHA-256 hash to verify the account when you reconnect. TubeLens browser helpers under the same OS user share this registration data.
 
 ### Withdraw consent and remove data
 
-- Select **Disconnect & withdraw consent** to stop new sends and reset automatic translation and model selection in that browser. Switching services also clears that browser's existing connection and consent. On Windows, this deletes the saved local connection for that profile. If the helper can obtain a refresh token, it requests revocation from OpenAI. If revocation cannot be confirmed, check the TubeLens connection in ChatGPT settings. Requests already sent can still complete. [ChatGPT usage settings](https://chatgpt.com/settings/usage)
-- Select **Delete API key** to clear the local copy and withdraw consent. Revoke the key with its issuer to invalidate it. To uninstall TubeLens, disconnect in settings before removing the extension and helper. Removing only the extension on Windows can leave an encrypted session file without a matching profile. Removing the last registration for a shared host deletes any remaining session files. The two registration files survive disconnection and uninstallation. You can delete them when that OS user no longer uses TubeLens. [Install and uninstall](PC.md#uninstall)
+- Switching to local translation keeps the previous cloud connection, consent and model selection. Select that cloud service again to restore the connection. On macOS and Linux, credentials are available while the helper is still running. Choosing a different cloud service disconnects the previous cloud service and clears its consent. Automatic translation turns off each time you switch services.
+- Select **Disconnect and withdraw consent** to stop new sends and reset automatic translation and model selection. On Windows, this also deletes the saved ChatGPT connection for that profile. If the helper can obtain a refresh token, it requests revocation from OpenAI. If revocation cannot be confirmed, check the TubeLens connection in ChatGPT settings. Requests already sent can still complete. [ChatGPT usage settings](https://chatgpt.com/settings/usage)
+- Select **Delete API key** to clear the local copy and withdraw consent. Revoke the key with its issuer to invalidate it. To uninstall TubeLens, select the cloud service you connected to and disconnect before removing the extension and helper. Removing only the extension on Windows can leave encrypted credential files behind. Removing the last registration for a shared host deletes any remaining credential files. The two ChatGPT registration files survive disconnection and uninstallation. You can delete them when that OS user no longer uses TubeLens. [Install and uninstall](PC.md?v=0.1.8#uninstall)
 - Withdrawing local translation consent or uninstalling TubeLens leaves the installed models in Ollama.
 
 ### Updates and contact
