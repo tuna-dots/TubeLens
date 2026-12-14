@@ -42,8 +42,8 @@ async function setup(t,{width=860,height=412,tablet=false,live=false}={}){
     document.querySelector('#movie_player').wrappedJSObject={getVideoData:()=>({isLive:live})};
     Object.defineProperty(document.querySelector('video'),'duration',{value:60});
   },live);
-  for(const file of ['mobile.css','manual.css','tablet.css'])await page.addStyleTag({path:asset(file)});
-  for(const file of ['common.js','player-labels.js','gestures.js','quality.js','adjacent.js','controls.js','watch.js'])await page.addScriptTag({path:asset(file)});
+  for(const file of ['mobile.css','manual.css','tablet.css','player-gestures.css'])await page.addStyleTag({path:asset(file)});
+  for(const file of ['common.js','player-labels.js','gestures.js','quality.js','adjacent.js','player-gestures.js','controls.js','watch.js'])await page.addScriptTag({path:asset(file)});
   await page.evaluate(tablet=>native({op:'init',tablet,dark:true}),tablet);
   await page.locator('#tubelens-controls').waitFor();
   return page;
@@ -75,6 +75,9 @@ test('watch transport uses adjacent videos, and consecutive taps seek with the s
   assert.equal(await button('5초').getAttribute('aria-pressed'),'true');
   await button('15초').tap();
   assert.ok(await page.evaluate(()=>commands.some(m=>m.kind==='seekInterval'&&m.seconds===15)));
+  assert.equal(await button('15초').getAttribute('aria-pressed'),'true');
+  await button(await page.evaluate(()=>TubeLensPlayerText.get('back'))).tap();
+  await button(await page.evaluate(()=>TubeLensPlayerText.get('close'))).tap();
   await tap(200);await tap(200);
   assert.equal(await time(),15);
   await tap(200);await tap(200);

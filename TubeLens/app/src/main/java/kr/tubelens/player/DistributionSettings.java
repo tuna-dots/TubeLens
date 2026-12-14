@@ -20,7 +20,7 @@ final class DistributionSettings {
             (provider==ApiProvider.OPENROUTER?"\n"+d.text(R.string.dist_api_routing):"");
     }
 
-    static void add(AppSettings d,LinearLayout identity,LinearLayout information){
+    static void addConnection(AppSettings d,LinearLayout identity){
         ApiProvider provider=d.app.provider();
         d.button(identity,d.text(provider==null?R.string.dist_api_choose:R.string.dist_api_replace),
             false,()->chooseProvider(d));
@@ -31,7 +31,11 @@ final class DistributionSettings {
                     if(d.app.provider()==provider)change(d,null,null);
                 }).show();
         });
+    }
+
+    static void addInformation(AppSettings d,LinearLayout information){
         ReleaseCheck.controls(d,information);
+        if(d.app.localMode())return;
         String sponsor=d.host.getString(R.string.dist_sponsor_url);
         if(!sponsor.isEmpty()){
             d.button(information,d.text(R.string.dist_version,"GitHub Sponsors",d.text(R.string.dist_support)),

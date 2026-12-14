@@ -39,10 +39,16 @@ async function setup(t,watch=true,{viewport={width:390,height:840},tablet=false}
   if(watch){
     await page.addScriptTag({path:file('player-labels.js')});
     await page.addScriptTag({path:file('quality.js')});
+    await page.addStyleTag({path:file('player-gestures.css')});
+    await page.addScriptTag({path:file('player-gestures.js')});
     await page.addScriptTag({path:file('controls.js')});
     await page.evaluate(()=>{
-      const state=()=>({tracks:[],enabled:false});
-      window.ui=TouchPlayer.make({state,update:state});ui.render();
+      window.captionTracks=[];
+      let selected='off';
+      const key=track=>track.languageCode;
+      const state=()=>({tracks:captionTracks,selected,enabled:selected!=='off',label:track=>track.label});
+      window.ui=TouchPlayer.make({state,update:state,key,select:track=>{selected=track==='off'?'off':key(track);}});
+      ui.render();
     });
   }
   const cdp=await page.context().newCDPSession(page);
@@ -56,6 +62,120 @@ async function setup(t,watch=true,{viewport={width:390,height:840},tablet=false}
   const actions=()=>page.evaluate(()=>actions.splice(0));
   return {page,drag,emit,actions};
 }
+async function localButton(page,root,key,value){
+  const name=await page.evaluate(([k,v])=>TubeLensPlayerText.get(k,v??undefined),[key,value]);
+  return page.locator(root).getByRole('button',{name,exact:true});
+}
+test('player tools preserve taps and sliders, expose unlock, and dispatch sleep and PiP actions',async t=>{
+  const {page,drag,actions}=await setup(t);
+  const sheet=page.locator('#tubelens-sheet');
+  const item=(key,value)=>localButton(page,'#tubelens-sheet',key,value);
+  const lock=await localButton(page,'#tubelens-controls .tubelens-head','touchLock');
+  const cc=await localButton(page,'#tubelens-controls .tubelens-head','captions');
+  assert.equal(await lock.evaluate((node,id)=>node.previousElementSibling?.getAttribute('aria-label')===id,await cc.getAttribute('aria-label')),true);
+  await lock.tap();
+  const unlock=page.locator('.tubelens-unlock');
+  assert.equal(await unlock.isVisible(),true);
+  assert.equal(await lock.isVisible(),false);
+  assert.equal(await sheet.isHidden(),true);
+  await drag([150,120],[150,90],[150,22]);
+  assert.deepEqual((await actions()).filter(m=>m.kind!=='panel'),[{kind:'touchLock',on:true}]);
+  await unlock.tap();
+  await unlock.waitFor({state:'hidden',timeout:1200});
+  assert.equal(await lock.isVisible(),true);
+  await page.evaluate(()=>{TubeLens.options.pipSupported=true;ui.settings();});
+  assert.equal(await (await item('touchLock')).count(),0);
+  await (await item('sleepTimer')).tap();
+  const thirty=await item('timerMinutes',30),ten=await item('timerMinutes',10);
+  await thirty.tap();
+  assert.equal(await thirty.getAttribute('aria-pressed'),'true');
+  await ten.tap();
+  assert.equal(await ten.getAttribute('aria-pressed'),'true');
+  assert.equal(await thirty.getAttribute('aria-pressed'),'false');
+  assert.equal(await sheet.isVisible(),true);
+  const tenLabel=await ten.getAttribute('aria-label');
+  await (await item('back')).tap();
+  assert.ok((await (await item('sleepTimer')).textContent()).includes(tenLabel));
+  const home=await item('pipHome');
+  await home.tap();
+  assert.equal(await home.getAttribute('aria-pressed'),'true');
+  await page.evaluate(()=>{TubeLens.options.pipHome=true;listeners.forEach(fn=>fn({op:'playerTools'}));});
+  await home.tap();
+  assert.equal(await home.getAttribute('aria-pressed'),'false');
+  assert.equal(await sheet.isVisible(),true);
+  await (await item('pip')).tap();
+  assert.equal(await sheet.isHidden(),true);
+  assert.deepEqual((await actions()).filter(m=>m.kind!=='panel'),[
+    {kind:'touchLock',on:false},{kind:'sleepTimer',minutes:30},{kind:'sleepTimer',minutes:10},
+    {kind:'pipHome',on:true},{kind:'pipHome',on:false},{kind:'pipNow'}
+  ]);
+});
+test('playback settings update quality, speed, captions, seek interval, repeat and fill in place',async t=>{
+  const {page,actions}=await setup(t);
+  await page.evaluate(()=>{
+    captionTracks.push({languageCode:'en',label:'English'},{languageCode:'ja',label:'Japanese'});
+    const player=document.createElement('div');player.id='movie_player';document.body.append(player);
+    let quality='hd1080';
+    player.getAvailableQualityLevels=()=>['hd1080','hd720'];
+    player.getPlaybackQuality=()=>quality;
+    player.setPlaybackQualityRange=code=>{quality=code;};
+    ui.onFull(true);
+    ui.settings();
+  });
+  const sheet=page.locator('#tubelens-sheet');
+  const item=(key,value)=>localButton(page,'#tubelens-sheet',key,value);
+  const back=await item('back');
+  const loop=await item('loop'),fill=await item('fill');
+  await loop.tap();
+  await fill.tap();
+  assert.equal(await sheet.isVisible(),true);
+  assert.equal(await loop.getAttribute('aria-pressed'),'true');
+  assert.equal(await fill.getAttribute('aria-pressed'),'true');
+  assert.deepEqual(await page.evaluate(()=>[vid.loop,document.documentElement.hasAttribute('data-tubelens-crop')]),[true,true]);
+  await loop.tap();
+  assert.equal(await loop.getAttribute('aria-pressed'),'false');
+
+  await (await item('speed')).tap();
+  const faster=await item('speedValue',1.5),normal=await item('speedValue',1);
+  await faster.tap();
+  assert.equal(await faster.getAttribute('aria-pressed'),'true');
+  assert.equal(await normal.getAttribute('aria-pressed'),'false');
+  assert.equal(await page.evaluate(()=>vid.playbackRate),1.5);
+  await back.tap();
+  assert.ok((await (await item('speed')).textContent()).includes(await page.evaluate(()=>TubeLensPlayerText.get('speedValue',1.5))));
+
+  await (await item('quality')).tap();
+  const hd=sheet.getByRole('button',{name:'720p',exact:true}),fhd=sheet.getByRole('button',{name:'1080p',exact:true});
+  await hd.evaluate(node=>{window.qualityRow=node;});
+  await hd.tap();
+  assert.equal(await hd.getAttribute('aria-pressed'),'true');
+  await fhd.tap();
+  assert.equal(await hd.getAttribute('aria-pressed'),'false');
+  assert.equal(await fhd.getAttribute('aria-pressed'),'true');
+  assert.equal(await hd.evaluate(node=>node===window.qualityRow),true);
+  await back.tap();
+
+  await (await item('captions')).tap();
+  const english=sheet.getByRole('button',{name:'English',exact:true}),japanese=sheet.getByRole('button',{name:'Japanese',exact:true});
+  await japanese.tap();
+  await english.tap();
+  assert.equal(await english.getAttribute('aria-pressed'),'true');
+  assert.equal(await japanese.getAttribute('aria-pressed'),'false');
+  await back.tap();
+  assert.match(await (await item('captions')).textContent(),/English/);
+
+  await (await item('seekInterval')).tap();
+  const seek=await item('seconds',20);
+  await seek.tap();
+  assert.equal(await seek.getAttribute('aria-pressed'),'true');
+  assert.equal(await sheet.isVisible(),true);
+  await page.keyboard.press('Escape');
+  assert.equal(await sheet.isHidden(),true);
+  assert.deepEqual((await actions()).filter(m=>m.kind!=='panel'),[{kind:'seekInterval',seconds:20}]);
+  await page.evaluate(()=>ui.settings());
+  await sheet.tap({position:{x:5,y:5}});
+  assert.equal(await sheet.isHidden(),true);
+});
 test('player up, fullscreen down and normal down, including a swipe on the play button',async t=>{
   const {page,drag,actions}=await setup(t);
   await drag([195,110],[198,88],[200,26]);

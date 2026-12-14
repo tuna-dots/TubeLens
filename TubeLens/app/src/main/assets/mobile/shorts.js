@@ -12,6 +12,170 @@
   // asynchronously. Keep the user's intent only across that hand-off.
   const shortId=()=>/^\/shorts\/([\w-]{11})(?:\/|$)/.exec(location.pathname)?.[1]||'';
   let current='',pending=null,closed=false,missingAt=0,recheck=0;
+  // YouTube reuses the slot, its video and sometimes the blob URL during a
+  // swipe. Keep the route in the playback identity and verify native player
+  // metadata when available. The original carousel owns the actual move.
+  const nextLabels=new Set(['다음 동영상','다음 영상','next video','次の動画','下一个视频','下一部影片','下一個影片',
+    'siguiente vídeo','siguiente video','próximo vídeo','vidéo suivante','nächstes video','video successivo',
+    'следующее видео','sonraki video','الفيديو التالي','अगला वीडियो','video berikutnya','video selanjutnya',
+    'video tiếp theo','วิดีโอถัดไป']);
+  const nextSelector='button.ytShortsCarouselShortsA11yNavButton';
+  const inactive='[hidden],[aria-hidden=true],[inert]';
+  const ads='.ad-showing,.ad-interrupting,ytm-reel-ad-renderer,ytm-shorts-ad-renderer,yt-reel-ad-player-overlay-renderer';
+  const modals=panels+',ytm-bottom-sheet-container-renderer,ytm-menu-popup-renderer,ytm-popup-container [role=menu],'+
+    'dialog[open],[role=dialog],[aria-modal=true],#tubelens-sheet,#ink-sheet';
+  const autoAttrs=new MutationObserver(schedule);
+  let autoButton,autoEnabled=false,autoSample,autoTimer=0,autoEnd,autoMoved,autoBlockedUntil=0;
+  const pointers=new Set();
+  const shown=el=>el?.getClientRects().length&&!el.closest(inactive)&&getComputedStyle(el).visibility==='visible';
+  const nextButton=container=>[...container.querySelectorAll(nextSelector)].find(b=>
+    !b.disabled&&!b.closest(inactive+',a,[disabled],[aria-disabled=true],'+ads)&&
+    nextLabels.has(b.getAttribute('aria-label')?.trim().toLowerCase()));
+  function autoReel(){
+    const id=shortId();
+    if(!id)return null;
+    const container=document.getElementById('player-shorts-container');
+    const slot=container&&(container.querySelector('#carousel-player-slot')||container.querySelector('shorts-video,#shorts-video'));
+    if(!shown(slot)||slot.matches(ads)||slot.querySelector(ads))return null;
+    const video=slot.querySelector('#movie_player video.html5-main-video,#movie_player video')||slot.querySelector('video');
+    // Shorts moves its only active slot via compositor transforms. During
+    // playback the media element can still report a top of -100vh. Use
+    // the same slot and media readiness as the seek bar, not video bounds.
+    if(!shown(video)||video.readyState<1||!(video.duration>0)||!Number.isFinite(video.duration))return null;
+    const player=video.closest('#movie_player');
+    try{
+      const data=(player?.wrappedJSObject||player)?.getVideoData?.();
+      const playing=data?.video_id||data?.videoId;
+      if(data?.isAd||data?.isLive||playing&&playing!==id)return null;
+    }catch{ /* Gecko may expose the DOM without the page's optional player API. */ }
+    return {container,video,id,src:video.currentSrc,duration:video.duration};
+  }
+  function sameReel(a,b){
+    return a&&b&&a.id===b.id&&a.video===b.video&&a.src===b.src&&a.duration===b.duration;
+  }
+  function autoModal(){
+    return !!pending||[...document.querySelectorAll(modals)].some(el=>
+      shown(el)&&el.getBoundingClientRect().height>0);
+  }
+  function autoCancel(){
+    clearTimeout(autoTimer);autoTimer=0;autoEnd=null;autoSample=null;
+  }
+  function blockAuto(ms){
+    autoBlockedUntil=Math.max(autoBlockedUntil,performance.now()+ms);
+    autoCancel();
+  }
+  function autoReady(){
+    return !document.hidden&&!pointers.size&&performance.now()>=autoBlockedUntil&&
+      !document.querySelector('#tl-reel-seek[data-scrub]')&&!autoModal();
+  }
+  function paintAutoButton(){
+    const label=typeof TubeLensPlayerText!=='undefined'?TubeLensPlayerText.get(autoEnabled?'shortsAutoOn':'shortsAutoOff'):
+      autoEnabled?'Shorts auto-advance on':'Shorts auto-advance off';
+    autoButton.setAttribute('aria-pressed',String(autoEnabled));
+    autoButton.setAttribute('aria-label',label);
+    autoButton.title=label;
+  }
+  function syncAuto(){
+    const reel=!document.hidden&&autoReel();
+    if(autoMoved&&autoMoved.id!==shortId())autoMoved=null;
+    autoAttrs.disconnect();
+    if(shortId()){
+      const observed=[...document.querySelectorAll(modals+','+nextSelector)];
+      for(const el of observed)autoAttrs.observe(el,{attributes:true,
+        attributeFilter:['class','style','hidden','open','aria-hidden','aria-modal','aria-label','aria-disabled','disabled','inert']});
+    }
+    const visible=reel&&nextButton(reel.container)&&!autoModal();
+    if(!visible){
+      autoCancel();autoButton?.remove();return;
+    }
+    if(!autoButton){
+      autoButton=document.createElement('button');
+      autoButton.id='tl-shorts-auto';
+      autoButton.type='button';
+      const icon=document.createElement('span');
+      icon.setAttribute('aria-hidden','true');icon.textContent='↓';
+      autoButton.append(icon);
+      paintAutoButton();
+      for(const evt of ['pointerdown','pointerup','touchstart','touchend','dblclick'])
+        autoButton.addEventListener(evt,e=>e.stopPropagation());
+      autoButton.addEventListener('click',e=>{
+        e.stopPropagation();
+        if(autoModal()||!autoReel())return;
+        autoEnabled=!autoEnabled;autoCancel();paintAutoButton();
+      });
+    }
+    if(!autoButton.isConnected)document.body.append(autoButton);
+  }
+  function queueAdvance(reel,loop){
+    if(autoTimer||sameReel(autoMoved,reel)||!autoReady())return;
+    // Let YouTube's own transition win, including a slot swap that happens
+    // before the URL reflects it. Never retry a click on the same reel.
+    autoEnd=loop?null:reel;
+    autoTimer=setTimeout(()=>{
+      autoTimer=0;autoEnd=null;
+      const current=autoReel(),v=reel.video;
+      if(!autoEnabled||!autoReady()||!sameReel(reel,current)||v.seeking||
+         (!v.ended&&(v.paused||v.currentTime>Math.max(1.5,v.playbackRate))))return;
+      const next=nextButton(current.container);
+      if(!next)return;
+      autoMoved=current;
+      next.click();
+    },400);
+  }
+  function observePlayback(e){
+    if(!autoEnabled)return;
+    const video=e.target;
+    const slot=video.closest?.('#carousel-player-slot,shorts-video,#shorts-video');
+    if(video.localName!=='video'||!slot)return;
+    const reel=autoReel();
+    if(!reel||video!==reel.video)return;
+    if(!autoReady()){autoCancel();return;}
+    const previous=sameReel(autoSample,reel)?autoSample:null;
+    const now=performance.now(),time=video.currentTime;
+    const elapsed=previous?(now-previous.now)/1000:0;
+    const rate=video.playbackRate;
+    const edge=Math.min(reel.duration/3,Math.max(.36,rate*.5));
+    const nearEnd=previous?.progressed&&rate>0&&elapsed<1&&
+      reel.duration-previous.time<=edge&&reel.duration-previous.time<=elapsed*rate+.14;
+    // Some native media loops dispatch seeking before timeupdate. Accept
+    // only a boundary-to-boundary jump on a playing looping element and
+    // only after continuous forward playback close to the boundary.
+    const wrapped=nearEnd&&video.loop&&!video.paused&&time<edge&&previous.time-time>edge;
+    if(wrapped){autoSample=null;queueAdvance(reel,true);return;}
+    if(e.type==='seeking'){
+      // Some YouTube players rewind themselves after emitting ended.
+      if(!sameReel(autoEnd,reel)||time>=edge)autoCancel();
+      return;
+    }
+    if(e.type==='pause'){if(!video.ended)autoCancel();return;}
+    if(e.type==='ended'){
+      autoSample=null;
+      if(nearEnd&&video.ended)queueAdvance(reel,false);
+      return;
+    }
+    if(video.seeking||video.paused||rate<=0)return;
+    const delta=previous?time-previous.time:0;
+    if(delta===0&&previous)return;
+    if(delta<0||elapsed>1){autoCancel();}
+    autoSample={...reel,now,time,progressed:delta>0&&elapsed<1&&delta<=elapsed*rate+.14};
+  }
+  for(const evt of ['timeupdate','seeking','ended','pause'])document.addEventListener(evt,observePlayback,true);
+  for(const evt of ['pointerdown','pointerup','pointercancel'])document.addEventListener(evt,e=>{
+    if(!shortId()||e.target.closest?.('#tl-shorts-auto'))return;
+    if(evt==='pointerdown')pointers.add(e.pointerId);else pointers.delete(e.pointerId);
+    if(autoEnabled)blockAuto(450);
+  },{capture:true,passive:true});
+  document.addEventListener('keydown',e=>{
+    if(autoEnabled&&shortId()&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End','PageUp','PageDown',' ','j','k','l'].includes(e.key)&&
+      !e.target.closest?.('#tl-shorts-auto'))blockAuto(450);
+  },true);
+  document.addEventListener('wheel',()=>{if(autoEnabled&&shortId())blockAuto(500);},{capture:true,passive:true});
+  document.addEventListener('tubelens-shorts-seek',()=>{if(autoEnabled)blockAuto(650);});
+  document.addEventListener('focusin',e=>{if(e.target.closest?.(modals))autoCancel();},true);
+  document.addEventListener('yt-navigate-start',()=>{pointers.clear();blockAuto(650);},true);
+  document.addEventListener('visibilitychange',()=>{pointers.clear();autoCancel();});
+  for(const evt of ['pagehide','blur'])window.addEventListener(evt,()=>{pointers.clear();autoCancel();});
+
   const rowSelector='ytm-comment-renderer,ytm-comment-view-model';
   // Use the reply icon's count on the same comment. The like counter is
   // optional, so indexing the collection of count labels is unsafe.
@@ -86,6 +250,7 @@
     return rows.length>0&&Array.from(rows).every(row=>!previousRows.has(row));
   }
   function stopCarry(){
+    if(pending)schedule();
     clearTimeout(recheck);recheck=0;pending=null;missingAt=0;
     document.documentElement.removeAttribute('data-tl-waiting');
     document.documentElement.style.removeProperty('--tl-wait-label');
@@ -148,6 +313,9 @@
             !r.target.closest?.('.engagement-panel-content-wrapper'))schedule();
         continue;
       }
+      const selector=modals+','+nextSelector;
+      if([...r.removedNodes,...r.addedNodes].some(n=>
+        n.nodeType===1&&(n.matches(selector)||n.querySelector(selector))))schedule();
       for(const n of r.addedNodes){
         if(n.nodeType===1&&(n.matches('panel-container,ytm-engagement-panel,ytm-engagement-panel-section-list-renderer,shorts-video,video')||
            n.querySelector('ytm-engagement-panel,ytm-engagement-panel-section-list-renderer,shorts-video,video'))){
@@ -215,6 +383,7 @@
     if(scheduled)cancelAnimationFrame(scheduled);
     scheduled=0;
     if(!document.body)return;
+    syncAuto();
     if(!isShort()){
       if(watching){changes.disconnect();attributes.disconnect();watching=false;expectUntil=0;}
       if(panel)reset();
@@ -310,12 +479,12 @@
     }
   },true);
   document.addEventListener('yt-navigate-finish',()=>{leaving=false;},true);
-  for(const evt of ['yt-navigate-finish','yt-page-data-updated','visibilitychange','loadedmetadata','playing'])
+  for(const evt of ['yt-navigate-finish','yt-page-data-updated','visibilitychange','loadedmetadata','durationchange','playing','emptied','fullscreenchange'])
     document.addEventListener(evt,schedule,true);
   for(const evt of ['resize','pageshow','popstate'])window.addEventListener(evt,schedule);
   window.visualViewport?.addEventListener('resize',schedule);
   TubeLens.on(m=>{
-    if(m.op==='config')refreshReplies();
+    if(m.op==='config'){refreshReplies();if(autoButton)paintAutoButton();}
     if(m.op==='dismissShorts'&&isShort()&&panel){
       closed=true;
       stopCarry();

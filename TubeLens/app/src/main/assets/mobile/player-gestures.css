@@ -1,0 +1,44 @@
+#tubelens-controls:is([data-player-fullscreen],[data-touch-locked]) .tubelens-strike {
+  touch-action: none;
+}
+
+html[data-tubelens-ready][data-tubelens-full] #movie_player video[data-tubelens-video-zoom] {
+  transform-origin: center !important;
+  transform: translate3d(var(--tl-video-x), var(--tl-video-y), 0) scale(var(--tl-video-scale)) !important;
+}
+
+#tubelens-controls[data-touch-locked] :is(.tubelens-buttons, .tubelens-shade, .tubelens-ad-up) {
+  display: none !important;
+}
+
+#tubelens-controls[data-touch-locked] .tubelens-strike {
+  display: block !important;
+  pointer-events: auto !important;
+}
+
+#tubelens-controls[data-touch-locked] button.tubelens-unlock {
+  position: absolute;
+  top: 8px;
+  right: clamp(8px, 4vw, 64px);
+  pointer-events: auto;
+  background: #18181dec;
+  color: #fff;
+}
+
+#tubelens-controls[data-touch-locked] button.tubelens-unlock:active {
+  background: #34343bf2;
+}
+
+#tubelens-controls .tubelens-hold-speed {
+  position: absolute;
+  top: clamp(12px, 10%, 56px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 13px;
+  border-radius: 20px;
+  background: #18181dec;
+  color: #fff;
+  font: 500 14px/1.4 Roboto, 'Noto Sans KR', sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+}

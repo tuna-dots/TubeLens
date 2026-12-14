@@ -1,90 +1,141 @@
 {
-  "tag": "android-v0.1.34",
+  "tag": "android-v0.1.36",
   "notes": {
     "ko": [
-      "답글 수를 확인할 수 있는 경우 쇼츠 댓글의 ‘답글 보기’ 버튼에 표시합니다.",
-      "화면에 보이는 쇼츠 댓글 본문을 번역 대상으로 올바르게 인식하도록 수정했습니다.",
-      "댓글 창을 열어 둔 채 다음 쇼츠로 넘겨도 댓글 번역이 다시 시작됩니다."
+      "설정을 네 탭으로 나눴습니다. 재생 옵션을 바꿔도 메뉴가 열린 채로 유지됩니다.",
+      "영상 화면을 길게 누르면 2배속으로 재생됩니다. 자막 버튼 옆 자물쇠로 터치를 잠글 수 있습니다.",
+      "취침 타이머를 설정하면 지정한 시간이 지난 뒤 재생이 멈춥니다.",
+      "자동 스크롤을 켜면 재생이 끝날 때 다음 쇼츠로 넘어갑니다.",
+      "설정에서 켜면 Android 홈 화면으로 이동해도 화면 속 화면(PIP)으로 계속 재생됩니다.",
+      "전체화면에서 두 손가락을 모으거나 벌려 영상 크기를 조절할 수 있습니다."
     ],
     "en": [
-      "The “View replies” button on Shorts comments now shows the reply count when available.",
-      "Fixed how TubeLens detects visible Shorts comment text for translation.",
-      "Comment translation resumes when you swipe to the next Short with the comments panel open."
+      "Settings now has four tabs. The playback menu stays open when you change an option.",
+      "Hold the video for 2× speed. Tap the lock next to CC to prevent accidental touches.",
+      "Set a sleep timer to pause playback after a chosen duration.",
+      "Turn on auto-scroll to advance to the next Short when playback ends.",
+      "Enable picture-in-picture to keep watching when you go to the Android Home screen.",
+      "Pinch with two fingers to zoom in or out in full screen."
     ],
     "ja": [
-      "ショートのコメントで、返信数がわかる場合は「返信を表示」ボタンに表示されます。",
-      "画面に表示されているショートのコメント本文を翻訳対象として正しく認識するよう修正しました。",
-      "コメント欄を開いたままスワイプして次のショートに移動すると、コメントの翻訳が再開されます。"
+      "設定を4つのタブに分けました。再生設定を変更してもメニューが開いたままになります。",
+      "動画を長押しすると2倍速で再生されます。字幕ボタンの隣の鍵でタッチ操作をロックできます。",
+      "スリープタイマーを設定すると、指定した時間が経過した時点で再生が一時停止します。",
+      "自動スクロールをオンにすると、再生終了時に次のショート動画に進みます。",
+      "ピクチャー イン ピクチャーを有効にすると、Android のホーム画面に戻っても視聴を続けられます。",
+      "全画面では2本指のピンチ操作で動画を拡大・縮小できます。"
     ],
     "zh-Hans": [
-      "如果可获取回复数量，Shorts 评论的“查看回复”按钮会显示该数量。",
-      "修复了 Shorts 中屏幕上可见的评论正文无法被正确识别为翻译对象的问题。",
-      "评论面板保持打开时，滑动切换至下一条 Shorts 视频后，评论翻译会恢复。"
+      "设置分为四个标签页。更改播放选项后，菜单会保持打开。",
+      "长按视频可用 2 倍速播放。点按字幕按钮旁的锁可防止误触。",
+      "设置睡眠定时器，时间一到就暂停播放。",
+      "开启自动滚动后，播放结束时会自动切换到下一条 Shorts。",
+      "启用画中画后，返回 Android 主屏幕也能继续观看。",
+      "在全屏模式下，用双指开合可缩放视频。"
     ],
     "zh-Hant": [
-      "如果可取得回覆數量，Shorts 留言的「查看回覆」按鈕會顯示該數量。",
-      "修正 Shorts 中畫面上可見的留言內文無法正確辨識為翻譯對象的問題。",
-      "留言面板保持開啟時，滑到下一部 Shorts 影片後，留言翻譯會繼續進行。"
+      "設定分成四個分頁。變更播放選項後，選單會保持開啟。",
+      "長按影片即可以 2 倍速播放。輕觸字幕按鈕旁的鎖頭可防止誤觸。",
+      "設定睡眠計時器，時間一到就會暫停播放。",
+      "開啟自動捲動後，播放結束時會自動切換到下一部 Shorts 影片。",
+      "啟用子母畫面後，返回 Android 主畫面也能繼續觀看。",
+      "在全螢幕模式下，兩指開合即可縮放影片。"
     ],
     "es": [
-      "El botón «Ver respuestas» de los comentarios de Shorts muestra el número de respuestas cuando está disponible.",
-      "Se corrigió la detección del texto visible de los comentarios de Shorts para su traducción.",
-      "La traducción de comentarios se reanuda al deslizar al siguiente Short con el panel de comentarios abierto."
+      "Los ajustes se organizan en cuatro pestañas. El menú de reproducción sigue abierto al cambiar una opción.",
+      "Mantén pulsado el vídeo para reproducirlo a 2×. Toca el candado junto a CC para bloquear los controles.",
+      "Configura el temporizador de apagado para pausar la reproducción cuando se cumpla el tiempo elegido.",
+      "Activa el desplazamiento automático para pasar al siguiente Short cuando termine la reproducción.",
+      "Activa el modo Imagen en imagen para seguir viendo el video al volver a la pantalla de inicio de Android.",
+      "Junta o separa dos dedos para ajustar el zoom en pantalla completa."
     ],
     "pt": [
-      "O botão “Ver respostas” nos comentários dos Shorts mostra o número de respostas quando essa informação está disponível.",
-      "Corrigimos a detecção do texto visível dos comentários dos Shorts para tradução.",
-      "A tradução dos comentários é retomada ao deslizar para o próximo Short com o painel de comentários aberto."
+      "As configurações agora têm quatro abas. O menu de reprodução continua aberto ao mudar uma opção.",
+      "Mantenha o vídeo pressionado para assistir a 2×. Toque no cadeado ao lado de CC para bloquear os controles.",
+      "Configure um timer para dormir e pausar a reprodução após o tempo escolhido.",
+      "Ative a rolagem automática para ir ao próximo Short no fim da reprodução.",
+      "Ative o picture-in-picture para continuar assistindo ao voltar à tela inicial do Android.",
+      "Use o gesto de pinça com dois dedos para ajustar o zoom em tela cheia."
     ],
     "de": [
-      "Die Schaltfläche „Antworten ansehen“ zeigt in Shorts-Kommentaren die Anzahl der Antworten an, sofern sie verfügbar ist.",
-      "Die Erkennung sichtbarer Kommentartexte in Shorts für die Übersetzung wurde korrigiert.",
-      "Wenn du bei geöffnetem Kommentarbereich zum nächsten Short wischst, wird die Übersetzung der Kommentare fortgesetzt."
+      "Die Einstellungen haben jetzt vier Tabs. Das Wiedergabemenü bleibt bei Änderungen geöffnet.",
+      "Halte das Video für doppelte Geschwindigkeit gedrückt. Tippe auf das Schloss neben CC, um Berührungen zu sperren.",
+      "Mit dem Sleep-Timer pausiert die Wiedergabe nach der gewählten Zeit.",
+      "Aktiviere automatisches Scrollen, um am Ende der Wiedergabe zum nächsten Short zu wechseln.",
+      "Aktiviere Bild-in-Bild, um auf dem Android-Startbildschirm weiterzuschauen.",
+      "Passe im Vollbild den Zoom mit zwei Fingern an."
     ],
     "fr": [
-      "Le bouton « Voir les réponses » des commentaires sur les Shorts affiche le nombre de réponses lorsque cette information est disponible.",
-      "Correction de la détection du texte visible des commentaires dans les Shorts pour la traduction.",
-      "La traduction des commentaires reprend quand vous passez au Short suivant d’un geste de balayage en laissant le panneau des commentaires ouvert."
+      "Les réglages sont répartis sur quatre onglets. Le menu de lecture reste ouvert quand vous modifiez une option.",
+      "Maintenez le doigt sur la vidéo pour la lire à 2×. Touchez le cadenas à côté de CC pour verrouiller les commandes.",
+      "Réglez le minuteur de mise en veille pour mettre la lecture en pause après la durée choisie.",
+      "Activez le défilement automatique pour passer au Short suivant à la fin de la lecture.",
+      "Activez le mode Picture-in-picture pour continuer à regarder la vidéo sur l’écran d’accueil Android.",
+      "Pincez ou écartez deux doigts pour ajuster le zoom en plein écran."
     ],
     "ru": [
-      "На кнопке «Показать ответы» в комментариях к Shorts теперь отображается число ответов, если оно известно.",
-      "Исправлено распознавание видимого на экране текста комментариев в Shorts для перевода.",
-      "Перевод комментариев возобновляется при переходе свайпом к следующему ролику Shorts, если панель комментариев остаётся открытой."
+      "Настройки разделены на четыре вкладки. Меню воспроизведения остаётся открытым при изменении параметров.",
+      "Удерживайте палец на видео для скорости 2×. Нажмите на замок рядом с кнопкой субтитров, чтобы заблокировать касания.",
+      "Таймер сна приостанавливает воспроизведение через заданное время.",
+      "Включите автопрокрутку, чтобы переходить к следующему ролику Shorts по окончании воспроизведения.",
+      "Включите режим «Картинка в картинке», чтобы продолжить просмотр на главном экране Android.",
+      "В полноэкранном режиме сводите или разводите два пальца, чтобы изменить масштаб."
     ],
     "it": [
-      "Il pulsante «Mostra risposte» nei commenti degli Shorts mostra il numero di risposte quando è disponibile.",
-      "È stato corretto il rilevamento del testo visibile dei commenti degli Shorts da tradurre.",
-      "La traduzione dei commenti riprende quando scorri allo Short successivo lasciando aperto il pannello dei commenti."
+      "Le impostazioni sono divise in quattro schede. Il menu di riproduzione resta aperto quando cambi un’opzione.",
+      "Tieni premuto sul video per riprodurlo a 2×. Tocca il lucchetto accanto a CC per bloccare i comandi.",
+      "Imposta un timer di spegnimento per mettere in pausa la riproduzione dopo il tempo scelto.",
+      "Attiva lo scorrimento automatico per passare allo Short successivo quando termina la riproduzione.",
+      "Attiva il picture-in-picture per continuare a guardare il video nella schermata Home di Android.",
+      "Avvicina o allontana due dita per regolare lo zoom a schermo intero."
     ],
     "tr": [
-      "Shorts yorumlarındaki “Yanıtları görüntüle” düğmesi, biliniyorsa yanıt sayısını gösterir.",
-      "Shorts’ta ekranda görünen yorum metninin çeviri için algılanması düzeltildi.",
-      "Yorum paneli açıkken sonraki Shorts videosuna kaydırdığınızda yorum çevirisi yeniden başlar."
+      "Ayarlar dört sekmeye ayrıldı. Bir seçeneği değiştirdiğinizde oynatma menüsü açık kalır.",
+      "2× hız için videoya basılı tutun. Dokunmayı kilitlemek için altyazı düğmesinin yanındaki kilide dokunun.",
+      "Uyku zamanlayıcısı, seçtiğiniz süre dolunca oynatmayı duraklatır.",
+      "Oynatma bitince sonraki Shorts videosuna geçmek için otomatik kaydırmayı açın.",
+      "Android ana ekranına döndüğünüzde izlemeye devam etmek için resim içinde resim modunu açın.",
+      "Tam ekranda iki parmağınızı açıp kapatarak yakınlaştırma düzeyini ayarlayın."
     ],
     "ar": [
-      "يعرض زر «عرض الردود» في تعليقات Shorts عدد الردود عند توفره.",
-      "تم إصلاح مشكلة في التعرّف على نص التعليقات الظاهر على الشاشة في فيديوهات Shorts لترجمته.",
-      "تُستأنف ترجمة التعليقات عند التمرير إلى فيديو Shorts التالي مع إبقاء لوحة التعليقات مفتوحة."
+      "توزعت الإعدادات على أربع علامات تبويب. تظل قائمة التشغيل مفتوحة عند تغيير أحد الخيارات.",
+      "اضغط مطولًا على الفيديو لمضاعفة السرعة. اضغط على القفل بجوار زر الترجمة لمنع اللمسات العرضية.",
+      "اضبط مؤقّت النوم لإيقاف التشغيل مؤقتًا بعد المدة التي تختارها.",
+      "فعّل التمرير التلقائي للانتقال إلى فيديو Shorts التالي عند انتهاء التشغيل.",
+      "فعّل وضع صورة داخل صورة لمواصلة المشاهدة عند الانتقال إلى شاشة Android الرئيسية.",
+      "قرّب إصبعين أو باعد بينهما لتغيير مستوى التكبير في وضع ملء الشاشة."
     ],
     "vi": [
-      "Nút “Xem câu trả lời” trong phần bình luận của Shorts hiển thị số lượt trả lời khi có thông tin.",
-      "Đã sửa lỗi nhận diện nội dung bình luận đang hiển thị trên màn hình trong Shorts để dịch.",
-      "Tính năng dịch bình luận tiếp tục hoạt động khi bạn vuốt sang video Shorts tiếp theo trong lúc bảng bình luận vẫn mở."
+      "Phần cài đặt có bốn thẻ. Trình đơn phát vẫn mở khi bạn thay đổi một tùy chọn.",
+      "Nhấn giữ video để phát ở tốc độ 2×. Nhấn vào ổ khóa bên cạnh nút phụ đề để khóa thao tác chạm.",
+      "Đặt hẹn giờ ngủ để tạm dừng phát sau khoảng thời gian đã chọn.",
+      "Bật tự động cuộn để chuyển sang video Shorts tiếp theo khi phát xong.",
+      "Bật chế độ hình trong hình để tiếp tục xem khi trở về màn hình chính Android.",
+      "Chụm hoặc tách hai ngón tay để thu phóng video ở chế độ toàn màn hình."
     ],
     "id": [
-      "Tombol “Lihat balasan” di komentar Shorts menampilkan jumlah balasan jika tersedia.",
-      "Deteksi teks komentar Shorts yang terlihat di layar telah diperbaiki agar dapat diterjemahkan.",
-      "Penerjemahan komentar dilanjutkan saat Anda menggeser ke video Shorts berikutnya dengan panel komentar tetap terbuka."
+      "Setelan kini terbagi dalam empat tab. Menu pemutaran tetap terbuka saat Anda mengubah opsi.",
+      "Tekan lama video untuk memutar dengan kecepatan 2×. Ketuk gembok di samping CC untuk mengunci sentuhan.",
+      "Setel timer tidur untuk menjeda pemutaran setelah durasi yang dipilih.",
+      "Aktifkan gulir otomatis untuk beralih ke Short berikutnya setelah video selesai diputar.",
+      "Aktifkan picture-in-picture agar dapat terus menonton saat kembali ke layar utama Android.",
+      "Cubit atau rentangkan dua jari untuk menyesuaikan zoom dalam mode layar penuh."
     ],
     "hi": [
-      "Shorts की टिप्पणियों में “जवाब देखें” बटन अब जवाबों की संख्या दिखाता है, अगर वह उपलब्ध हो।",
-      "अनुवाद के लिए Shorts में स्क्रीन पर दिख रही टिप्पणियों के टेक्स्ट की पहचान में आई समस्या ठीक की गई है।",
-      "टिप्पणी पैनल खुला रखकर अगले Short पर जाने के लिए स्वाइप करने पर टिप्पणियों का अनुवाद फिर शुरू हो जाता है।"
+      "सेटिंग अब चार टैब में बँटी हैं। विकल्प बदलने पर भी प्लेबैक मेन्यू खुला रहता है।",
+      "2× गति के लिए वीडियो को दबाकर रखें। टच लॉक करने के लिए CC के पास बने ताले पर टैप करें।",
+      "चुनी हुई अवधि के बाद वीडियो रोकने के लिए स्लीप टाइमर लगाएँ।",
+      "वीडियो खत्म होने पर अगले Short पर जाने के लिए अपने आप स्क्रोल करना चालू करें।",
+      "Android की होम स्क्रीन पर भी वीडियो देखने के लिए पिक्चर-इन-पिक्चर चालू करें।",
+      "फ़ुल स्क्रीन में ज़ूम बदलने के लिए दो उंगलियों को पास लाएँ या फैलाएँ।"
     ],
     "th": [
-      "ปุ่ม “ดูการตอบกลับ” ในความคิดเห็นของ Shorts จะแสดงจำนวนการตอบกลับเมื่อมีข้อมูล",
-      "แก้ไขการตรวจจับข้อความความคิดเห็นที่แสดงบนหน้าจอใน Shorts เพื่อนำไปแปล",
-      "การแปลความคิดเห็นจะกลับมาทำงานเมื่อปัดไปยัง Short ถัดไปขณะที่แผงความคิดเห็นยังเปิดอยู่"
+      "แบ่งการตั้งค่าออกเป็น 4 แท็บ เมนูการเล่นจะยังเปิดอยู่เมื่อเปลี่ยนตัวเลือก",
+      "แตะวิดีโอค้างไว้เพื่อเล่นที่ความเร็ว 2 เท่า แตะรูปแม่กุญแจข้างปุ่มคำบรรยายเพื่อล็อกการสัมผัส",
+      "ตั้งเวลาปิดเพื่อหยุดเล่นชั่วคราวเมื่อครบเวลาที่เลือก",
+      "เปิดการเลื่อนอัตโนมัติเพื่อไปยัง Short ถัดไปเมื่อเล่นจบ",
+      "เปิดการแสดงภาพซ้อนภาพเพื่อดูวิดีโอต่อเมื่อกลับไปที่หน้าจอหลักของ Android",
+      "จีบหรือกางสองนิ้วเพื่อปรับการซูมในโหมดเต็มหน้าจอ"
     ]
   }
 }

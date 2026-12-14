@@ -30,7 +30,9 @@ const TubeLensTranslate=(()=>{
   }
   const wakeRows=()=>scheduleRows();
   const socialObserver=new MutationObserver(records=>{
-    if(records.some(record=>!record.target.matches?.(ownResult)&&(record.type!=='childList'||
+    if(records.some(record=>!record.target.matches?.(ownResult)&&
+        (!['style','class'].includes(record.attributeName)||record.target.closest?.(commentExpander)||record.target.matches?.(selectors.comments))&&
+        (record.type!=='childList'||
         [...record.addedNodes,...record.removedNodes].some(node=>!node.matches?.(ownResult)))))wakeRows();
   });
   const contextObserver=new MutationObserver(wakeRows);
@@ -43,7 +45,8 @@ const TubeLensTranslate=(()=>{
     socialRoot=root;
     if(!root)return;
     socialObserver.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,
-      attributeFilter:['hidden','inert','aria-hidden']});
+      attributeFilter:root.nodeType===9?['hidden','inert','aria-hidden']:
+        ['hidden','inert','aria-hidden','aria-expanded','expanded','collapsed','style','class']});
     if(root.nodeType===9)root.addEventListener('scroll',wakeRows,{capture:true,passive:true});
   }
   function commentPending(pending,now=Date.now()){
@@ -268,6 +271,8 @@ const TubeLensTranslate=(()=>{
     visibleCommentsWaiting=false;pendingSince=0;commentPending(false);
   }
   const commentRenderer='ytd-comment-view-model,ytd-comment-renderer,ytm-comment-renderer,ytm-comment-view-model';
+  const commentFull='#expanded,#expanded-content,[slot=expanded]';
+  const commentContinuation='#continuation,[slot=continuation]';
   const commentExpander='ytd-expander,ytd-text-inline-expander,ytm-expandable-text,ytm-expandable-text-renderer,yt-expandable-text';
   const commentAnchor=node=>{
     const row=node.closest(commentRenderer),expander=node.closest(commentExpander);
@@ -277,7 +282,7 @@ const TubeLensTranslate=(()=>{
     if(!node||node.closest('textarea,input,[contenteditable=true],[contenteditable=""],[role=textbox],form'))return '';
     const copy=node.cloneNode(true);
     for(const img of copy.querySelectorAll('img[alt]'))img.replaceWith(img.alt);
-    for(const skip of copy.querySelectorAll('button,[role=button],script,style,.tubelens-result,.tl-comment-gif,' + commentRenderer + ',ytd-comment-replies-renderer,ytm-comment-replies-renderer'+(includeHidden?'':',[hidden],[aria-hidden=true],[inert]')))skip.remove();
+    for(const skip of copy.querySelectorAll('button,[role=button],#more,#less,#expand-button,#collapse-button,script,style,.tubelens-result,.tl-comment-gif,' + commentRenderer + ',ytd-comment-replies-renderer,ytm-comment-replies-renderer'+(includeHidden?'':',[hidden],[aria-hidden=true],[inert]')))skip.remove();
     return (copy.textContent||'').replace(/\u200b|\ufeff/g,'').replace(/[ \t]+/g,' ').trim().normalize('NFC');
   }
   function sourceText(node,chat){
@@ -289,18 +294,95 @@ const TubeLensTranslate=(()=>{
     const owner=node.closest(commentRenderer);
     let source=preview;
     // Full text may already be in a sibling or a hidden fragment of the body.
-    const bodies=anchor.querySelectorAll('#content-text,#expanded,#expanded-content,[slot=content],[slot=expanded],.comment-text,.YtmCommentRendererText,.yt-core-attributed-string[role=text]');
+    const bodies=anchor.querySelectorAll('#content-text,[slot=content],.comment-text,.YtmCommentRendererText,.yt-core-attributed-string[role=text],'+commentFull+','+commentContinuation);
     for(const body of bodies){
       if(body===node||body.contains(node))continue;
       if(body.closest(commentRenderer)!==owner)continue;
-      const full=readText(body,true);
+      const loaded=readText(body,true);
+      const full=prefix&&body.matches(commentContinuation)&&!loaded.startsWith(prefix)?
+        (prefix+' '+loaded).trim():loaded;
       if(full.length>source.length&&(!prefix||full.startsWith(prefix)))source=full;
     }
     if(source===preview){
-      const full=readText(node,true);
+      let full=readText(node,true);
+      if(prefix&&/[.…]$/.test(preview)&&full.startsWith(preview)&&full.length>preview.length)
+        full=prefix+full.slice(preview.length);
       if(!prefix||full.startsWith(prefix))source=full;
     }
     return source;
+  }
+
+  const commentControls='#more,#less,#expand,#collapse,#expand-button,#collapse-button,button[aria-expanded],[role=button][aria-expanded]';
+  function clippedLines(node,anchor){
+    const body=node.getBoundingClientRect();
+    if(!body.height)return 0;
+    let lines=0;
+    const within=anchor.closest(commentRenderer);
+    for(let el=node;el&&el!==within;el=el.parentElement){
+      const style=getComputedStyle(el),clamp=parseInt(style.webkitLineClamp,10);
+      if(el.clientHeight>0&&/(?:hidden|clip)/.test(style.overflowY)&&el.scrollHeight>el.clientHeight+1){
+        const edge=el.getBoundingClientRect().top+el.clientTop+el.clientHeight;
+        const lineHeight=parseFloat(getComputedStyle(node).lineHeight)||parseFloat(getComputedStyle(node).fontSize)*1.2;
+        const measured=Math.max(1,Math.floor((edge-body.top+1)/lineHeight));
+        const count=clamp>0?clamp:measured;
+        if(Number.isFinite(count)&&count<100)lines=lines?Math.min(lines,count):count;
+      }
+      if(el===anchor)break;
+    }
+    return lines;
+  }
+  function commentFold(node,source,previous){
+    const anchor=commentAnchor(node);
+    const expanded=anchor.getAttribute('aria-expanded')??node.getAttribute('aria-expanded');
+    const controls=anchor.querySelectorAll(commentControls);
+    if(expanded==='true'||anchor.matches('[expanded]:not([expanded="false"]),[is-expanded="true"]')||[...controls].some(button=>
+      button.getAttribute('aria-expanded')==='true'&&button.getClientRects().length))return {fraction:1,lines:0};
+    const preview=readText(node),prefix=preview.replace(/[.…\s]+$/u,'');
+    const separate=preview!==source&&prefix&&prefix!==source&&source.startsWith(prefix);
+    const fraction=separate?[...prefix].length/[...source].length:1;
+    const fullVisible=separate&&[...anchor.querySelectorAll(commentFull)].some(body=>{
+      const rect=body.getBoundingClientRect();
+      return body!==node&&!hiddenBody(body)&&rect.height&&getComputedStyle(body).visibility==='visible'&&
+        rect.bottom<=anchor.getBoundingClientRect().bottom+1&&
+        readText(body,true)===source;
+    });
+    if(fullVisible)return {fraction:1,lines:0};
+    // The native text may be hidden by translation-only mode. Retain its last
+    // measured line limit while the expander itself continues to own state.
+    const lines=node.getClientRects().length?clippedLines(node,anchor):
+      node.getAttribute('data-tubelens-source')==='hidden'?previous?.lines||0:0;
+    return {fraction,lines};
+  }
+  function translatedPreview(value,fraction){
+    if(fraction>=1)return value;
+    const characters=typeof Intl.Segmenter==='function'?
+      [...new Intl.Segmenter().segment(value)].map(({segment})=>segment):[...value];
+    if(characters.length<2)return value;
+    const length=Math.max(1,Math.min(characters.length-1,Math.round(characters.length*fraction)));
+    const start=characters.slice(0,length).join('').trimEnd();
+    const end=characters[length];
+    const partial=typeof end==='string'&&/[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{N}]$/u.test(start)&&
+      /^[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{N}]/u.test(end);
+    const trimmed=partial?start.replace(/\s+\S+$/u,''):start;
+    return trimmed.replace(/[.…\s]+$/u,'')+'…';
+  }
+  function renderTranslation(node,state,value){
+    const fold=state.chat?{fraction:1,lines:0}:commentFold(node,state.source,state.fold);
+    if(state.value===value&&state.fold?.fraction===fold.fraction&&state.fold?.lines===fold.lines)return;
+    const result=state.added;
+    const text=translatedPreview(value,fold.fraction);
+    if(result.textContent!==text)result.textContent=text;
+    if(!state.chat&&state.fold?.lines!==fold.lines){
+      if(fold.lines){
+        result.style.setProperty('display','-webkit-box','important');
+        result.style.setProperty('-webkit-box-orient','vertical');
+        result.style.setProperty('-webkit-line-clamp',String(fold.lines));
+        result.style.setProperty('overflow','hidden');
+      }else{
+        for(const property of ['display','-webkit-box-orient','-webkit-line-clamp','overflow'])result.style.removeProperty(property);
+      }
+    }
+    state.fold=fold;state.value=value;
   }
   function attach(node,source,value,chat){
     if(!node.isConnected||!value||value===source)return;
@@ -311,15 +393,15 @@ const TubeLensTranslate=(()=>{
     const previous=rowLinks.get(node);
     if(previous?.added.isConnected&&previous.source===source&&
         (previous.mode==='primary'?previous.added.previousElementSibling===anchor:previous.added.nextElementSibling===anchor)){
-      if(previous.added.textContent!==value)previous.added.textContent=value;
+      renderTranslation(node,previous,value);
       return;
     }
     restore(node);
     const result=node.ownerDocument.createElement('span');
     result.className='tubelens-result';result.lang=target();result.dir='auto';
-    result.textContent=value;
     result.setAttribute('translate','no');
     const state={source,added:result,anchor,chat,mode:'',styles:[]};
+    renderTranslation(node,state,value);
     layoutRow(node,state);
     rowLinks.set(node,state);
   }
@@ -353,14 +435,16 @@ const TubeLensTranslate=(()=>{
         apply('overflow-wrap','anywhere');
       }
     }
-    if(!opts.dual)apply('display','none');
+    if(!opts.dual&&(chat||!node.querySelector(commentControls)))apply('display','none');
   }
   const selectors={
-    comments:'ytd-comment-view-model #content-text,ytd-comment-renderer #content-text,ytm-comment-renderer :is(.comment-text,.YtmCommentRendererText),ytm-comment-view-model #content-text,ytm-comment-view-model .yt-core-attributed-string[role="text"]',
+    comments:'ytd-comment-view-model #content-text,ytd-comment-renderer #content-text,ytm-comment-renderer :is(.comment-text,.YtmCommentRendererText),ytm-comment-view-model #content-text,ytm-comment-view-model .yt-core-attributed-string[role="text"],'+
+      ':is('+commentRenderer+') :is('+commentExpander+') :is('+commentFull+')',
     chat:LIVE_CHAT_ROWS.split(',').map(r=>r+' #message').join(',')
   };
   const hiddenDiscussion='[hidden],[inert],[aria-hidden=true]';
   function hiddenBody(node){
+    if(node.getAttribute('data-tubelens-source')!=='hidden'&&getComputedStyle(node).display==='none')return true;
     // Shorts exposes the accessible label on the wrapping button. Only the
     // visible body itself can be aria-hidden, never its row or panel.
     if(!TubeLens.watch&&node.matches('ytm-comment-renderer button.YtmCommentRendererContent > p.YtmCommentRendererText[aria-hidden=true]'))
@@ -566,6 +650,7 @@ const TubeLensTranslate=(()=>{
           rowLinks.delete(node);
         }
       }
+      scheduleRows(0);
       return;
     }
     if(m.op==='config'){

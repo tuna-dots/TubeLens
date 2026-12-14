@@ -262,6 +262,10 @@
           ui?.show(false);
         }
         break;
+      case 'pip':
+        html()?.toggleAttribute('data-tl-pip',!!m.value);
+        if(m.value&&ui?.panel)ui.dismiss();
+        break;
       case 'full':
         fullscreen=!!m.value;
         clearZoom();ui?.onFull(fullscreen);dimensions();resize();

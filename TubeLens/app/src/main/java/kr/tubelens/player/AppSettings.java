@@ -5,16 +5,19 @@ import android.app.Dialog;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.view.*;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.*;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.function.IntConsumer;
 
@@ -27,14 +30,27 @@ final class AppSettings extends Dialog {
     private TextView account,description,status,stats;
     private TextView wifiValue,mobileValue;
     private Button connect,resumeConsent,other,cancel,retry,usage,models,chooseModel,toggle,target,displayOrder,style,rpm,effort;
-    private ScrollView scroll;
+    private enum Tab {
+        PLAYBACK(R.string.lens_tab_playback), CONNECTION(R.string.dist_connection),
+        TRANSLATION(R.string.lens_translation), ABOUT(R.string.lens_about);
+
+        final int title;
+        Tab(int title){this.title=title;}
+    }
+    private final EnumMap<Tab,ScrollView> pages=new EnumMap<>(Tab.class);
+    private final EnumMap<Tab,Button> tabs=new EnumMap<>(Tab.class);
+    private final EnumMap<Tab,Integer> scrollPositions=new EnumMap<>(Tab.class);
+    private Tab activeTab;
     Runnable runUpdate;
     void scrollToUpdate(View button){
-        scroll.post(()->{
-            android.graphics.Rect rect=new android.graphics.Rect();
+        selectTab(Tab.ABOUT);
+        ScrollView viewport=pages.get(Tab.ABOUT);
+        afterLayout(viewport,()->{
+            if(!button.isAttachedToWindow()||activeTab!=Tab.ABOUT||viewport!=pages.get(Tab.ABOUT))return;
+            Rect rect=new Rect();
             button.getDrawingRect(rect);
-            scroll.offsetDescendantRectToMyCoords(button,rect);
-            scroll.scrollTo(0,Math.max(0,rect.top-dp(36)));
+            viewport.offsetDescendantRectToMyCoords(button,rect);
+            viewport.scrollTo(0,Math.max(0,rect.top-dp(36)));
         });
     }
     private LocalModelSettings localModels;
@@ -43,6 +59,7 @@ final class AppSettings extends Dialog {
     AppSettings(MainActivity activity){
         super(activity,R.style.AppTheme);
         host=activity;app=host.app;prefs=app.prefs;
+        activeTab=app.auth.pending()?Tab.CONNECTION:Tab.PLAYBACK;
         setTitle(text(R.string.lens_settings));
         scheme();
     }
@@ -133,7 +150,130 @@ final class AppSettings extends Dialog {
         });
         parent.addView(s,new LinearLayout.LayoutParams(-1,-2));return s;
     }
+    private void makeTabBar(LinearLayout root,int gutter){
+        HorizontalScrollView strip=new HorizontalScrollView(host);
+        strip.setHorizontalScrollBarEnabled(false);
+        strip.setFillViewport(true);
+        LinearLayout.LayoutParams stripParams=new LinearLayout.LayoutParams(-1,-2);
+        stripParams.setMarginStart(dp(gutter));
+        stripParams.setMarginEnd(dp(gutter));
+        stripParams.bottomMargin=dp(4);
+        root.addView(strip,stripParams);
+
+        LinearLayout row=new LinearLayout(host);
+        row.setBaselineAligned(false);
+        row.setAccessibilityDelegate(new View.AccessibilityDelegate(){
+            @Override public void onInitializeAccessibilityNodeInfo(View view,AccessibilityNodeInfo info){
+                super.onInitializeAccessibilityNodeInfo(view,info);
+                info.setCollectionInfo(AccessibilityNodeInfo.CollectionInfo.obtain(
+                    1,Tab.values().length,false,AccessibilityNodeInfo.CollectionInfo.SELECTION_MODE_SINGLE));
+            }
+        });
+        strip.addView(row,new HorizontalScrollView.LayoutParams(-2,-2));
+
+        for(Tab tab:Tab.values()){
+            Button item=button(row,text(tab.title),false,()->selectTab(tab));
+            LinearLayout.LayoutParams tabParams=new LinearLayout.LayoutParams(-2,-1,1);
+            tabParams.setMarginEnd(dp(4));
+            item.setLayoutParams(tabParams);
+            item.setMaxWidth(dp(260));
+            item.setMinWidth(dp(64));
+            item.setPaddingRelative(dp(13),dp(8),dp(13),dp(8));
+            item.setAccessibilityDelegate(new View.AccessibilityDelegate(){
+                @Override public void onInitializeAccessibilityNodeInfo(View view,AccessibilityNodeInfo info){
+                    super.onInitializeAccessibilityNodeInfo(view,info);
+                    info.setCollectionItemInfo(AccessibilityNodeInfo.CollectionItemInfo.obtain(
+                        0,1,tab.ordinal(),1,false,view.isSelected()));
+                }
+            });
+            tabs.put(tab,item);
+        }
+        updateTabs();
+    }
+
+    private void updateTabs(){
+        for(Tab tab:Tab.values()){
+            Button item=tabs.get(tab);
+            boolean selected=tab==activeTab;
+            item.setSelected(selected);
+            item.setTextColor(selected?card:ink);
+            item.setTypeface(Typeface.DEFAULT,selected?Typeface.BOLD:Typeface.NORMAL);
+            item.setBackground(new RippleDrawable(ColorStateList.valueOf(0x26848484),
+                bg(selected?ink:quiet,16),null));
+        }
+        Button selected=tabs.get(activeTab);
+        selected.post(()->{
+            if(selected!=tabs.get(activeTab))return;
+            Rect bounds=new Rect();
+            selected.getDrawingRect(bounds);
+            selected.requestRectangleOnScreen(bounds,true);
+        });
+    }
+
+    private LinearLayout tabPage(FrameLayout container,Tab tab,int gutter){
+        ScrollView viewport=new ScrollView(host);
+        viewport.setFillViewport(true);
+        viewport.setVisibility(tab==activeTab?View.VISIBLE:View.GONE);
+        container.addView(viewport,new FrameLayout.LayoutParams(-1,-1));
+        pages.put(tab,viewport);
+        LinearLayout content=column(null);
+        content.setPaddingRelative(dp(gutter),0,dp(gutter),dp(34));
+        viewport.addView(content);
+        return content;
+    }
+
+    private void rememberScroll(){
+        ScrollView viewport=pages.get(activeTab);
+        if(viewport!=null&&viewport.isLaidOut())scrollPositions.put(activeTab,viewport.getScrollY());
+    }
+
+    private void restoreScroll(Tab tab){
+        ScrollView viewport=pages.get(tab);
+        Integer position=scrollPositions.get(tab);
+        if(position!=null)afterLayout(viewport,()->{
+            if(activeTab==tab&&viewport==pages.get(tab))viewport.scrollTo(0,position);
+        });
+    }
+
+    private void selectTab(Tab tab){
+        if(tab==activeTab)return;
+        rememberScroll();
+        pages.get(activeTab).setVisibility(View.GONE);
+        activeTab=tab;
+        pages.get(tab).setVisibility(View.VISIBLE);
+        updateTabs();
+        restoreScroll(tab);
+    }
+
+    private static void afterLayout(View view,Runnable action){
+        ViewTreeObserver observer=view.getViewTreeObserver();
+        observer.addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener(){
+            @Override public boolean onPreDraw(){
+                view.getViewTreeObserver().removeOnPreDrawListener(this);
+                action.run();
+                return true;
+            }
+        });
+        view.invalidate();
+    }
+
+    private LinearLayout[] settingColumns(LinearLayout page,boolean split){
+        if(!split)return new LinearLayout[]{page,page};
+        LinearLayout row=new LinearLayout(host);
+        row.setBaselineAligned(false);
+        page.addView(row,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout leading=column(null),trailing=column(null);
+        row.addView(leading,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,-2,1);
+        right.setMarginStart(dp(24));
+        row.addView(trailing,right);
+        return new LinearLayout[]{leading,trailing};
+    }
+
     void scheme(){
+        rememberScroll();
+        pages.clear();
+        tabs.clear();
         if(localModels!=null){localModels.close();localModels=null;}
         boolean dark=host.dark();
         paper=dark?0xff101012:0xfff4f4f6;card=dark?0xff1e1e22:Color.WHITE;
@@ -147,7 +287,8 @@ final class AppSettings extends Dialog {
         });
         android.content.res.Configuration cfg=host.getResources().getConfiguration();
         boolean split=cfg.smallestScreenWidthDp>=600&&cfg.screenWidthDp>=960&&cfg.screenWidthDp>cfg.screenHeightDp;
-        int gutter=Math.max(split?28:16,(cfg.screenWidthDp-(split?1160:610))/2);
+        int gutter=Math.max(split?28:16,(cfg.screenWidthDp-(split?1050:650))/2);
+        root.setLayoutDirection(cfg.getLayoutDirection());
         LinearLayout head=new LinearLayout(host);head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPaddingRelative(dp(split?gutter:16),dp(4),dp(split?gutter:12),dp(4));root.addView(head,new LinearLayout.LayoutParams(-1,-2));
         ImageView mark=new ImageView(host);mark.setImageResource(R.drawable.mark);
@@ -157,27 +298,20 @@ final class AppSettings extends Dialog {
         Button done=button(head,text(R.string.lens_done),false,this::dismiss);
         done.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
         done.setPadding(dp(18),dp(8),dp(18),dp(8));
-        int y=scroll==null?0:scroll.getScrollY();
-        scroll=new ScrollView(host);scroll.setFillViewport(true);
-        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout page=column(null);
-        page.setPadding(dp(gutter),0,dp(gutter),dp(34));scroll.addView(page);
-        LinearLayout main=page,options=page;
-        if(split){
-            LinearLayout columns=new LinearLayout(host);
-            columns.setBaselineAligned(false);
-            page.addView(columns,new LinearLayout.LayoutParams(-1,-2));
-            main=column(null);options=column(null);
-            columns.addView(main,new LinearLayout.LayoutParams(0,-2,1));
-            LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,-2,1);
-            right.setMarginStart(dp(24));columns.addView(options,right);
-        }
-        LinearLayout playback=section(main,text(R.string.lens_quality));
+        makeTabBar(root,gutter);
+        FrameLayout content=new FrameLayout(host);
+        root.addView(content,new LinearLayout.LayoutParams(-1,0,1));
+        int singleGutter=Math.max(16,(cfg.screenWidthDp-650)/2);
+        LinearLayout[] playbackTabs=settingColumns(tabPage(content,Tab.PLAYBACK,gutter),split);
+        LinearLayout connectionPage=tabPage(content,Tab.CONNECTION,singleGutter);
+        LinearLayout[] translationTabs=settingColumns(tabPage(content,Tab.TRANSLATION,gutter),split);
+        LinearLayout aboutPage=tabPage(content,Tab.ABOUT,singleGutter);
+        LinearLayout playback=section(playbackTabs[0],text(R.string.lens_quality));
         wifiValue=qualityRow(playback,"Wi-Fi",PlaybackQuality.WIFI,R.drawable.network_wifi);
         mobileValue=qualityRow(playback,text(R.string.lens_mobile_data),PlaybackQuality.MOBILE,R.drawable.network_mobile);
         updateQuality();
         label(playback,text(R.string.lens_quality_help),14,muted);
-        LinearLayout identity=section(main,text(R.string.dist_connection));
+        LinearLayout identity=section(connectionPage,text(R.string.dist_connection));
         if(BuildConfig.LOCAL_MODELS){
             boolean local=app.localMode();
             button(identity,text(local?R.string.local_lab_to_cloud:R.string.local_lab_to_local),false,()->{
@@ -211,10 +345,10 @@ final class AppSettings extends Dialog {
         stats=label(identity,"",13,muted);
         if(app.localMode())localModels=new LocalModelSettings(this,identity,ink);
 
-        LinearLayout ad=section(main,text(R.string.lens_ads));
+        LinearLayout ad=section(playbackTabs[1],text(R.string.lens_ads));
         option(ad,text(R.string.lens_block_ads),"ads");
         label(ad,text(R.string.lens_ads_help),14,muted);
-        LinearLayout types=section(options,text(R.string.lens_automatic_items));
+        LinearLayout types=section(translationTabs[0],text(R.string.lens_automatic_items));
         toggle=button(types,text(R.string.lens_automatic_on),true,this::toggle);
         option(types,text(R.string.lens_captions),"captions");
         option(types,text(R.string.lens_allow_auto_captions),Preferences.ALLOW_AUTO_CAPTIONS,false);
@@ -224,7 +358,7 @@ final class AppSettings extends Dialog {
         option(types,text(R.string.lens_comment_ahead),"commentAhead",false);
         option(types,text(R.string.lens_live_chat),"chat");
 
-        LinearLayout limits=section(options,text(R.string.lens_translation));
+        LinearLayout limits=section(translationTabs[1],text(R.string.lens_translation));
         target=button(limits,"",false,this::selectTarget);
         option(limits,text(R.string.lens_dual),"dual");
         displayOrder=button(limits,"",false,this::selectDisplayOrder);
@@ -240,18 +374,19 @@ final class AppSettings extends Dialog {
         if(app.localMode())show(rpm,false);
         else label(limits,text(R.string.lens_batch_help),14,muted);
 
-        LinearLayout information=section(options,text(R.string.lens_about));
+        LinearLayout information=section(aboutPage,text(R.string.lens_about));
         button(information,text(R.string.lens_privacy_title),false,this::privacy);
         button(information,text(R.string.lens_terms_title),false,this::serviceNotice);
-        if(!app.localMode())DistributionSettings.add(this,identity,information);
-        else ReleaseCheck.controls(this,information);
-        label(page,host.getString(R.string.app_name)+"  "+BuildConfig.VERSION_NAME+"    ·    "+text(R.string.lens_free_edition),13,muted).setGravity(Gravity.CENTER);
+        if(!app.localMode())DistributionSettings.addConnection(this,identity);
+        DistributionSettings.addInformation(this,information);
+        label(aboutPage,host.getString(R.string.app_name)+"  "+BuildConfig.VERSION_NAME+"    ·    "+text(R.string.lens_free_edition),13,muted).setGravity(Gravity.CENTER);
         setContentView(root);
         WindowInsetsController ctrl=w.getInsetsController();
         int mask=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
         if(ctrl!=null)ctrl.setSystemBarsAppearance(dark?0:mask,mask);
         root.requestApplyInsets();
-        scroll.post(()->scroll.scrollTo(0,y));
+        restoreScroll(activeTab);
+        if(isShowing()&&localModels!=null)localModels.start();
         update();
     }
     @Override protected void onStart(){

@@ -42,6 +42,7 @@
   function seek(f){
     if(!playable(video)||id()!==key||video!==active())return;
     try{
+      document.dispatchEvent(new Event('tubelens-shorts-seek'));
       const end=Math.max(0,video.duration-.04);
       video.currentTime=Math.max(0,Math.min(end,f*video.duration));
     }catch{}

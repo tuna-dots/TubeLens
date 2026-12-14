@@ -10,7 +10,7 @@ test.before(async()=>{
 });
 test.after(async()=>{await browser?.close()});
 
-async function fixture(t,{shorts=false,ahead=true,local=false,captions=false,reorder=false,collapsed=false,many=false,chat=false,noInterval=false}={}){
+async function fixture(t,{shorts=false,ahead=true,local=false,captions=false,reorder=false,collapsed=false,geometry=false,many=false,chat=false,noInterval=false}={}){
   const page=await browser.newPage({viewport:{width:400,height:700},offline:true});
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
@@ -21,12 +21,21 @@ async function fixture(t,{shorts=false,ahead=true,local=false,captions=false,reo
   const expander=shorts?'ytm-expandable-text':'ytd-text-inline-expander';
   const collapsedRow=(id,text,full)=>{
     const renderer=shorts?'ytm-comment-renderer':'ytd-comment-view-model';
-    return '<'+renderer+'><'+expander+' id="'+id+'" style="display:block;height:16px;overflow:hidden">'+
+    return '<'+renderer+' style="height:auto"><'+expander+' id="'+id+'" collapsed style="display:block">'+
       '<span '+(shorts?'class="comment-text"':'id="content-text"')+'>'+text+'</span>'+
-      '<span id="expanded" hidden>'+full+'</span><button>Show more</button>'+
+      '<span id="expanded" hidden>'+full+'</span><button id="more" aria-expanded="false">Show more</button>'+
       '</'+expander+'></'+renderer+'>';
   };
-  const rows=many?Array.from({length:7},(_,i)=>row('Visible comment '+(i+1))).join('')+
+  const clampedRow=()=>{
+    const renderer=shorts?'ytm-comment-renderer':'ytd-comment-view-model';
+    const identity=shorts?'class="comment-text"':'id="content-text"';
+    const full='One long comment contains several words and wraps through multiple lines in the reader.';
+    return '<'+renderer+' style="height:auto"><'+expander+' id="long-comment" collapsed style="display:block;width:125px">'+
+      '<div '+identity+' style="font:16px/20px sans-serif;overflow:hidden;display:-webkit-box;'+
+      '-webkit-box-orient:vertical;-webkit-line-clamp:2">'+full+'</div>'+
+      '<button id="more" aria-expanded="false">Show more</button></'+expander+'></'+renderer+'>';
+  };
+  const rows=geometry?clampedRow():many?Array.from({length:7},(_,i)=>row('Visible comment '+(i+1))).join('')+
     '<div style="height:400px"></div>'+row('Outside the visible pane'):
     collapsed?
     collapsedRow('long-comment','Visible opening…','Visible opening and the rest of the long comment.')+
@@ -218,23 +227,65 @@ test('a rate-limit response clears the pending signal without marking comments t
   assert.equal(await p.locator('.tubelens-result,.ink-result').count(),0);
 });
 
-for(const shorts of [false,true])test((shorts?'Shorts':'Watch')+' translates the loaded full body without expanding',async t=>{
-  const p=await fixture(t,{shorts,ahead:false,collapsed:true});
+for(const shorts of [false,true])test((shorts?'Shorts':'Watch')+' uses one full translation and follows the native fold in either order',async t=>{
+  const p=await fixture(t,{shorts,ahead:false,collapsed:true,noInterval:true});
   const source='Visible opening and the rest of the long comment.';
+  const result='Opening words then the full translated body, including the final sentence.';
   await waitForBatch(p,1);
   assert.deepEqual(await requests(p),[['comments',[source]]]);
+  await p.evaluate(result=>nativeReply(0,{items:[result]}),result);
+  const translated=p.locator('.tubelens-result,.ink-result');
+  const button=p.locator('#long-comment #more');
+  await translated.waitFor();
+  const preview=await translated.textContent();
+  assert.match(preview,/^Opening words.*…$/);
+  assert.ok(result.startsWith(preview.slice(0,-1)));
+  assert.equal(await translated.evaluate(n=>n.nextElementSibling?.id),'long-comment');
+  await p.evaluate(()=>{
+    const panel=document.querySelector('#long-comment'),button=panel.querySelector('#more');
+    button.addEventListener('click',()=>{
+      const open=button.getAttribute('aria-expanded')==='false';
+      panel.toggleAttribute('collapsed',!open);
+      button.setAttribute('aria-expanded',String(open));
+      panel.querySelector('span').hidden=open;
+      panel.querySelector('#expanded').hidden=!open;
+      button.textContent=open?'Show less':'Show more';
+    });
+  });
+  await button.click();
+  await p.waitForFunction(result=>document.querySelector('.tubelens-result,.ink-result')?.textContent===result,result);
+  await p.evaluate(()=>{options.originalFirst=true;receive({op:'displayOrder'});});
+  assert.equal(await translated.evaluate(n=>n.previousElementSibling?.id),'long-comment');
+  await button.click();
+  await p.waitForFunction(preview=>document.querySelector('.tubelens-result,.ink-result')?.textContent===preview,preview);
+  assert.equal(await button.evaluate(n=>n===document.activeElement),true);
+  assert.deepEqual(await requests(p),[['comments',[source]]]);
+});
+
+for(const shorts of [false,true])test((shorts?'Shorts':'Watch')+' matches a native CSS line clamp when there is no separate preview',async t=>{
+  const p=await fixture(t,{shorts,ahead:false,geometry:true,noInterval:true});
+  await waitForBatch(p,1);
   await p.evaluate(()=>nativeReply(0));
   const translated=p.locator('.tubelens-result,.ink-result');
   await translated.waitFor();
-  assert.equal(await translated.textContent(),'Translated '+source);
-  assert.equal(await translated.evaluate(n=>n.nextElementSibling?.id),'long-comment');
-  assert.equal(await p.locator('#long-comment #expanded').evaluate(n=>n.hidden),true);
+  assert.equal(await translated.evaluate(n=>n.style.webkitLineClamp),'2');
+  // A period in a complete sentence is punctuation, not a hidden continuation.
+  assert.equal(await translated.textContent(),'Translated '+(await requests(p))[0][1][0]);
   await p.evaluate(()=>{
-    options.originalFirst=true;
-    receive({op:'displayOrder'});
+    const panel=document.querySelector('#long-comment'),button=panel.querySelector('#more');
+    button.addEventListener('click',()=>{
+      const open=button.getAttribute('aria-expanded')==='false';
+      panel.toggleAttribute('collapsed',!open);
+      button.setAttribute('aria-expanded',String(open));
+      panel.firstElementChild.style.webkitLineClamp=open?'none':'2';
+    });
   });
-  assert.equal(await translated.evaluate(n=>n.previousElementSibling?.id),'long-comment');
-  assert.equal(await p.locator('#long-comment #expanded').evaluate(n=>n.hidden),true);
+  const toggle=p.locator('#long-comment #more');
+  await toggle.click();
+  await p.waitForFunction(()=>!document.querySelector('.tubelens-result,.ink-result')?.style.webkitLineClamp);
+  await toggle.click();
+  await p.waitForFunction(()=>document.querySelector('.tubelens-result,.ink-result')?.style.webkitLineClamp==='2');
+  assert.equal((await requests(p)).length,1);
 });
 
 test('three visible comments start first and partial results send the rest without waiting for the final reply',async t=>{

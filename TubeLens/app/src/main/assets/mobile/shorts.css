@@ -165,3 +165,16 @@ html[data-tl-seek] #player-shorts-container :is(.reel-player-progress-bar,ytm-re
 html[data-tl-seek][data-tl-shorts] #tubelens-subtitle{top:calc(var(--tl-reel-h) - 26px)}
 html[data-tl-seek][data-tl-shorts] [data-tl-reel] .caption-window{bottom:24px!important}
 html[data-tl-seek]:not([data-tl-shorts]) body:has(:is(ytm-engagement-panel,ytm-bottom-sheet-container-renderer,[aria-modal=true]):not([hidden],[aria-hidden=true])) #tl-reel-seek{display:none}
+
+/* Leave the native top row and the entire bottom seek area available. */
+#tl-shorts-auto{
+  position:fixed;top:max(54px,calc(env(safe-area-inset-top) + 46px));
+  left:max(8px,env(safe-area-inset-left));z-index:29;
+  min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;
+  box-sizing:border-box;border:0;border-radius:50%;background:#171717a8;color:#fff;
+  font:22px/1 system-ui;touch-action:manipulation;cursor:pointer
+}
+#tl-shorts-auto>span{display:block;line-height:.9;border-bottom:2px solid currentColor}
+#tl-shorts-auto[aria-pressed=true]{background:#fff;color:#171717}
+#tl-shorts-auto:focus-visible{outline:2px solid #fff;outline-offset:2px}
+html:is([data-tl-shorts],[data-tl-waiting]) #tl-shorts-auto{display:none}

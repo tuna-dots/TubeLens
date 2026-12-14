@@ -66,10 +66,23 @@ public final class MainActivity extends Activity {
     int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     boolean dark(){return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;}
     int bg(){return dark()?0xff0f0f0f:0xffffffff;}
-    private boolean immersive(){return fullscreen||feedFull;}
+    PlayerTools tools;
+    BrowserPane watchPane(){return player;}
+    boolean canFloat(){
+        return !closing&&visible&&!minimized&&player!=null&&settings==null&&!overlay&&!ad&&mediaReady
+            &&!motion.following()&&!motion.departing()&&!motion.zooming()&&player.getVisibility()==View.VISIBLE
+            &&Routes.id(Routes.parse(player.address),false)!=null;
+    }
+    android.util.Rational videoRatio(){
+        if(sourceWidth<=0||sourceHeight<=0)return new android.util.Rational(16,9);
+        double ratio=Math.max(.42,Math.min(2.38,sourceWidth/(double)sourceHeight));
+        return new android.util.Rational((int)Math.round(ratio*1000),1000);
+    }
+    private boolean immersive(){return fullscreen||feedFull||tools!=null&&tools.pip;}
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         app=(LensApplication)getApplication();
+        tools=new PlayerTools(this);
         app.observer=observe;
         quality=new PlaybackQuality(this,this::qualityChanged);
         getWindow().setDecorFitsSystemWindows(false);
@@ -194,6 +207,7 @@ public final class MainActivity extends Activity {
                 &&y>=mini.getY()&&y<mini.getY()+mini.getHeight();
     }
     boolean videoAt(float x,float y){
+        if(tools.locked||tools.zoomed||tools.pip)return false;
         return !closing&&visible&&!minimized&&!feedFull&&settings==null&&!ad&&player!=null&&feed!=null
                 &&(!fullscreen||!overlay)&&player.canGrab(x,y);
     }
@@ -251,6 +265,7 @@ public final class MainActivity extends Activity {
         boolean grow=animate&&inlineVideo();
         if(feed!=null){feed.send("silence",0);feed.send("reserve",0);}
         minimized=false;
+        tools.resetTouch();tools.update();
         syncRing();
         player.setVisibility(View.VISIBLE);
         player.browser.setKeepScreenOn(playing);
@@ -269,6 +284,7 @@ public final class MainActivity extends Activity {
         boolean animate=!fullscreen;
         if(fullscreen)fullscreen(false);
         minimized=true;overlay=false;
+        tools.resetTouch();tools.update();
         syncRing();
         feed.setVisibility(View.VISIBLE);
         feed.send("show",1);
@@ -308,6 +324,7 @@ public final class MainActivity extends Activity {
         main.removeCallbacks(poll);
         BrowserPane former=player;
         player=null;
+        tools.close();
         playing=false;mediaReady=false;minimized=false;overlay=false;cover=null;
         syncRing();
         PlayerService.detach(this);
@@ -326,6 +343,8 @@ public final class MainActivity extends Activity {
         if(value&&!ad)mediaReady=true;
         boolean changed=playing!=value;
         playing=value;
+        tools.update();
+        if(value&&changed)tools.checkTimer();
         player.browser.setKeepScreenOn(value&&(!minimized||inlineVideo()));
         if(changed){
             trace("playing="+playing);
@@ -434,12 +453,21 @@ public final class MainActivity extends Activity {
                 }
                 break;
             case "meta": metadata(msg.optString("title"),msg.optString("artist"));break;
+            case "touchLock":tools.locked=msg.optBoolean("on")&&!minimized;break;
+            case "touchZoom":tools.zoomed=msg.optBoolean("on")&&!minimized;break;
+            case "sleepTimer":
+                if(visible&&!minimized&&settings==null)tools.timer(msg.optInt("minutes",-1));
+                break;
+            case "pipHome":
+                if(visible&&!minimized&&settings==null)tools.setHome(msg.optBoolean("on"));
+                break;
+            case "pipNow":tools.enter();break;
             case "seekInterval":
                 int seconds=msg.optInt("seconds");
                 if(visible&&!minimized&&(seconds==5||seconds==10||seconds==15||seconds==20||seconds==30||seconds==60))
                     app.prefs.putNumber("seekSeconds",seconds);
                 break;
-            case "panel": overlay=msg.optBoolean("open");break;
+            case "panel": overlay=msg.optBoolean("open");tools.update();break;
             case "minimize": if(!motion.following())minimize();break;
             case "close": closeVideo();break;
             case "full": requestScreen(msg.optBoolean("on"));break;
@@ -489,9 +517,11 @@ public final class MainActivity extends Activity {
         if(player!=null)player.send("reading",0);
         if(feed!=null)feed.send("reading",0);
         settings=new AppSettings(this);
+        tools.update();
         syncRing();
         settings.setOnDismissListener(d->{
             settings=null;
+            tools.update();
             if(closing)return;
             if(player!=null)player.send("reading",1);
             if(feed!=null)feed.send("reading",1);
@@ -537,6 +567,9 @@ public final class MainActivity extends Activity {
         },850);
     }
     private void back(){
+        if(player!=null&&!minimized&&(tools.locked||tools.zoomed)){
+            tools.resetTouch();player.send("resetTools",0);return;
+        }
         // A visible mini player owns Back, including while paused or shrinking.
         // Leave the feed and its history untouched. Hidden cards on Shorts or
         // behind a dialog must not consume that screen's Back action.
@@ -577,6 +610,23 @@ public final class MainActivity extends Activity {
             }
         });
     }
+    @Override protected void onUserLeaveHint(){
+        super.onUserLeaveHint();
+        if(tools!=null)tools.leaving();
+    }
+    @Override public void onPictureInPictureModeChanged(boolean active,Configuration config){
+        super.onPictureInPictureModeChanged(active,config);
+        if(tools==null||closing)return;
+        tools.pip=active;
+        tools.resetTouch();
+        stack.abort();motion.abortScreen();
+        if(player!=null){
+            player.send("pip",active?1:0);
+            player.send("full",active||fullscreen?1:0);
+            player.send("resize",0);
+        }
+        bars();tools.update();
+    }
     @Override public void onConfigurationChanged(Configuration cfg){
         super.onConfigurationChanged(cfg);stack.abort();motion.abortScreen();bars();mini.scheme(dark());
         if(motion.departing())closeVideo();
@@ -592,6 +642,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onStart(){
         super.onStart();visible=true;startPoll();trace("start");
+        tools.checkTimer();tools.update();
         syncRing();
         ReleaseCheck.onOpen(this);
         if(player!=null){

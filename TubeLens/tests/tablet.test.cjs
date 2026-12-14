@@ -28,7 +28,7 @@ async function setup(t,{width=1333,height=776,tablet=true,live=false,scale=1.1,s
     '<div id="tubelens-subtitle"><div>번역 자막입니다</div></div></body></html>';
   await page.route('**/*',r=>r.fulfill({contentType:'text/html',body:fixture}));
   await page.goto('https://www.youtube.com/watch?v=abcdefghij1');
-  for(const file of ['mobile.css','manual.css','tablet.css'])await page.addStyleTag({path:asset(file)});
+  for(const file of ['mobile.css','manual.css','tablet.css','player-gestures.css'])await page.addStyleTag({path:asset(file)});
   await page.evaluate(({live})=>{
     const handlers=[];
     window.commands=[];
@@ -39,7 +39,7 @@ async function setup(t,{width=1333,height=776,tablet=true,live=false,scale=1.1,s
     window.TubeLensTranslate={bind(){}};
     document.querySelector('#movie_player').wrappedJSObject={getVideoData:()=>({isLive:live})};
   },{live});
-  for(const file of ['common.js','player-labels.js','gestures.js','quality.js','controls.js','watch.js'])await page.addScriptTag({path:asset(file)});
+  for(const file of ['common.js','player-labels.js','gestures.js','quality.js','player-gestures.js','controls.js','watch.js'])await page.addScriptTag({path:asset(file)});
   await page.evaluate(({tablet,scale})=>native({op:'init',tablet,textScale:scale,dark:true}),{tablet,scale});
   return page;
 }
@@ -276,8 +276,6 @@ test('phone always shows quality, refreshes late levels, displays actual resolut
   assert.match(await btn('기본 화질 설정').textContent(),/Wi-Fi.*1080p/);
   await btn('360p').tap();
   assert.equal(await p.evaluate(()=>selected.at(-1)),'medium');
-  await p.locator('#tubelens-controls button[aria-label="재생 설정"]').tap();
-  await btn('화질').tap();
   assert.equal(await btn('360p').getAttribute('aria-pressed'),'true');
   const beforeSettings = await p.evaluate(()=>commands.length);
   await btn('기본 화질 설정').tap();

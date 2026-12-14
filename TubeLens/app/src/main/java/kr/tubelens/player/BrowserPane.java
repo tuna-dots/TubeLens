@@ -136,7 +136,11 @@ final class BrowserPane extends FrameLayout {
                 send("init",BuildConfig.DEBUG?1:0);
                 if(watch&&!host.visible)send("background",1);
                 sync();
-                if(watch && host.fullscreen)send("full",1);
+                if(watch){
+                    host.tools.resetTouch();
+                    if(host.tools.pip)send("pip",1);
+                    if(host.fullscreen||host.tools.pip)send("full",1);
+                }
                 if(watch&&host.minimized())send("show",0);
                 if(!watch)host.refreshDock();
                 if(resumeOnce!=null&&navigation==resumeNavigation){
@@ -402,6 +406,7 @@ final class BrowserPane extends FrameLayout {
                 .put("tablet",getResources().getConfiguration().smallestScreenWidthDp>=600)
                 .put("width",Math.round(getWidth()/getResources().getDisplayMetrics().density));
             if(watch&&"init".equals(op))message.put("seekSeconds",host.app.prefs.number("seekSeconds",10));
+            if(watch&&("init".equals(op)||"playerTools".equals(op)))host.tools.init(message);
             if(watch&&host.fullscreen&&("full".equals(op)||"resize".equals(op))){
                 message.put("systemEdge",Math.ceil(PlayerStack.systemEdge(host,getRootWindowInsets())
                         /getResources().getDisplayMetrics().density));

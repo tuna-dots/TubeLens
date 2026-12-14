@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "TubeLens",
-  "version": "1.12.23",
+  "version": "1.12.28",
   "browser_specific_settings": {
     "gecko": {
       "id": "mobile@tubelens.local"
@@ -68,6 +68,7 @@
         "navigation.js",
         "adjacent.js",
         "browse.js",
+        "player-gestures.js",
         "controls.js",
         "watch.js"
       ],
@@ -75,7 +76,8 @@
         "mobile.css",
         "manual.css",
         "tablet.css",
-        "shorts.css"
+        "shorts.css",
+        "player-gestures.css"
       ],
       "all_frames": false,
       "run_at": "document_start"

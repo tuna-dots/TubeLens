@@ -8,8 +8,8 @@ android {
         applicationId 'kr.tubelens.community'
         minSdk 30
         targetSdk 36
-        versionCode 45
-        versionName '0.1.34'
+        versionCode 47
+        versionName '0.1.36'
         buildConfigField 'boolean', 'LOCAL_MODELS', '"arm64-v8a".equals(android.os.Build.SUPPORTED_ABIS[0])'
     }
     // Ship the upstream runtime notices with the APK as well as the source archive.
