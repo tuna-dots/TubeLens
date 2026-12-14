@@ -1,10 +1,12 @@
-# TubeLens Desktop 0.1.12
+# TubeLens Desktop 0.1.13
 
 쇼츠 하단 진행바를 클릭하거나 드래그해 재생 위치를 바꿀 수 있습니다. 진행바에 키보드 초점을 두면 좌우 방향키로 5초씩 이동할 수 있습니다. 번역 연결은 필요하지 않습니다.
 
 [한국어](#한국어) · [English](#english)
 
 ## 한국어
+
+긴 댓글은 더보기를 누르기 전에도 페이지에 불러온 본문을 번역합니다. 번역 표시는 화면의 댓글이 처리 중이거나 다음 묶음과 짧은 재시도를 기다리는 동안 유지됩니다.
 
 Windows에서 자동 번역을 시작할 때 명령창이 보이면 0.1.6 이상 Windows 설치 프로그램을 한 번 다시 실행해 주세요. 확장 자동 업데이트는 Windows 실행 파일을 교체하지 않습니다.
 
@@ -42,7 +44,7 @@ Windows에서는 Chrome, Brave, Vivaldi, Opera, 웨일이 Chrome 호스트 등�
 
 ### 소스 ZIP으로 수동 설치
 
-`TubeLens-PC-0.1.12.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
+`TubeLens-PC-0.1.13.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
 
 ### ChatGPT 연결
 
@@ -87,6 +89,8 @@ TubeLens Desktop 소스에는 GNU General Public License v3.0 only(`GPL-3.0-only
 
 ## English
 
+TubeLens can translate the loaded text of a collapsed comment without expanding it. The activity ring stays visible between batches and during short retries.
+
 Click or drag the progress bar below a Short to seek. With the slider focused, press Left or Right to move five seconds. No translation connection is required.
 
 If a command window flashes when translation starts on Windows, run the Windows installer for 0.1.6 or later once. Automatic extension updates leave the Windows launcher in place.
@@ -125,7 +129,7 @@ On Windows, Chrome, Brave, Vivaldi, Opera, and Whale share the Chrome host regis
 
 ### Manual installation from source ZIP
 
-`TubeLens-PC-0.1.12.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
+`TubeLens-PC-0.1.13.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
 
 ### Connect ChatGPT
 

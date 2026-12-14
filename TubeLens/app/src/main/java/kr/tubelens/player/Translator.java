@@ -23,8 +23,9 @@ final class Translator {
     private final ArrayDeque<Long> starts=new ArrayDeque<>();
     private long generation;
     private int busy;
+    private int busyOther;
     volatile Runnable activityObserver;
-    synchronized boolean isTranslating(){return busy>0;}
+    synchronized boolean isTranslating(){return busyOther>0;}
     private void activityChanged(){
         Runnable observer=activityObserver;
         if(observer!=null)app.main.post(observer);
@@ -36,7 +37,8 @@ final class Translator {
     Translator(LensApplication app){this.app=app;}
     synchronized void cancel(boolean reset){
         generation++;
-        if(busy>0){busy=0;activityChanged();}
+        busy=0;
+        if(busyOther>0){busyOther=0;activityChanged();}
         app.api.cancel();
         if(reset){cache.clear();plain=false;}
     }
@@ -113,7 +115,9 @@ final class Translator {
         if(local)calls.incrementAndGet();
         if(wait!=0){answer.accept(response(id,revision,result,wait,"limit"));return;}
         List<String> missing=new ArrayList<>(unique.keySet());
-        if(++busy==1)activityChanged();
+        boolean comments=type.equals("comments");
+        busy++;
+        if(!comments&&++busyOther==1)activityChanged();
         app.io.execute(()->{
             long before=SystemClock.elapsedRealtime();
             long delay=0;String note="";
@@ -166,7 +170,12 @@ final class Translator {
                     else app.failure(e);
                 });
             }finally{
-                synchronized(this){if(gen==generation&&--busy==0)activityChanged();}
+                synchronized(this){
+                    if(gen==generation){
+                        busy--;
+                        if(!comments&&--busyOther==0)activityChanged();
+                    }
+                }
             }
             JSONObject out=response(id,revision,result,delay,note);
             app.main.post(()->{if(ok.getAsBoolean())answer.accept(out);});

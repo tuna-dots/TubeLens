@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "TubeLens",
-  "version": "1.12.19",
+  "version": "1.12.20",
   "browser_specific_settings": {
     "gecko": {
       "id": "mobile@tubelens.local"

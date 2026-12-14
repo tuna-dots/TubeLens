@@ -42,6 +42,8 @@ final class BrowserPane extends FrameLayout {
     private int resumeNavigation;
     private volatile WebExtension.Port port;
     private volatile boolean disposed;
+    private boolean pendingComments;
+    private final Runnable expireComments=()->commentPending(false);
     private int lastRevision=-1;
     private boolean lastOriginalFirst;
     private String lastQuality="";
@@ -86,6 +88,7 @@ final class BrowserPane extends FrameLayout {
                    || !(watch?"www.youtube.com":"m.youtube.com").equals(origin.getHost())){
                     p.disconnect();return;
                 }
+                commentPending(false);
                 port=p;document++;lastRevision=-1;lastQuality="";shortsComments=false;
                 if(watch&&!java.util.Objects.equals(readyVideo,Routes.id(origin,false)))dragBottom=0;
                 p.setDelegate(new WebExtension.PortDelegate(){
@@ -121,12 +124,13 @@ final class BrowserPane extends FrameLayout {
                         }
                         if(!watch&&"shortsComments".equals(data.optString("kind"))){
                             shortsComments=data.optBoolean("open");
+                            if(!shortsComments)commentPending(false);
                             return;
                         }
                         host.message(BrowserPane.this,data);
                     }
                     @Override public void onDisconnect(WebExtension.Port from){
-                        if(port==from){port=null;shortsComments=false;}
+                        if(port==from){port=null;shortsComments=false;commentPending(false);}
                     }
                 });
                 send("init",BuildConfig.DEBUG?1:0);
@@ -204,6 +208,7 @@ final class BrowserPane extends FrameLayout {
             }
             @Override public void onLocationChange(GeckoSession s,String url,List<GeckoSession.PermissionDelegate.ContentPermission> perms,Boolean gesture){
                 if(disposed)return;
+                if(!java.util.Objects.equals(address,url))commentPending(false);
                 if(BuildConfig.DEBUG)MainActivity.trace("nav location "+pageKind(url));
                 URI u=Routes.navigation(url);
                 boolean account=Routes.loginDocument(u);
@@ -349,6 +354,16 @@ final class BrowserPane extends FrameLayout {
                 port.postMessage(new JSONObject().put("op","displayOrder").put("originalFirst",originalFirst));
                 lastOriginalFirst=originalFirst;
             }catch(Exception ignored){}
+        }
+    }
+    boolean hasPendingComments(){return pendingComments;}
+    void commentPending(boolean active){
+        removeCallbacks(expireComments);
+        // Expire a stale report if the content script stops sending its heartbeat.
+        if(active)postDelayed(expireComments,2400);
+        if(pendingComments!=active){
+            pendingComments=active;
+            host.syncRing();
         }
     }
     void translate(JSONObject request){
@@ -533,6 +548,7 @@ final class BrowserPane extends FrameLayout {
     }
     void load(String url){
         if(disposed||url==null)return;
+        commentPending(false);
         if(watch)media=null;
         resumeOnce=null;
         login.start(Routes.loginDocument(Routes.navigation(url)));
@@ -548,6 +564,7 @@ final class BrowserPane extends FrameLayout {
     void destroy(){
         if(disposed)return;
         disposed=true;
+        commentPending(false);
         login.start(false);
         if(preview!=null)preview.clear();
         detachContent();

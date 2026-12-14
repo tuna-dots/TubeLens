@@ -161,7 +161,7 @@ test('settings localize in 17 languages and switching providers forgets consent 
   }finally{await browser.close();}
 });
 
-const extension = name => fs.readFileSync(path.join(__dirname, '..', 'extension', name), 'utf8');
+const extension = (name, variant = 'extension') => fs.readFileSync(path.join(__dirname, '..', variant, name), 'utf8');
 
 test('settings show a valid Sponsors link without sending requests before a click', {timeout: 30000}, async () => {
   const browser = await chromium.launch({executablePath: process.env.TL_BROWSER, headless: true, args: ['--host-resolver-rules=MAP * ~NOTFOUND']});
@@ -269,7 +269,7 @@ yt-live-chat-text-message-renderer { display: block; min-height: 90px; }
 <yt-live-chat-text-message-renderer><span id="message">Clipped fixture chat</span></yt-live-chat-text-message-renderer>
 </div>`;
 
-function mock(initial, {pauseFirstComment = false, failFirstCommentBatch = false} = {}) {
+function mock(initial, {pauseFirstComment = false, failFirstCommentBatch = false, busyFirstComment = false} = {}) {
   window.requests = [];
   window.connected = true;
   let value = initial;
@@ -296,9 +296,19 @@ function mock(initial, {pauseFirstComment = false, failFirstCommentBatch = false
       }},
       sendMessage: async message => {
         window.requests.push(message);
-        if (message.kind === 'comments' && window.requests.filter(request => request.kind === 'comments').length === 1) {
-          if (failFirstCommentBatch) return {ok: false, error: 'response', invalidRows: true};
-          if (pauseFirstComment) await new Promise(resolve => { releaseAutomaticRequest = resolve; });
+        if (message.kind === 'comments') {
+          const attempt = window.requests.filter(request => request.kind === 'comments').length;
+          if (attempt === 1) {
+            if (busyFirstComment) {
+              window.commentBusyAt = performance.now();
+              return {ok: false, error: 'busy'};
+            }
+            if (failFirstCommentBatch) return {ok: false, error: 'response', invalidRows: true};
+            if (pauseFirstComment) await new Promise(resolve => { releaseAutomaticRequest = resolve; });
+          } else if (attempt === 2 && busyFirstComment) {
+            window.retriedCommentAt = performance.now();
+            await new Promise(resolve => { window.releaseRetriedComment = resolve; });
+          }
         }
         if (message.kind === 'title' && releaseAutomaticRequest) {
           releaseAutomaticRequest();
@@ -568,13 +578,120 @@ test('watch and Shorts translate comments when the document scrolls or a fixed p
   }
 });
 
-async function commentFixture(browser, body, overrides, options = {}) {
+async function commentFixture(browser, body, overrides, options = {}, variant = 'extension') {
   const context = await browser.newContext({locale: 'en-US', offline: true, viewport: {width: 900, height: 650}});
   const initial = {...settings, captions: false, chat: false, ...overrides};
-  await context.addInitScript({content: `(${mock})(${JSON.stringify(initial)}, ${JSON.stringify(options)});\n${extension('track.js')}\n${extension('content.js')}`});
+  await context.addInitScript({content: `(${mock})(${JSON.stringify(initial)}, ${JSON.stringify(options)});\n${extension('track.js', variant)}\n${extension('content.js', variant)}`});
   await context.route('**/*', route => new URL(route.request().url()).origin === origin
     ? route.fulfill({contentType: 'text/html', body}) : route.abort());
   return context;
+}
+
+const collapsedComment = 'The preview already contains the full fixture comment. '.repeat(40).trim();
+
+function collapsedCommentFixture(shorts, variant) {
+  return `<!doctype html><style>
+    body { margin: 0; ${shorts ? 'height: 0; overflow: hidden;' : ''} }
+    ytd-engagement-panel-section-list-renderer, ytd-comments, ytd-comment-view-model { display: block; }
+    [hidden], [visibility="ENGAGEMENT_PANEL_VISIBILITY_HIDDEN"] { display: none !important; }
+    #comment-panel { ${shorts ? 'position: fixed; top: 65px; right: 75px;' : 'margin: 20px;'} width: 320px; }
+    #collapsed-expander { display: block; position: relative; overflow: hidden; max-height: 42px; }
+    #collapsed-expander #content-text { display: block; }
+    #expand-comment { position: absolute; right: 0; bottom: 0; }
+    #clipped-replies { height: 0; overflow: hidden; }
+    ${extension('content.css', variant)}
+  </style><body>
+    <button id="close-comments">Close comments</button>
+    <ytd-engagement-panel-section-list-renderer id="comment-panel" target-id="engagement-panel-comments-section" visibility="ENGAGEMENT_PANEL_VISIBILITY_EXPANDED">
+      <ytd-comments id="comments">
+        <ytd-comment-view-model id="long-comment">
+          <ytd-expander id="collapsed-expander" collapsed>
+            <span id="content-text">${collapsedComment}</span>
+            <button id="expand-comment">Read more</button>
+          </ytd-expander>
+          <div hidden><ytd-comment-view-model><span id="content-text">Hidden fixture reply</span></ytd-comment-view-model></div>
+          <div id="clipped-replies"><ytd-comment-view-model><span id="content-text">Clipped fixture reply</span></ytd-comment-view-model></div>
+        </ytd-comment-view-model>
+      </ytd-comments>
+    </ytd-engagement-panel-section-list-renderer>
+    <script>
+      window.expandClicks = 0;
+      document.querySelector('#expand-comment').addEventListener('click', () => { window.expandClicks++; });
+      document.querySelector('#close-comments').addEventListener('click', () => {
+        document.querySelector('#comment-panel').setAttribute('visibility', 'ENGAGEMENT_PANEL_VISIBILITY_HIDDEN');
+      });
+      window.translationChanges = [];
+      new MutationObserver(records => {
+        for (const record of records) {
+          for (const node of record.addedNodes) {
+            if (node.matches?.('.tubelens-pc-translating')) window.translationChanges.push('ring added');
+            if (node.matches?.('.tubelens-pc-result')) window.translationChanges.push('result added');
+          }
+          for (const node of record.removedNodes) {
+            if (node.matches?.('.tubelens-pc-translating')) window.translationChanges.push('ring removed');
+          }
+        }
+      }).observe(document.body, {childList: true, subtree: true});
+    </script>
+  </body>`;
+}
+
+for (const variant of ['extension', 'firefox']) {
+  test(`${variant} translates collapsed long comments and keeps the ring through a busy retry`, {timeout: 30000}, async t => {
+    const browser = await chromium.launch({executablePath: process.env.TL_BROWSER, headless: true, args: ['--host-resolver-rules=MAP * ~NOTFOUND']});
+    t.after(() => browser.close());
+    for (const shorts of [false, true]) {
+      const target = shorts ? `${origin}/shorts/fixture-video` : url;
+      const context = await commentFixture(browser, collapsedCommentFixture(shorts, variant),
+        {dual: false}, {busyFirstComment: true}, variant);
+      try {
+        const page = await context.newPage();
+        page.setDefaultTimeout(5000);
+        const errors = [];
+        page.on('pageerror', error => errors.push(String(error)));
+        const light = page.locator('body > .tubelens-pc-translating');
+        const result = page.locator('#long-comment .tubelens-pc-result');
+        const expander = page.locator('#collapsed-expander');
+        for (const closeDuringCooldown of [false, true]) {
+          await page.goto(target);
+          await page.waitForFunction(() => Number.isFinite(window.commentBusyAt));
+          await light.waitFor();
+          assert.ok(await expander.evaluate(node => node.scrollHeight > node.clientHeight));
+          assert.deepEqual(await commentBatches(page), [[collapsedComment]]);
+          await page.waitForFunction(() => performance.now() >= window.commentBusyAt + 750);
+          assert.ok(await light.isVisible());
+          assert.deepEqual(await page.evaluate(() => window.translationChanges), ['ring added']);
+          assert.deepEqual(await commentBatches(page), [[collapsedComment]]);
+
+          if (closeDuringCooldown) {
+            await page.getByRole('button', {name: 'Close comments'}).click();
+            await light.waitFor({state: 'detached', timeout: 1000});
+            await page.waitForFunction(() => performance.now() >= window.commentBusyAt + 2600);
+            assert.deepEqual(await commentBatches(page), [[collapsedComment]]);
+            assert.equal(await result.count(), 0);
+            assert.deepEqual(await page.evaluate(() => window.translationChanges), ['ring added', 'ring removed']);
+          } else {
+            await page.waitForFunction(() => typeof window.releaseRetriedComment === 'function');
+            assert.ok(await page.evaluate(() => window.retriedCommentAt - window.commentBusyAt >= 1950));
+            assert.ok(await light.isVisible());
+            assert.equal(await result.count(), 0);
+            assert.deepEqual(await commentBatches(page), [[collapsedComment], [collapsedComment]]);
+            await page.evaluate(() => window.releaseRetriedComment());
+            await result.waitFor();
+            await light.waitFor({state: 'detached'});
+            assert.equal(await result.textContent(), `Translated ${collapsedComment}`);
+            assert.equal(await result.evaluate(node => node.closest('ytd-expander') === null), true);
+            assert.notEqual(await expander.getAttribute('collapsed'), null);
+            assert.deepEqual(await page.evaluate(() => window.translationChanges), ['ring added', 'result added', 'ring removed']);
+          }
+          assert.equal(await page.evaluate(() => window.expandClicks), 0);
+        }
+        assert.deepEqual(errors, []);
+      } finally {
+        await context.close();
+      }
+    }
+  });
 }
 
 const reel = id => `<ytd-reel-video-renderer id="${id}" ${id === 'first' ? 'is-active' : ''}>
@@ -837,4 +954,23 @@ test('a malformed comment response recovers in smaller batches and still transla
   } finally {
     await browser.close();
   }
+});
+
+test('multi-part collapsed comments respect request limits and render all parts before going idle', {timeout: 15000}, async t => {
+  const browser = await chromium.launch({executablePath: process.env.TL_BROWSER, headless: true, args: ['--host-resolver-rules=MAP * ~NOTFOUND']});
+  t.after(() => browser.close());
+  const value = collapsedComment + ' ' + 'More of the same visible comment. '.repeat(150).trim();
+  const body = collapsedCommentFixture(true, 'extension').replace(collapsedComment, value);
+  const context = await commentFixture(browser, body, {}, {});
+  const page = await context.newPage();
+  await page.goto(origin + '/shorts/fixture-video');
+  const result = page.locator('#long-comment .tubelens-pc-result');
+  await result.waitFor({timeout: 6000});
+  const batches = await commentBatches(page);
+  assert.equal(batches.length, 2);
+  assert.ok(batches.every(batch => batch.join('').length <= 6000));
+  assert.equal(batches.flat().join(' '), value);
+  assert.equal(await result.textContent(), batches.flat().map(text => 'Translated ' + text).join(' '));
+  assert.equal(await page.evaluate(() => window.expandClicks), 0);
+  assert.equal(await page.locator('.tubelens-pc-translating').count(), 0);
 });

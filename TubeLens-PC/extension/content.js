@@ -143,8 +143,11 @@
   const deferred = new Map();
   const requests = new Set();
   let light;
+  let commentWork = false;
+  let commentRetryUntil = 0;
+  const echoed = new Set();
   function syncLight() {
-    if (!requests.size || document.hidden) {
+    if ((!requests.size && !commentWork) || document.hidden) {
       light?.remove();
       light = null;
       return;
@@ -232,19 +235,30 @@
             deferred.set(batch[0], Date.now() + 60000);
             if (deferred.size > 64) deferred.delete(deferred.keys().next().value);
           }
-          cooldown.set(kind, Date.now() + 650);
+          commentRetryUntil = Date.now() + 650;
+          cooldown.set(kind, commentRetryUntil);
           return false;
         }
         const wait = kind === 'comments' && response?.error === 'busy' ? 2000 : 30000;
         cooldown.set(kind, Date.now() + Math.max(wait, retryAfterMs));
+        if (kind === 'comments') commentRetryUntil = response?.error === 'busy' ? cooldown.get(kind) : 0;
         return response?.error === 'busy' || response?.error === 'quota' ? response.error : false;
       }
       if (kind === 'comments') {
         stats.state = 'ok';
+        commentRetryUntil = 0;
         if (batch.length >= commentBatch) commentBatch = Math.min(MAX_LINES, commentBatch + 1);
       }
       for (const [index, value] of batch.entries()) {
-        cache.set(key(kind, value), response.translations[index].trim());
+        const translated = response.translations[index].trim();
+        // If a model copied an obviously foreign sentence, give it one
+        // isolated attempt. Names, links and same-language rows are normal.
+        if (kind === 'comments' && translated === value && !echoed.has(value) && foreignSentence(value)) {
+          echoed.add(value);
+          if (echoed.size > 128) echoed.delete(echoed.values().next().value);
+          continue;
+        }
+        cache.set(key(kind, value), translated);
         if (cache.size > 1600) cache.delete(cache.keys().next().value);
       }
       return true;
@@ -347,6 +361,9 @@
     generation++;
     stats = newStats();
     deferred.clear();
+    echoed.clear();
+    commentWork = false;
+    commentRetryUntil = 0;
     commentBatch = MAX_LINES;
     if (!keepTrack) track = null;
     captureWindow = 0;
@@ -446,6 +463,35 @@
     }
   }
 
+  function foreignSentence(value) {
+    const text = value.replace(/(?:https?:\/\/|www\.)\S+|[@#]\S+/gu, '');
+    const script = {ko:/\p{Script=Hangul}/u, ja:/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u,
+      'zh-Hans':/\p{Script=Han}/u, 'zh-Hant':/\p{Script=Han}/u, ru:/\p{Script=Cyrillic}/u,
+      hi:/\p{Script=Devanagari}/u, ar:/\p{Script=Arabic}/u, th:/\p{Script=Thai}/u}[current.target] || /\p{Script=Latin}/u;
+    return !script.test(text) && (text.match(/\p{L}/gu)?.length || 0) >= 12;
+  }
+
+  function commentParts(value) {
+    if (!value || value.length > 20000 || reader.sensitiveSocialText(value)) return [];
+    if (value.length <= MAX_TEXT) return [value];
+    const parts = [];
+    while (value.length > 4000) {
+      let end = value.lastIndexOf(' ', 4000);
+      if (end < 2200) end = /[\uD800-\uDBFF]/.test(value[3999]) ? 3999 : 4000;
+      parts.push(value.slice(0, end));
+      value = value.slice(end).trimStart();
+    }
+    if (value) parts.push(value);
+    return parts;
+  }
+
+  function commentText(node) {
+    if (!node.querySelector('button,[role="button"],[hidden],.tubelens-pc-result,.kbt-output')) return normalize(node.textContent);
+    const copy = node.cloneNode(true);
+    copy.querySelectorAll('button,[role="button"],[hidden],.tubelens-pc-result,.kbt-output').forEach(n => n.remove());
+    return normalize(copy.textContent);
+  }
+
   function visibleComment(source) {
     if (visible(source)) return true;
     // Absolute panels may escape a zero-height overflow ancestor. Ask the
@@ -453,10 +499,16 @@
     if (!source.checkVisibility?.({opacityProperty: true, visibilityProperty: true}) ||
         source.closest('[hidden]')) return false;
     const rect = source.getBoundingClientRect();
-    const x = (Math.max(0, rect.left) + Math.min(innerWidth, rect.right)) / 2;
-    const y = (Math.max(0, rect.top) + Math.min(innerHeight, rect.bottom)) / 2;
-    return rect.width > 0 && rect.height > 0 && x >= 0 && x < innerWidth && y >= 0 && y < innerHeight &&
-      source.contains(document.elementFromPoint(x, y));
+    // For line-clamped text the center of the full box can be many
+    // screens below the visible preview. Hit-test only inside its clip.
+    const clip = source.closest('ytd-expander,ytd-text-inline-expander')?.getBoundingClientRect();
+    const left = Math.max(0, rect.left, clip?.width ? clip.left : 0);
+    const right = Math.min(innerWidth, rect.right, clip?.width ? clip.right : innerWidth);
+    const top = Math.max(0, rect.top, clip?.height ? clip.top : 0);
+    const bottom = Math.min(innerHeight, rect.bottom, clip?.height ? clip.bottom : innerHeight);
+    if (right <= left || bottom <= top) return false;
+    return [top + Math.min(6, (bottom-top)/2), (top+bottom)/2, bottom - 1].some(y =>
+      source.contains(document.elementFromPoint((left+right)/2, y)));
   }
 
   const commentList = 'ytd-comments, ytm-comments, ytm-engagement-panel, ytm-engagement-panel-section-list-renderer, #comments';
@@ -481,19 +533,22 @@
     let ahead = 0;
     for (const {node} of nearby.sort((a, b) => a.top - b.top)) {
       if (ahead >= 6 || candidates.size >= commentBatch) break;
-      const value = normalize(node.textContent);
-      if (!value || value.length > 1800 || reader.sensitiveSocialText(value)) continue;
+      const parts = commentParts(commentText(node));
+      if (!parts.length) continue;
       // Cached rows consume the lookahead limit too. A stationary viewport
       // must not progressively crawl the rest of the thread.
       ahead++;
-      if (!cache.has(key('comments', value)) && !(deferred.get(value) > Date.now())) candidates.add(value);
+      for (const value of parts) {
+        if (candidates.size >= commentBatch) break;
+        if (!cache.has(key('comments', value)) && !(deferred.get(value) > Date.now())) candidates.add(value);
+      }
     }
   }
 
   function scanSocial(kind) {
     const chat = kind === 'chat';
     for (const [source, entry] of mounted) {
-      if (entry.kind === kind && (!mode(kind) || !source.isConnected || !entry.node.isConnected || entry.value !== normalize(source.textContent) ||
+      if (entry.kind === kind && (!mode(kind) || !source.isConnected || !entry.node.isConnected || entry.value !== (chat ? normalize(source.textContent) : commentText(source)) ||
           (chat && (!source.matches(selectors.chat) ||
             (chatOriginalFirst() ? source.nextElementSibling : source.previousElementSibling) !== entry.node)))) {
         releaseSocial(source, entry);
@@ -528,27 +583,42 @@
       }
       if (source.closest('.tubelens-pc-result') || !(chat ? visible(source.closest(chatRows) || source) : visibleComment(source))) continue;
       if (!chat) stats.visible++;
-      const value = normalize(source.textContent);
-      if (!value || value.length > 1800 || reader.sensitiveSocialText(value)) continue;
-      if (!cache.has(key(kind, value))) {
-        if (candidates.size < (chat ? MAX_LINES : commentBatch) && (chat || !(deferred.get(value) > Date.now()))) candidates.add(value);
+      const value = chat ? normalize(source.textContent) : commentText(source);
+      const parts = chat ? (value && value.length <= 1800 && !reader.sensitiveSocialText(value) ? [value] : []) : commentParts(value);
+      if (!parts.length) continue;
+      const missing = parts.filter(part => !cache.has(key(kind, part)));
+      if (missing.length) {
+        for (const part of missing) {
+          if (candidates.size >= (chat ? MAX_LINES : commentBatch)) break;
+          if (chat || !(deferred.get(part) > Date.now())) candidates.add(part);
+        }
         continue;
       }
-      const translation = cache.get(key(kind, value));
+      const translation = parts.map(part => cache.get(key(kind, part))).join(' ');
       if (!translation || translation === value) continue;
       const node = chat ? makeText('span', 'tubelens-pc-result tubelens-pc-chat-result', translation) : resultBlock(translation);
-      const anchor = chat ? source : source.closest('ytd-expander') || source;
+      const anchor = chat ? source : source.closest('ytd-expander,ytd-text-inline-expander') || source;
       if (chat) {
         node.lang = current.target;
         arrangeChat(source, node);
       } else {
-        arrangeResult(source, node, anchor, source);
+        arrangeResult(source, node, anchor);
       }
       mounted.set(source, {node, kind, value, anchor});
       if (!chat) { stats.shown++; stats.visible--; }
     }
     if (lookAhead) addUpcoming(sources, active, candidates);
-    if (candidates.size) void translate(kind, [...candidates]);
+    if (!chat) {
+      // Keep a single light between batches until the next DOM pass
+      // actually mounts the result. Long failures and quotas are not work.
+      const until = cooldown.get(kind) || 0;
+      commentWork = candidates.size > 0 && (until <= Date.now() || until === commentRetryUntil);
+      syncLight();
+    }
+    if (candidates.size) {
+      const retry = !chat && [...candidates].find(value => echoed.has(value));
+      void translate(kind, retry ? [retry] : [...candidates]);
+    }
   }
 
   function paintCaptions() {
@@ -803,7 +873,7 @@
       for (const [source, {node, kind, anchor}] of mounted) {
         if (!source.isConnected) continue;
         if (kind === 'chat') arrangeChat(source, node);
-        else arrangeResult(source, node, anchor, source);
+        else arrangeResult(source, node, anchor);
       }
       for (const [source, entry] of manual) {
         if (source.isConnected && entry.result?.classList.contains('tubelens-pc-result')) arrangeManual(source, entry);

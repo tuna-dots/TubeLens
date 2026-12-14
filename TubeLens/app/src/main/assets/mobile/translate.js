@@ -5,11 +5,23 @@ const TubeLensTranslate=(()=>{
   const localizedLabels={"en":{"on":"Translating…","limit":"Check your usage and rate limits.","error":"Check your connection, credentials and model permissions.","label":"Translation settings"},"ko":{"on":"번역 중…","limit":"사용량과 요청 한도를 확인하세요.","error":"연결 상태와 인증 정보, 모델 권한을 확인하세요.","label":"번역 설정"},"ja":{"on":"翻訳中…","limit":"使用量とリクエスト制限を確認してください。","error":"接続、認証情報、モデルの権限を確認してください。","label":"翻訳設定"},"zh-Hans":{"on":"翻译中…","limit":"请检查用量和请求限制。","error":"请检查连接、凭据和模型权限。","label":"翻译设置"},"zh-Hant":{"on":"翻譯中…","limit":"請檢查用量和請求限制。","error":"請檢查連線、憑證和模型權限。","label":"翻譯設定"},"es":{"on":"Traduciendo…","limit":"Revisa el consumo y los límites.","error":"Revisa la conexión, credenciales y permisos del modelo.","label":"Ajustes de traducción"},"pt":{"on":"Traduzindo…","limit":"Confira o uso e os limites.","error":"Confira a conexão, credenciais e permissões do modelo.","label":"Configurações de tradução"},"de":{"on":"Wird übersetzt…","limit":"Nutzung und Limits prüfen.","error":"Verbindung, Anmeldedaten und Modellrechte prüfen.","label":"Übersetzung"},"fr":{"on":"Traduction…","limit":"Vérifiez la consommation et les limites.","error":"Vérifiez la connexion, les identifiants et les droits du modèle.","label":"Réglages de traduction"},"ru":{"on":"Перевод…","limit":"Проверьте расход и лимиты.","error":"Проверьте подключение, учетные данные и доступ к модели.","label":"Настройки перевода"},"it":{"on":"Traduzione…","limit":"Controlla utilizzo e limiti.","error":"Verifica connessione, credenziali e autorizzazioni del modello.","label":"Impostazioni di traduzione"},"tr":{"on":"Çevriliyor…","limit":"Kullanımı ve sınırları kontrol edin.","error":"Bağlantıyı, kimlik bilgilerini ve model izinlerini kontrol edin.","label":"Çeviri ayarları"},"ar":{"on":"جارٍ الترجمة…","limit":"تحقق من الاستخدام والحدود.","error":"تحقق من الاتصال وبيانات الدخول وأذونات النموذج.","label":"إعدادات الترجمة"},"vi":{"on":"Đang dịch…","limit":"Kiểm tra mức dùng và giới hạn.","error":"Kiểm tra kết nối, thông tin xác thực và quyền dùng mô hình.","label":"Cài đặt dịch"},"id":{"on":"Menerjemahkan…","limit":"Periksa penggunaan dan batas.","error":"Periksa koneksi, kredensial dan izin model.","label":"Setelan terjemahan"},"hi":{"on":"अनुवाद जारी है…","limit":"उपयोग और सीमाएँ जाँचें।","error":"कनेक्शन, लॉगिन और मॉडल की अनुमतियाँ जाँचें।","label":"अनुवाद सेटिंग"},"th":{"on":"กำลังแปล…","limit":"ตรวจสอบการใช้งานและขีดจำกัด","error":"ตรวจสอบการเชื่อมต่อ ข้อมูลเข้าสู่ระบบ และสิทธิ์โมเดล","label":"การตั้งค่าการแปล"}};
   const rowLinks=new Map(),retryCommentAt=new Map();
   let socialRoot=null,visibleCommentsWaiting=false,commentBatch=12;
+  let pendingSince=0,lastPendingReport=0,commentBusySince=0;
+  const commentRetryWindow=12000;
   let cc,layer,identity='',timeline=null,activeTrack='',lastDisplay='';
   let serial=0,lastSocial=0,quietUntil=0,issue='',lastReport=0,lastRowsReport=0,nextRows=0;
   let visible=true,reading=true,refreshAt=0,trackSince=0;
   const pathId=()=>videoId(new URL(location.href));
   const enabled=()=>opts.on&&visible&&reading&&!document.hidden&&innerWidth>0;
+  function commentPending(pending,now=Date.now()){
+    if(!pending){
+      if(!lastPendingReport)return;
+      lastPendingReport=0;
+    }else{
+      if(now-lastPendingReport<900)return;
+      lastPendingReport=now;
+    }
+    TubeLens.send('commentPending',{epoch:opts.epoch,active:pending});
+  }
   const target=()=>opts.target||'ko';
   const key=(cat,lang,text)=>target()+'\n'+cat+'\n'+lang+'\n'+text;
   const get=(cat,lang,text)=>cache.get(key(cat,lang,text));
@@ -22,6 +34,8 @@ const TubeLensTranslate=(()=>{
   function forget(){
     for(const batch of inflight.values())clearTimeout(batch.timeout);
     inflight.clear();waiting.clear();retryCommentAt.clear();commentBatch=12;quietUntil=0;issue='';lastSocial=0;
+    commentBusySince=0;
+    commentPending(false);
   }
   function send(cat,lang,candidates){
     if(!enabled()||!opts[cat]||inflight.size>=(opts.localModel?1:2)||Date.now()<quietUntil)return;
@@ -67,6 +81,10 @@ const TubeLensTranslate=(()=>{
     while(cache.size>1400)cache.delete(cache.keys().next().value);
     if(batch.cat==='comments'&&filled===batch.keys.length&&filled>=commentBatch)commentBatch=Math.min(12,commentBatch+1);
     const note=split?'':msg.note||'';
+    if(batch.cat==='comments'){
+      if(note==='busy')commentBusySince||=Date.now();
+      else commentBusySince=0;
+    }
     if(msg.wait)quietUntil=Math.max(quietUntil,Date.now()+Math.min(65000,msg.wait));
     issue=note==='busy'?'':note;
     TubeLens.log('llm result '+batch.cat+' items='+filled+' state='+(note||'ok')+' wait='+msg.wait);
@@ -192,21 +210,54 @@ const TubeLensTranslate=(()=>{
     }
     state.styles.length=0;
   }
-  function restoreAll(){for(const node of rowLinks.keys())restore(node);socialRoot=null;visibleCommentsWaiting=false;}
-  function sourceText(node){
+  function restoreAll(){
+    for(const node of rowLinks.keys())restore(node);
+    socialRoot=null;visibleCommentsWaiting=false;pendingSince=0;commentPending(false);
+  }
+  const commentRenderer='ytd-comment-view-model,ytd-comment-renderer,ytm-comment-renderer,ytm-comment-view-model';
+  const commentExpander='ytd-expander,ytd-text-inline-expander,ytm-expandable-text,ytm-expandable-text-renderer,yt-expandable-text';
+  const commentAnchor=node=>{
+    const row=node.closest(commentRenderer),expander=node.closest(commentExpander);
+    return row&&row.contains(expander)?expander:node;
+  };
+  function readText(node,includeHidden=false){
     if(!node||node.closest('textarea,input,[contenteditable=true],[contenteditable=""],[role=textbox],form'))return '';
     const copy=node.cloneNode(true);
-    for(const attachment of copy.querySelectorAll('.tl-comment-gif'))attachment.remove();
     for(const img of copy.querySelectorAll('img[alt]'))img.replaceWith(img.alt);
-    for(const skip of copy.querySelectorAll('button,[hidden],script,style,.tubelens-result'))skip.remove();
+    for(const skip of copy.querySelectorAll('button,[role=button],script,style,.tubelens-result,.tl-comment-gif,' + commentRenderer + ',ytd-comment-replies-renderer,ytm-comment-replies-renderer'+(includeHidden?'':',[hidden],[aria-hidden=true],[inert]')))skip.remove();
     return (copy.textContent||'').replace(/\u200b|\ufeff/g,'').replace(/[ \t]+/g,' ').trim().normalize('NFC');
+  }
+  function sourceText(node,chat){
+    const preview=readText(node);
+    if(chat)return preview;
+    const anchor=commentAnchor(node);
+    if(!anchor.matches(commentExpander))return preview;
+    const prefix=preview.replace(/[.…\s]+$/u,'');
+    const owner=node.closest(commentRenderer);
+    let source=preview;
+    // Full text may already be in a sibling or a hidden fragment of the body.
+    const bodies=anchor.querySelectorAll('#content-text,#expanded,#expanded-content,[slot=content],[slot=expanded],.comment-text,.YtmCommentRendererText,.yt-core-attributed-string[role=text]');
+    for(const body of bodies){
+      if(body===node||body.contains(node))continue;
+      if(body.closest(commentRenderer)!==owner)continue;
+      const full=readText(body,true);
+      if(full.length>source.length&&(!prefix||full.startsWith(prefix)))source=full;
+    }
+    if(source===preview){
+      const full=readText(node,true);
+      if(!prefix||full.startsWith(prefix))source=full;
+    }
+    return source;
   }
   function attach(node,source,value,chat){
     if(!node.isConnected||!value||value===source)return;
-    const anchor=chat?node:node.closest('ytd-expander,ytd-text-inline-expander')||node;
+    const wrapper=chat?node:commentAnchor(node);
+    // Keep the text pair together above attachments when the wrapper cannot clip it.
+    const anchor=wrapper!==node&&node.nextElementSibling?.matches('img,video,picture,.tl-comment-gif')&&
+      !wrapper.hasAttribute('collapsed')&&getComputedStyle(wrapper).overflowY==='visible'?node:wrapper;
     const previous=rowLinks.get(node);
     if(previous?.added.isConnected&&previous.source===source&&
-        (previous.mode==='primary'?previous.added.previousElementSibling===node:previous.added.nextElementSibling===anchor))return;
+        (previous.mode==='primary'?previous.added.previousElementSibling===anchor:previous.added.nextElementSibling===anchor))return;
     restore(node);
     const result=node.ownerDocument.createElement('span');
     result.className='tubelens-result';result.lang=target();result.dir='auto';
@@ -227,7 +278,7 @@ const TubeLensTranslate=(()=>{
       state.styles.push({property,old,priority,applied:node.style.getPropertyValue(property)});
     };
     // Keep the site's original nodes, links, emoji, image and reply controls.
-    if(originalFirst)node.after(result);
+    if(originalFirst)anchor.after(result);
     else anchor.before(result);
     node.setAttribute('data-tubelens-source',state.mode);
     result.toggleAttribute('data-tubelens-secondary',originalFirst);
@@ -253,8 +304,8 @@ const TubeLensTranslate=(()=>{
     chat:LIVE_CHAT_ROWS.split(',').map(r=>r+' #message').join(',')
   };
   const hiddenDiscussion='[hidden],[inert],[aria-hidden=true]';
-  function rowView(node,linked){
-    const view=!opts.dual&&linked?.added.isConnected?linked.added:node;
+  function rowView(node,linked,chat){
+    const view=!opts.dual&&linked?.added.isConnected?linked.added:chat?node:commentAnchor(node);
     if(!view.getClientRects().length&&view.ownerDocument.defaultView.getComputedStyle(view).display==='contents')
       return view.firstElementChild||view.parentElement||view;
     return view;
@@ -289,6 +340,7 @@ const TubeLensTranslate=(()=>{
     const nodes=Array.from(root.querySelectorAll(selectors[kind]));
     if(chat)nodes.reverse();
     const eligible=new Set(),items=[],distinct=chat?new Set():null;
+    const anchors=new Set();
     const check=now-lastRowsReport>5000&&TubeLens.debug;let inView=0,unclipped=0,read=0;
     let count=0,visibleComment=null,visibleTop=Infinity;
     for(const node of nodes){
@@ -297,20 +349,23 @@ const TubeLensTranslate=(()=>{
       if(chat?(count>=48||distinct.size>=28):count>=28)break;
       const linked=rowLinks.get(node);
       if(linked&&!linked.added.isConnected)restore(node);
-      const view=rowView(node,linked);
+      if(!chat&&node.closest(hiddenDiscussion))continue;
+      const anchor=chat?node:commentAnchor(node);
+      if(anchors.has(anchor))continue;
+      const view=rowView(node,linked,chat);
       const rect=view.getBoundingClientRect();
       if(rect.bottom<=0||rect.top>=view.ownerDocument.defaultView.innerHeight||!rect.width||!rect.height)continue;
       inView++;
       if(!visibleChat(view,chat?undefined:root))continue;
       unclipped++;
       if(!chat&&TubeLens.watch&&rect.bottom<=root.getBoundingClientRect().top)continue;
-      if(chat&&rect.bottom<38||!chat&&node.closest(hiddenDiscussion))continue;
+      if(chat&&rect.bottom<38)continue;
       if(!chat&&rect.top<visibleTop){visibleComment=view;visibleTop=rect.top;}
-      const source=sourceText(node);
+      const source=sourceText(node,chat);
       if(source)read++;
       if(linked&&linked.source!==source)restore(node);
       if(!source||!worth(source)||sensitiveSocialText(source))continue;
-      count++;eligible.add(node);
+      count++;eligible.add(node);anchors.add(anchor);
       const value=get(kind,'',source);
       if(value)attach(node,source,value,chat);
       else if(!distinct?.has(source))items.push(chat?source:{source,top:rect.top});
@@ -318,9 +373,11 @@ const TubeLensTranslate=(()=>{
     }
     for(const [node,saved] of rowLinks){
       if(!node.isConnected||!root.contains(node)||!saved.added.isConnected||
-          (!eligible.has(node)&&(rowLinks.size>48||sourceText(node)!==saved.source)))restore(node);
+          (!eligible.has(node)&&(anchors.has(saved.anchor)||rowLinks.size>48||sourceText(node,saved.chat)!==saved.source)))restore(node);
     }
     if(chat){
+      pendingSince=0;
+      commentPending(false,now);
       if(now-lastSocial>=(items.length>=8?1800:3900)&&items.length)send(kind,'',items);
     }else{
       for(const [k,retryAt] of retryCommentAt)if(now>=retryAt)retryCommentAt.delete(k);
@@ -330,6 +387,15 @@ const TubeLensTranslate=(()=>{
       };
       const visibleItems=items.sort((a,b)=>a.top-b.top).map(item=>item.source).filter(available);
       visibleCommentsWaiting=visibleItems.length>0;
+      const canRetry=now>=quietUntil||(!issue&&quietUntil-now<=commentRetryWindow);
+      const keys=items.map(({source})=>key(kind,'',source));
+      const working=keys.some(k=>waiting.has(k));
+      const pending=working||keys.some(k=>{
+        return canRetry&&(retryCommentAt.get(k)||0)-now<=3000;
+      });
+      pendingSince=pending?pendingSince||now:0;
+      const shortBusy=!commentBusySince||now-commentBusySince<commentRetryWindow;
+      commentPending(shortBusy&&pending&&(working||now-pendingSince<commentRetryWindow),now);
       if(now-lastSocial>=700&&inflight.size<(opts.localModel?1:2)&&now>=quietUntil){
         const ahead=[];
         if(opts.commentAhead===true&&allowAhead&&visibleComment&&(visibleItems.length||!inflight.size)){
@@ -337,12 +403,12 @@ const TubeLensTranslate=(()=>{
           if(near){
             const seen=new Set(visibleItems);
             let nearby=0;
-            const nearbyRows=nodes.filter(node=>!eligible.has(node)&&!node.closest(hiddenDiscussion))
-              .map(node=>({node,top:near(rowView(node,rowLinks.get(node)))}))
+            const nearbyRows=nodes.filter(node=>!anchors.has(commentAnchor(node))&&!node.closest(hiddenDiscussion))
+              .map(node=>({node,top:near(rowView(node,rowLinks.get(node),false))}))
               .filter(row=>Number.isFinite(row.top)).sort((a,b)=>a.top-b.top);
             for(const {node} of nearbyRows){
               if(nearby>=6)break;
-              const source=sourceText(node);
+              const source=sourceText(node,false);
               if(!worth(source)||sensitiveSocialText(source)||seen.has(source))continue;
               seen.add(source);nearby++;
               if(!get(kind,'',source)&&available(source))ahead.push(source);
@@ -370,7 +436,7 @@ const TubeLensTranslate=(()=>{
   }
   function tick(){
     const now=Date.now();
-    if(!enabled()||!document.body||!cc)return;
+    if(!enabled()||!document.body||!cc){pendingSince=0;commentPending(false);return;}
     try{
       const id=pathId();
       if(id!==identity){
@@ -409,12 +475,16 @@ const TubeLensTranslate=(()=>{
       cc?.update?.();
       activeTrack='';nextRows=0;
     }
-    if(m.op==='show')visible=!!m.value||TubeLens.watch&&!!m.inline;
-    if(m.op==='reading')reading=!!m.value;
+    if(m.op==='show'||m.op==='reading'){
+      if(m.op==='show')visible=!!m.value||TubeLens.watch&&!!m.inline;
+      else reading=!!m.value;
+      nextRows=0;
+    }
     if(m.op==='result')receive(m);
     if(m.op==='config'||m.op==='show'||m.op==='reading')tick();
   });
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();});
+  document.addEventListener('visibilitychange',tick);
+  window.addEventListener('pagehide',()=>commentPending(false));
   document.addEventListener('scroll',event=>{
     if(opts.comments&&socialRoot?.contains(event.target))nextRows=0;
   },{capture:true,passive:true});

@@ -10,7 +10,7 @@ test.before(async()=>{
 });
 test.after(async()=>{await browser?.close()});
 
-async function fixture(t,{shorts=false,ahead=true,local=false,captions=false,reorder=false}={}){
+async function fixture(t,{shorts=false,ahead=true,local=false,captions=false,reorder=false,collapsed=false}={}){
   const page=await browser.newPage({viewport:{width:400,height:700},offline:true});
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
@@ -18,7 +18,18 @@ async function fixture(t,{shorts=false,ahead=true,local=false,captions=false,reo
   const row=(text,attrs='')=>shorts?
     '<ytm-comment-renderer '+attrs+'><div class="comment-text">'+text+'</div></ytm-comment-renderer>':
     '<ytd-comment-view-model '+attrs+'><div id="content-text">'+text+'</div></ytd-comment-view-model>';
-  const rows='<div style="height:205px"></div>'+
+  const expander=shorts?'ytm-expandable-text':'ytd-text-inline-expander';
+  const collapsedRow=(id,text,full)=>{
+    const renderer=shorts?'ytm-comment-renderer':'ytd-comment-view-model';
+    return '<'+renderer+'><'+expander+' id="'+id+'" style="display:block;height:16px;overflow:hidden">'+
+      '<span '+(shorts?'class="comment-text"':'id="content-text"')+'>'+text+'</span>'+
+      '<span id="expanded" hidden>'+full+'</span><button>Show more</button>'+
+      '</'+expander+'></'+renderer+'>';
+  };
+  const rows=collapsed?
+    collapsedRow('long-comment','Visible opening…','Visible opening and the rest of the long comment.')+
+    collapsedRow('sensitive-comment','Public opening…','Public opening with a private address: author@example.test.'):
+    '<div style="height:205px"></div>'+
     row('Visible first')+row('Visible second')+
     '<div style="height:0;overflow:hidden">'+row('Clipped unrelated')+'</div>'+
     '<div style="height:1px;overflow:auto">'+row('Another scroll pane')+'</div>'+
@@ -26,7 +37,7 @@ async function fixture(t,{shorts=false,ahead=true,local=false,captions=false,reo
     Array.from({length:8},(_,i)=>row('Upcoming comment '+(i+1),
       reorder&&i===6?'style="position:relative;top:-35px"':'')).join('')+
     '<div style="height:300px"></div>'+row('Far below');
-  await page.route('**/*',r=>r.fulfill({contentType:'text/html',body:
+  await page.route('**/*',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:
     '<!doctype html><html data-tubelens-reader="comments" data-ink-reader="comments"><body>'+
     '<style>#pane{display:block;position:fixed;top:110px;left:20px;width:340px;height:240px;overflow:auto}'+
     'ytd-comment-view-model,ytm-comment-renderer{display:block;height:20px}</style>'+
@@ -37,15 +48,20 @@ async function fixture(t,{shorts=false,ahead=true,local=false,captions=false,reo
   await page.goto('https://example.invalid/'+(shorts?'shorts/abcdefghij1':'watch?v=abcdefghij1'));
   await page.evaluate(({shorts,ahead,local,captions})=>{
     window.requests=[];
+    window.pendingReports=[];
     window.nativeReply=(index,{wait=0,note='',items}={})=>{
       const m=requests[index];
       receive({op:'result',epoch:1,batch:m.batch,wait,note,items:items??m.items.map(text=>'Translated '+text)});
     };
     const clip=document.querySelector('video');
     const app={watch:!shorts,debug:true,log(){},rect(){},on(fn){window.receive=fn},video:()=>clip,
-      send(kind,m){if(kind==='translate')requests.push(m)},
+      send(kind,m){
+        if(kind==='translate')requests.push(m);
+        if(kind==='commentPending')pendingReports.push(m.active);
+      },
       options:{on:true,dual:true,epoch:1,comments:true,commentAhead:ahead,localModel:local,captions}};
     window.TubeLens=window.Ink=app;
+    window.options=app.options;
     window.Captions={allowed:()=>true,manual:()=>true,lang:t=>t.languageCode,language:l=>l,generated:()=>false};
     window.track={languageCode:'en'};
   },{shorts,ahead,local,captions});
@@ -153,4 +169,56 @@ test('a malformed cloud comment batch shrinks on a fresh scan without blocking o
   const [first,second]=await requests(p);
   assert.equal(second[1].length,Math.ceil(first[1].length/2));
   assert.deepEqual(second[1].slice(0,2),visible);
+});
+
+test('visible comments keep the pending signal through busy and partial replies',async t=>{
+  const p=await fixture(t,{ahead:false});
+  await waitForBatch(p,1);
+  await p.evaluate(()=>nativeReply(0,{items:[],note:'busy',wait:800}));
+  await waitForBatch(p,2);
+  await p.evaluate(()=>nativeReply(1,{items:['Translated first','']}));
+  await p.waitForFunction(()=>document.querySelector('.tubelens-result,.ink-result')?.textContent==='Translated first');
+  await waitForBatch(p,3);
+  assert.deepEqual((await requests(p))[2],['comments',[visible[1]]]);
+  assert.ok((await p.evaluate(()=>pendingReports)).every(Boolean));
+  await p.evaluate(()=>nativeReply(2));
+  await p.waitForFunction(()=>pendingReports.at(-1)===false);
+  assert.equal(await p.locator('.tubelens-result,.ink-result').count(),2);
+});
+
+test('closing the discussion clears the pending signal for an in-flight request',async t=>{
+  const p=await fixture(t,{shorts:true,ahead:false});
+  await waitForBatch(p,1);
+  await p.evaluate(()=>document.querySelector('#active').hidden=true);
+  await p.waitForFunction(()=>pendingReports.at(-1)===false);
+  await p.evaluate(()=>nativeReply(0));
+  assert.equal(await p.locator('.tubelens-result,.ink-result').count(),0);
+  assert.equal(await p.evaluate(()=>pendingReports.at(-1)),false);
+});
+
+test('a rate-limit response clears the pending signal without marking comments translated',async t=>{
+  const p=await fixture(t,{ahead:false});
+  await waitForBatch(p,1);
+  await p.evaluate(()=>nativeReply(0,{items:[],note:'limit',wait:15000}));
+  await p.waitForFunction(()=>pendingReports.at(-1)===false);
+  assert.equal(await p.locator('.tubelens-result,.ink-result').count(),0);
+});
+
+for(const shorts of [false,true])test((shorts?'Shorts':'Watch')+' translates the loaded full body without expanding',async t=>{
+  const p=await fixture(t,{shorts,ahead:false,collapsed:true});
+  const source='Visible opening and the rest of the long comment.';
+  await waitForBatch(p,1);
+  assert.deepEqual(await requests(p),[['comments',[source]]]);
+  await p.evaluate(()=>nativeReply(0));
+  const translated=p.locator('.tubelens-result,.ink-result');
+  await translated.waitFor();
+  assert.equal(await translated.textContent(),'Translated '+source);
+  assert.equal(await translated.evaluate(n=>n.nextElementSibling?.id),'long-comment');
+  assert.equal(await p.locator('#long-comment #expanded').evaluate(n=>n.hidden),true);
+  await p.evaluate(()=>{
+    options.originalFirst=true;
+    receive({op:'displayOrder'});
+  });
+  assert.equal(await translated.evaluate(n=>n.previousElementSibling?.id),'long-comment');
+  assert.equal(await p.locator('#long-comment #expanded').evaluate(n=>n.hidden),true);
 });

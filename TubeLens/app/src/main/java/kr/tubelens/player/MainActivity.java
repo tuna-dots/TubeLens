@@ -25,8 +25,11 @@ public final class MainActivity extends Activity {
     private MiniBar mini;
     private TranslationRing ring;
     private final Runnable translationActivity=this::syncRing;
-    private void syncRing(){
-        if(ring!=null)ring.active(visible&&!closing&&settings==null&&!immersive()&&app.translator.isTranslating());
+    void syncRing(){
+        if(ring==null)return;
+        BrowserPane pane=player!=null&&!minimized?player:feed;
+        boolean comments=pane!=null&&pane.hasPendingComments();
+        ring.active(visible&&!closing&&settings==null&&!immersive()&&(comments||app.translator.isTranslating()));
     }
     private MiniMotion motion;
     private boolean minimized,closing,overlay,feedFull;
@@ -248,6 +251,7 @@ public final class MainActivity extends Activity {
         boolean grow=animate&&inlineVideo();
         if(feed!=null){feed.send("silence",0);feed.send("reserve",0);}
         minimized=false;
+        syncRing();
         player.setVisibility(View.VISIBLE);
         player.browser.setKeepScreenOn(playing);
         motion.move(player,false,grow,()->{
@@ -265,6 +269,7 @@ public final class MainActivity extends Activity {
         boolean animate=!fullscreen;
         if(fullscreen)fullscreen(false);
         minimized=true;overlay=false;
+        syncRing();
         feed.setVisibility(View.VISIBLE);
         feed.send("show",1);
         refreshBar();
@@ -304,6 +309,7 @@ public final class MainActivity extends Activity {
         BrowserPane former=player;
         player=null;
         playing=false;mediaReady=false;minimized=false;overlay=false;cover=null;
+        syncRing();
         PlayerService.detach(this);
         former.destroy();stack.removeView(former);
         mini.setVisibility(View.GONE);
@@ -369,6 +375,12 @@ public final class MainActivity extends Activity {
     void message(BrowserPane from,JSONObject msg){
         if(closing || (from!=player&&from!=feed))return;
         String kind=msg.optString("kind");
+        if("commentPending".equals(kind)){
+            BrowserPane pane=player!=null&&!minimized?player:feed;
+            from.commentPending(msg.optBoolean("active")&&msg.optInt("epoch",-1)==app.revision.get()
+                &&from==pane&&visible&&settings==null&&!immersive()&&app.allowed("comments"));
+            return;
+        }
         if("translate".equals(kind)||"settings".equals(kind)||"manual".equals(kind)){
             boolean active=from==player?!minimized||inlineVideo()&&"translate".equals(kind)&&"captions".equals(msg.optString("category")):player==null||minimized;
             if(!visible||!active||settings!=null)return;
@@ -453,6 +465,7 @@ public final class MainActivity extends Activity {
     }
     private void sync(){
         if(closing)return;
+        syncRing();
         if(feed!=null)feed.sync();
         if(player!=null)player.sync();
         if(settings!=null)settings.update();

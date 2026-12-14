@@ -47,7 +47,7 @@ async function fixture(t,{on=true,linked=true,width=408,size=1,dual=true,origina
     document.documentElement.style.setProperty('--tubelens-ui',size);
     window.TubeLens={watch:true,debug:false,log(){},on(fn){window.reply=fn},ready(fn){fn()},
       options:{epoch:1,manual:linked,on,dual,originalFirst,localModel},destination(a){if(a)return new URL(a.href,location.href)},
-      send(kind,info){window.messages.push({kind,...info})}};
+      send(kind,info){if(kind!=='commentPending')window.messages.push({kind,...info})}};
     window.done=(index,text,note='')=>{const m=messages[index];reply({op:'manualResult',epoch:m.epoch,batch:m.batch,items:[text],note})};
     window.order=originalFirst=>{TubeLens.options.originalFirst=originalFirst;reply({op:'displayOrder',originalFirst});};
   },{on,linked,size,dual,originalFirst,localModel});
