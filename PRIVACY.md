@@ -14,7 +14,13 @@
 
 이전 영상 버튼을 위해 재생 창의 YouTube 세션 저장소에 최근 영상 주소를 최대 30개 보관합니다. 주소에는 영상 ID와 해당하는 경우 재생목록 ID 및 순서만 포함됩니다. 이 목록은 번역 서비스에 보내지 않습니다.
 
-### 번역에 사용하는 데이터
+### 기기 내 번역
+
+기기 내 번역은 선택 사항입니다. 설치를 누르면 Hugging Face와 해당 CDN에 모델 파일을 요청합니다. 이때 IP 주소와 요청한 모델 등 일반 접속 정보가 전달됩니다. 모델은 파일 크기와 SHA-256을 검사한 후 앱 전용 공간에 저장됩니다. 연결을 해제해도 모델은 남으며 모델 삭제로 제거할 수 있습니다.
+
+기기 내 모드에서는 번역을 위해 원문을 클라우드 서비스에 전송하지 않으며 실패해도 클라우드로 전환하지 않습니다. YouTube 시청과 앱 업데이트 등은 계속 인터넷을 사용합니다. 모드를 바꾸면 기존 로그인·키와 모델 선택은 유지되고 자동 번역이 꺼집니다.
+
+### 클라우드 번역에 사용하는 데이터
 
 - 전송에 동의하고 **번역**을 누르면 선택한 영상 제목 또는 설명을 연결한 번역 서비스로 보냅니다. 자동 번역은 처음에 꺼져 있습니다. 자동 생성 자막은 별도로 허용한 경우에만 번역 대상에 포함합니다. 출력 언어와 같은 자막은 전송하지 않습니다. 자동 번역을 켠 항목에서는 자막의 현재 구간과 앞으로 최대 약 1분, 화면에 보이는 댓글·답글 또는 실시간 채팅 본문을 보낼 수 있습니다.
 - 요청에는 선택한 모델, 대상 언어, 번역 지침, 원문 및 인증 정보가 포함됩니다. 자막 언어와 추론 설정도 적용되는 경우 함께 보냅니다. YouTube 로그인 정보, 쿠키, 시청 기록 및 영상·음성 파일은 번역 요청에서 제외합니다. 원문 안의 닉네임, 링크, 사용자 멘션 및 타임스탬프는 포함될 수 있습니다.
@@ -51,7 +57,13 @@ TubeLens connects directly to YouTube in its embedded browser. Google and YouTub
 
 For the previous-video button, the player keeps up to 30 recent watch links in YouTube session storage for that player window. Each link includes the video ID and, where applicable, the playlist ID and position. TubeLens does not send this list to translation services.
 
-### Data used for translation
+### On-device translation
+
+On-device translation is optional. When you install a model, Hugging Face and its CDN receive a request for that model and connection information such as your IP address. TubeLens checks the file size and SHA-256 before installation in private app storage. Disconnecting keeps the file. Use Delete to remove it.
+
+Local translation does not send text to a cloud translator or fall back to one on failure. YouTube playback and app updates still use the internet. Switching modes keeps saved credentials and model choices and disables automatic translation.
+
+### Data used for cloud translation
 
 - After you consent, selecting **Translate** sends the chosen title or description to the connected translation service. Automatic translation starts off. Auto-generated captions are eligible only if you allow them. Captions in the target language are not sent. When you enable translation for a category, TubeLens can send captions from the current position and up to about one minute ahead, visible comments and replies, or live chat message text.
 - Requests contain the selected model, target language, translation instructions, source text and credentials for the connected service. Caption language and reasoning settings can be included when applicable. Translation requests exclude YouTube sign-in details, cookies, watch history and video or audio files. Names, links, mentions and timestamps in the text itself can be included.

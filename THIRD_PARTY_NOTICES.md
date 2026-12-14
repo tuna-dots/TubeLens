@@ -1,6 +1,6 @@
 # 제3자 소프트웨어 고지
 
-이 문서는 TubeLens 소스에 포함된 Gradle Wrapper와 TubeLens 커뮤니티 0.1.28 arm64-v8a APK의 제3자 구성 요소 고지 및 소스 입수 방법을 안내한다. 배포판에 사용한 Maven 아티팩트는 [실제 릴리스 의존성 목록](licenses/Android-runtime.txt)에서 확인할 수 있다. GeckoView는 아래와 같이 별도 처리한다.
+이 문서는 TubeLens 소스에 포함된 Gradle Wrapper와 TubeLens 커뮤니티 0.1.29 arm64-v8a APK의 제3자 구성 요소 고지 및 소스 입수 방법을 안내한다. 배포판에 사용한 Maven 아티팩트는 [실제 릴리스 의존성 목록](licenses/Android-runtime.txt)에서 확인할 수 있다. GeckoView는 아래와 같이 별도 처리한다.
 
 ## Gradle Wrapper
 
@@ -23,9 +23,15 @@ GeckoView에는 Graphite2 1.3.15도 포함된다. Graphite2 원문은 별도 표
 
 [대응 소스와 Android 빌드 방법](licenses/GeckoView-Android-source.md)에서 각 라이브러리의 정확한 Mozilla 소스, ARM64 구성, 빌드 스크립트 및 라이브러리 교체 방법을 확인할 수 있다.
 
+## Google AI Edge LiteRT-LM
+
+APK의 기기 내 번역은 Google Maven의 `com.google.ai.edge.litertlm:litertlm-android:0.18.1`을 사용한다. 배포 아티팩트의 주 라이선스는 Apache License 2.0이다. 원본 AAR이 제공하는 라이선스와 네이티브 구성 요소를 포함한 전체 제3자 고지를 보존한다. 고지 원문에는 Android 이외 플랫폼의 구성 요소도 열거되어 있다. [AAR 라이선스](licenses/supplement/litertlm-android-0.18.1/LICENSE) · [AAR 제3자 고지 원문](licenses/supplement/litertlm-android-0.18.1/THIRD_PARTY_NOTICE.txt) · [LiteRT-LM v0.18.1 소스](https://github.com/google-ai-edge/LiteRT-LM/tree/bda624851d74be34d4e1f7fac1fc4155939539c7)
+
+사용자는 앱에서 모델을 선택해 Hugging Face의 LiteRT Community 저장소에서 가중치 파일을 직접 받는다. APK와 소스 ZIP에 모델 가중치 파일은 포함되지 않는다. 모델의 조건과 출처는 배포자 모델 카드에서 확인할 수 있다. [Qwen3 0.6B](https://huggingface.co/litert-community/Qwen3-0.6B) · [Qwen3 1.7B](https://huggingface.co/litert-community/Qwen3-1.7B)
+
 ## APK의 Java 및 Kotlin 라이브러리
 
-TubeLens 소스 ZIP 안의 `third-party-sources/` 폴더에는 Google Maven과 Maven Central에서 확보한 소스 JAR 33개가 있다. [좌표·원본 URL·해시](licenses/Maven-sources.json)를 이용해 대조할 수 있다. 충돌 방지용 빈 `listenablefuture` 아티팩트는 코드가 없어 따로 수록하지 않는다. GeckoView는 별도 전체 아카이브로 제공한다.
+TubeLens 소스 ZIP 안의 `third-party-sources/` 폴더에는 Google Maven과 Maven Central에서 확보한 소스 JAR 36개가 있다. [좌표·원본 URL·해시](licenses/Maven-sources.json)를 이용해 대조할 수 있다. 충돌 방지용 빈 `listenablefuture` 아티팩트는 코드가 없어 따로 수록하지 않는다. GeckoView는 별도 전체 아카이브로 제공한다. LiteRT-LM의 소스는 아래 릴리스 링크에서 입수할 수 있다.
 
 아래 구성 요소는 현재 릴리스 의존성 메타데이터와 APK의 DEX 또는 내장 메타데이터에서 확인했다. Apache License 2.0 전문은 [로컬 사본](licenses/Apache-2.0.txt)을 참고한다. 해당 구성 요소의 저작권 및 라이선스 표시를 보존하며, 업스트림 배포본에 적용되는 `NOTICE`가 있는 경우 그 고지를 함께 제공한다. [Apache License 2.0 제4조](https://www.apache.org/licenses/LICENSE-2.0.html#redistribution)
 
@@ -34,7 +40,10 @@ TubeLens 소스 ZIP 안의 `third-party-sources/` 폴더에는 Google Maven과 M
 | AndroidX | Annotation, Annotation Experimental, Arch Core, Collection, Concurrent Futures, Core, Core ViewTree, ExifInterface, Interpolator, Lifecycle, ProfileInstaller, Startup, Tracing, VersionedParcelable. [AndroidX 소스](https://android.googlesource.com/platform/frameworks/support/) · [AndroidX 라이선스](https://android.googlesource.com/platform/frameworks/support/+/androidx-main/LICENSE.txt) |
 | AndroidX Media3 | 1.11.1. Common, Container, Database, DataSource, Decoder, ExoPlayer, ExoPlayer HLS, Extractor. [Media3 소스](https://github.com/androidx/media/tree/1.11.1) · [Media3 라이선스](https://github.com/androidx/media/blob/1.11.1/LICENSE) |
 | Kotlin 표준 라이브러리 | 2.4.21. [Kotlin 소스 및 제3자 라이선스](https://github.com/JetBrains/kotlin/tree/v2.4.21/license) · [Kotlin 저작권 고지](licenses/Kotlin-stdlib-COPYRIGHT.txt) |
-| kotlinx.coroutines | Android 및 Core JVM 1.9.0. [소스 및 라이선스](https://github.com/Kotlin/kotlinx.coroutines/tree/1.9.0) |
+| Kotlin Reflect | 2.4.0. [Kotlin 소스](https://github.com/JetBrains/kotlin/tree/v2.4.0) · [Maven 소스 JAR](https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-reflect/2.4.0/) |
+| kotlinx.coroutines | Android 및 Core JVM 1.11.0. [소스 및 라이선스](https://github.com/Kotlin/kotlinx.coroutines/tree/1.11.0) |
+| Gson | 2.14.0. [소스 및 라이선스](https://github.com/google/gson/tree/gson-parent-2.14.0) |
+| Error Prone Annotations | 2.48.0. [소스 및 라이선스](https://github.com/google/error-prone/tree/v2.48.0) |
 | JetBrains Annotations | 23.0.0. [소스](https://github.com/JetBrains/java-annotations) |
 | SnakeYAML | 2.2. [소스](https://bitbucket.org/snakeyaml/snakeyaml/src/) · [2.2 Maven 산출물](https://repo.maven.apache.org/maven2/org/yaml/snakeyaml/2.2/) |
 | Guava 및 FailureAccess | Guava 33.3.1-android, FailureAccess 1.0.2. [Guava 소스](https://github.com/google/guava/tree/v33.3.1) · [FailureAccess 1.0.2 Maven 산출물](https://repo.maven.apache.org/maven2/com/google/guava/failureaccess/1.0.2/) |
