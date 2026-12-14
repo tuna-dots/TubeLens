@@ -1,4 +1,4 @@
-# TubeLens Desktop 0.1.17
+# TubeLens Desktop 0.1.21
 
 쇼츠 하단 진행바를 클릭하거나 드래그해 재생 위치를 바꿀 수 있습니다. 진행바에 키보드 초점을 두면 좌우 방향키로 5초씩 이동할 수 있습니다. 번역 연결은 필요하지 않습니다.
 
@@ -48,13 +48,13 @@ Windows에서는 Chrome, Brave, Vivaldi, Opera, 웨일이 Chrome 호스트 등�
 
 ### 소스 ZIP으로 수동 설치
 
-`TubeLens-PC-0.1.17.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
+`TubeLens-PC-0.1.21.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
 
 ### ChatGPT 연결
 
 브라우저의 TubeLens 아이콘에서 설정을 열고, 문구를 OpenAI에 전송하는 데 동의한 뒤 **Continue with ChatGPT**를 누릅니다. 브라우저의 OpenAI 로그인 화면에서 본인 계정으로 권한을 승인하고 TubeLens 설정으로 돌아옵니다. 해당 계정에 제공되는 모델과 번역 언어를 선택합니다. 이 흐름에는 별도 API 키가 필요 없습니다. 번역은 본인 ChatGPT 계정의 플랜 사용량이나 크레딧을 사용합니다. [OpenAI 로그인 안내](https://developers.openai.com/siwc/token-sharing-open-source/sign-in) · [ChatGPT 사용량 설정](https://chatgpt.com/settings/usage)
 
-Windows에서는 같은 브라우저 프로필과 Windows 계정에서 전송 동의가 유효하면 브라우저나 연결 프로그램을 다시 시작해도 연결을 복원합니다. 저장된 연결이 없으면 한 번 로그인하세요. macOS와 Linux에서는 세션이 연결 프로그램의 메모리에 보관되므로 종료 후 다시 로그인합니다. [개인정보 처리 안내](PC-PRIVACY.md?v=0.1.17)
+Windows에서는 같은 브라우저 프로필과 Windows 계정에서 전송 동의가 유효하면 브라우저나 연결 프로그램을 다시 시작해도 연결을 복원합니다. 저장된 연결이 없으면 한 번 로그인하세요. macOS와 Linux에서는 세션이 연결 프로그램의 메모리에 보관되므로 종료 후 다시 로그인합니다. [개인정보 처리 안내](PC-PRIVACY.md?v=0.1.21)
 
 ### Ollama로 이 컴퓨터에서 번역
 
@@ -62,7 +62,7 @@ Windows에서는 같은 브라우저 프로필과 Windows 계정에서 전송 �
 2. **로컬 Ollama로 번역 허용**에 체크합니다. 설치된 로컬 모델은 목록에서 선택할 수 있습니다. 새 모델이 필요하면 `qwen3:1.7b`, `qwen3:4b-instruct`, `qwen3:8b`, `gemma3:12b` 중 하나의 설치 버튼을 누릅니다. 다운로드 진행률을 확인하거나 도중에 취소할 수 있으며, 설치에 성공하면 해당 모델이 번역용으로 선택됩니다.
 3. 번역 언어를 선택합니다. 자동 번역을 사용하려면 설정에서 별도로 켠 뒤 자막, 댓글 또는 실시간 채팅 중 필요한 항목을 선택합니다.
 
-연결 프로그램은 이 컴퓨터의 루프백 주소 `127.0.0.1:11434`로만 Ollama에 연결합니다. 번역은 설치된 모델로 기기에서 처리하며, 새 모델 다운로드에는 인터넷 연결이 필요합니다. 모델 추천에는 감지된 메모리와 여유 디스크 공간 등을 사용합니다. 번역 속도나 품질은 실측하지 않습니다. [개인정보 처리 안내](PC-PRIVACY.md?v=0.1.17)
+연결 프로그램은 이 컴퓨터의 루프백 주소 `127.0.0.1:11434`로만 Ollama에 연결합니다. 번역은 설치된 모델로 기기에서 처리하며, 새 모델 다운로드에는 인터넷 연결이 필요합니다. 모델 추천에는 감지된 메모리와 여유 디스크 공간 등을 사용합니다. 번역 속도나 품질은 실측하지 않습니다. [개인정보 처리 안내](PC-PRIVACY.md?v=0.1.21)
 
 ### 사용 범위와 한계
 
@@ -74,6 +74,16 @@ Windows에서는 같은 브라우저 프로필과 Windows 계정에서 전송 �
 - 데스크톱판은 광고 차단을 지원하지 않습니다. Chrome 시크릿 창과 Edge InPrivate 창에서는 번역을 사용할 수 없습니다. YouTube가 페이지 구조나 자막 형식을 바꾸면 일부 기능이 동작하지 않을 수 있습니다. 모델 답변이나 계정 한도에 따라 번역이 늦거나 실패할 수 있습니다.
 - 이 버전은 OS 사용자당 ChatGPT 등록 하나를 재사용합니다. 여러 계정이나 워크스페이스를 관리하는 화면은 제공하지 않습니다.
 - 이 ZIP은 Node.js 연결 프로그램을 실행할 수 있는 데스크톱 브라우저용입니다. 스마트폰에서는 Android 앱을 별도로 사용합니다. 모바일 브라우저와 iOS에서 이 데스크톱 확장을 사용하는 방법은 제공하지 않습니다.
+
+### 번역 프롬프트
+
+설정에서 **번역 프롬프트** 탭을 열고 자주 쓰는 표현이나 말투를 적은 뒤 저장하세요. 예를 들어 “推し는 최애로 옮기고, 채팅은 편하게 말하되 인터뷰 답변은 존댓말로 써 주세요.”처럼 작성할 수 있습니다. 최대 1,000자까지 저장하며, 지침을 비우고 저장하거나 초기화하면 기본 번역으로 돌아갑니다.
+
+자막, 댓글, 실시간 채팅, 제목, 설명과 직접 작성하는 초안에 공통으로 적용됩니다. 번역 서비스를 바꿔도 지침은 유지됩니다. 클라우드 번역을 사용할 때는 지침이 선택한 서비스로 전송되므로 민감한 정보를 넣지 마세요.
+
+### 초안 번역
+
+댓글·답글·실시간 채팅 입력란에 초안을 작성한 뒤 옆의 **번역**을 누르세요. 번역할 언어를 골라 **번역**을 다시 누르면 결과를 미리 볼 수 있습니다. **복사**하거나 **입력란에 넣기**를 선택하고, 내용을 확인한 뒤 YouTube에서 직접 게시하세요.
 
 ### 미검증 환경
 
@@ -137,13 +147,13 @@ On Windows, Chrome, Brave, Vivaldi, Opera, and Whale share the Chrome host regis
 
 ### Manual installation from source ZIP
 
-`TubeLens-PC-0.1.17.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
+`TubeLens-PC-0.1.21.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
 
 ### Connect ChatGPT
 
 Click the TubeLens icon to open settings. Consent to sending selected text to OpenAI, then choose **Continue with ChatGPT**. Authorize the connection with your own account on the OpenAI page, then return to TubeLens and select an available model and target language. The flow requires no separate API key. Translations use your ChatGPT plan allowance or credits. [OpenAI sign-in guide](https://developers.openai.com/siwc/token-sharing-open-source/sign-in) · [ChatGPT usage settings](https://chatgpt.com/settings/usage)
 
-On Windows, TubeLens can restore the connection after the browser or helper restarts when you use the same browser profile and Windows account and your consent is still in effect. Sign in once if you have no saved connection. On macOS and Linux, the helper keeps the session in memory. Sign in again after it exits. [Privacy notice](PC-PRIVACY.md?v=0.1.17)
+On Windows, TubeLens can restore the connection after the browser or helper restarts when you use the same browser profile and Windows account and your consent is still in effect. Sign in once if you have no saved connection. On macOS and Linux, the helper keeps the session in memory. Sign in again after it exits. [Privacy notice](PC-PRIVACY.md?v=0.1.21)
 
 ### Translate on this computer with Ollama
 
@@ -151,7 +161,7 @@ On Windows, TubeLens can restore the connection after the browser or helper rest
 2. Check **Allow translation with local Ollama**. Select a model you already have, or click **Install** for one of the four offered models (`qwen3:1.7b`, `qwen3:4b-instruct`, `qwen3:8b`, or `gemma3:12b`). You can see the download progress and cancel while it is running. TubeLens selects the model after it installs successfully.
 3. Choose a target language. To translate captions, comments, or live chat automatically, turn on automatic translation separately in settings and select the categories you want.
 
-The helper connects to Ollama only at this computer's loopback address, `127.0.0.1:11434`. Installed models translate on the device. Downloading a model requires an internet connection. Recommendations use detected memory, free disk space, and other hardware information. TubeLens does not benchmark translation speed or quality. [Privacy notice](PC-PRIVACY.md?v=0.1.17)
+The helper connects to Ollama only at this computer's loopback address, `127.0.0.1:11434`. Installed models translate on the device. Downloading a model requires an internet connection. Recommendations use detected memory, free disk space, and other hardware information. TubeLens does not benchmark translation speed or quality. [Privacy notice](PC-PRIVACY.md?v=0.1.21)
 
 ### What it supports
 
@@ -163,6 +173,14 @@ When both languages are visible, choose which text appears first in titles, desc
 - The desktop edition handles translation. It has no ad blocker. Translation is unavailable in incognito and InPrivate windows. YouTube layout or caption format changes can break individual features, and model responses or account limits can delay or prevent translation.
 - This version reuses one ChatGPT registration per OS user. It has no account or workspace manager.
 - This ZIP is for desktop browsers that can start the Node.js helper. On phones, use the separate Android app. This release provides no desktop extension setup for mobile browsers or iOS.
+
+### Translation prompt
+
+Open **Translation prompt** in Settings to save up to 1,000 characters of guidance for wording and tone. For example, “Keep product names in Japanese. Use casual language in chat and a polite tone in interviews.” The prompt applies to captions, comments, live chat, titles, descriptions and drafts. It stays on this device when you change providers. Cloud translations include it in the request, so keep sensitive details out. Reset it or save an empty prompt to use the defaults.
+
+### Translate a draft
+
+Write a comment, reply, or live chat message and choose **Translate** next to its editor. Pick a target language and choose **Translate** to preview the result. **Copy** it or choose **Insert into editor**, then review the text and post it yourself in YouTube.
 
 ### Untested environments
 
@@ -182,11 +200,11 @@ TubeLens Desktop source is licensed under the GNU General Public License v3.0 on
 
 ## 개인 API 키 · Personal API keys
 
-설정에서 **OpenAI API**, **Anthropic Claude API**, **Google Gemini Developer API**, **xAI Grok API**, **OpenRouter API**, DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq 또는 사용자 지정 OpenAI 호환 API 중 하나를 선택합니다. 전송 대상과 공급자의 사용 요금을 확인하고 동의한 뒤 본인 키를 입력해 연결합니다. 모델 목록에서 텍스트 번역 모델을 선택하세요. API 사용량은 해당 공급자가 청구하거나 한도에 반영합니다. OpenRouter는 선택한 모델을 호스팅하는 서비스에 번역 텍스트를 전달합니다. [개인정보 처리 안내](PC-PRIVACY.md?v=0.1.17)
+설정에서 **OpenAI API**, **Anthropic Claude API**, **Google Gemini Developer API**, **xAI Grok API**, **OpenRouter API**, DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq 또는 사용자 지정 OpenAI 호환 API 중 하나를 선택합니다. 전송 대상과 공급자의 사용 요금을 확인하고 동의한 뒤 본인 키를 입력해 연결합니다. 모델 목록에서 텍스트 번역 모델을 선택하세요. API 사용량은 해당 공급자가 청구하거나 한도에 반영합니다. OpenRouter는 선택한 모델을 호스팅하는 서비스에 번역 텍스트를 전달합니다. [개인정보 처리 안내](PC-PRIVACY.md?v=0.1.21)
 
 Windows에서는 연결 프로그램이 개인 API 키를 현재 Windows 계정의 DPAPI로 보호해 저장합니다. 같은 브라우저 프로필에서 연결을 다시 사용할 때 키를 다시 입력할 필요가 없습니다. macOS와 Linux에서는 연결 프로그램이 종료되면 키를 다시 입력합니다. **API 키 삭제**로 기기에 저장된 키를 지우고 전송 동의를 철회할 수 있습니다. 키 자체를 폐기하려면 발급한 공급자의 계정에서 삭제합니다.
 
-In settings, choose **OpenAI API**, **Anthropic Claude API**, **Google Gemini Developer API**, **xAI Grok API**, **OpenRouter API**, DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq, or a custom OpenAI-compatible API. Review who will receive your text and how they bill, consent to transmission, and connect with your own API key. Choose a text model from the model list. API usage counts toward the selected provider’s billing or quota. OpenRouter sends translation text to a service that hosts the selected model. [Privacy notice](PC-PRIVACY.md?v=0.1.17)
+In settings, choose **OpenAI API**, **Anthropic Claude API**, **Google Gemini Developer API**, **xAI Grok API**, **OpenRouter API**, DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq, or a custom OpenAI-compatible API. Review who will receive your text and how they bill, consent to transmission, and connect with your own API key. Choose a text model from the model list. API usage counts toward the selected provider’s billing or quota. OpenRouter sends translation text to a service that hosts the selected model. [Privacy notice](PC-PRIVACY.md?v=0.1.21)
 
 On Windows, the helper saves the API key using DPAPI protection tied to your Windows account, so you can reuse the connection in the same browser profile. On macOS and Linux, enter the key again after the helper exits. Select **Delete API key** to clear the local copy and withdraw consent. Revoke the key with its issuer to invalidate it.
 
@@ -195,6 +213,10 @@ ChatGPT나 개인 API를 쓰다가 로컬 번역으로 전환하면 기존 클�
 Switching from ChatGPT or a personal API to local translation keeps the previous cloud connection, consent, and model selection. Select the same cloud service to restore the connection. On macOS and Linux, credentials are available while the helper is still running. Switching cloud services also keeps separate connections. To remove one, select that service and sign out or delete its key. Automatic translation turns off each time you switch services.
 
 ### 호환 API · Compatible APIs
+
+모델 목록은 인증 없이도 공개될 수 있습니다. 키와 모델의 접근 권한은 **예문 테스트**로 확인하세요. 테스트와 수동 모델 연결 시 보내는 예문도 분당 요청 한도에 포함됩니다. 전송 직전에 모델이나 대상 언어가 달라지면 요청을 취소합니다. 일시적인 목록 조회 오류가 발생하면 자동 번역 설정을 유지합니다. 연결이 복구되면 목록을 다시 불러오세요.
+
+Some services publish a model list without checking the key. Run a sample to check access to the chosen model. Samples count toward the per-minute request limit, including those sent when connecting a manual model ID. TubeLens cancels the sample if the selected model or target language changes before sending. Temporary catalog errors preserve your automatic translation preference. Reload the model list after the connection recovers.
 
 신뢰하는 서비스의 API 기본 주소(예: https://example.com/v1)를 입력합니다. 키, 쿼리와 마지막 경로는 제외하세요. 모델 ID를 비우면 목록을 조회합니다. 직접 입력하면 연결 시 예문을 전송하므로 요금이 발생할 수 있습니다. 저장된 사용자 지정 주소를 바꾸려면 기존 키를 삭제하고 새 주소와 키로 다시 동의합니다.
 
