@@ -488,6 +488,27 @@ for(const [code,[dual,displayOrder,translationFirst,originalFirst]] of Object.en
   Object.assign(clientStrings[code],{dual,displayOrder,translationFirst,originalFirst});
 }
 
+const cloudRates={
+  "en": "Cloud requests per minute",
+  "ko": "분당 클라우드 번역 요청 수",
+  "ja": "1分あたりのクラウド翻訳リクエスト数",
+  "zh-Hans": "每分钟云端翻译请求数",
+  "zh-Hant": "每分鐘雲端翻譯要求數",
+  "es": "Solicitudes a la nube por minuto",
+  "pt": "Solicitações à nuvem por minuto",
+  "de": "Cloud-Anfragen pro Minute",
+  "fr": "Requêtes cloud par minute",
+  "ru": "Запросы к облачному сервису в минуту",
+  "it": "Richieste al cloud al minuto",
+  "tr": "Dakikadaki bulut isteği sayısı",
+  "ar": "طلبات الترجمة السحابية في الدقيقة",
+  "vi": "Yêu cầu dịch đám mây mỗi phút",
+  "id": "Permintaan terjemahan cloud per menit",
+  "hi": "प्रति मिनट क्लाउड अनुवाद अनुरोध",
+  "th": "จำนวนคำขอแปลบนคลาวด์ต่อนาที"
+};
+for(const [code,rpm] of Object.entries(cloudRates))clientStrings[code].rpm=rpm;
+
 function clientLanguage(supported) {
     for (const language of [...(navigator.languages || []), navigator.language, 'en']) {
       try {

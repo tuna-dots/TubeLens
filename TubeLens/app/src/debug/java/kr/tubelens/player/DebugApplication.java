@@ -14,7 +14,7 @@ public final class DebugApplication extends LensApplication {
         if(!new File(getFilesDir(),"local-fixtures").isFile())return super.makeGateway();
         return new ModelGateway(this){
             @Override List<Model> models(ApiProvider provider, BooleanSupplier valid){return List.of(new Model("test-stream","테스트 응답"));}
-            @Override String complete(ApiProvider provider, JSONObject body, BooleanSupplier valid)throws Exception{
+            @Override String complete(ApiProvider provider, JSONObject body, BooleanSupplier valid, ResponseCodec.PartialRows partial)throws Exception{
                 if(body.optBoolean("store",true)||!body.optBoolean("stream")||!"test-stream".equals(body.getString("model")))throw new AssertionError("Wrong fixture");
                 JSONArray inputs=new JSONObject(body.getJSONArray("input").getJSONObject(0).getString("content")).getJSONArray("items");
                 JSONArray translations=new JSONArray();
@@ -32,7 +32,7 @@ public final class DebugApplication extends LensApplication {
                 String stream="data: "+delta+"\n\ndata: {\"type\":\"response.completed\"}\n\n";
                 Thread.sleep(680);
                 if(!valid.getAsBoolean())throw new TranslationCancelled();
-                return ResponseCodec.read(new StringReader(stream));
+                return ResponseCodec.read(new StringReader(stream),partial);
             }
         };
     }

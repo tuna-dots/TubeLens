@@ -141,6 +141,9 @@ test('settings localize in 17 languages and switching providers forgets consent 
     assert.ok(await page.locator('#getKey').isHidden());
     assert.equal(await page.locator('#key').inputValue(),'');
     assert.equal(await page.evaluate(()=>JSON.stringify(window.stored).includes('sk-')),false);
+    assert.equal(await page.locator('#rpm').inputValue(),'12');
+    await page.selectOption('#rpm','24');
+    await page.waitForFunction(()=>window.stored.settings.rpm===24);
     assert.equal(await page.isChecked('#commentAhead'),false);
     await page.check('#comments');
     await page.check('#commentAhead');
@@ -288,6 +291,7 @@ function mock(initial, {pauseFirstComment = false, failFirstCommentBatch = false
     runtime: {value: {
       id: 'fixture-id',
       onMessage: {addListener: handler => {
+        window.pushRow = (stream,index,text) => handler({type:'translationRow',stream,index,text},{id:'fixture-id'},()=>{});
         window.diagnose = () => {
           let result;
           handler({type: 'commentStatus'}, {id: 'fixture-id'}, data => { result = data; });
@@ -304,7 +308,7 @@ function mock(initial, {pauseFirstComment = false, failFirstCommentBatch = false
               return {ok: false, error: 'busy'};
             }
             if (failFirstCommentBatch) return {ok: false, error: 'response', invalidRows: true};
-            if (pauseFirstComment) await new Promise(resolve => { releaseAutomaticRequest = resolve; });
+            if (pauseFirstComment) await new Promise(resolve => { window.finishFirst = releaseAutomaticRequest = resolve; });
           } else if (attempt === 2 && busyFirstComment) {
             window.retriedCommentAt = performance.now();
             await new Promise(resolve => { window.releaseRetriedComment = resolve; });
@@ -973,4 +977,51 @@ test('multi-part collapsed comments respect request limits and render all parts 
   assert.equal(await result.textContent(), batches.flat().map(text => 'Translated ' + text).join(' '));
   assert.equal(await page.evaluate(() => window.expandClicks), 0);
   assert.equal(await page.locator('.tubelens-pc-translating').count(), 0);
+});
+
+test('comments start small, paint completed rows early, and reuse only same-video results', {timeout:15000}, async t=>{
+  const browser=await chromium.launch({executablePath:process.env.TL_BROWSER,headless:true,args:['--host-resolver-rules=MAP * ~NOTFOUND']});
+  t.after(()=>browser.close());
+  const context=await commentFixture(browser,'<!doctype html><style>ytd-comments,ytd-comment-view-model{display:block;height:40px}</style><ytd-comments id="comments"></ytd-comments>',{},{pauseFirstComment:true});
+  const page=await context.newPage();
+  page.setDefaultTimeout(3500);
+  await page.goto(url);
+  const rows=Array.from({length:5},(_,i)=>commentRow('Original line '+i,i*40)).join('');
+  await page.locator('ytd-comments').evaluate((root,html)=>{root.innerHTML=html;},rows);
+  await page.waitForFunction(()=>!!window.finishFirst);
+  assert.deepEqual((await commentBatches(page)).map(a=>a.length),[3]);
+  await page.evaluate(()=>{
+    // Simulate a second group that is still waiting on its own final response.
+    const send = chrome.runtime.sendMessage;
+    window.allowSecond = undefined;
+    chrome.runtime.sendMessage = async message => {
+      const reply = await send(message);
+      await new Promise(resolve=>{window.allowSecond=resolve;});
+      return reply;
+    };
+    pushRow('wrong',1,'Ignore me');
+    pushRow(requests[0].stream,0,'Translated Original line 0');
+  });
+  await page.getByText('Translated Original line 0',{exact:true}).waitFor();
+  assert.equal(await page.locator('.tubelens-pc-result').count(),1);
+  assert.equal(await page.locator('.tubelens-pc-translating').count(),1);
+  await page.waitForFunction(()=>!!window.allowSecond);
+  await page.evaluate(()=>{finishFirst(); allowSecond();});
+  await page.waitForFunction(()=>document.querySelectorAll('.tubelens-pc-result').length===5);
+  assert.deepEqual((await commentBatches(page)).map(a=>a.length),[3,2]);
+  await page.evaluate(()=>{
+    document.querySelector('ytd-comments').replaceChildren();
+    history.pushState({},'','/shorts/new-video');
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+  });
+  await page.waitForFunction(()=>diagnose().sent===0);
+  await page.evaluate(({url,rows})=>{
+    history.pushState({},'',url);
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+    document.querySelector('ytd-comments').innerHTML=rows;
+    pushRow(requests[0].stream,1,'Ignore me');
+  },{url,rows});
+  await page.waitForFunction(()=>document.querySelectorAll('.tubelens-pc-result').length===5);
+  assert.equal((await commentBatches(page)).length,2);
+  assert.equal(await page.getByText('Ignore me').count(),0);
 });

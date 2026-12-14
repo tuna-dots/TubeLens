@@ -1,73 +1,73 @@
 {
-  "tag": "android-v0.1.31",
+  "tag": "android-v0.1.32",
   "notes": {
     "ko": [
-      "일반 영상과 쇼츠에서 접힌 긴 댓글의 번역이 가려지는 문제를 줄였습니다.",
-      "댓글의 다음 묶음과 짧은 재시도를 기다릴 때 번역 표시가 먼저 사라지지 않도록 개선했습니다."
+      "댓글과 채팅은 처음에 최대 3개부터 번역하고, 지원되는 서비스에서는 완성된 줄부터 표시합니다.",
+      "댓글과 채팅의 말투와 인터넷 표현을 더 자연스럽게 옮기도록 개선했습니다."
     ],
     "en": [
-      "Translations of collapsed long comments are now less likely to be hidden in regular videos and Shorts.",
-      "The translation indicator stays visible while waiting for the next batch of comments or a quick retry."
+      "Translation starts with up to three comments or chat messages. Supported services show each line as soon as it’s ready.",
+      "Translations better capture the tone and internet slang in comments and chat."
     ],
     "ja": [
-      "通常の動画とショート動画で、折りたたまれた長いコメントの翻訳が隠れることが少なくなりました。",
-      "次のコメントの一括翻訳や短い間隔での再試行を待つ間も、翻訳中の表示が消えなくなりました。"
+      "コメントとチャットはまず最大3件を翻訳し、対応サービスでは翻訳が完了した行から表示します。",
+      "コメントやチャットの口調やネット特有の表現をより自然に翻訳できるようにしました。"
     ],
     "zh-Hans": [
-      "减少了常规视频和 Shorts 中折叠的长评论译文被遮挡的情况。",
-      "等待下一批评论翻译或短暂重试时，翻译指示不会提前消失。"
+      "评论和聊天消息先翻译最多 3 条，支持此功能的服务会逐条显示已完成的译文。",
+      "改进了评论和聊天中的语气及网络用语翻译，使表达更自然。"
     ],
     "zh-Hant": [
-      "減少了一般影片和 Shorts 中收合的長留言譯文被遮住的情況。",
-      "等待下一批留言翻譯或短暫重試時，翻譯指示不會提前消失。"
+      "留言和聊天室訊息會先翻譯最多 3 則，支援這項功能的服務會逐則顯示已完成的譯文。",
+      "改善了留言和聊天訊息的翻譯，讓語氣和網路用語更自然。"
     ],
     "es": [
-      "Las traducciones de comentarios largos plegados se ocultan con menos frecuencia en los vídeos normales y en Shorts.",
-      "El indicador de traducción sigue visible mientras se espera el siguiente grupo de comentarios o un reintento rápido."
+      "Primero se traducen hasta tres comentarios o mensajes del chat. Los servicios compatibles muestran cada línea en cuanto está lista.",
+      "Las traducciones reflejan con más naturalidad el tono y la jerga de internet de los comentarios y el chat."
     ],
     "pt": [
-      "Em vídeos comuns e Shorts, as traduções de comentários longos recolhidos ficam ocultas com menos frequência.",
-      "O indicador de tradução continua visível enquanto aguarda o próximo grupo de comentários ou uma nova tentativa rápida."
+      "A tradução começa com até três comentários ou mensagens do chat. Os serviços compatíveis exibem cada linha assim que fica pronta.",
+      "As traduções reproduzem com mais naturalidade o tom e as gírias da internet nos comentários e no chat."
     ],
     "de": [
-      "Bei normalen Videos und Shorts werden Übersetzungen eingeklappter langer Kommentare seltener verdeckt.",
-      "Die Übersetzungsanzeige bleibt sichtbar, während du auf die nächste Gruppe von Kommentaren oder einen schnellen neuen Versuch wartest."
+      "Die Übersetzung beginnt mit bis zu drei Kommentaren oder Chatnachrichten. Unterstützte Dienste zeigen jede Zeile an, sobald sie fertig ist.",
+      "Ton und Netzsprache in Kommentaren und Chats werden natürlicher übersetzt."
     ],
     "fr": [
-      "Dans les vidéos classiques et les Shorts, les traductions des longs commentaires repliés sont moins souvent masquées.",
-      "L’indicateur de traduction reste visible en attendant le prochain lot de commentaires ou une nouvelle tentative rapide."
+      "La traduction commence par trois commentaires ou messages du chat au maximum. Les services compatibles affichent chaque ligne dès qu’elle est prête.",
+      "Les traductions restituent plus naturellement le ton et les expressions du web dans les commentaires et le chat."
     ],
     "ru": [
-      "В обычных видео и Shorts переводы длинных свёрнутых комментариев теперь реже скрываются.",
-      "Индикатор перевода остаётся видимым в ожидании следующей группы комментариев или скорой повторной попытки."
+      "Сначала переводятся до трёх комментариев или сообщений чата. В поддерживаемых сервисах каждая строка отображается, как только перевод готов.",
+      "При переводе комментариев и чата тон и сетевой сленг передаются естественнее."
     ],
     "it": [
-      "Nei video normali e negli Shorts, le traduzioni dei commenti lunghi compressi rimangono nascoste meno spesso.",
-      "L’indicatore di traduzione resta visibile in attesa del prossimo gruppo di commenti o di un nuovo tentativo a breve."
+      "La traduzione inizia con un massimo di tre commenti o messaggi della chat. I servizi compatibili mostrano ogni riga appena è pronta.",
+      "Le traduzioni rendono più naturali il tono e il gergo di internet nei commenti e nelle chat."
     ],
     "tr": [
-      "Normal videolarda ve Shorts’ta daraltılmış uzun yorumların çevirileri artık daha az gizleniyor.",
-      "Sonraki yorum grubu veya kısa süre içinde yapılacak yeni deneme beklenirken çeviri göstergesi görünür kalıyor."
+      "Çeviri en fazla üç yorum veya sohbet mesajıyla başlar. Desteklenen hizmetler her satırı hazır olur olmaz gösterir.",
+      "Yorum ve sohbetlerdeki üslup ve internet ifadeleri çevirilere daha doğal yansıyor."
     ],
     "ar": [
-      "أصبحت ترجمات التعليقات الطويلة المطوية أقل عرضة للاختفاء في الفيديوهات العادية ومقاطع Shorts.",
-      "يبقى مؤشر الترجمة ظاهرًا أثناء انتظار الدفعة التالية من التعليقات أو إعادة المحاولة بعد فترة قصيرة."
+      "تبدأ الترجمة بما يصل إلى ثلاثة تعليقات أو رسائل دردشة. وتعرض الخدمات المتوافقة كل سطر فور اكتمال ترجمته.",
+      "تنقل الترجمات الآن أسلوب التعليقات والدردشة وتعبيرات الإنترنت بصورة أكثر طبيعية."
     ],
     "vi": [
-      "Bản dịch của các bình luận dài đã thu gọn ít bị che khuất hơn trong video thường và Shorts.",
-      "Chỉ báo dịch vẫn hiển thị khi chờ nhóm bình luận tiếp theo hoặc chờ thử lại sau một khoảng ngắn."
+      "Bản dịch bắt đầu với tối đa ba bình luận hoặc tin nhắn trò chuyện. Các dịch vụ có hỗ trợ sẽ hiển thị từng dòng ngay khi dịch xong.",
+      "Bản dịch thể hiện tự nhiên hơn giọng điệu và tiếng lóng trên mạng trong bình luận và tin nhắn trò chuyện."
     ],
     "id": [
-      "Terjemahan komentar panjang yang diciutkan kini lebih jarang tersembunyi di video biasa dan Shorts.",
-      "Indikator terjemahan tetap terlihat saat menunggu kelompok komentar berikutnya atau percobaan ulang dalam waktu singkat."
+      "Penerjemahan dimulai dengan maksimal tiga komentar atau pesan chat. Layanan yang mendukung fitur ini menampilkan setiap baris begitu terjemahannya siap.",
+      "Terjemahan kini lebih alami dalam menyampaikan nada dan bahasa gaul internet di komentar dan chat."
     ],
     "hi": [
-      "सामान्य वीडियो और Shorts में सिमटी हुई लंबी टिप्पणियों के अनुवाद अब कम बार छिपते हैं।",
-      "टिप्पणियों के अगले समूह या थोड़ी देर में दोबारा कोशिश का इंतज़ार करते समय अनुवाद संकेतक दिखता रहता है।"
+      "पहले अधिकतम तीन टिप्पणियों या चैट संदेशों का अनुवाद होता है। यह सुविधा देने वाली सेवाएँ हर पंक्ति का अनुवाद तैयार होते ही उसे दिखाती हैं।",
+      "अनुवाद अब टिप्पणियों और चैट की बोलचाल और इंटरनेट की अनौपचारिक भाषा को ज़्यादा स्वाभाविक ढंग से पेश करते हैं।"
     ],
     "th": [
-      "คำแปลของความคิดเห็นยาวที่ถูกย่อไว้จะถูกบังน้อยลงในวิดีโอทั่วไปและ Shorts",
-      "ตัวบ่งชี้การแปลยังคงแสดงอยู่ระหว่างรอความคิดเห็นชุดถัดไปหรือรอลองใหม่ในอีกสักครู่"
+      "เริ่มแปลความคิดเห็นหรือข้อความแชทสูงสุด 3 รายการ บริการที่รองรับจะแสดงแต่ละบรรทัดทันทีที่แปลเสร็จ",
+      "คำแปลถ่ายทอดน้ำเสียงและสำนวนบนอินเทอร์เน็ตในความคิดเห็นและแชทได้เป็นธรรมชาติขึ้น"
     ]
   }
 }

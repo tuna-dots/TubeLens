@@ -51,7 +51,7 @@ async function dispatch(m){
       }
     }
     if(boundProvider&&provider!==boundProvider&&m.type!=='cancel')throw new Failure('invalid');
-    const result=await engine.run(m,open=>send({id,open}));
+    const result=await engine.run(m,open=>send({id,open}),m.streamRows===true?(index,text)=>send({id,progress:true,index,text}):undefined);
     send({id,ok:true,...result});
   }catch(e){
     send({id,ok:false,error:e instanceof Failure?e.message:m.type==='logout'?'revocation':m.type==='login'?'auth':'response',

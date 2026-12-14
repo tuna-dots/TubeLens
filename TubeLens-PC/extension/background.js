@@ -194,6 +194,10 @@ function connection(){
     if(port!==p)return;
     const w=pending.get(m.id);
     if(!w)return;
+    if(m.progress===true){
+      if(w.type==='translate')w.progress?.(m);
+      return;
+    }
     if(w.type==='login'&&typeof m.open==='string'){
       if(w.opened.size<2&&!w.opened.has(m.open)&&m.open.startsWith('https://auth.openai.com/api/accounts/authorize?')){
         w.opened.add(m.open);extApi.tabs.create({url:m.open});
@@ -204,14 +208,14 @@ function connection(){
   });
   return port=p;
 }
-function request(type,data={}){
+function request(type,data={},progress){
   if(pending.size>=10&&!['cancel','logout'].includes(type))return Promise.resolve(failure('busy'));
   return new Promise(resolve=>{
     const id=++serial;
     const finish=answer=>{pending.delete(id);clearTimeout(timer);resolve(answer);};
     const timer=setTimeout(()=>finish(failure('timeout')),type==='login'?710000:
       data.provider==='local'&&type==='translate'?315000:70000);
-    pending.set(id,{type,finish,opened:new Set()});
+    pending.set(id,{type,finish,progress,opened:new Set()});
     try{connection().postMessage({type,id,...data});}catch{finish(failure('host'));}
   });
 }
@@ -324,6 +328,10 @@ async function changeSettings(message){
     for(const key of ['target','model']){
       if(typeof patch[key]==='string'&&patch[key].length<=240)next[key]=patch[key];
     }
+    if(Object.hasOwn(patch,'rpm')){
+      if(!Number.isInteger(patch.rpm)||patch.rpm<1||patch.rpm>60)return failure('invalid');
+      next.rpm=patch.rpm;
+    }
     if(patch.displayOrder==='translation-first'||patch.displayOrder==='original-first')next.displayOrder=patch.displayOrder;
     if(Array.isArray(patch.captionPriority)){
       next.captionPriority=[...new Set(patch.captionPriority.filter(code=>captionLanguages.has(code)))];
@@ -410,8 +418,18 @@ async function dispatch(m,s){
     if(!restored.ok||!port||readyProfile!==profile)return failure(restored.error||'signed_out');
   }
   if(!port&&provider!=='local')return failure('signed_out');
+  // Route previews only to the document that initiated this request.
+  const progress=!manual&&Number.isInteger(s.tab?.id)&&Number.isInteger(s.frameId)&&
+    typeof m.stream==='string'&&/^[a-f0-9-]{36}$/.test(m.stream)?async ({index,text})=>{
+      if(session!==before||!Number.isInteger(index)||index<0||index>=m.texts.length||
+        typeof text!=='string'||!text.trim()||text.length>12000)return;
+      try{
+        const destination=s.documentId?{documentId:s.documentId}:{frameId:s.frameId};
+        await extApi.tabs.sendMessage(s.tab.id,{type:'translationRow',stream:m.stream,index,text},destination);
+      }catch{} // The final reply still works if a frame closed or does not support previews.
+    }:null;
   const reply=await request('translate',{kind:m.kind,texts:m.texts,target:m.target,model:settings.model,
-    ...(provider==='chatgpt'?{}:{provider})});
+    ...(progress?{streamRows:true}:{}),...(Number.isInteger(settings.rpm)?{rpm:settings.rpm}:{}),...(provider==='chatgpt'?{}:{provider})},progress);
   return before===session?reply:failure('disabled');
 }
 extApi.runtime.onMessage.addListener((msg,sender,reply)=>{
@@ -419,7 +437,7 @@ extApi.runtime.onMessage.addListener((msg,sender,reply)=>{
 });
 extApi.storage.onChanged.addListener((changes,area)=>{
   if(area==='local'&&changes.settings){
-    const translationSettings=({displayOrder,dual,...rest})=>JSON.stringify(rest);
+    const translationSettings=({displayOrder,dual,rpm,...rest})=>JSON.stringify(rest);
     const {oldValue,newValue}=changes.settings;
     if(translationSettings(oldValue??{})===translationSettings(newValue??{}))return;
     session++;

@@ -89,7 +89,7 @@ function browserFixture({releaseRepo, windows = false, stored = {}} = {}) {
     : source.replace(releaseSetting, () => `const releaseRepo=${JSON.stringify(releaseRepo)};`);
   vm.runInNewContext(script, {chrome, URL, crypto:globalThis.crypto, navigator:{userAgent:windows?'Windows NT':'Linux'}, setTimeout, clearTimeout}, {filename: 'extension/background.js'});
   return {
-    requests, tabs, connections, badges, setSettings,
+    requests, tabs, connections, badges, setSettings, tabApi: chrome.tabs,
     readSettings: () => structuredClone(settings), click: tab => onClick.emit(tab),
     startup: async () => Promise.all(onStartup.emit()),
     installed: async reason => Promise.all(onInstalled.emit({reason})),
@@ -666,8 +666,12 @@ test('native host delegates sign-in and translation through a local fake account
   host.child.stdin.write(frame({id: 1, type: 'login'}));
   assert.deepEqual(await host.reply(1), {id: 1, ok: true, models: [{slug: 'fixture-model', name: 'Fixture'}]});
   assert.deepEqual(host.responses[0], {id: 1, open: 'https://auth.openai.com/api/accounts/authorize?fixture=1'});
-  host.child.stdin.write(frame({id: 2, ...translation, model: 'fixture-model'}));
+  host.child.stdin.write(frame({id: 2, ...translation, model: 'fixture-model', streamRows: true}));
   assert.deepEqual(await host.reply(2), {id: 2, ok: true, translations: ['Translated fixture']});
+  assert.deepEqual(host.responses.filter(m=>m.id===2), [
+    {id: 2, progress: true, index: 0, text: 'Translated fixture'},
+    {id: 2, ok: true, translations: ['Translated fixture']},
+  ]);
   host.child.stdin.write(frame({id: 3, ...translation, texts: ['quota'], model: 'fixture-model'}));
   assert.deepEqual(await host.reply(3), {id: 3, ok: false, error: 'quota'});
   host.child.stdin.write(frame({id: 4, type: 'logout'}));
@@ -677,6 +681,20 @@ test('native host delegates sign-in and translation through a local fake account
   assert.equal(JSON.stringify(host.responses).includes('fixture-secret'), false);
   host.child.stdin.end();
   assert.deepEqual(await host.exit, {code: 0, signal: null});
+});
+
+test('native host forwards a rolling cloud RPM retry delay', {timeout: 5000}, async t => {
+  const host = await launchHost(t, origin, mockedAccount);
+  host.child.stdin.write(frame({id: 1, type: 'login'}));
+  assert.equal((await host.reply(1)).ok, true);
+  host.child.stdin.write(frame({id: 2, ...translation, model: 'fixture-model', rpm: 1}));
+  assert.equal((await host.reply(2)).ok, true);
+  host.child.stdin.write(frame({id: 3, ...translation, model: 'fixture-model', rpm: 1}));
+  const busy = await host.reply(3);
+  assert.equal(busy.ok, false);
+  assert.equal(busy.error, 'busy');
+  assert.ok(busy.retryAfterMs > 0 && busy.retryAfterMs <= 60000);
+  assert.equal(host.responses.filter(m=>m.id===3).length, 1);
 });
 
 test('native API credentials survive helper exit and a separate local session until a cold logout',
@@ -744,4 +762,26 @@ test('comment diagnostics only query the clicked non-private tab from settings',
   browser.click({id: 18, incognito: true});
   assert.equal((await browser.message(msg, settingsSender)).ok, false);
   assert.equal(browser.requests.length, 0);
+});
+
+test('the worker binds row previews to the requesting document and uses the saved rate',async()=>{
+  const browser=browserFixture({releaseRepo:''});
+  const save=rpm=>browser.message({type:'saveSettings',provider:'chatgpt',binding:0,patch:{rpm}},settingsSender);
+  for (const bad of [0,61,4.5,'14']) assert.equal((await save(bad)).ok,false);
+  assert.equal((await save(23)).ok,true);
+  assert.equal((await browser.message({type:'login'},settingsSender)).ok,true);
+  const frames=[];
+  browser.tabApi.sendMessage=async (...args)=>frames.push(structuredClone(args));
+  const stream='0c209178-b47f-401a-beef-e1a3608315ff';
+  browser.setHandler(({id,rpm,streamRows},reply)=>{
+    assert.equal(rpm,23);
+    assert.equal(streamRows,true);
+    reply({id,progress:true,index:2,text:'out of range'});
+    reply({id,progress:true,index:0,text:'early'});
+    reply({id,ok:true,translations:['early']});
+    reply({id,progress:true,index:0,text:'late'});
+  });
+  const sender={...pageSender,tab:{...pageSender.tab,id:7},documentId:'fixture-document'};
+  assert.equal((await browser.message({...translation,rpm:60,stream},sender)).ok,true);
+  assert.deepEqual(frames,[[7,{type:'translationRow',stream,index:0,text:'early'},{documentId:sender.documentId}]]);
 });

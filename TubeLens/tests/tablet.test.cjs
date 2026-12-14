@@ -279,8 +279,10 @@ test('phone always shows quality, refreshes late levels, displays actual resolut
   await p.locator('#tubelens-controls button[aria-label="재생 설정"]').tap();
   await btn('화질').tap();
   assert.equal(await btn('360p').getAttribute('aria-pressed'),'true');
+  const beforeSettings = await p.evaluate(()=>commands.length);
   await btn('기본 화질 설정').tap();
-  assert.equal(await p.evaluate(()=>commands.at(-1).kind),'settings');
+  // Drag hitboxes are also reported asynchronously as the quality sheet closes.
+  assert.equal(await p.evaluate(start=>commands.slice(start).findLast(m=>m.kind!=='dragRegion')?.kind,beforeSettings),'settings');
 });
 test('tablet history and playlists grow their inner posters and keep horizontal scrolling',async t=>{
   const p=await browser.newPage({viewport:{width:1333,height:776},offline:true});

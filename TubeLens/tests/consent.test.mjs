@@ -114,6 +114,7 @@ public class JSONObject extends java.util.HashMap<String,Object>{
 'org/json/JSONArray.java':`package org.json;
 public class JSONArray extends java.util.ArrayList<Object>{
  public JSONArray(){}
+ public JSONArray(String raw){throw new UnsupportedOperationException(raw);}
  public JSONArray(java.util.Collection<?> entries){super(entries);}
  public int length(){return size();}
  public JSONArray put(Object o){add(o);return this;}

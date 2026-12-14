@@ -10,7 +10,7 @@ test.before(async()=>{
 });
 test.after(async()=>{await browser?.close()});
 
-async function fixture(t,{shorts=false,ahead=true,local=false,captions=false,reorder=false,collapsed=false}={}){
+async function fixture(t,{shorts=false,ahead=true,local=false,captions=false,reorder=false,collapsed=false,many=false,chat=false,noInterval=false}={}){
   const page=await browser.newPage({viewport:{width:400,height:700},offline:true});
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
@@ -26,7 +26,9 @@ async function fixture(t,{shorts=false,ahead=true,local=false,captions=false,reo
       '<span id="expanded" hidden>'+full+'</span><button>Show more</button>'+
       '</'+expander+'></'+renderer+'>';
   };
-  const rows=collapsed?
+  const rows=many?Array.from({length:7},(_,i)=>row('Visible comment '+(i+1))).join('')+
+    '<div style="height:400px"></div>'+row('Outside the visible pane'):
+    collapsed?
     collapsedRow('long-comment','Visible opening…','Visible opening and the rest of the long comment.')+
     collapsedRow('sensitive-comment','Public opening…','Public opening with a private address: author@example.test.'):
     '<div style="height:205px"></div>'+
@@ -37,16 +39,28 @@ async function fixture(t,{shorts=false,ahead=true,local=false,captions=false,reo
     Array.from({length:8},(_,i)=>row('Upcoming comment '+(i+1),
       reorder&&i===6?'style="position:relative;top:-35px"':'')).join('')+
     '<div style="height:300px"></div>'+row('Far below');
-  await page.route('**/*',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:
-    '<!doctype html><html data-tubelens-reader="comments" data-ink-reader="comments"><body>'+
-    '<style>#pane{display:block;position:fixed;top:110px;left:20px;width:340px;height:240px;overflow:auto}'+
-    'ytd-comment-view-model,ytm-comment-renderer{display:block;height:20px}</style>'+
-    (shorts?'<aside data-tl-discussion="abcdefghij0">'+row('Old video comment')+'</aside>'+
-      '<section id="active" data-tl-discussion="abcdefghij1"><div id="pane">'+rows+'</div></section>':
-      '<ytd-comments id="comments"><div id="pane">'+rows+'</div></ytd-comments>')+
-    '<div data-tubelens-authored data-ink-authored><video></video></div></body></html>'}));
+  await page.route('**/*',r=>{
+    const body=new URL(r.request().url()).pathname==='/live_chat'?
+      '<!doctype html><div style="height:45px"></div>'+
+      Array.from({length:7},(_,i)=>'<yt-live-chat-text-message-renderer style="display:block;height:20px">'+
+        '<span id="message">Live message '+(i+1)+'</span></yt-live-chat-text-message-renderer>').join('')+
+      '<div style="height:300px"></div><yt-live-chat-text-message-renderer><span id="message">Offscreen chat</span></yt-live-chat-text-message-renderer>':
+      '<!doctype html><html data-tubelens-reader="'+(chat?'chat':'comments')+'" data-ink-reader="'+(chat?'chat':'comments')+'"><body>'+
+      '<style>#pane{display:block;position:fixed;top:110px;left:20px;width:340px;height:240px;overflow:auto}'+
+      'ytd-comment-view-model,ytm-comment-renderer{display:block;height:20px}</style>'+
+      (chat?'<iframe id="chatframe" src="/live_chat" style="width:340px;height:240px"></iframe>':
+        shorts?'<aside data-tl-discussion="abcdefghij0">'+row('Old video comment')+'</aside>'+
+          '<section id="active" data-tl-discussion="abcdefghij1"><div id="pane">'+rows+'</div></section>':
+          '<ytd-watch-flexy video-id="abcdefghij1"><ytd-comments id="comments"><div id="pane">'+rows+'</div></ytd-comments></ytd-watch-flexy>')+
+      '<div data-tubelens-authored data-ink-authored><video></video></div></body></html>';
+    return r.fulfill({contentType:'text/html; charset=utf-8',body});
+  });
   await page.goto('https://example.invalid/'+(shorts?'shorts/abcdefghij1':'watch?v=abcdefghij1'));
-  await page.evaluate(({shorts,ahead,local,captions})=>{
+  await page.evaluate(({shorts,ahead,local,captions,chat,noInterval})=>{
+    if(noInterval)window.setInterval=()=>0;
+    window.nativePartial=(request,index,value,epoch=1)=>{
+      receive({op:'resultPartial',epoch,batch:requests[request].batch,index,value});
+    };
     window.requests=[];
     window.pendingReports=[];
     window.nativeReply=(index,{wait=0,note='',items}={})=>{
@@ -59,12 +73,12 @@ async function fixture(t,{shorts=false,ahead=true,local=false,captions=false,reo
         if(kind==='translate')requests.push(m);
         if(kind==='commentPending')pendingReports.push(m.active);
       },
-      options:{on:true,dual:true,epoch:1,comments:true,commentAhead:ahead,localModel:local,captions}};
+      options:{on:true,dual:true,epoch:1,comments:true,commentAhead:ahead,localModel:local,captions,chat}};
     window.TubeLens=window.Ink=app;
     window.options=app.options;
     window.Captions={allowed:()=>true,manual:()=>true,lang:t=>t.languageCode,language:l=>l,generated:()=>false};
     window.track={languageCode:'en'};
-  },{shorts,ahead,local,captions});
+  },{shorts,ahead,local,captions,chat,noInterval});
   for(const file of ['track.js','translate.js'])await page.addScriptTag({path:asset(file)});
   await page.evaluate(captions=>{
     const translation=typeof TubeLensTranslate==='undefined'?InkTranslate:TubeLensTranslate;
@@ -221,4 +235,101 @@ for(const shorts of [false,true])test((shorts?'Shorts':'Watch')+' translates the
   });
   assert.equal(await translated.evaluate(n=>n.previousElementSibling?.id),'long-comment');
   assert.equal(await p.locator('#long-comment #expanded').evaluate(n=>n.hidden),true);
+});
+
+test('three visible comments start first and partial results send the rest without waiting for the final reply',async t=>{
+  const p=await fixture(t,{many:true,ahead:false,noInterval:true});
+  await waitForBatch(p,1);
+  assert.deepEqual(await requests(p),[['comments',['Visible comment 1','Visible comment 2','Visible comment 3']]]);
+  assert.deepEqual(await p.evaluate(()=>requests.map(({partial,video})=>({partial,video}))),
+    [{partial:true,video:'abcdefghij1'}]);
+  await p.evaluate(()=>{
+    nativePartial(0,0,'Wrong epoch',0);
+    nativePartial(0,9,'Invalid row');
+    nativePartial(0,1,'Translated second');
+  });
+  await p.waitForFunction(()=>document.querySelector('.tubelens-result,.ink-result')?.textContent==='Translated second');
+  await waitForBatch(p,2);
+  assert.deepEqual((await requests(p))[1],['comments',['Visible comment 4','Visible comment 5','Visible comment 6','Visible comment 7']]);
+  assert.ok((await p.evaluate(()=>pendingReports)).every(Boolean));
+  await p.evaluate(()=>{
+    nativeReply(1);
+    nativeReply(0,{items:['Translated first','','Translated third']});
+  });
+  const results=p.locator('.tubelens-result,.ink-result');
+  await p.waitForFunction(()=>document.querySelectorAll('.tubelens-result,.ink-result').length===7);
+  assert.equal(await results.nth(1).textContent(),'Translated second');
+  assert.deepEqual(await p.evaluate(()=>pendingReports),[true,false]);
+  assert.equal((await requests(p)).length,2);
+});
+
+test('comment mutations wake the scanner and route changes discard late batches',async t=>{
+  const p=await fixture(t,{ahead:false,noInterval:true});
+  await waitForBatch(p,1);
+  await p.evaluate(()=>nativeReply(0));
+  await p.evaluate(()=>{
+    document.querySelector('#pane #content-text').textContent='Newly loaded comment';
+  });
+  await waitForBatch(p,2);
+  assert.deepEqual((await requests(p))[1],['comments',['Newly loaded comment']]);
+  await p.evaluate(()=>{
+    history.pushState(null,'','/watch?v=abcdefghij2');
+    nativePartial(1,0,'Stale partial');
+    nativeReply(1,{items:['Stale final']});
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+  });
+  assert.equal(await p.locator('.tubelens-result,.ink-result').count(),0);
+  assert.equal((await requests(p)).length,2);
+});
+
+test('live chat prioritizes the newest visible messages, handles recycled rows and ignores hidden frames',async t=>{
+  const p=await fixture(t,{chat:true,noInterval:true});
+  await waitForBatch(p,1);
+  assert.deepEqual(await requests(p),[['chat',['Live message 7','Live message 6','Live message 5']]]);
+  const results=p.frameLocator('#chatframe').locator('.tubelens-result,.ink-result');
+  await p.evaluate(()=>nativePartial(0,0,'Translated seventh'));
+  await results.waitFor();
+  assert.equal(await results.textContent(),'Translated seventh');
+  await waitForBatch(p,2);
+  assert.deepEqual((await requests(p))[1],['chat',['Live message 4','Live message 3','Live message 2','Live message 1']]);
+  await p.evaluate(()=>{
+    const frame=document.querySelector('#chatframe');
+    nativeReply(0);
+  });
+  assert.equal(await results.first().textContent(),'Translated Live message 5');
+  assert.equal(await results.last().textContent(),'Translated Live message 7');
+  await p.evaluate(()=>{
+    const frame=document.querySelector('#chatframe');
+    frame.contentDocument.querySelectorAll('#message')[6].textContent='Recycled message';
+    frame.hidden=true;
+    nativePartial(1,0,'Hidden result');
+  });
+  await results.waitFor({state:'detached'});
+  assert.equal((await requests(p)).length,2);
+});
+
+test('completed caption rows paint current cues before later cues or the final reply',async t=>{
+  const p=await fixture(t,{captions:true,noInterval:true,ahead:false});
+  await p.evaluate(()=>{
+    const v=document.querySelector('video');
+    Object.defineProperty(v,'currentTime',{value:1});
+    document.dispatchEvent(new CustomEvent('tubelens-caption-data',{detail:JSON.stringify({
+      id:'abcdefghij1',lang:'en',
+      data:JSON.stringify({events:[
+        {tStartMs:0,dDurationMs:5000,segs:[{utf8:'Current subtitle'}]},
+        {tStartMs:59000,dDurationMs:5000,segs:[{utf8:'Fifty-nine second subtitle'}]}
+      ]})
+    })}));
+    v.dispatchEvent(new Event('seeked'));
+  });
+  await p.waitForFunction(()=>requests.some(m=>m.category==='captions'));
+  const [index,items]=await p.evaluate(()=>{
+    const index=requests.findIndex(m=>m.category==='captions');
+    return [index,requests[index].items];
+  });
+  assert.deepEqual(items,['Current subtitle','Fifty-nine second subtitle']);
+  await p.evaluate(index=>nativePartial(index,0,'Translated current subtitle'),index);
+  const layer=p.locator('#tubelens-subtitle,#ink-subtitle');
+  await layer.waitFor();
+  assert.equal(await layer.textContent(),'Translated current subtitle');
 });

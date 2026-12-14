@@ -17,7 +17,9 @@ test('API session uses text models, never falls back to OAuth and forgets the cr
   assert.deepEqual(list.models,[{slug:'gpt-4o',name:'gpt-4o'}]);
   assert.equal(JSON.stringify(engine).includes(key),false);
   const req={...message,provider:'api',model:'gpt-4o'};
-  assert.deepEqual((await engine.run(req)).translations,['하나','둘']);
+  const progress=[];
+  assert.deepEqual((await engine.run(req,undefined,(...row)=>progress.push(row))).translations,['하나','둘']);
+  assert.deepEqual(progress,[[0,'하나'],[1,'둘']]);
   await assert.rejects(engine.run({...req,provider:'chatgpt'}),/signed_out/);
   await engine.run({type:'logout'});
   await assert.rejects(engine.run(req),/signed_out/);
@@ -235,6 +237,38 @@ test('stream parser handles fragmented SSE and reorders returned translations by
   assert.deepEqual(await receive(byteChunks(output('{"translations":[{"id":0,"text":"OK"}]}') + complete.trimEnd()), 1), ['OK']);
 });
 
+test('progress contains complete rows before the stream ends and ignores row-shaped text', async () => {
+  const first = {id: 1, text: '인용: \\ {"id":0,"text":"injected"} 🙂'};
+  const second = {id: 0, text: ' 첫 번째 '};
+  const row = JSON.stringify(first);
+  const seen = [];
+  async function* stream() {
+    yield* byteChunks(output('```JSON\r\n{"translations":[' + row.slice(0, -1)), 1);
+    assert.deepEqual(seen, []);
+    yield* byteChunks(output('}'), 1);
+    assert.deepEqual(seen, [[1, first.text]]);
+    yield* byteChunks(output(',' + JSON.stringify(second) + ']}\r\n```'), 1);
+    assert.deepEqual(seen, [[1, first.text], [0, '첫 번째']]);
+    yield* byteChunks(complete, 1);
+  }
+  const result = await receive(stream(), 2, (...value) => seen.push(value));
+  assert.deepEqual(result, ['첫 번째', first.text]);
+});
+
+test('progress ignores invalid and duplicate row IDs', async () => {
+  const seen = [];
+  const first = {id: 0, text: 'one'};
+  for (const invalid of [
+    {id: 0, text: 'duplicate'}, {id: 2, text: 'outside'}, {id: '1', text: 'string'},
+    {id: 1, text: '', extra: {id: 1, text: 'nested'}}, {id: 1, text: 'x'.repeat(24001)},
+  ]) {
+    seen.length = 0;
+    await assert.rejects(receive(byteChunks(fixtureStream([first, invalid]), 257), 2,
+      (...value) => seen.push(value)), {message: 'response', invalidRows: true});
+    assert.deepEqual(seen, [[0, 'one']]);
+  }
+});
+
 test('stream parser rejects incomplete, refused, malformed and oversized results', async () => {
   const malformedResults = [
     [{id: 0, text: 'first'}, {id: 0, text: 'duplicate'}],
@@ -293,7 +327,7 @@ test('engine maps service errors and invalidates finished work after cancellatio
     await assert.rejects(engine.run(message), new RegExp(error));
   }
   status = null;
-  const live = engine.run(message);
+  const live = engine.run(message, undefined, () => assert.fail('Cancelled rows must not be reported'));
   await Promise.resolve();
   assert.deepEqual(await engine.run({type: 'cancel'}), {});
   assert.equal(signal.aborted, true);
@@ -302,17 +336,70 @@ test('engine maps service errors and invalidates finished work after cancellatio
   assert.equal(engine.tasks.size, 0);
 });
 
+test('cancel stops later progress from an in-flight stream', async () => {
+  let stream;
+  let rowArrived;
+  const firstRow = new Promise(resolve => { rowArrived = resolve; });
+  const engine = new Engine(account(), async () => new Response(new ReadableStream({
+    start(controller) { stream = controller; },
+  })));
+  engine.models = models;
+  const seen = [];
+  const live = engine.run({...message, kind: 'chat'}, undefined, (...row) => {
+    seen.push(row);
+    rowArrived();
+  });
+  await Promise.resolve();
+  stream.enqueue(Buffer.from(output('{"translations":[{"id":0,"text":"one"}')));
+  await firstRow;
+  await engine.run({type: 'cancel'});
+  stream.enqueue(Buffer.from(output(',{"id":1,"text":"two"}]}') + complete));
+  stream.close();
+  await assert.rejects(live, {message: 'disabled'});
+  assert.deepEqual(seen, [[0, 'one']]);
+});
+
+test('single title and description requests retain final-only delivery', async () => {
+  const engine = new Engine(account(), async () => new Response(fixtureStream([{id: 0, text: 'one'}])));
+  engine.models = models;
+  for (const kind of ['title', 'description']) {
+    assert.deepEqual(await engine.run({...message, kind, texts: ['First']}, undefined,
+      () => assert.fail('Single items use final-only delivery')), {translations: ['one']});
+  }
+});
+
 test('concurrency and minute limits stop requests before transport', async () => {
   const jobs = [];
   const engine = new Engine(account(), () => new Promise(resolve => jobs.push(resolve)));
   engine.models = models;
   const first = engine.run(message);
   const second = engine.run(message);
-  await assert.rejects(engine.run(message), /busy/);
+  await assert.rejects(engine.run(message), {message: 'busy', retryAfterMs: 0});
   assert.equal(jobs.length, 2);
   for (const resolve of jobs) resolve(new Response(fixtureStream([{id: 0, text: 'one'}, {id: 1, text: 'two'}])));
   await Promise.all([first, second]);
   engine.calls = Array(12).fill(Date.now());
-  await assert.rejects(engine.run(message), /busy/);
+  await assert.rejects(engine.run(message), error => error.message === 'busy' && error.retryAfterMs > 0);
   assert.equal(jobs.length, 2);
+});
+
+test('cloud RPM can be lowered, raised and safely defaulted for malformed inputs', async () => {
+  let sent = 0;
+  const engine = new Engine(account(), async () => {
+    sent++;
+    return new Response(fixtureStream([{id: 0, text: 'one'}, {id: 1, text: 'two'}]));
+  });
+  engine.models = models;
+  const now = Date.now();
+  engine.calls = [now - 40000, now - 30000, now - 20000];
+  await assert.rejects(engine.run({...message, rpm: 2}), error =>
+    error.message === 'busy' && error.retryAfterMs > 28000 && error.retryAfterMs <= 30000);
+  await engine.run({...message, rpm: 4});
+  assert.equal(sent, 1);
+  engine.calls = Array(12).fill(Date.now());
+  for (const rpm of [null, '20', 0, 61, 1.5]) {
+    await assert.rejects(engine.run({...message, rpm}), error => error.message === 'busy' && error.retryAfterMs > 0);
+  }
+  await engine.run({...message, rpm: 60});
+  assert.equal(sent, 2);
 });

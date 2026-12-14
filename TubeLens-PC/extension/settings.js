@@ -38,7 +38,7 @@ function readSettings(settings={}){
  const binding=Number.isSafeInteger(settings.binding)?settings.binding:0;
  const consent=settings.consent===true&&(settings.consentProvider===provider||
    (!settings.consentProvider&&!binding&&['chatgpt','api'].includes(provider)));
- return {provider,binding,consent,enabled:consent&&settings.enabled===true,
+ return {provider,binding,consent,rpm:Number.isInteger(settings.rpm)&&settings.rpm>=1&&settings.rpm<=60?settings.rpm:12,enabled:consent&&settings.enabled===true,
    model:consent&&typeof settings.model==='string'?settings.model:'',
    captions:settings.captions!==false,comments:settings.comments===true,commentAhead:settings.commentAhead===true,chat:settings.chat===true,dual:settings.dual!==false,
    displayOrder:settings.displayOrder==='original-first'?'original-first':'translation-first',
@@ -231,6 +231,9 @@ function render(){
  for(const k of checks)el(k).checked=state[k]===true;
  el('provider').value=state.provider;
  el('provider').disabled=working;
+ el('cloudRate').hidden=local;
+ el('rpm').disabled=working||local;
+ el('rpm').value=String(state.rpm);
  el('target').value=state.target;
  el('displayOrder').value=state.displayOrder;
  el('displayOrder').disabled=working||!state.dual;
@@ -389,6 +392,7 @@ async function commentReport(){
  report.hidden=false;
 }
 async function start(){
+ for(let n=1;n<=60;n++)el('rpm').add(new Option(String(n),String(n)));
  el('commentCheck').textContent=language==='ko'?'댓글 진단':ui.comments+' · Diagnostics';
  el('commentCheck').onclick=commentReport;
  const {settings={}}=await extApi.storage.local.get('settings');
@@ -400,6 +404,8 @@ async function start(){
    const next=readSettings(changes.settings.newValue);
    if(sameScope(next)){
      state.target=next.target;
+     state.rpm=next.rpm;
+     el('rpm').value=String(next.rpm);
      state.dual=next.dual;
      state.displayOrder=next.displayOrder;
      state.captionPriority=next.captionPriority;
@@ -433,9 +439,9 @@ async function start(){
    }
    render();
  });
- for(const k of [...checks,'model','target','displayOrder'])el(k).onchange=async()=>{
+ for(const k of [...checks,'model','target','displayOrder','rpm'])el(k).onchange=async()=>{
    if(k==='consent'&&!el(k).checked){await request('logout');return;}
-   const value=checks.includes(k)?el(k).checked:el(k).value;
+   const value=checks.includes(k)?el(k).checked:k==='rpm'?Number(el(k).value):el(k).value;
    const before=scope();
    const result=await save(k==='consent'?{consent:true,target:state.target}:{[k]:value}).catch(()=>({error:'host'}));
    if(result.ok&&sameScope(before)){

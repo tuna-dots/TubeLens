@@ -52,6 +52,9 @@ class ModelGateway {
     }
 
     String complete(ApiProvider provider, JSONObject body, BooleanSupplier valid) throws Exception {
+        return complete(provider, body, valid,null);
+    }
+    String complete(ApiProvider provider, JSONObject body, BooleanSupplier valid, ResponseCodec.PartialRows partial) throws Exception {
         if (provider != null && provider != ApiProvider.OPENAI) {
             JSONObject response = apiJson(provider, body.getString("model"), "",
                 ProviderProtocol.request(provider, body).toString(), valid);
@@ -62,7 +65,7 @@ class ModelGateway {
         try {
             send(connection, payload, valid);
             try (InputStreamReader reader = new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8)) {
-                return ResponseCodec.read(reader);
+                return ResponseCodec.read(reader,partial);
             }
         } finally { close(connection); }
     }

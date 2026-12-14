@@ -102,6 +102,7 @@ final class NativeChecks {
         String delta=frame(new JSONObject().put("type","response.output_text.delta").put("delta",answer));
         String done=frame(new JSONObject().put("type","response.completed"));
         yes(answer.equals(ResponseCodec.read(new StringReader(delta+done))));
+        checkPartialRows(a,b,done);
         reject(()->ResponseCodec.read(new StringReader(delta)));
         reject(()->ResponseCodec.read(new StringReader(delta+frame(new JSONObject().put("type","response.incomplete")))));
         reject(()->ResponseCodec.read(new StringReader(delta+frame(new JSONObject().put("type","response.refusal.done"))+done)));
@@ -152,6 +153,30 @@ final class NativeChecks {
         reject(()->interrupted.tokens(request));
         yes(exchange.get()==1);
         Log.i("LensTest","nativeChecks PASS count="+passed);
+    }
+
+    private void checkPartialRows(JSONObject a,JSONObject b,String done) throws Exception{
+        String text="인용: \"}]\" \\ 끝\n🙂";
+        JSONArray row=new JSONArray().put(1).put("ja").put(text);
+        String prefix="```json\n{ \"translations\" : [";
+        StringBuilder fragments=new StringBuilder();
+        java.util.ArrayList<String> received=new java.util.ArrayList<>();
+        ResponseCodec.PartialRows partial=new ResponseCodec.PartialRows(2,
+            (id,item)->received.add(id+":"+item.text()));
+        for(char ch:(prefix+row).toCharArray()){
+            fragments.append(frame(new JSONObject().put("type","response.output_text.delta").put("delta",String.valueOf(ch))));
+        }
+        reject(()->ResponseCodec.read(new StringReader(fragments.toString()),partial));
+        yes(received.equals(java.util.List.of("1:"+text)));
+        String malformed=new JSONObject(b.toString()).put("id",2).toString();
+        String keep=prefix+row+","+malformed+","+new JSONArray().put(0).put("en").put(JSONObject.NULL)
+            +","+b+","+a+"]}\n```";
+        received.clear();
+        String complete=frame(new JSONObject().put("type","response.output_text.delta").put("delta",keep));
+        yes(keep.equals(ResponseCodec.read(new StringReader(complete+done),
+            new ResponseCodec.PartialRows(2,(id,item)->received.add(id+":"+item.text())))));
+        yes(received.equals(java.util.List.of("1:"+text,"0:"+a.getString("text"))));
+        reject(()->ResponseCodec.parse(keep,2));
     }
     static void check(){try{new NativeChecks().run();}catch(Exception e){throw new AssertionError(e);}}
 }

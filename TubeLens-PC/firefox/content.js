@@ -117,6 +117,28 @@
   const mounted = new Map();
   const manual = new Map();
   const cache = new Map();
+  const streams = new Map();
+  const started = new Set();
+  const recent = new Map();
+  // Same-tab video revisits only. Never save source text to extension storage.
+  function leaveVideo(next) {
+    if (route && isTop && cache.size) {
+      const rows = new Map();
+      let budget = 96000;
+      for (const [id,text] of [...cache].reverse()) {
+        if (!/^(comments|captions)\x00/.test(id) || text === id.slice(id.indexOf('\x00') + 1)) continue;
+        budget -= id.length + text.length;
+        if (budget < 0 || rows.size >= 160) break;
+        rows.set(id, text);
+      }
+      if (rows.size) recent.set(route, rows);
+    }
+    const saved = recent.get(next);
+    recent.delete(next);
+    while (recent.size > 3) recent.delete(recent.keys().next().value);
+    clear(true, false, true);
+    if (saved) for (const [id,text] of saved) cache.set(id,text);
+  }
   const pending = new Set();
   const busy = new Set();
   const cooldown = new Map();
@@ -135,8 +157,14 @@
   // Counts for this route only. Never expose comment text, URLs or credentials.
   const newStats = () => ({found: 0, visible: 0, sent: 0, shown: 0, state: 'idle'});
   let stats = newStats();
-  if (isTop) extension.runtime.onMessage?.addListener((msg, sender, reply) => {
-    if (msg?.type !== 'commentStatus' || sender.id !== extension.runtime.id) return;
+  extension.runtime.onMessage?.addListener((msg, sender, reply) => {
+    if (sender.id !== extension.runtime.id) return;
+    if (msg?.type === 'translationRow') {
+      if (!sender.tab) streams.get(msg.stream)?.(msg.index, msg.text);
+      reply({ok: true});
+      return;
+    }
+    if (!isTop || msg?.type !== 'commentStatus') return;
     reply({ok: true, ...stats, state: !mode('comments') ? 'off' : stats.state});
   });
   let commentBatch = MAX_LINES;
@@ -172,6 +200,16 @@
   }
   document.addEventListener('visibilitychange', syncLight);
 
+  // A completed row or a newly inserted comment should not wait for the player timer.
+  let fastFrame = 0;
+  function scheduleRows() {
+    if (fastFrame || document.hidden) return;
+    fastFrame = requestAnimationFrame(() => {
+      fastFrame = 0;
+      tick();
+    });
+  }
+
   function schedule() {
     if (pendingTick) return;
     pendingTick = true;
@@ -193,14 +231,40 @@
     const info = page(new URL(location.href));
     const validPage = kind === 'chat' ? info.chat : isTop && info.id;
     if (!validPage || !mode(kind) || document.hidden || (!stillRequested && (busy.has(kind) || (cooldown.get(kind) ?? 0) > Date.now()))) return false;
+    const social = kind === 'comments' || kind === 'chat';
     const batch = uniqueBatch(values.filter(value => !cache.has(key(kind, value)) && !pending.has(key(kind, value))));
+    const starter = social && !started.has(kind) && batch.length > 3;
+    if (starter) batch.splice(3);
+    let handedOff = false;
     if (!batch.length) return true;
     const saved = generation;
     const locationKey = route;
+    if (social) started.add(kind);
+    const stream = !stillRequested && (social || kind === 'captions') ? crypto.randomUUID() : null;
+    if (stream) {
+      const seen = new Set();
+      streams.set(stream, (index, text) => {
+        if (saved !== generation || locationKey !== route || !mode(kind) || !Number.isInteger(index) ||
+            index < 0 || index >= batch.length || seen.has(index) ||
+            typeof text !== 'string' || !text.trim() || text.length > MAX_TEXT * 2) return;
+        const original = batch[index];
+        if (text.trim() === original) return; // final validation decides whether to retry an echo
+        seen.add(index);
+        // Only the first small group may overlap its successor. A fresh
+        // scan will drop rows that have scrolled away or are already pending.
+        if (starter && !handedOff && requests.size === 1) {
+          handedOff = true;
+          busy.delete(kind);
+        }
+        cache.set(key(kind, original), text.trim());
+        if (cache.size > 1600) cache.delete(cache.keys().next().value);
+        scheduleRows();
+      });
+    }
     busy.add(kind);
     for (const value of batch) pending.add(key(kind, value));
     try {
-      const request = {type: 'translate', kind, texts: batch, target: current.target,
+      const request = {type: 'translate', kind, texts: batch, target: current.target, ...(stream ? {stream} : {}),
         provider:current.provider,binding:current.binding};
       if (kind === 'comments') {
         stats.sent += batch.length;
@@ -222,7 +286,7 @@
       if (saved !== generation || locationKey !== route || !mode(kind)) return false;
       if (response?.ok !== true || !Array.isArray(response.translations) || response.translations.length !== batch.length ||
           response.translations.some(value => typeof value !== 'string' || (kind === 'comments' && !value.trim()) || value.length > MAX_TEXT * 2)) {
-        const retryAfterMs = response?.error === 'quota' && Number.isSafeInteger(response.retryAfterMs)
+        const retryAfterMs = ['busy','quota'].includes(response?.error) && Number.isSafeInteger(response.retryAfterMs)
           ? response.retryAfterMs : 0;
         if (kind === 'comments') {
           stats.state = ['busy','quota','response','timeout','signed_out','invalid','disabled','consent','host','permission'].includes(response?.error) ? response.error : 'error';
@@ -239,9 +303,9 @@
           cooldown.set(kind, commentRetryUntil);
           return false;
         }
-        const wait = kind === 'comments' && response?.error === 'busy' ? 2000 : 30000;
+        const wait = response?.error === 'busy' ? 2000 : 30000;
         cooldown.set(kind, Date.now() + Math.max(wait, retryAfterMs));
-        if (kind === 'comments') commentRetryUntil = response?.error === 'busy' ? cooldown.get(kind) : 0;
+        if (kind === 'comments') commentRetryUntil = response?.error === 'busy' && retryAfterMs <= 3000 ? cooldown.get(kind) : 0;
         return response?.error === 'busy' || response?.error === 'quota' ? response.error : false;
       }
       if (kind === 'comments') {
@@ -267,10 +331,11 @@
       if (saved === generation) cooldown.set(kind, Date.now() + 30000);
       return false;
     } finally {
+      if (stream) streams.delete(stream);
       if (saved === generation) {
         for (const value of batch) pending.delete(key(kind, value));
-        busy.delete(kind);
-        schedule();
+        if (!handedOff) busy.delete(kind);
+        scheduleRows();
       }
     }
   }
@@ -357,7 +422,10 @@
     document.dispatchEvent(new CustomEvent('tubelens-pc-caption-config', {detail}));
   }
 
-  function clear(removeManual = true, keepTrack = false) {
+  function clear(removeManual = true, keepTrack = false, navigating = false) {
+    if (!navigating) recent.clear();
+    streams.clear();
+    started.clear();
     generation++;
     stats = newStats();
     deferred.clear();
@@ -524,6 +592,7 @@
     if (!active || candidates.size >= commentBatch) return;
     const nearby = [];
     for (const node of rows) {
+      if (mounted.has(node)) continue;
       const top = node.getBoundingClientRect().top;
       if (top < active.bottom || top >= active.bottom + innerHeight) continue;
       if (node.closest(commentList) !== active.list || node.closest(closedThread)) continue;
@@ -569,7 +638,7 @@
       if (!chat && source.closest(closedThread)) continue;
       const linked = mounted.get(source);
       const probe = linked && !current.dual ? linked.node : source;
-      if (lookAhead && !active && visibleComment(probe)) {
+      if (lookAhead && !active && (visibleComment(probe) || (linked && visibleComment(linked.node)))) {
         const list = source.closest(commentList);
         if (list) {
           const port = scrollport(source);
@@ -630,7 +699,7 @@
     if (!video || !Number.isFinite(video.currentTime) || player.matches('.ad-showing,.ad-interrupting')) return removeOverlay();
     if (player.querySelector('.ytp-subtitles-button[aria-pressed="false"]')) return removeOverlay();
     const now = video.currentTime;
-    const windowRows = track.rows.filter(row => row.end >= now && row.start <= now + 35);
+    const windowRows = track.rows.filter(row => row.end >= now && row.start <= now + 60);
     const missing = windowRows.filter(row => !cache.has(key('captions', row.value))).map(row => row.value);
     if (missing.length) void translate('captions', missing);
     const captions = windowRows.filter(row => row.start <= now && row.end > now);
@@ -811,7 +880,7 @@
     const info = page(new URL(location.href));
     const nextRoute = info.chat ? location.href : info.id ? `${location.pathname}:${info.id}` : '';
     if (route !== nextRoute) {
-      clear();
+      leaveVideo(nextRoute);
       route = nextRoute;
     }
     updateCapture(Boolean(isTop && info.id && !document.hidden && mode('captions')));
@@ -900,6 +969,21 @@
   }
   window.addEventListener('pagehide', () => clear(false));
   window.addEventListener('pageshow', schedule);
+  const observeRows = new MutationObserver(records => {
+    if (document.hidden || !(mode('comments') || mode('chat'))) return;
+    // Ignore the player's animation churn and our own output. Check each batch of DOM changes once.
+    const selector = isTop ? selectors.comments : selectors.chat;
+    for (const record of records) {
+      const parent = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+      if (!parent || parent.closest('.tubelens-pc-result')) continue;
+      if (parent.closest(selector) || [...record.addedNodes].some(node => node.nodeType === 1 &&
+          !node.matches('.tubelens-pc-result') && (node.matches(selector) || node.querySelector(selector)))) {
+        scheduleRows();
+        return;
+      }
+    }
+  });
+  observeRows.observe(document, {subtree:true,childList:true,characterData:true});
   setInterval(tick, 450);
   tick();
 })();

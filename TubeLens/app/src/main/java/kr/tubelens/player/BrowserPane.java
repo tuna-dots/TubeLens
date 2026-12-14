@@ -50,7 +50,7 @@ final class BrowserPane extends FrameLayout {
     private volatile int document;
     boolean canBack;
     boolean contentFullscreen;
-    String address="";
+    volatile String address="";
     org.mozilla.geckoview.MediaSession media;
 
     BrowserPane(MainActivity host,boolean player){
@@ -371,7 +371,14 @@ final class BrowserPane extends FrameLayout {
         int doc=document;
         boolean manual="manual".equals(request.optString("kind"));
         if(target==null||disposed)return;
-        host.app.translator.submit(request,()->!disposed&&port==target&&doc==document&&host.visible,
+        String video=Routes.id(Routes.parse(address),true);
+        if(!manual&&request.has("video")&&(video==null||!video.equals(request.opt("video")))){
+            target.postMessage(Translator.response(request.optInt("batch",-1),request.optInt("epoch",-1),
+                java.util.List.of(),250,"busy"));
+            return;
+        }
+        host.app.translator.submit(request,()->!disposed&&port==target&&doc==document&&host.visible
+                &&java.util.Objects.equals(video,Routes.id(Routes.parse(address),true)),
             result->{if(!disposed&&target==port&&doc==document){
                 try{
                     if(manual)result.put("op","manualResult");
