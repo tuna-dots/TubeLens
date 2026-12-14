@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Translate YouTube captions, comments and live chat on Android and desktop. Free, open-source software with a choice of translation providers.">
 <meta name="color-scheme" content="dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src 'self'; img-src 'self'; style-src 'unsafe-inline'; script-src 'sha256-e+DlDYOH3U4DDDCOtdFYbXnIeJsmLpZNuUXNIxLEiqk=' 'sha256-jA4sNaa0m5wVYAXtc6lKQGH4BD63KntlglJZPTdgLHo='; base-uri 'none'; form-action 'none'; connect-src https://tubelens-metrics-yujen9d.bunho1.workers.dev">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src 'self'; img-src 'self'; style-src 'unsafe-inline'; script-src 'sha256-edjHhdstik2oU4Xqf8ucBcgzf9OSRgknhJPmnj39rjY=' 'sha256-jA4sNaa0m5wVYAXtc6lKQGH4BD63KntlglJZPTdgLHo='; base-uri 'none'; form-action 'none'; connect-src https://tubelens-metrics-yujen9d.bunho1.workers.dev">
 <link rel="icon" href="favicon.ico?v=30" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/svg+xml" sizes="any" href="TubeLens.svg?v=30">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=30">
@@ -32,7 +32,91 @@ body{word-break:normal}html:lang(ko) body{word-break:keep-all}h1{font-size:clamp
 #sample>span{color:#ff93aa;font-weight:600}
 .portrait #sample{padding:12px 16px}
 @media(max-width:855px){.stage:not(.portrait){max-width:640px}}
-.keys{display:flex;flex-wrap:wrap;gap:8px;margin:.6rem 0 1.2rem}.keys a{color:#fff;text-decoration:none;padding:8px 13px;border:1px solid #595866;border-radius:10px;background:#23232c;font-weight:600;font-size:15px}.keys a:hover,.keys a:focus-visible{border-color:#ff7493;background:#3a2330}</style>
+.keys{display:flex;flex-wrap:wrap;gap:8px;margin:.6rem 0 1.2rem}.keys a{color:#fff;text-decoration:none;padding:8px 13px;border:1px solid #595866;border-radius:10px;background:#23232c;font-weight:600;font-size:15px}.keys a:hover,.keys a:focus-visible{border-color:#ff7493;background:#3a2330}
+/* Installation walkthrough */
+.walk-link{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-size:15px;font-weight:600;margin-block-start:19px}
+.walk-link:hover{text-decoration:underline}.walk-link svg,.walk svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.walk{position:relative;padding-block:34px 8px;border-top:1px solid #35343d;isolation:isolate}
+.walk-anchor{position:absolute;inset-block-start:0}
+.walk-head{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:8px}
+.walk-head>div:first-child{flex:1 1 350px}
+#walk-note{font-size:14px;color:#b5b3c2;line-height:1.55;margin-top:5px}
+.walk-switch{display:flex;padding:4px;border:1px solid #403e49;background:#1a191f;border-radius:14px;max-width:100%;flex-wrap:wrap}
+.walk-switch a{font-size:15px;font-weight:600;line-height:1.35;min-height:44px;padding:10px 16px;display:flex;align-items:center;justify-content:center;gap:8px;color:#d3d1dd;border-radius:10px;text-decoration:none}
+.walk-switch a:hover{background:#322e3a}.walk-switch a[aria-current]{color:#fff;background:#c71644}
+.walk-switch a:focus-visible,.walk-link:focus-visible,.walk a:focus-visible{outline:2px solid #ff92ad;outline-offset:3px}
+#walk-steps{margin:0;padding:0;list-style:none;counter-reset:walk}
+#walk-steps>li{display:grid;grid-template-columns:1fr 1.13fr;gap:5%;align-items:center;padding-block:26px;counter-increment:walk}
+#walk-steps>li+li{border-top:1px solid #302f37}
+.walk-copy{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;row-gap:8px;align-items:center}
+.walk-copy:before{content:counter(walk,decimal-leading-zero);font:600 16px/1.2 ui-monospace,monospace;color:#ff8ba6;letter-spacing:.02em;border:1px solid #713248;background:#361e2a;padding:7px 9px;border-radius:10px;align-self:start}
+.walk-copy h3{font-size:clamp(19px,2vw,22px);letter-spacing:-.025em;margin:0;line-height:1.4;text-wrap:pretty}
+.walk-copy p,.walk-copy a{grid-column:2}.walk-copy bdi{color:#fff;font-weight:600;user-select:all}
+.walk-copy a{width:fit-content;font-size:15px;margin-top:4px;font-weight:600}
+.walk-shot{margin:0;min-width:0;display:grid;justify-items:center;align-content:center;gap:12px;
+  padding:24px;border:1px solid #393443;border-radius:18px;background:radial-gradient(ellipse at 12% 0,#40233888,transparent 80%),linear-gradient(135deg,#211e2b,#232536);font:500 15px/1.45 system-ui,sans-serif}
+.walk-shot>*{width:100%;min-width:0}
+.walk-shot img{max-width:100%;display:block;height:auto}
+.walk-shot .shot-open{display:block;max-width:470px;cursor:zoom-in;border-radius:10px;overflow:hidden;box-shadow:0 6px 20px #0002}
+.walk-shot .shot-open.auto{max-width:454px}
+.walk-shot .shot-open.setup{max-width:615px;border-radius:6px}
+.walk-shot.screen{padding:14px}
+.walk-panel{padding:16px 18px;border-radius:12px;display:grid;gap:14px;background:#f8f9fc;color:#242634;box-shadow:0 5px 14px #05021433}
+.walk-shot .bar,.walk-shot .token,.walk-shot .badge,.walk-shot .titlebar{display:flex;gap:10px;align-items:center;min-width:0}
+.walk-shot .bar>*{min-width:0}.walk-shot .end{margin-inline-start:auto}
+.walk-shot .titlebar{padding-bottom:11px;border-bottom:1px solid #0002;flex-wrap:wrap;font-weight:600}
+.walk-shot .bar.wrap{flex-wrap:wrap}.walk-shot .bar.right{justify-content:flex-end}.walk-shot .bar.middle{justify-content:center}
+.walk-shot .bar.tight{gap:6px}
+.walk-shot .token{padding:6px 10px;background:white;border:1px solid #bac4d3;border-radius:7px;font-size:14px;line-height:1.35;font-weight:600}
+.walk-shot .focus{outline:2px solid #e42253;outline-offset:2px;box-shadow:0 0 0 5px #ec1c5010}
+.walk-shot .primary{background:#1256af;color:white;border-color:#1256af}
+.walk-shot .badge{background:#deeafe;color:#1853a4;border-radius:7px;padding:7px;flex:none}
+.walk-shot .badge.folder{background:#ffe5a3;color:#914201}
+.walk-shot .logo{width:26px;height:26px;flex:none}
+.walk-shot .address{background:#e7edf7;border:1px solid #d1d9e6;color:#1b2c4a;padding:8px 12px;border-radius:20px;line-height:1.4;direction:ltr;font-size:14px}
+.walk-shot .file{font-size:14px;direction:ltr;line-height:1.4;overflow-wrap:anywhere}
+.walk-shot .keys-row{color:#f0edf7;font-weight:600;justify-content:center;direction:ltr;flex-wrap:wrap}
+.walk-shot kbd{font:600 14px system-ui;background:#39384a;border:1px solid #666077;box-shadow:0 2px #0b0a0f;padding:5px 10px;border-radius:6px}
+.walk-shot .on{display:flex;align-items:center;justify-content:flex-end;width:37px;height:21px;padding:3px;background:#1a62cc;border-radius:24px;flex:none}
+.walk-shot .on:after{content:"";width:15px;height:15px;background:white;border-radius:100%}
+.walk-shot .dot{width:21px;height:21px;display:grid;place-items:center;flex:none;background:#bc1243;border-radius:50%;color:#fff;font:700 13px system-ui}
+.walk-shot .dark{background:#19191f;color:#fbfafc;border:1px solid #494552}
+.walk-shot .dark .titlebar{border-color:#fff2}
+.walk-shot .dark .token{background:#303036;border-color:#41414a;font-weight:500;color:white;border-radius:11px;padding:10px 14px;justify-content:center;text-align:center}
+.walk-shot .dark .token.main-key{background:#fafafa;color:#160e17;border-color:transparent;font-weight:700}
+.walk-shot .android{max-width:385px;border-radius:20px;gap:16px}
+.walk-shot .android .on{background:#a2c9ff;width:42px;height:25px}.walk-shot .android .on:after{background:#17416e;width:19px;height:19px}
+.walk-shot .android .choice{color:#bad7ff;font-weight:650;padding:5px 12px;border-radius:22px;background:#29476d;text-align:center}
+.walk-shot .apk{background:#1b1b22;gap:10px}.walk-shot .apk .token{background:#de1748;border:0;padding:11px 18px;justify-self:start;font-weight:700}
+.walk-shot .divider{border-top:1px solid #ffffff21;padding-top:12px}
+.walk-shot .search{padding:2px 6px;display:inline-flex;border-radius:5px;margin-inline-end:8px}
+.walk-shot .features{font-size:14px;display:grid;gap:8px}.walk-shot .features svg{color:#ff7890;width:19px;height:19px}
+.walk-shot .ext{max-width:470px;color:#fbf8ff;font-size:14px}
+.walk-shot .ext svg{color:#ff97b0}
+@media(max-width:855px){
+ #walk-steps>li{grid-template-columns:minmax(0,1fr);gap:17px;padding-block:22px}
+ .walk-head{align-items:start;flex-direction:column;gap:15px}.walk-head>div:first-child{flex:auto}.walk-switch{width:100%}.walk-switch a{flex:auto}
+ .walk-copy{column-gap:11px;row-gap:10px}.walk-copy p,.walk-copy a{grid-column:1/-1}
+ .walk-shot{padding:18px}.walk-shot .walk-panel{max-width:510px}.walk-shot .android{max-width:385px}
+}
+@media(max-width:510px){
+ .walk{padding-top:22px}.walk-switch a{font-size:13px;padding:8px;gap:5px}.walk-switch svg{width:17px;height:17px}
+ .walk-shot,.walk-shot.screen{padding:12px}.walk-shot .walk-panel{padding:15px 13px;font-size:14px}
+ .walk-shot .bar{gap:7px}.walk-shot .token,.walk-shot .address,.walk-shot .file{font-size:13px}
+ .walk-shot .token{padding:6px 8px}.walk-shot .badge{padding:4px}.walk-shot .keys-row{gap:5px}
+ .walk-shot kbd{padding:4px 6px;font-size:13px}.walk-shot .ext{flex-wrap:wrap}
+ .walk-shot .android .choice{padding:4px 9px}.walk-copy p{font-size:15px}
+}
+@media(max-width:360px){.walk-switch svg{display:none}.walk-switch a{padding:6px;font-size:12px}}
+
+.walk-shot .recopy{color:#ff97b0;font-size:14px}.walk-shot .keys-row .tight{flex-wrap:wrap;justify-content:center}
+
+.walk-shot [data-icon],.walk-shot [data-logo]{display:inline-flex;align-items:center;flex:none}
+.walk-shot [data-down]:after{content:"↓"}.walk-shot .walk-panel:not(.dark) .divider{border-color:#d4d9e4}
+.walk-shot .dark .token.main-key{border-radius:22px}.walk-shot .dark .token:not([data-down]){border-radius:22px}
+.grid article,.walk{scroll-margin-top:10px}
+.walk-shot .walk-panel .bar .on{flex:none}
+</style>
 <main>
 <nav><b class="brand"><img src="TubeLens.svg?v=30" width="38" height="38" alt="">TubeLens</b><span data-i="38"></span><label><b data-i="1"></b><select><option value=""></option></select></label></nav>
 <header><div>
@@ -48,15 +132,104 @@ body{word-break:normal}html:lang(ko) body{word-break:keep-all}h1{font-size:clamp
 </div></header>
 <section id="downloads"><h2 data-i="8"></h2><p data-i="36"></p></section>
 <div class="grid">
-<article><div class="kicker" dir="ltr">ANDROID · 0.1.32 · 119.2 MB</div><h3 data-i="9"></h3><small data-i="10"></small><p data-i="11"></p>
+<article id="download-android"><div class="kicker" dir="ltr">ANDROID · 0.1.32 · 119.2 MB</div><h3 data-i="9"></h3><small data-i="10"></small><p data-i="11"></p>
 <div class="flex"><a class="btn" href="https://github.com/tuna-dots/TubeLens/releases/download/android-v0.1.32/TubeLens-0.1.32-arm64-v8a.apk" download><span data-i="12"></span> ↓</a><a href="https://github.com/tuna-dots/TubeLens/releases/download/android-v0.1.32/TubeLens-0.1.32-source.zip" download>TubeLens · <span data-i="13"></span></a>
-<a href="https://github.com/tuna-dots/TubeLens/releases/download/android-v0.1.32/firefox-28eab01ab96ba4885f9f693a946bf027b7d15658.tar.gz" download>GeckoView · <span data-i="13"></span> <bdi>1.08 GB</bdi></a></div></article>
-<article><div class="kicker" dir="ltr">DESKTOP · 0.1.14 · 434 KB</div><h3 data-i="14"></h3><small data-i="15"></small><p data-i="16"></p>
+<a href="https://github.com/tuna-dots/TubeLens/releases/download/android-v0.1.32/firefox-28eab01ab96ba4885f9f693a946bf027b7d15658.tar.gz" download>GeckoView · <span data-i="13"></span> <bdi>1.08 GB</bdi></a></div><a class="walk-link" href="#install-android"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m4 17 5-6 5 5 3-3 4 4M15 8h1"/></svg><span></span> ↓</a></article>
+<article id="download-windows"><div class="kicker" dir="ltr">DESKTOP · 0.1.14 · 434 KB</div><h3 data-i="14"></h3><small data-i="15"></small><p data-i="16"></p>
 <div class="platforms" dir="ltr"><div><strong>Windows</strong><a href="https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.14/TubeLens-PC-Setup-0.1.14-win-x64.zip" download>x64 ↓</a><a href="https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.14/TubeLens-PC-Setup-0.1.14-win-arm64.zip" download>ARM64 ↓</a></div><div><strong>macOS</strong><a href="https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.14/TubeLens-PC-Setup-0.1.14-darwin-x64.zip" download>x64 ↓</a><a href="https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.14/TubeLens-PC-Setup-0.1.14-darwin-arm64.zip" download>ARM64 ↓</a></div><div><strong>Linux</strong><a href="https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.14/TubeLens-PC-Setup-0.1.14-linux-x64.tar.gz" download>x64 ↓</a><a href="https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.14/TubeLens-PC-Setup-0.1.14-linux-arm64.tar.gz" download>ARM64 ↓</a></div><small><a href="desktop-SHA256SUMS.txt?v=0.1.14">SHA-256</a></small></div>
-<div class="flex"><a class="btn" href="PC.md?v=0.1.14" data-i="34"></a><a href="https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.14/TubeLens-PC-0.1.14.zip" download>ZIP · <span data-i="13"></span> ↓</a></div></article>
+<div class="flex"><a class="btn" href="PC.md?v=0.1.14" data-i="34"></a><a href="https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.14/TubeLens-PC-0.1.14.zip" download>ZIP · <span data-i="13"></span> ↓</a></div><a class="walk-link" href="#install-windows"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m4 17 5-6 5 5 3-3 4 4M15 8h1"/></svg><span></span> ↓</a></article>
 </div>
 <div class="apple flex"><strong dir="ltr">Safari · 0.1.3-dev · iOS / iPadOS 18+ · macOS 14+ · Xcode</strong><small data-i="17"></small><a href="https://github.com/tuna-dots/TubeLens/releases/download/apple-v0.1.3-dev/TubeLens-Apple-0.1.3-dev-source.zip" download>ZIP · <span data-i="13"></span> ↓</a><a href="https://github.com/tuna-dots/TubeLens/releases/download/apple-v0.1.3-dev/TubeLens-Apple-0.1.3-dev-source.zip.sha256">SHA-256</a></div>
-<section id="setup" class="row"><h2 data-i="18"></h2><div><strong>PC · Chrome / Edge / Brave / Chromium / Vivaldi</strong><p data-i="19"></p><p dir="ltr"><strong>Firefox 140+</strong> · about:debugging → firefox/manifest.json</p><a href="PC.md?v=0.1.14" data-i="34"></a> <small>KO / EN</small><br><br><strong>Android + PC</strong><p data-i="20"></p><strong data-i="40"></strong><div dir="ltr" class="keys"><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">OpenAI ↗</a><a href="https://platform.claude.com/keys/api-keys" target="_blank" rel="noopener noreferrer">Claude ↗</a><a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener noreferrer">Gemini ↗</a><a href="https://console.x.ai/team/default/api-keys" target="_blank" rel="noopener noreferrer">Grok ↗</a><a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer">OpenRouter ↗</a></div><a href="INSTALL.md?v=0.1.32" data-i="33"></a> <small>KO</small></div></section>
+<section id="setup" class="walk" aria-labelledby="walk-title">
+  <span id="install-windows" class="walk-anchor"></span><span id="install-android" class="walk-anchor"></span>
+  <div class="walk-head">
+    <div><h2 id="walk-title"></h2><p id="walk-note"></p><a id="save-walk" class="walk-link" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span></span></a></div>
+    <div class="walk-switch" dir="ltr">
+      <a href="#install-windows" aria-controls="walk-steps"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M7 21h10"/></svg>Windows · Chrome</a>
+      <a href="#install-android" aria-controls="walk-steps"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 19h2"/></svg>Android</a>
+    </div>
+  </div>
+  <ol id="walk-steps"></ol>
+</section>
+
+
+<template id="windows-pictures">
+  <figure class="walk-shot">
+    <div class="walk-panel">
+      <div class="titlebar" dir="ltr">Windows <span class="token">x64 ↓</span><span class="token">ARM64 ↓</span></div>
+      <div class="bar" dir="ltr"><span class="badge folder" data-icon="zip"></span><span class="file" data-file="zip"></span></div>
+      <div class="bar"><span class="token focus" data-label="0"></span></div>
+      <div class="bar divider" dir="ltr"><span data-logo></span><b class="file">Install TubeLens.exe</b></div>
+    </div>
+  </figure>
+  <figure class="walk-shot screen"><a class="shot-open setup" data-photo="setup"></a></figure>
+  <figure class="walk-shot">
+    <div class="walk-panel">
+      <div class="bar address"><span data-icon="puzzle"></span>chrome://extensions</div>
+      <div class="bar right"><span class="dot">1</span><span data-label="0"></span><i class="on focus"></i></div>
+      <div class="bar"><span class="dot">2</span><span class="token focus" data-label="1"></span></div>
+    </div>
+  </figure>
+  <figure class="walk-shot">
+    <div class="bar keys-row"><span class="recopy" data-label="copy"></span><span class="bar tight"><kbd>Ctrl + L</kbd> → <kbd>Ctrl + V</kbd> → <kbd>Enter</kbd></span></div>
+    <div class="walk-panel">
+      <div class="bar address"><span data-icon="folder"></span><span class="file">… › .tubelens-desktop › chrome › current › <b>extension</b></span></div>
+      <div class="bar" dir="ltr"><span class="badge folder" data-icon="folder"></span>icons</div>
+      <div class="bar right"><span class="token primary focus" data-label="0"></span></div>
+    </div>
+  </figure>
+  <figure class="walk-shot">
+    <div class="bar ext"><span data-icon="puzzle"></span><span data-label="0"></span>›<span data-logo></span>TubeLens</div>
+    <a class="shot-open" data-photo="connect"></a>
+  </figure>
+  <figure class="walk-shot"><a class="shot-open auto" data-photo="auto"></a></figure>
+</template>
+<template id="android-pictures">
+  <figure class="walk-shot">
+    <div class="walk-panel dark android apk">
+      <div class="kicker" dir="ltr">ANDROID · ARM64</div>
+      <b data-label="app"></b>
+      <span class="token" data-label="0" data-down></span>
+      <div class="bar divider" dir="ltr"><span data-icon="download"></span><span class="file" data-file="apk"></span></div>
+    </div>
+  </figure>
+  <figure class="walk-shot">
+    <div class="walk-panel dark android">
+      <div class="titlebar"><span data-icon="gear"></span><span data-label="0"></span></div>
+      <div class="bar"><span data-icon="globe"></span>Chrome</div>
+      <div class="bar"><span data-label="1"></span><i class="on end focus"></i></div>
+    </div>
+  </figure>
+  <figure class="walk-shot">
+    <div class="walk-panel android dark">
+      <div class="bar"><span data-logo></span><b dir="ltr">TubeLens Community</b></div>
+      <div class="bar right wrap"><span class="choice" data-label="0"></span><span>›</span><span class="choice" data-label="1"></span></div>
+    </div>
+  </figure>
+  <figure class="walk-shot">
+    <div class="walk-panel android dark">
+      <div class="titlebar" dir="ltr"><b>YouTube</b><span class="bar end"><span class="search focus" data-icon="translate"></span><span data-icon="search"></span></span></div>
+      <b data-label="0"></b>
+      <div class="token" data-label="local_lab_to_local"></div>
+      <div class="token main-key" data-label="lens_continue_chatgpt"></div>
+      <div class="token" data-label="dist_api_choose"></div>
+    </div>
+  </figure>
+  <figure class="walk-shot">
+    <div class="walk-panel android dark">
+      <b data-label="lens_automatic_items"></b>
+      <div class="token main-key focus" data-label="0"></div>
+      <div class="features">
+        <div class="bar"><span data-icon="checked"></span><span data-label="lens_captions"></span></div>
+        <div class="bar"><span data-icon="checked"></span><span data-label="lens_comments"></span></div>
+        <div class="bar"><span data-icon="checked"></span><span data-label="lens_live_chat"></span></div>
+      </div>
+    </div>
+  </figure>
+</template>
+
+
+<section class="row"><h2 data-i="18"></h2><div><strong>PC · Chrome / Edge / Brave / Chromium / Vivaldi</strong><p data-i="19"></p><p dir="ltr"><strong>Firefox 140+</strong> · about:debugging → firefox/manifest.json</p><a href="PC.md?v=0.1.14" data-i="34"></a> <small>KO / EN</small><br><br><strong>Android + PC</strong><p data-i="20"></p><strong data-i="40"></strong><div dir="ltr" class="keys"><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">OpenAI ↗</a><a href="https://platform.claude.com/keys/api-keys" target="_blank" rel="noopener noreferrer">Claude ↗</a><a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener noreferrer">Gemini ↗</a><a href="https://console.x.ai/team/default/api-keys" target="_blank" rel="noopener noreferrer">Grok ↗</a><a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer">OpenRouter ↗</a></div><a href="INSTALL.md?v=0.1.32" data-i="33"></a> <small>KO</small></div></section>
 <section class="row"><h2 data-i="21"></h2><div><p data-i="22"></p><p data-i="23"></p>
 <details><summary data-i="24"></summary><p>APK SHA-256</p><code>a9e9e263e2b4e2b3694cc29c4f64c0035bc78a57ef80daec423c8e65e58f187d</code><p><span data-i="25"></span> · SHA-256</p><code>05c510eeacb60c71c943a4a8553292c4bc94b3e65c7d95a086f6b25cc0ba64a0</code><a href="SHA256SUMS.txt?v=43-pc-0.1.14">SHA256SUMS.txt</a></details></div></section>
 <section class="row"><h2 data-i="26"></h2><div><p data-i="27"></p><a id="sponsor" class="btn" href="https://github.com/sponsors/tuna-dots" target="_blank" rel="noopener noreferrer"><bdi>GitHub Sponsors</bdi> · <span data-i="35"></span> ↗</a></div></section>
@@ -118,6 +291,1505 @@ watch.hidden=false;
 useVideo();
 portrait.addEventListener('change',useVideo);
 
+// Keys match the site's language picker. Android control labels mirror the app resources.
+const guides = {
+ "ko": {
+  "title": "그림으로 보는 설치 방법",
+  "note": "기기와 운영체제에 따라 화면이나 버튼 이름이 조금씩 다를 수 있습니다.",
+  "save": "안내 이미지 저장",
+  "windows": [
+   [
+    "설치 파일 준비",
+    "PC에 맞는 Windows x64(Intel/AMD) 또는 ARM64 패키지를 다운로드하세요. 압축을 모두 풀고 Install TubeLens.exe를 실행하세요.",
+    "모두 압축 풀기"
+   ],
+   [
+    "TubeLens 등록",
+    "설치 프로그램에서 Chrome을 선택하고 ‘등록 또는 업데이트’를 누르세요. 등록이 완료되면 ‘경로 복사’를 누르세요.",
+    "등록 또는 업데이트|경로 복사"
+   ],
+   [
+    "Chrome에서 확장 프로그램 로드",
+    "Chrome 주소창에 chrome://extensions를 입력해 열고 ‘개발자 모드’를 켜세요. ‘압축해제된 확장 프로그램 로드’를 누르세요.",
+    "개발자 모드|압축해제된 확장 프로그램 로드"
+   ],
+   [
+    "설치 폴더 선택",
+    "폴더 선택 창에서 Ctrl+L, Ctrl+V, Enter 순으로 눌러 복사한 경로를 여세요. 경로 끝이 chrome › current › extension인지 확인한 뒤 ‘폴더 선택’을 누르세요.",
+    "폴더 선택"
+   ],
+   [
+    "번역 서비스 연결",
+    "Chrome의 ‘확장 프로그램’ 메뉴에서 TubeLens를 열고 연결 방식을 선택하세요. 예를 들어 ChatGPT를 선택했다면 데이터 전송 안내를 읽고 동의하는 경우 체크한 뒤, ‘ChatGPT로 계속’을 눌러 로그인하세요.",
+    "확장 프로그램"
+   ],
+   [
+    "자동 번역 설정",
+    "번역 모델을 고르고 ‘자동 번역’을 켠 다음, 자막이나 댓글처럼 번역할 항목을 선택하세요. YouTube 페이지를 새로고침하세요.",
+    "자동 번역"
+   ]
+  ],
+  "android": [
+   [
+    "APK 받기",
+    "Android 11 이상을 사용하는 ARM64 기기에서 APK를 다운로드하고 받은 파일을 여세요.",
+    "APK 다운로드"
+   ],
+   [
+    "설치 권한 확인",
+    "Android에서 묻는 경우에만 신뢰하는 브라우저나 파일 관리자에 이 출처의 설치를 허용하고 설치 화면으로 돌아오세요. 설치 후에는 권한을 다시 끌 수 있습니다.",
+    "설정|이 출처 허용"
+   ],
+   [
+    "앱 설치 및 실행",
+    "‘설치’를 누르고 완료되면 ‘열기’를 눌러 TubeLens Community를 실행하세요.",
+    "설치|열기"
+   ],
+   [
+    "번역 연결 방식 선택",
+    "홈에서 검색 옆 번역 아이콘(文A)을 누르세요. 본인 ChatGPT 계정, API 키, 기기 내 모델 중 하나를 선택하세요.",
+    "번역 연결"
+   ],
+   [
+    "자동 번역 켜기",
+    "모델을 선택하고 기기 내 번역을 쓰는 경우 모델을 설치하세요. 번역할 항목을 고르고 자동 번역을 켜세요.",
+    "자동 번역 켜기"
+   ]
+  ],
+  "controls": {
+   "dist_api_choose": "API 제공업체 선택",
+   "lens_continue_chatgpt": "ChatGPT로 계속",
+   "local_lab_to_local": "기기 내 번역으로 전환",
+   "lens_automatic_items": "자동 번역할 항목",
+   "lens_captions": "자막",
+   "lens_comments": "댓글과 답글",
+   "lens_live_chat": "실시간 채팅"
+  },
+  "sizes": {
+   "connect": [
+    940,
+    178
+   ],
+   "auto": [
+    908,
+    266
+   ]
+  }
+ },
+ "en": {
+  "title": "Visual installation guide",
+  "note": "Screens and button names may vary by device and operating system.",
+  "save": "Save guide as an image",
+  "windows": [
+   [
+    "Prepare the installer",
+    "Download the Windows x64 (Intel/AMD) or ARM64 package for your PC. Extract all files and run Install TubeLens.exe.",
+    "Extract All"
+   ],
+   [
+    "Register TubeLens",
+    "Select Chrome in the installer and click Register or update. When registration succeeds, click Copy path.",
+    "Register or update|Copy path"
+   ],
+   [
+    "Load the extension in Chrome",
+    "Open chrome://extensions from Chrome’s address bar and turn on Developer mode. Click Load unpacked.",
+    "Developer mode|Load unpacked"
+   ],
+   [
+    "Select the installed folder",
+    "In the folder picker, press Ctrl+L, Ctrl+V, then Enter. Check that the path ends in chrome › current › extension and click Select Folder.",
+    "Select Folder"
+   ],
+   [
+    "Connect a translation service",
+    "Open TubeLens from Chrome’s Extensions menu and choose a connection method. For ChatGPT, review the data notice, tick the consent box if you agree, then click Continue with ChatGPT and sign in.",
+    "Extensions"
+   ],
+   [
+    "Set up automatic translation",
+    "Choose a model, turn on Automatic translation, and select what to translate, such as captions or comments. Reload YouTube.",
+    "Automatic translation"
+   ]
+  ],
+  "android": [
+   [
+    "Download the APK",
+    "Download the APK on an ARM64 device running Android 11 or later, then open the downloaded file.",
+    "Download APK"
+   ],
+   [
+    "Allow the installation source",
+    "If Android asks, allow installs from your trusted browser or file manager and return to the installer. You can revoke the permission after installation.",
+    "Settings|Allow from this source"
+   ],
+   [
+    "Install and open the app",
+    "Tap Install, then tap Open to launch TubeLens Community.",
+    "Install|Open"
+   ],
+   [
+    "Choose how to translate",
+    "Tap the translation icon (文A) next to Search on Home. Choose your own ChatGPT account, an API key, or an on-device model.",
+    "Translation connection"
+   ],
+   [
+    "Turn on automatic translation",
+    "Choose a model and install it if you’re translating on-device. Select what to translate and turn on automatic translation.",
+    "Turn on automatic translation"
+   ]
+  ],
+  "controls": {
+   "dist_api_choose": "Choose an API provider",
+   "lens_continue_chatgpt": "Continue with ChatGPT",
+   "local_lab_to_local": "Switch to on-device translation",
+   "lens_automatic_items": "Translate automatically",
+   "lens_captions": "Captions",
+   "lens_comments": "Comments and replies",
+   "lens_live_chat": "Live chat"
+  },
+  "sizes": {
+   "connect": [
+    940,
+    178
+   ],
+   "auto": [
+    908,
+    310
+   ]
+  }
+ },
+ "ja": {
+  "title": "画像で見るインストール手順",
+  "note": "端末やOSによって画面やボタン名が異なる場合があります。",
+  "save": "手順を画像で保存",
+  "windows": [
+   [
+    "インストーラーを準備",
+    "PC に合う Windows x64（Intel/AMD）または ARM64 のパッケージをダウンロードします。ファイルをすべて展開し、Install TubeLens.exe を実行します。",
+    "すべて展開"
+   ],
+   [
+    "TubeLens を登録",
+    "インストーラーで Chrome を選び、［Register or update］をクリックします。登録が完了したら［Copy path］をクリックします。",
+    "Register or update|Copy path"
+   ],
+   [
+    "Chrome に拡張機能を追加",
+    "Chrome のアドレスバーで chrome://extensions を開き、［デベロッパー モード］をオンにします。［パッケージ化されていない拡張機能を読み込む］をクリックします。",
+    "デベロッパー モード|パッケージ化されていない拡張機能を読み込む"
+   ],
+   [
+    "インストール先を選択",
+    "フォルダー選択画面で Ctrl+L、Ctrl+V、Enter の順に押し、コピーしたパスを開きます。ZIP や展開した拡張機能のフォルダーを選ばず、その場所で［フォルダーの選択］をクリックします。",
+    "フォルダーの選択"
+   ],
+   [
+    "翻訳サービスに接続",
+    "Chrome の［拡張機能］メニューから TubeLens を開き、接続方法を選びます。ChatGPT の場合は、データ送信の案内を確認し、同意する場合はチェックを入れて、［ChatGPT で続ける］からログインします。",
+    "拡張機能"
+   ],
+   [
+    "自動翻訳を設定",
+    "モデルを選び、［自動翻訳］をオンにして、字幕やコメントなど翻訳する項目を選びます。YouTube ページを再読み込みします。",
+    "自動翻訳"
+   ]
+  ],
+  "android": [
+   [
+    "APKをダウンロード",
+    "Android 11以上のARM64端末でAPKをダウンロードし、ダウンロードしたファイルを開きます。",
+    "APKをダウンロード"
+   ],
+   [
+    "提供元からのインストールを許可",
+    "Androidの確認が出た場合だけ、信頼できるブラウザまたはファイル管理アプリからのインストールを許可し、インストール画面に戻ります。インストール後に許可を取り消せます。",
+    "設定|この提供元のアプリを許可"
+   ],
+   [
+    "アプリをインストールして開く",
+    "「インストール」をタップし、完了したら「開く」をタップしてTubeLens Communityを起動します。",
+    "インストール|開く"
+   ],
+   [
+    "翻訳の接続方法を選ぶ",
+    "ホームで検索の横にある翻訳アイコン（文A）をタップします。自分のChatGPTアカウント、APIキー、端末内モデルのいずれかを選びます。",
+    "翻訳の接続"
+   ],
+   [
+    "自動翻訳をオンにする",
+    "モデルを選び、端末内翻訳を使う場合はインストールします。翻訳する項目を選んで自動翻訳をオンにします。",
+    "自動翻訳をオン"
+   ]
+  ],
+  "controls": {
+   "dist_api_choose": "API プロバイダーを選択",
+   "lens_continue_chatgpt": "ChatGPT で続行",
+   "local_lab_to_local": "端末内翻訳に切り替え",
+   "lens_automatic_items": "自動翻訳の対象",
+   "lens_captions": "字幕",
+   "lens_comments": "コメントと返信",
+   "lens_live_chat": "ライブチャット"
+  },
+  "sizes": {
+   "connect": [
+    940,
+    230
+   ],
+   "auto": [
+    908,
+    310
+   ]
+  }
+ },
+ "zh-Hans": {
+  "title": "图解安装指南",
+  "note": "不同设备和操作系统的界面及按钮名称可能略有不同。",
+  "save": "保存指南图片",
+  "windows": [
+   [
+    "下载安装包",
+    "根据电脑下载 Windows x64（Intel/AMD）或 ARM64 版安装包。解压全部文件，再运行 Install TubeLens.exe。",
+    "全部解压缩"
+   ],
+   [
+    "注册 TubeLens",
+    "在安装程序中选择 Chrome，然后点击「Register or update」。注册完成后，点击「Copy path」。",
+    "Register or update|Copy path"
+   ],
+   [
+    "在 Chrome 中加载扩展程序",
+    "在 Chrome 地址栏打开 chrome://extensions，开启「开发者模式」。点击「加载未打包的扩展程序」。",
+    "开发者模式|加载未打包的扩展程序"
+   ],
+   [
+    "选择安装目录",
+    "在文件夹选择窗口中依次按 Ctrl+L、Ctrl+V、Enter，打开复制的路径。直接点击「选择文件夹」，不要选择 ZIP 文件或解压得到的扩展程序文件夹。",
+    "选择文件夹"
+   ],
+   [
+    "连接翻译服务",
+    "从 Chrome 的「扩展程序」菜单打开 TubeLens，选择连接方式。以 ChatGPT 为例，先阅读数据传输说明，同意后勾选复选框，再点击「使用 ChatGPT 继续」并登录。",
+    "扩展程序"
+   ],
+   [
+    "设置自动翻译",
+    "选择模型，开启「自动翻译」，再选择字幕、评论等要翻译的内容。刷新 YouTube 页面。",
+    "自动翻译"
+   ]
+  ],
+  "android": [
+   [
+    "下载 APK",
+    "在运行 Android 11 或更高版本的 ARM64 设备上下载 APK，然后打开下载的文件。",
+    "下载 APK"
+   ],
+   [
+    "授权应用安装",
+    "仅在 Android 提示时，允许受信任的浏览器或文件管理器安装应用，然后返回安装界面。安装后可以撤销此权限。",
+    "设置|允许来自此来源的应用"
+   ],
+   [
+    "安装并打开应用",
+    "点按“安装”，完成后点按“打开”启动 TubeLens Community。",
+    "安装|打开"
+   ],
+   [
+    "选择翻译连接方式",
+    "点按首页搜索按钮旁的翻译图标（文A）。选择自己的 ChatGPT 账号、API 密钥或设备端模型。",
+    "翻译连接"
+   ],
+   [
+    "开启自动翻译",
+    "选择模型。如果使用设备端翻译，请先安装模型，再选好要翻译的内容并开启自动翻译。",
+    "开启自动翻译"
+   ]
+  ],
+  "controls": {
+   "dist_api_choose": "选择 API 提供商",
+   "lens_continue_chatgpt": "使用 ChatGPT 继续",
+   "local_lab_to_local": "切换到设备端翻译",
+   "lens_automatic_items": "自动翻译项目",
+   "lens_captions": "字幕",
+   "lens_comments": "评论和回复",
+   "lens_live_chat": "实时聊天"
+  },
+  "sizes": {
+   "connect": [
+    940,
+    178
+   ],
+   "auto": [
+    908,
+    264
+   ]
+  }
+ },
+ "zh-Hant": {
+  "title": "圖解安裝指南",
+  "note": "畫面和按鈕名稱可能因裝置和作業系統而略有不同。",
+  "save": "儲存指南圖片",
+  "windows": [
+   [
+    "下載安裝套件",
+    "依電腦選擇 Windows x64（Intel/AMD）或 ARM64 版安裝套件。解壓縮所有檔案，再執行 Install TubeLens.exe。",
+    "解壓縮全部"
+   ],
+   [
+    "註冊 TubeLens",
+    "在安裝程式選擇 Chrome，然後點選「Register or update」。註冊完成後，點選「Copy path」。",
+    "Register or update|Copy path"
+   ],
+   [
+    "在 Chrome 載入擴充功能",
+    "在 Chrome 的網址列開啟 chrome://extensions，開啟「開發人員模式」。點選「載入未封裝項目」。",
+    "開發人員模式|載入未封裝項目"
+   ],
+   [
+    "選擇安裝資料夾",
+    "在資料夾選取視窗依序按下 Ctrl+L、Ctrl+V、Enter，開啟複製的路徑。直接點選「選取資料夾」，請勿選擇 ZIP 檔或解壓縮後的擴充功能資料夾。",
+    "選取資料夾"
+   ],
+   [
+    "連線至翻譯服務",
+    "從 Chrome 的「擴充功能」選單開啟 TubeLens，選擇連線方式。以 ChatGPT 為例，先閱讀資料傳送說明，同意後勾選核取方塊，再點選「使用 ChatGPT 繼續」並登入。",
+    "擴充功能"
+   ],
+   [
+    "設定自動翻譯",
+    "選擇模型，開啟「自動翻譯」，再選擇字幕、留言等要翻譯的內容。重新整理 YouTube 頁面。",
+    "自動翻譯"
+   ]
+  ],
+  "android": [
+   [
+    "下載 APK",
+    "在執行 Android 11 以上版本的 ARM64 裝置下載 APK，然後開啟下載的檔案。",
+    "下載 APK"
+   ],
+   [
+    "允許應用程式安裝",
+    "只有在 Android 出現提示時，才允許信任的瀏覽器或檔案管理員安裝應用程式，然後回到安裝畫面。完成後可撤銷權限。",
+    "設定|允許這個來源的應用程式"
+   ],
+   [
+    "安裝並開啟應用程式",
+    "輕觸「安裝」，完成後輕觸「開啟」以啟動 TubeLens Community。",
+    "安裝|開啟"
+   ],
+   [
+    "選擇翻譯連線方式",
+    "輕觸首頁搜尋按鈕旁的翻譯圖示（文A）。選擇自己的 ChatGPT 帳戶、API 金鑰或裝置端模型。",
+    "翻譯連線"
+   ],
+   [
+    "開啟自動翻譯",
+    "選擇模型。如果使用裝置端翻譯，請先安裝模型，再選好要翻譯的內容並開啟自動翻譯。",
+    "開啟自動翻譯"
+   ]
+  ],
+  "controls": {
+   "dist_api_choose": "選擇 API 供應商",
+   "lens_continue_chatgpt": "透過 ChatGPT 繼續",
+   "local_lab_to_local": "切換至裝置端翻譯",
+   "lens_automatic_items": "自動翻譯項目",
+   "lens_captions": "字幕",
+   "lens_comments": "留言與回覆",
+   "lens_live_chat": "即時聊天室"
+  },
+  "sizes": {
+   "connect": [
+    940,
+    178
+   ],
+   "auto": [
+    908,
+    264
+   ]
+  }
+ },
+ "es": {
+  "title": "Guía de instalación con imágenes",
+  "note": "Las pantallas y los nombres de los botones pueden variar según el dispositivo y el sistema operativo.",
+  "save": "Guardar la guía como imagen",
+  "windows": [
+   [
+    "Prepara el instalador",
+    "Descarga el paquete de Windows x64 (Intel/AMD) o ARM64 para tu equipo. Extrae todos los archivos y ejecuta Install TubeLens.exe.",
+    "Extraer todo"
+   ],
+   [
+    "Registra TubeLens",
+    "Selecciona Chrome en el instalador y pulsa «Register or update». Cuando termine el registro, pulsa «Copy path».",
+    "Register or update|Copy path"
+   ],
+   [
+    "Carga la extensión en Chrome",
+    "Abre chrome://extensions desde la barra de direcciones de Chrome y activa «Modo Desarrollador». Pulsa «Cargar descomprimida».",
+    "Modo Desarrollador|Cargar descomprimida"
+   ],
+   [
+    "Selecciona la carpeta de instalación",
+    "En el selector de carpetas, pulsa Ctrl+L, Ctrl+V y luego Intro para abrir la ruta copiada. Pulsa «Seleccionar carpeta» en esa ubicación y deja intactos el ZIP y la carpeta de la extensión extraída.",
+    "Seleccionar carpeta"
+   ],
+   [
+    "Conecta un servicio de traducción",
+    "Abre TubeLens en el menú «Extensiones» de Chrome y elige cómo conectarte. Si usas ChatGPT, lee el aviso sobre el envío de datos, marca la casilla si estás de acuerdo, pulsa «Continuar con ChatGPT» e inicia sesión.",
+    "Extensiones"
+   ],
+   [
+    "Configura la traducción automática",
+    "Elige un modelo, activa «Traducción automática» y selecciona qué traducir, como subtítulos o comentarios. Vuelve a cargar YouTube.",
+    "Traducción automática"
+   ]
+  ],
+  "android": [
+   [
+    "Descarga el APK",
+    "Descarga el APK en un dispositivo ARM64 con Android 11 o posterior y abre el archivo descargado.",
+    "Descargar APK"
+   ],
+   [
+    "Autoriza la instalación",
+    "Si Android lo solicita, permite la instalación desde el navegador o gestor de archivos de confianza y vuelve al instalador. Puedes revocar el permiso después.",
+    "Ajustes|Autorizar descargas de esta fuente"
+   ],
+   [
+    "Instala y abre la app",
+    "Toca Instalar y, cuando termine, toca Abrir para iniciar TubeLens Community.",
+    "Instalar|Abrir"
+   ],
+   [
+    "Elige una conexión de traducción",
+    "Toca el icono de traducción (文A) junto al botón de búsqueda en Inicio. Elige tu propia cuenta de ChatGPT, una clave API o un modelo en el dispositivo.",
+    "Conexión de traducción"
+   ],
+   [
+    "Activa la traducción automática",
+    "Elige un modelo e instálalo si vas a traducir en el dispositivo. Selecciona qué traducir y activa la traducción automática.",
+    "Activar la traducción automática"
+   ]
+  ],
+  "controls": {
+   "dist_api_choose": "Elegir proveedor de API",
+   "lens_continue_chatgpt": "Continuar con ChatGPT",
+   "local_lab_to_local": "Cambiar a la traducción en el dispositivo",
+   "lens_automatic_items": "Traducir automáticamente",
+   "lens_captions": "Subtítulos",
+   "lens_comments": "Comentarios y respuestas",
+   "lens_live_chat": "Chat en directo"
+  },
+  "sizes": {
+   "connect": [
+    940,
+    178
+   ],
+   "auto": [
+    908,
+    312
+   ]
+  }
+ },
+ "pt": {
+  "title": "Guia de instalação com imagens",
+  "note": "As telas e os nomes dos botões podem variar conforme o dispositivo e o sistema operacional.",
+  "save": "Salvar guia como imagem",
+  "windows": [
+   [
+    "Prepare o instalador",
+    "Baixe o pacote do Windows x64 (Intel/AMD) ou ARM64 para o seu PC. Extraia todos os arquivos e execute Install TubeLens.exe.",
+    "Extrair tudo"
+   ],
+   [
+    "Registre o TubeLens",
+    "Selecione Chrome no instalador e clique em “Register or update”. Quando o registro terminar, clique em “Copy path”.",
+    "Register or update|Copy path"
+   ],
+   [
+    "Carregue a extensão no Chrome",
+    "Abra chrome://extensions pela barra de endereços do Chrome e ative o “Modo do desenvolvedor”. Clique em “Carregar sem compactação”.",
+    "Modo do desenvolvedor|Carregar sem compactação"
+   ],
+   [
+    "Selecione a pasta de instalação",
+    "Na janela de seleção de pastas, pressione Ctrl+L, Ctrl+V e Enter para abrir o caminho copiado. Clique em “Selecionar pasta” nesse local, sem escolher o ZIP ou a pasta da extensão extraída.",
+    "Selecionar pasta"
+   ],
+   [
+    "Conecte um serviço de tradução",
+    "Abra o TubeLens no menu “Extensões” do Chrome e escolha como se conectar. Se usar o ChatGPT, leia o aviso sobre o envio de dados, marque a caixa se concordar, clique em “Continuar com ChatGPT” e faça login.",
+    "Extensões"
+   ],
+   [
+    "Configure a tradução automática",
+    "Escolha um modelo, ative a “Tradução automática” e selecione o que traduzir, como legendas ou comentários. Recarregue o YouTube.",
+    "Tradução automática"
+   ]
+  ],
+  "android": [
+   [
+    "Baixe o APK",
+    "Baixe o APK em um dispositivo ARM64 com Android 11 ou mais recente e abra o arquivo baixado.",
+    "Baixar APK"
+   ],
+   [
+    "Autorize a instalação",
+    "Se o Android pedir, permita a instalação pelo navegador ou gerenciador de arquivos de confiança e volte ao instalador. Você pode revogar a permissão depois.",
+    "Configurações|Permitir desta fonte"
+   ],
+   [
+    "Instale e abra o app",
+    "Toque em Instalar e, ao terminar, toque em Abrir para iniciar o TubeLens Community.",
+    "Instalar|Abrir"
+   ],
+   [
+    "Escolha uma conexão de tradução",
+    "Toque no ícone de tradução (文A) ao lado da busca na tela inicial. Escolha sua conta do ChatGPT, uma chave de API ou um modelo no dispositivo.",
+    "Conexão de tradução"
+   ],
+   [
+    "Ative a tradução automática",
+    "Escolha um modelo e instale-o se for traduzir no dispositivo. Selecione o que traduzir e ative a tradução automática.",
+    "Ativar tradução automática"
+   ]
+  ],
+  "controls": {
+   "dist_api_choose": "Escolher provedor de API",
+   "lens_continue_chatgpt": "Continuar com o ChatGPT",
+   "local_lab_to_local": "Mudar para a tradução no dispositivo",
+   "lens_automatic_items": "Traduzir automaticamente",
+   "lens_captions": "Legendas",
+   "lens_comments": "Comentários e respostas",
+   "lens_live_chat": "Chat ao vivo"
+  },
+  "sizes": {
+   "connect": [
+    940,
+    228
+   ],
+   "auto": [
+    908,
+    310
+   ]
+  }
+ },
+ "fr": {
+  "title": "Installation en images",
+  "note": "Les écrans et les noms des boutons peuvent varier selon l’appareil et le système d’exploitation.",
+  "save": "Enregistrer le guide en image",
+  "windows": [
+   [
+    "Préparer le programme d’installation",
+    "Téléchargez le paquet Windows x64 (Intel/AMD) ou ARM64 qui correspond à votre PC. Extrayez tous les fichiers et lancez Install TubeLens.exe.",
+    "Extraire tout"
+   ],
+   [
+    "Enregistrer TubeLens",
+    "Sélectionnez Chrome dans le programme d’installation et cliquez sur « Register or update ». Une fois l’enregistrement terminé, cliquez sur « Copy path ».",
+    "Register or update|Copy path"
+   ],
+   [
+    "Charger l’extension dans Chrome",
+    "Ouvrez chrome://extensions depuis la barre d’adresse de Chrome et activez le « Mode développeur ». Cliquez sur « Charger l'extension non empaquetée ».",
+    "Mode développeur|Charger l'extension non empaquetée"
+   ],
+   [
+    "Sélectionner le dossier d’installation",
+    "Dans la fenêtre de sélection, appuyez successivement sur Ctrl+L, Ctrl+V et Entrée pour ouvrir le chemin copié. À cet emplacement, cliquez sur « Sélectionner un dossier », sans choisir le ZIP ni le dossier de l’extension extraite.",
+    "Sélectionner un dossier"
+   ],
+   [
+    "Connecter un service de traduction",
+    "Ouvrez TubeLens dans le menu « Extensions » de Chrome et choisissez un mode de connexion. Avec ChatGPT, lisez l’avis sur l’envoi de données, cochez la case si vous êtes d’accord, puis cliquez sur « Continuer avec ChatGPT » et connectez-vous.",
+    "Extensions"
+   ],
+   [
+    "Configurer la traduction automatique",
+    "Choisissez un modèle, activez « Traduction automatique » et sélectionnez les éléments à traduire, par exemple les sous-titres ou les commentaires. Rechargez YouTube.",
+    "Traduction automatique"
+   ]
+  ],
+  "android": [
+   [
+    "Télécharger l’APK",
+    "Téléchargez l’APK sur un appareil ARM64 sous Android 11 ou version ultérieure, puis ouvrez le fichier téléchargé.",
+    "Télécharger l’APK"
+   ],
+   [
+    "Autoriser l’installation",
+    "Si Android le demande, autorisez l’installation depuis votre navigateur ou gestionnaire de fichiers de confiance, puis revenez à l’installateur. Vous pourrez retirer l’autorisation après l’installation.",
+    "Paramètres|Autoriser depuis cette source"
+   ],
+   [
+    "Installer et ouvrir l’application",
+    "Appuyez sur Installer, puis sur Ouvrir pour lancer TubeLens Community.",
+    "Installer|Ouvrir"
+   ],
+   [
+    "Choisir un mode de connexion",
+    "Touchez l’icône de traduction (文A) à côté de la recherche sur l’accueil. Choisissez votre compte ChatGPT, une clé API ou un modèle sur l’appareil.",
+    "Connexion de traduction"
+   ],
+   [
+    "Activer la traduction automatique",
+    "Choisissez un modèle et installez-le si vous traduisez sur l’appareil. Sélectionnez les éléments à traduire, puis activez la traduction automatique.",
+    "Activer la traduction automatique"
+   ]
+  ],
+  "controls": {
+   "dist_api_choose": "Choisir un fournisseur d’API",
+   "lens_continue_chatgpt": "Continuer avec ChatGPT",
+   "local_lab_to_local": "Passer à la traduction sur l’appareil",
+   "lens_automatic_items": "Traduire automatiquement",
+   "lens_captions": "Sous-titres",
+   "lens_comments": "Commentaires et réponses",
+   "lens_live_chat": "Chat en direct"
+  },
+  "sizes": {
+   "connect": [
+    940,
+    178
+   ],
+   "auto": [
+    908,
+    430
+   ]
+  }
+ },
+ "de": {
+  "title": "Installation in Bildern",
+  "note": "Ansicht und Bezeichnungen können je nach Gerät und Betriebssystem abweichen.",
+  "save": "Anleitung als Bild speichern",
+  "windows": [
+   [
+    "Installationspaket vorbereiten",
+    "Lade das passende Paket für Windows x64 (Intel/AMD) oder ARM64 herunter. Entpacke alle Dateien und starte Install TubeLens.exe.",
+    "Alle extrahieren"
+   ],
+   [
+    "TubeLens registrieren",
+    "Wähle im Installationsprogramm Chrome aus und klicke auf „Register or update“. Klicke nach erfolgreicher Registrierung auf „Copy path“.",
+    "Register or update|Copy path"
+   ],
+   [
+    "Erweiterung in Chrome laden",
+    "Öffne chrome://extensions über die Adressleiste von Chrome und aktiviere den „Entwicklermodus“. Klicke auf „Entpackte Erweiterung laden“.",
+    "Entwicklermodus|Entpackte Erweiterung laden"
+   ],
+   [
+    "Installationsordner auswählen",
+    "Drücke im Ordnerdialog nacheinander Ctrl+L, Ctrl+V und Enter, um den kopierten Pfad zu öffnen. Klicke dort auf „Ordner auswählen“ und lasse die ZIP-Datei und den entpackten Erweiterungsordner unberührt.",
+    "Ordner auswählen"
+   ],
+   [
+    "Übersetzungsdienst verbinden",
+    "Öffne TubeLens im Chrome-Menü „Erweiterungen“ und wähle eine Verbindungsmethode. Wenn du ChatGPT nutzt, lies den Hinweis zur Datenübermittlung, setze bei Zustimmung das Häkchen und klicke zur Anmeldung auf „Weiter mit ChatGPT“.",
+    "Erweiterungen"
+   ],
+   [
+    "Automatische Übersetzung einrichten",
+    "Wähle ein Modell, aktiviere „Automatische Übersetzung“ und wähle die Inhalte aus, etwa Untertitel oder Kommentare. Lade YouTube neu.",
+    "Automatische Übersetzung"
+   ]
+  ],
+  "android": [
+   [
+    "APK herunterladen",
+    "Lade die APK auf einem ARM64-Gerät mit Android 11 oder neuer herunter und öffne die heruntergeladene Datei.",
+    "APK herunterladen"
+   ],
+   [
+    "Installation erlauben",
+    "Erlaube bei einer Android-Abfrage die Installation über deinen vertrauenswürdigen Browser oder Dateimanager und kehre zum Installationsdialog zurück. Du kannst die Berechtigung danach entziehen.",
+    "Einstellungen|Dieser Quelle vertrauen"
+   ],
+   [
+    "App installieren und öffnen",
+    "Tippe auf Installieren und danach auf Öffnen, um TubeLens Community zu starten.",
+    "Installieren|Öffnen"
+   ],
+   [
+    "Übersetzungsverbindung auswählen",
+    "Tippe auf der Startseite neben der Suche auf das Übersetzungssymbol (文A). Wähle dein eigenes ChatGPT-Konto, einen API-Schlüssel oder ein Modell auf dem Gerät.",
+    "Übersetzungsverbindung"
+   ],
+   [
+    "Automatische Übersetzung einschalten",
+    "Wähle ein Modell und installiere es, wenn du auf dem Gerät übersetzen möchtest. Wähle aus, was übersetzt werden soll, und schalte die automatische Übersetzung ein.",
+    "Automatische Übersetzung einschalten"
+   ]
+  ],
+  "controls": {
+   "dist_api_choose": "API-Anbieter auswählen",
+   "lens_continue_chatgpt": "Mit ChatGPT fortfahren",
+   "local_lab_to_local": "Zur Übersetzung auf dem Gerät wechseln",
+   "lens_automatic_items": "Automatisch übersetzen",
+   "lens_captions": "Untertitel",
+   "lens_comments": "Kommentare und Antworten",
+   "lens_live_chat": "Livechat"
+  },
+  "sizes": {
+   "connect": [
+    940,
+    228
+   ],
+   "auto": [
+    908,
+    310
+   ]
+  }
+ },
+ "it": {
+  "title": "Guida illustrata all’installazione",
+  "note": "Le schermate e i nomi dei pulsanti possono variare in base al dispositivo e al sistema operativo.",
+  "save": "Salva la guida come immagine",
+  "windows": [
+   [
+    "Prepara il programma di installazione",
+    "Scarica il pacchetto Windows x64 (Intel/AMD) o ARM64 adatto al tuo PC. Estrai tutti i file ed esegui Install TubeLens.exe.",
+    "Estrai tutto"
+   ],
+   [
+    "Registra TubeLens",
+    "Seleziona Chrome nel programma di installazione e fai clic su «Register or update». A registrazione completata, fai clic su «Copy path».",
+    "Register or update|Copy path"
+   ],
+   [
+    "Carica l’estensione in Chrome",
+    "Apri chrome://extensions dalla barra degli indirizzi di Chrome e attiva «Modalità sviluppatore». Fai clic su «Carica estensione non pacchettizzata».",
+    "Modalità sviluppatore|Carica estensione non pacchettizzata"
+   ],
+   [
+    "Seleziona la cartella di installazione",
+    "Nella finestra di selezione, premi Ctrl+L, Ctrl+V e poi Invio per aprire il percorso copiato. Fai clic su «Seleziona cartella» in quella posizione, senza scegliere il file ZIP o la cartella dell’estensione estratta.",
+    "Seleziona cartella"
+   ],
+   [
+    "Collega un servizio di traduzione",
+    "Apri TubeLens dal menu «Estensioni» di Chrome e scegli come collegarti. Se usi ChatGPT, leggi l’avviso sull’invio dei dati, spunta la casella se acconsenti, fai clic su «Continua con ChatGPT» e accedi.",
+    "Estensioni"
+   ],
+   [
+    "Configura la traduzione automatica",
+    "Scegli un modello, attiva «Traduzione automatica» e seleziona cosa tradurre, ad esempio sottotitoli o commenti. Ricarica YouTube.",
+    "Traduzione automatica"
+   ]
+  ],
+  "android": [
+   [
+    "Scarica l’APK",
+    "Scarica l’APK su un dispositivo ARM64 con Android 11 o versioni successive e apri il file scaricato.",
+    "Scarica APK"
+   ],
+   [
+    "Autorizza l’installazione",
+    "Se Android lo chiede, consenti l’installazione dal browser o gestore file di fiducia e torna alla schermata di installazione. Puoi revocare l’autorizzazione dopo l’installazione.",
+    "Impostazioni|Consenti da questa origine"
+   ],
+   [
+    "Installa e apri l’app",
+    "Tocca Installa e poi Apri per avviare TubeLens Community.",
+    "Installa|Apri"
+   ],
+   [
+    "Scegli una connessione per la traduzione",
+    "Tocca l’icona di traduzione (文A) accanto alla ricerca nella schermata Home. Scegli il tuo account ChatGPT, una chiave API o un modello sul dispositivo.",
+    "Connessione per la traduzione"
+   ],
+   [
+    "Attiva la traduzione automatica",
+    "Scegli un modello e installalo se vuoi tradurre sul dispositivo. Seleziona cosa tradurre e attiva la traduzione automatica.",
+    "Attiva traduzione automatica"
+   ]
+  ],
+  "controls": {
+   "dist_api_choose": "Scegli il fornitore API",
+   "lens_continue_chatgpt": "Continua con ChatGPT",
+   "local_lab_to_local": "Passa alla traduzione sul dispositivo",
+   "lens_automatic_items": "Traduci automaticamente",
+   "lens_captions": "Sottotitoli",
+   "lens_comments": "Commenti e risposte",
+   "lens_live_chat": "Chat dal vivo"
+  },
+  "sizes": {
+   "connect": [
+    940,
+    230
+   ],
+   "auto": [
+    908,
+    310
+   ]
+  }
+ },
+ "ru": {
+  "title": "Установка в картинках",
+  "note": "Вид экранов и названия кнопок могут отличаться в зависимости от устройства и операционной системы.",
+  "save": "Сохранить инструкцию как изображение",
+  "windows": [
+   [
+    "Подготовьте установщик",
+    "Скачайте пакет для Windows x64 (Intel/AMD) или ARM64 в зависимости от вашего ПК. Извлеките все файлы и запустите Install TubeLens.exe.",
+    "Извлечь все"
+   ],
+   [
+    "Зарегистрируйте TubeLens",
+    "Выберите Chrome в установщике и нажмите «Register or update». После успешной регистрации нажмите «Copy path».",
+    "Register or update|Copy path"
+   ],
+   [
+    "Загрузите расширение в Chrome",
+    "Откройте chrome://extensions через адресную строку Chrome и включите «Режим разработчика». Нажмите «Загрузить распакованное расширение».",
+    "Режим разработчика|Загрузить распакованное расширение"
+   ],
+   [
+    "Выберите папку установки",
+    "В окне выбора папки нажмите Ctrl+L, Ctrl+V и Enter, чтобы открыть скопированный путь. Нажмите «Выбор папки» в открывшемся расположении, не выбирая ZIP-файл или папку расширения из архива.",
+    "Выбор папки"
+   ],
+   [
+    "Подключите сервис перевода",
+    "Откройте TubeLens через меню «Расширения» в Chrome и выберите способ подключения. Если используете ChatGPT, прочитайте уведомление об отправке данных, поставьте галочку, если согласны, затем нажмите «Продолжить через ChatGPT» и войдите в аккаунт.",
+    "Расширения"
+   ],
+   [
+    "Настройте автоматический перевод",
+    "Выберите модель, включите «Автоматический перевод» и укажите, что переводить, например субтитры или комментарии. Обновите страницу YouTube.",
+    "Автоматический перевод"
+   ]
+  ],
+  "android": [
+   [
+    "Скачайте APK",
+    "Скачайте APK на устройство ARM64 с Android 11 или новее и откройте загруженный файл.",
+    "Скачать APK"
+   ],
+   [
+    "Разрешите установку",
+    "Если Android запросит разрешение, разрешите установку из доверенного браузера или файлового менеджера и вернитесь к установке. После установки разрешение можно отозвать.",
+    "Настройки|Разрешить установку из этого источника"
+   ],
+   [
+    "Установите и откройте приложение",
+    "Нажмите «Установить», затем «Открыть», чтобы запустить TubeLens Community.",
+    "Установить|Открыть"
+   ],
+   [
+    "Выберите способ подключения",
+    "Нажмите значок перевода (文A) рядом с поиском на главном экране. Выберите свой аккаунт ChatGPT, ключ API или модель на устройстве.",
+    "Подключение перевода"
+   ],
+   [
+    "Включите автоперевод",
+    "Выберите модель и установите её, если хотите переводить на устройстве. Укажите, что нужно переводить, и включите автоперевод.",
+    "Включить автоперевод"
+   ]
+  ],
+  "controls": {
+   "dist_api_choose": "Выбрать поставщика API",
+   "lens_continue_chatgpt": "Продолжить с ChatGPT",
+   "local_lab_to_local": "Переводить на устройстве",
+   "lens_automatic_items": "Переводить автоматически",
+   "lens_captions": "Субтитры",
+   "lens_comments": "Комментарии и ответы",
+   "lens_live_chat": "Чат трансляции"
+  },
+  "sizes": {
+   "connect": [
+    940,
+    226
+   ],
+   "auto": [
+    908,
+    428
+   ]
+  }
+ },
+ "tr": {
+  "title": "Resimli kurulum kılavuzu",
+  "note": "Ekranlar ve düğme adları cihaza ve işletim sistemine göre değişebilir.",
+  "save": "Kılavuzu resim olarak kaydet",
+  "windows": [
+   [
+    "Yükleyiciyi hazırlayın",
+    "Bilgisayarınıza uygun Windows x64 (Intel/AMD) veya ARM64 paketini indirin. Tüm dosyaları ayıklayıp Install TubeLens.exe dosyasını çalıştırın.",
+    "Tümünü ayıkla"
+   ],
+   [
+    "TubeLens’i kaydedin",
+    "Yükleyicide Chrome’u seçip “Register or update” düğmesine tıklayın. Kayıt tamamlanınca “Copy path” düğmesine tıklayın.",
+    "Register or update|Copy path"
+   ],
+   [
+    "Uzantıyı Chrome’a yükleyin",
+    "Chrome’un adres çubuğundan chrome://extensions sayfasını açıp “Geliştirici modu”nu etkinleştirin. “Paketlenmemiş öğe yükle” düğmesine tıklayın.",
+    "Geliştirici modu|Paketlenmemiş öğe yükle"
+   ],
+   [
+    "Kurulum klasörünü seçin",
+    "Klasör seçme penceresinde sırasıyla Ctrl+L, Ctrl+V ve Enter tuşlarına basarak kopyalanan yolu açın. ZIP dosyasını veya arşivden çıkardığınız uzantı klasörünü seçmeden, bu konumda “Klasör Seç”e tıklayın.",
+    "Klasör Seç"
+   ],
+   [
+    "Çeviri hizmetine bağlanın",
+    "Chrome’un “Uzantılar” menüsünden TubeLens’i açıp bir bağlantı yöntemi seçin. ChatGPT’yi kullanacaksanız veri gönderimiyle ilgili bildirimi okuyun, kabul ediyorsanız kutuyu işaretleyin ve “ChatGPT ile devam et” düğmesine tıklayıp oturum açın.",
+    "Uzantılar"
+   ],
+   [
+    "Otomatik çeviriyi ayarlayın",
+    "Bir model seçin, “Otomatik çeviri”yi açın ve altyazı veya yorum gibi çevrilecek öğeleri seçin. YouTube sayfasını yenileyin.",
+    "Otomatik çeviri"
+   ]
+  ],
+  "android": [
+   [
+    "APK’yı indirin",
+    "APK’yı Android 11 veya üzerini çalıştıran bir ARM64 cihaza indirin ve indirilen dosyayı açın.",
+    "APK’yı indir"
+   ],
+   [
+    "Yüklemeye izin verin",
+    "Android sorarsa güvendiğiniz tarayıcıdan veya dosya yöneticisinden yüklemeye izin verip yükleme ekranına dönün. Yüklemeden sonra izni kaldırabilirsiniz.",
+    "Ayarlar|Bu kaynaktan izin ver"
+   ],
+   [
+    "Uygulamayı yükleyip açın",
+    "Yükle’ye dokunun, ardından TubeLens Community’yi başlatmak için Aç’a dokunun.",
+    "Yükle|Aç"
+   ],
+   [
+    "Çeviri bağlantısını seçin",
+    "Ana sayfada aramanın yanındaki çeviri simgesine (文A) dokunun. Kendi ChatGPT hesabınızı, bir API anahtarını veya cihaz içi bir modeli seçin.",
+    "Çeviri bağlantısı"
+   ],
+   [
+    "Otomatik çeviriyi açın",
+    "Bir model seçin ve cihazda çeviri yapacaksanız modeli yükleyin. Çevrilecek öğeleri seçip otomatik çeviriyi açın.",
+    "Otomatik çeviriyi aç"
+   ]
+  ],
+  "controls": {
+   "dist_api_choose": "API sağlayıcısı seç",
+   "lens_continue_chatgpt": "ChatGPT ile devam et",
+   "local_lab_to_local": "Cihazda çeviriye geç",
+   "lens_automatic_items": "Otomatik çevir",
+   "lens_captions": "Altyazılar",
+   "lens_comments": "Yorumlar ve yanıtlar",
+   "lens_live_chat": "Canlı sohbet"
+  },
+  "sizes": {
+   "connect": [
+    940,
+    228
+   ],
+   "auto": [
+    908,
+    312
+   ]
+  }
+ },
+ "ar": {
+  "title": "دليل التثبيت بالصور",
+  "note": "قد تختلف الشاشات وأسماء الأزرار حسب الجهاز ونظام التشغيل.",
+  "save": "حفظ الدليل كصورة",
+  "windows": [
+   [
+    "جهّز برنامج التثبيت",
+    "نزّل حزمة Windows x64 ‏(Intel/AMD) أو ARM64 المناسبة لجهازك. استخرج كل الملفات ثم شغّل Install TubeLens.exe.",
+    "استخراج الكل"
+   ],
+   [
+    "سجّل TubeLens",
+    "اختر Chrome في برنامج التثبيت وانقر على «Register or update». بعد نجاح التسجيل، انقر على «Copy path».",
+    "Register or update|Copy path"
+   ],
+   [
+    "حمّل الإضافة في Chrome",
+    "افتح chrome://extensions من شريط العنوان في Chrome وفعّل «وضع مطوّر البرامج». ثم انقر على «تحميل إضافة تم فك حزمتها».",
+    "وضع مطوّر البرامج|تحميل إضافة تم فك حزمتها"
+   ],
+   [
+    "اختر مجلد التثبيت",
+    "في نافذة اختيار المجلد، اضغط Ctrl+L ثم Ctrl+V ثم Enter لفتح المسار المنسوخ. انقر على «تحديد مجلد» في هذا المسار، وتجنّب اختيار ملف ZIP أو مجلد الإضافة المستخرج منه.",
+    "تحديد مجلد"
+   ],
+   [
+    "اربط خدمة الترجمة",
+    "افتح TubeLens من قائمة «الإضافات» في Chrome واختر طريقة الاتصال. عند اختيار ChatGPT، اقرأ إشعار إرسال البيانات وضع علامة في مربع الموافقة إذا وافقت، ثم انقر على «المتابعة باستخدام ChatGPT» وسجّل الدخول.",
+    "الإضافات"
+   ],
+   [
+    "اضبط الترجمة التلقائية",
+    "اختر نموذجًا وفعّل «الترجمة التلقائية» وحدد ما تريد ترجمته، مثل الترجمة المصاحبة أو التعليقات. أعد تحميل صفحة YouTube.",
+    "الترجمة التلقائية"
+   ]
+  ],
+  "android": [
+   [
+    "نزّل ملف APK",
+    "نزّل ملف APK على جهاز ARM64 يعمل بنظام Android 11 أو إصدار أحدث، ثم افتح الملف الذي نزّلته.",
+    "تنزيل APK"
+   ],
+   [
+    "اسمح بالتثبيت",
+    "إذا طلب Android الإذن، اسمح بالتثبيت من المتصفح أو مدير الملفات الذي تثق به، ثم ارجع إلى شاشة التثبيت. يمكنك إلغاء الإذن بعد التثبيت.",
+    "الإعدادات|السماح بتثبيت تطبيقات من هذا المصدر"
+   ],
+   [
+    "ثبّت التطبيق وافتحه",
+    "انقر على «تثبيت»، ثم على «فتح» لتشغيل TubeLens Community.",
+    "تثبيت|فتح"
+   ],
+   [
+    "اختر طريقة ربط الترجمة",
+    "انقر على رمز الترجمة (文A) بجانب البحث في الصفحة الرئيسية. اختر حسابك في ChatGPT أو مفتاح API أو نموذجًا على الجهاز.",
+    "اتصال الترجمة"
+   ],
+   [
+    "شغّل الترجمة التلقائية",
+    "اختر نموذجًا وثبّته إذا كنت ستترجم على الجهاز. حدّد ما تريد ترجمته وشغّل الترجمة التلقائية.",
+    "تشغيل الترجمة التلقائية"
+   ]
+  ],
+  "controls": {
+   "dist_api_choose": "اختر مزود واجهة API",
+   "lens_continue_chatgpt": "المتابعة باستخدام ChatGPT",
+   "local_lab_to_local": "التبديل إلى الترجمة على الجهاز",
+   "lens_automatic_items": "الترجمة تلقائيًا",
+   "lens_captions": "الترجمة النصية",
+   "lens_comments": "التعليقات والردود",
+   "lens_live_chat": "المحادثة المباشرة"
+  },
+  "sizes": {
+   "connect": [
+    940,
+    178
+   ],
+   "auto": [
+    908,
+    384
+   ]
+  }
+ },
+ "hi": {
+  "title": "तस्वीरों के साथ इंस्टॉल करने का तरीका",
+  "note": "डिवाइस और ऑपरेटिंग सिस्टम के हिसाब से स्क्रीन और बटन के नाम अलग हो सकते हैं।",
+  "save": "गाइड को इमेज के रूप में सेव करें",
+  "windows": [
+   [
+    "इंस्टॉलर तैयार करें",
+    "अपने पीसी के लिए Windows x64 (Intel/AMD) या ARM64 पैकेज डाउनलोड करें। सभी फ़ाइलें निकालें और Install TubeLens.exe चलाएँ।",
+    "सभी निकालें"
+   ],
+   [
+    "TubeLens रजिस्टर करें",
+    "इंस्टॉलर में Chrome चुनें और “Register or update” पर क्लिक करें। रजिस्ट्रेशन पूरा होने पर “Copy path” पर क्लिक करें।",
+    "Register or update|Copy path"
+   ],
+   [
+    "Chrome में एक्सटेंशन लोड करें",
+    "Chrome के पता बार से chrome://extensions खोलें और “डेवलपर मोड” चालू करें। फिर “पैक नहीं किया गया एक्सटेंशन लोड करें” पर क्लिक करें।",
+    "डेवलपर मोड|पैक नहीं किया गया एक्सटेंशन लोड करें"
+   ],
+   [
+    "इंस्टॉल किया गया फ़ोल्डर चुनें",
+    "फ़ोल्डर चुनने वाली विंडो में Ctrl+L, Ctrl+V और फिर Enter दबाकर कॉपी किया हुआ पाथ खोलें। उसी जगह “फ़ोल्डर चुनें” पर क्लिक करें और ZIP फ़ाइल या उससे निकाला गया एक्सटेंशन फ़ोल्डर चुनने से बचें।",
+    "फ़ोल्डर चुनें"
+   ],
+   [
+    "अनुवाद सेवा कनेक्ट करें",
+    "Chrome के “एक्‍सटेंशन” मेन्यू से TubeLens खोलें और कनेक्ट करने का तरीका चुनें। अगर आप ChatGPT चुनते हैं, तो डेटा भेजने की सूचना पढ़ें, सहमत होने पर बॉक्स पर टिक करें और “ChatGPT से जारी रखें” पर क्लिक करके साइन इन करें।",
+    "एक्‍सटेंशन"
+   ],
+   [
+    "स्वचालित अनुवाद सेट करें",
+    "मॉडल चुनें, “स्वचालित अनुवाद” चालू करें और तय करें कि किन चीज़ों का अनुवाद करना है, जैसे सबटाइटल या टिप्पणियाँ। YouTube को फिर से लोड करें।",
+    "स्वचालित अनुवाद"
+   ]
+  ],
+  "android": [
+   [
+    "APK डाउनलोड करें",
+    "Android 11 या उसके बाद के वर्शन वाले ARM64 डिवाइस पर APK डाउनलोड करें और डाउनलोड की गई फ़ाइल खोलें।",
+    "APK डाउनलोड करें"
+   ],
+   [
+    "इंस्टॉल करने की अनुमति दें",
+    "अगर Android पूछे, तो भरोसेमंद ब्राउज़र या फ़ाइल मैनेजर को इंस्टॉल करने की अनुमति दें और इंस्टॉल स्क्रीन पर लौटें। इंस्टॉल करने के बाद अनुमति हटा सकते हैं।",
+    "सेटिंग|इस स्रोत से अनुमति दें"
+   ],
+   [
+    "ऐप्लिकेशन इंस्टॉल करके खोलें",
+    "‘इंस्टॉल करें’ पर टैप करें और फिर TubeLens Community शुरू करने के लिए ‘खोलें’ पर टैप करें।",
+    "इंस्टॉल करें|खोलें"
+   ],
+   [
+    "कनेक्शन का तरीका चुनें",
+    "होम स्क्रीन पर खोज के पास अनुवाद आइकॉन (文A) पर टैप करें। अपना ChatGPT खाता, API कुंजी या डिवाइस पर चलने वाला मॉडल चुनें।",
+    "अनुवाद कनेक्शन"
+   ],
+   [
+    "अपने आप अनुवाद चालू करें",
+    "मॉडल चुनें और डिवाइस पर अनुवाद करने के लिए उसे इंस्टॉल करें। जिन चीज़ों का अनुवाद चाहिए उन्हें चुनें और अपने आप अनुवाद चालू करें।",
+    "अपने आप अनुवाद चालू करें"
+   ]
+  ],
+  "controls": {
+   "dist_api_choose": "API प्रदाता चुनें",
+   "lens_continue_chatgpt": "ChatGPT के साथ जारी रखें",
+   "local_lab_to_local": "डिवाइस पर अनुवाद करें",
+   "lens_automatic_items": "अपने आप अनुवाद करें",
+   "lens_captions": "कैप्शन",
+   "lens_comments": "टिप्पणियाँ और जवाब",
+   "lens_live_chat": "लाइव चैट"
+  },
+  "sizes": {
+   "connect": [
+    940,
+    178
+   ],
+   "auto": [
+    908,
+    266
+   ]
+  }
+ },
+ "id": {
+  "title": "Panduan instalasi bergambar",
+  "note": "Tampilan dan nama tombol dapat berbeda menurut perangkat dan sistem operasi.",
+  "save": "Simpan panduan sebagai gambar",
+  "windows": [
+   [
+    "Siapkan penginstal",
+    "Unduh paket Windows x64 (Intel/AMD) atau ARM64 yang sesuai dengan PC Anda. Ekstrak semua berkas dan jalankan Install TubeLens.exe.",
+    "Ekstrak semua"
+   ],
+   [
+    "Daftarkan TubeLens",
+    "Pilih Chrome di penginstal, lalu klik “Register or update”. Setelah pendaftaran berhasil, klik “Copy path”.",
+    "Register or update|Copy path"
+   ],
+   [
+    "Muat ekstensi di Chrome",
+    "Buka chrome://extensions dari bilah alamat Chrome dan aktifkan “Mode developer”. Klik “Muat yang belum dibuka”.",
+    "Mode developer|Muat yang belum dibuka"
+   ],
+   [
+    "Pilih folder instalasi",
+    "Di jendela pemilihan folder, tekan Ctrl+L, Ctrl+V, lalu Enter untuk membuka jalur yang disalin. Klik “Pilih folder” di lokasi tersebut tanpa memilih ZIP atau folder ekstensi hasil ekstraksi.",
+    "Pilih folder"
+   ],
+   [
+    "Hubungkan layanan terjemahan",
+    "Buka TubeLens dari menu “Ekstensi” di Chrome dan pilih cara menghubungkannya. Jika memilih ChatGPT, baca pemberitahuan pengiriman data, centang kotak persetujuan jika setuju, lalu klik “Lanjutkan dengan ChatGPT” dan masuk.",
+    "Ekstensi"
+   ],
+   [
+    "Siapkan terjemahan otomatis",
+    "Pilih model, aktifkan “Terjemahan otomatis”, dan pilih yang ingin diterjemahkan, seperti subtitel atau komentar. Muat ulang YouTube.",
+    "Terjemahan otomatis"
+   ]
+  ],
+  "android": [
+   [
+    "Unduh APK",
+    "Unduh APK di perangkat ARM64 yang menjalankan Android 11 atau versi yang lebih baru, lalu buka berkas unduhan.",
+    "Unduh APK"
+   ],
+   [
+    "Izinkan penginstalan",
+    "Jika diminta oleh Android, izinkan penginstalan dari browser atau pengelola file tepercaya, lalu kembali ke layar penginstalan. Izin bisa dicabut setelahnya.",
+    "Setelan|Izinkan dari sumber ini"
+   ],
+   [
+    "Instal dan buka aplikasi",
+    "Ketuk Instal, lalu ketuk Buka untuk menjalankan TubeLens Community.",
+    "Instal|Buka"
+   ],
+   [
+    "Pilih koneksi terjemahan",
+    "Ketuk ikon terjemahan (文A) di samping tombol pencarian di Beranda. Pilih akun ChatGPT Anda, kunci API, atau model di perangkat.",
+    "Koneksi terjemahan"
+   ],
+   [
+    "Aktifkan terjemahan otomatis",
+    "Pilih model dan instal jika ingin menerjemahkan di perangkat. Pilih konten yang ingin diterjemahkan, lalu aktifkan terjemahan otomatis.",
+    "Aktifkan terjemahan otomatis"
+   ]
+  ],
+  "controls": {
+   "dist_api_choose": "Pilih penyedia API",
+   "lens_continue_chatgpt": "Lanjutkan dengan ChatGPT",
+   "local_lab_to_local": "Beralih ke terjemahan di perangkat",
+   "lens_automatic_items": "Terjemahkan otomatis",
+   "lens_captions": "Takarir",
+   "lens_comments": "Komentar dan balasan",
+   "lens_live_chat": "Live chat"
+  },
+  "sizes": {
+   "connect": [
+    940,
+    230
+   ],
+   "auto": [
+    908,
+    310
+   ]
+  }
+ },
+ "vi": {
+  "title": "Hướng dẫn cài đặt bằng hình ảnh",
+  "note": "Giao diện và tên nút có thể khác nhau tùy theo thiết bị và hệ điều hành.",
+  "save": "Lưu hướng dẫn dưới dạng ảnh",
+  "windows": [
+   [
+    "Chuẩn bị trình cài đặt",
+    "Tải gói Windows x64 (Intel/AMD) hoặc ARM64 phù hợp với máy tính. Giải nén tất cả tệp rồi chạy Install TubeLens.exe.",
+    "Giải nén tất cả"
+   ],
+   [
+    "Đăng ký TubeLens",
+    "Chọn Chrome trong trình cài đặt rồi nhấp vào “Register or update”. Sau khi đăng ký thành công, nhấp vào “Copy path”.",
+    "Register or update|Copy path"
+   ],
+   [
+    "Tải tiện ích vào Chrome",
+    "Mở chrome://extensions từ thanh địa chỉ Chrome và bật “Chế độ dành cho nhà phát triển”. Nhấp vào “Tải tiện ích đã giải nén”.",
+    "Chế độ dành cho nhà phát triển|Tải tiện ích đã giải nén"
+   ],
+   [
+    "Chọn thư mục cài đặt",
+    "Trong cửa sổ chọn thư mục, lần lượt nhấn Ctrl+L, Ctrl+V và Enter để mở đường dẫn đã sao chép. Nhấp vào “Chọn thư mục” tại đó và tránh chọn tệp ZIP hoặc thư mục tiện ích giải nén từ gói tải về.",
+    "Chọn thư mục"
+   ],
+   [
+    "Kết nối dịch vụ dịch thuật",
+    "Mở TubeLens từ trình đơn “Tiện ích” của Chrome và chọn cách kết nối. Nếu dùng ChatGPT, hãy đọc thông báo về việc gửi dữ liệu, đánh dấu vào ô nếu đồng ý, rồi nhấp vào “Tiếp tục với ChatGPT” và đăng nhập.",
+    "Tiện ích"
+   ],
+   [
+    "Thiết lập dịch tự động",
+    "Chọn mô hình dịch, bật “Dịch tự động” và chọn nội dung cần dịch, chẳng hạn như phụ đề hoặc bình luận. Tải lại trang YouTube.",
+    "Dịch tự động"
+   ]
+  ],
+  "android": [
+   [
+    "Tải APK",
+    "Tải APK trên thiết bị ARM64 chạy Android 11 trở lên, rồi mở tệp đã tải xuống.",
+    "Tải APK"
+   ],
+   [
+    "Cho phép cài đặt",
+    "Nếu Android yêu cầu, hãy cho phép cài đặt từ trình duyệt hoặc trình quản lý tệp đáng tin cậy rồi quay lại màn hình cài đặt. Bạn có thể thu hồi quyền sau khi cài đặt.",
+    "Cài đặt|Cho phép từ nguồn này"
+   ],
+   [
+    "Cài đặt và mở ứng dụng",
+    "Nhấn Cài đặt, sau đó nhấn Mở để khởi chạy TubeLens Community.",
+    "Cài đặt|Mở"
+   ],
+   [
+    "Chọn cách kết nối dịch",
+    "Nhấn biểu tượng dịch (文A) cạnh nút tìm kiếm trên trang chủ. Chọn tài khoản ChatGPT của bạn, khóa API hoặc mô hình trên thiết bị.",
+    "Kết nối dịch thuật"
+   ],
+   [
+    "Bật dịch tự động",
+    "Chọn mô hình và cài đặt nếu muốn dịch trên thiết bị. Chọn nội dung cần dịch rồi bật dịch tự động.",
+    "Bật dịch tự động"
+   ]
+  ],
+  "controls": {
+   "dist_api_choose": "Chọn nhà cung cấp API",
+   "lens_continue_chatgpt": "Tiếp tục với ChatGPT",
+   "local_lab_to_local": "Chuyển sang dịch trên thiết bị",
+   "lens_automatic_items": "Dịch tự động",
+   "lens_captions": "Phụ đề",
+   "lens_comments": "Bình luận và phản hồi",
+   "lens_live_chat": "Trò chuyện trực tiếp"
+  },
+  "sizes": {
+   "connect": [
+    940,
+    178
+   ],
+   "auto": [
+    908,
+    310
+   ]
+  }
+ },
+ "th": {
+  "title": "วิธีติดตั้งพร้อมภาพประกอบ",
+  "note": "หน้าจอและชื่อปุ่มอาจแตกต่างกันไปตามอุปกรณ์และระบบปฏิบัติการ",
+  "save": "บันทึกคู่มือเป็นรูปภาพ",
+  "windows": [
+   [
+    "เตรียมตัวติดตั้ง",
+    "ดาวน์โหลดแพ็กเกจ Windows x64 (Intel/AMD) หรือ ARM64 ให้ตรงกับพีซีของคุณ จากนั้นแตกไฟล์ทั้งหมดแล้วเปิด Install TubeLens.exe",
+    "แยกทั้งหมด"
+   ],
+   [
+    "ลงทะเบียน TubeLens",
+    "เลือก Chrome ในตัวติดตั้งแล้วคลิก “Register or update” เมื่อลงทะเบียนสำเร็จ ให้คลิก “Copy path”",
+    "Register or update|Copy path"
+   ],
+   [
+    "โหลดส่วนขยายใน Chrome",
+    "เปิด chrome://extensions จากแถบที่อยู่ของ Chrome แล้วเปิด “โหมดนักพัฒนาซอฟต์แวร์” จากนั้นคลิก “โหลดส่วนขยายที่แตกไฟล์แล้ว”",
+    "โหมดนักพัฒนาซอฟต์แวร์|โหลดส่วนขยายที่แตกไฟล์แล้ว"
+   ],
+   [
+    "เลือกโฟลเดอร์ที่ติดตั้ง",
+    "ในหน้าต่างเลือกโฟลเดอร์ ให้กด Ctrl+L, Ctrl+V แล้วกด Enter เพื่อเปิดเส้นทางที่คัดลอก จากนั้นคลิก “เลือกโฟลเดอร์” ในตำแหน่งนั้น โดยไม่เลือกไฟล์ ZIP หรือโฟลเดอร์ส่วนขยายที่แตกจากไฟล์ดาวน์โหลด",
+    "เลือกโฟลเดอร์"
+   ],
+   [
+    "เชื่อมต่อบริการแปล",
+    "เปิด TubeLens จากเมนู “ส่วนขยาย” ใน Chrome แล้วเลือกวิธีเชื่อมต่อ หากใช้ ChatGPT ให้อ่านคำแจ้งเกี่ยวกับการส่งข้อมูล ทำเครื่องหมายในช่องหากยินยอม จากนั้นคลิก “ดำเนินการต่อด้วย ChatGPT” แล้วลงชื่อเข้าใช้",
+    "ส่วนขยาย"
+   ],
+   [
+    "ตั้งค่าการแปลอัตโนมัติ",
+    "เลือกโมเดล เปิด “การแปลอัตโนมัติ” แล้วเลือกรายการที่ต้องการแปล เช่น คำบรรยายหรือความคิดเห็น จากนั้นโหลดหน้า YouTube ใหม่",
+    "การแปลอัตโนมัติ"
+   ]
+  ],
+  "android": [
+   [
+    "ดาวน์โหลด APK",
+    "ดาวน์โหลด APK บนอุปกรณ์ ARM64 ที่ใช้ Android 11 ขึ้นไป แล้วเปิดไฟล์ที่ดาวน์โหลด",
+    "ดาวน์โหลด APK"
+   ],
+   [
+    "อนุญาตให้ติดตั้ง",
+    "หาก Android ขออนุญาต ให้เปิดสิทธิ์ติดตั้งสำหรับเบราว์เซอร์หรือตัวจัดการไฟล์ที่เชื่อถือได้ แล้วกลับไปหน้าติดตั้ง คุณยกเลิกสิทธิ์นี้ได้หลังติดตั้งเสร็จ",
+    "การตั้งค่า|อนุญาตจากแหล่งที่มานี้"
+   ],
+   [
+    "ติดตั้งและเปิดแอป",
+    "แตะติดตั้ง เมื่อเสร็จแล้วให้แตะเปิดเพื่อเริ่มใช้งาน TubeLens Community",
+    "ติดตั้ง|เปิด"
+   ],
+   [
+    "เลือกวิธีเชื่อมต่อการแปล",
+    "แตะไอคอนแปล (文A) ข้างปุ่มค้นหาในหน้าหลัก เลือกบัญชี ChatGPT ของคุณ คีย์ API หรือโมเดลบนอุปกรณ์",
+    "การเชื่อมต่อการแปล"
+   ],
+   [
+    "เปิดการแปลอัตโนมัติ",
+    "เลือกโมเดลและติดตั้งหากต้องการแปลบนอุปกรณ์ เลือกเนื้อหาที่ต้องการแปลแล้วเปิดการแปลอัตโนมัติ",
+    "เปิดการแปลอัตโนมัติ"
+   ]
+  ],
+  "controls": {
+   "dist_api_choose": "เลือกผู้ให้บริการ API",
+   "lens_continue_chatgpt": "ดำเนินการต่อด้วย ChatGPT",
+   "local_lab_to_local": "สลับไปใช้การแปลบนอุปกรณ์",
+   "lens_automatic_items": "แปลอัตโนมัติ",
+   "lens_captions": "คำบรรยาย",
+   "lens_comments": "ความคิดเห็นและการตอบกลับ",
+   "lens_live_chat": "แชทสด"
+  },
+  "sizes": {
+   "connect": [
+    940,
+    178
+   ],
+   "auto": [
+    908,
+    266
+   ]
+  }
+ }
+};
+const walk = document.getElementById('walk-steps');
+const glyphs={
+ zip:'M13 2H5v20h14V8l-6-6v6h6M9 2v2m1 1v2M9 8v2m1 1v2m-2 2h4v3H8z',
+ folder:'M2 6a2 2 0 0 1 2-2h6l2 3h8a2 2 0 0 1 2 2v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1zM2 10h20',
+ puzzle:'M4 5h6V3a2 2 0 0 1 4 0v2h5v5h2a2 2 0 0 1 0 4h-2v6h-5a3 3 0 1 0-6 0H4v-5a3 3 0 0 0 0-6z',
+ download:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
+ search:'M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0a7.5 7.5 0 1 1 15 0',
+ translate:'M3 5h12M9 2v3M12 5c-1 5-4 9-9 11M5 9c1.4 2.7 3.5 4.5 5.5 5.6M11 21l5-12h1l5 12M13 17h7',
+ globe:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q9 10 0 20-9-10 0-20',
+ gear:'M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11M12 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M10 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+ checked:'M3 3h18v18H3zM7 12l3 3 7-7'
+};
+const element=(name,cls='',text='')=>{
+ const el=document.createElement(name);el.className=cls;el.textContent=text;return el;
+};
+function showGuide(){
+ const platform=/^#(?:install|download)-android$/.test(location.hash)?'android':/^#(?:install|download)-windows$/.test(location.hash)?'windows':
+  /Android/i.test(navigator.userAgent)?'android':'windows';
+ const code=root.lang;
+ const guide=guides[code];
+ if(walk.dataset.platform===platform && walk.lang===code)return;
+ walk.dataset.platform=platform;
+ walk.lang=code;
+ const save=document.getElementById('save-walk');
+ save.href='guide/TubeLens-'+platform+'-'+code+'.png';
+ save.querySelector('span').textContent=guide.save+' · PNG';
+ document.getElementById('walk-title').textContent=guide.title;
+ document.getElementById('walk-note').textContent=guide.note;
+ for(const a of document.querySelectorAll('article .walk-link')){
+   a.querySelector('span').textContent=guide.title;
+   a.setAttribute('aria-label',guide.title+' · '+(a.hash==='#install-android'?'Android':'Windows · Chrome'));
+ }
+ for(const link of document.querySelectorAll('.walk-switch a')){
+   if(link.hash==='#install-'+platform)link.setAttribute('aria-current','true');
+   else link.removeAttribute('aria-current');
+ }
+ const illustrations=document.getElementById(platform+'-pictures').content.cloneNode(true);
+ const figures=Array.from(illustrations.querySelectorAll('figure'));
+ const steps=guide[platform].map(([title,body,labels],index)=>{
+   const item=element('li'), copy=element('div','walk-copy'), paragraph=element('p');
+   copy.append(element('h3','',title),paragraph);
+   for(const part of body.split(/(chrome:\/\/extensions|Ctrl\+[LV]|Install TubeLens\.exe)/g)){
+     paragraph.append(/^(?:chrome:|Ctrl\+|Install TubeLens\.exe)/.test(part)?element('bdi','',part):part);
+   }
+   if(index===0){
+     const jump=element('a','',messages[code][8]+' ↑');
+     jump.href='#download-'+platform;
+     copy.append(jump);
+   }
+   const figure=figures[index],words=labels.split('|');
+   for(const node of figure.querySelectorAll('[data-label]')){
+     const key=node.dataset.label;
+     node.textContent=key==='copy'?guide.windows[1][2].split('|')[1]+' →':key==='app'?messages[code][9]:words[key]||guide.controls[key];
+   }
+   for(const node of figure.querySelectorAll('[data-file]')){
+     const url=document.querySelector(node.dataset.file==='zip'?'.platforms a[href$="-win-x64.zip"]':'article a[href$=".apk"]').href;
+     node.textContent=url.split('/').pop();
+   }
+   for(const node of figure.querySelectorAll('[data-icon]')){
+     const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+     path.setAttribute('d',glyphs[node.dataset.icon]);svg.setAttribute('viewBox','0 0 24 24');
+     svg.setAttribute('aria-hidden','true');svg.append(path);node.append(svg);
+   }
+   for(const node of figure.querySelectorAll('[data-logo]')){
+     const img=element('img','logo');img.alt='';img.src='TubeLens.svg?v=30';node.append(img);
+   }
+   const photo=figure.querySelector('[data-photo]');
+   if(photo){
+     const kind=photo.dataset.photo;
+     const lang=kind==='setup'&&code!=='ko'?'en':code;
+     const img=element('img');
+     img.alt=title+' · '+words.join(' › ');
+     [img.width,img.height]=kind==='setup'?[615,410]:guide.sizes[kind];
+     img.loading='lazy';
+     img.src='guide/'+kind+'-'+lang+'.png';
+     photo.href=img.src;photo.target='_blank';photo.rel='noopener noreferrer';photo.append(img);
+   }
+   item.append(copy,figure);return item;
+ });
+ walk.replaceChildren(...steps);
+}
+window.addEventListener('hashchange',showGuide);
+
+
+
 function update(){
  const code=picker.value||match();
  const strings=messages[code];
@@ -132,6 +1804,7 @@ function update(){
  original.textContent=messages[original.lang][7];
  watch.setAttribute('aria-label',strings[39]);
  demo.setAttribute('aria-label',strings[39]);
+ showGuide();
 }
 try{
  const saved=localStorage.getItem(key);
