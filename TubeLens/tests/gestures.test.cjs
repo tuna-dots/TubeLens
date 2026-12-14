@@ -7,8 +7,9 @@ const file=name=>path.join(__dirname,'../app/src/main/assets/mobile',name);
 let browser;
 test.before(async()=>{browser=await chromium.launch({headless:true,executablePath:process.env.TL_BROWSER||undefined,args:['--no-first-run','--disable-background-networking']})});
 test.after(async()=>{await browser?.close()});
-async function setup(t,watch=true){
-  const page=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:840},offline:true});
+async function setup(t,watch=true,{viewport={width:390,height:840},tablet=false}={}){
+  const page=await browser.newPage({isMobile:true,hasTouch:true,viewport,offline:true,reducedMotion:'reduce'});
+  page.setDefaultTimeout(5000);
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   t.after(async()=>{await page.close();assert.deepEqual(errors,[])});
@@ -17,14 +18,23 @@ async function setup(t,watch=true){
     '<div id="scroll" style="height:115px;overflow:auto"><div style="height:500px">Inner</div></div>'+
     '<button id="ordinary" style="width:100%;height:60px">button</button>'+
     '<div style="height:1400px"></div></body></html>'}));
-  await page.goto('https://example.invalid/'+(watch?'watch?v=abcdefghij1':''));
+  await page.goto(watch?'https://www.youtube.com/watch?v=abcdefghij1':'https://example.invalid/');
   await page.addStyleTag({path:file('mobile.css')});
-  await page.evaluate(watch=>{
+  if(tablet)await page.addStyleTag({path:file('tablet.css')});
+  await page.evaluate(({watch,tablet})=>{
+    document.documentElement.toggleAttribute('data-tubelens-tablet',tablet);
     window.actions=[];window.listeners=[];
-    window.TubeLens={watch,initialized:true,options:{},live:()=>false,log(){},on:fn=>listeners.push(fn),ready:fn=>fn(),
+    window.TubeLens={watch,initialized:true,options:{tablet},live:()=>false,log(){},on:fn=>listeners.push(fn),ready:fn=>fn(),
+      destination(a){
+        try{
+          const url=new URL(a.getAttribute('href'),location.href);
+          if(url.protocol==='https:'&&!url.port&&!url.username&&!url.password&&
+            ['www.youtube.com','m.youtube.com','youtube.com','youtu.be'].includes(url.hostname))return url;
+        }catch{}
+      },
       send:(kind,body)=>actions.push({kind,...body}),video:()=>window.vid};
     window.vid={paused:true,ended:false,muted:true,duration:170,currentTime:37.25,playbackRate:1};
-  },watch);
+  },{watch,tablet});
   await page.addScriptTag({path:file('gestures.js')});
   if(watch){
     await page.addScriptTag({path:file('player-labels.js')});
@@ -57,6 +67,174 @@ test('player up, fullscreen down and normal down, including a swipe on the play 
   await drag([110,63],[113,131],[114,327]);
   assert.deepEqual(await actions(),[{kind:'minimize'}]);
   assert.equal(await page.evaluate(()=>scrollY),0);
+});
+const relatedMarkup=`
+  <yt-lockup-view-model><a href="/watch?v=recommended"><h3>Recommended lockup</h3></a></yt-lockup-view-model>
+  <ytd-compact-video-renderer><a href="/watch?v=nextvideo01"><span id="video-title">Compact recommendation</span></a></ytd-compact-video-renderer>
+  <yt-lockup-view-model><a href="/watch?v=abcdefghij1"><h3>Current title</h3></a></yt-lockup-view-model>
+  <yt-lockup-view-model><a href="/watch?v=short"><h3>Invalid ID</h3></a></yt-lockup-view-model>
+  <yt-lockup-view-model><a href="https://example.invalid/watch?v=abcdefghij2"><h3>External URL</h3></a></yt-lockup-view-model>`;
+
+for(const [device,options] of [
+  ['phone',{viewport:{width:840,height:390}}],
+  ['tablet',{viewport:{width:1280,height:800},tablet:true}]
+]){
+  test(device+' fullscreen shows recommendations, dismisses the sheet, and keeps fullscreen when routing',async t=>{
+    const {page,drag,actions}=await setup(t,true,options);
+    await page.evaluate(markup=>{
+      const related=document.createElement('div');
+      related.id='related';
+      related.innerHTML=markup;
+      document.body.append(related);
+      ui.onFull(true);
+    },relatedMarkup);
+    const x=page.viewportSize().width/2;
+    const open=()=>drag([x,205],[x,158],[x,93]);
+    const sheet=page.locator('#tubelens-sheet');
+    const recommendations=sheet.locator('.tl-related-row button');
+
+    await open();
+    assert.equal(await sheet.isVisible(),true);
+    assert.notEqual(await sheet.getAttribute('data-related'),null);
+    assert.equal(await recommendations.count(),2);
+    assert.equal(await recommendations.filter({hasText:'Recommended lockup'}).count(),1);
+    assert.equal(await recommendations.filter({hasText:'Compact recommendation'}).count(),1);
+    assert.deepEqual(await actions(),[{kind:'panel',open:true}]);
+    const header=sheet.locator('.tubelens-heading');
+    const handle=header.getByRole('button');
+    assert.equal(await header.locator('svg').count(),0);
+    assert.equal((await handle.textContent()).trim(),'');
+    assert.ok((await handle.getAttribute('aria-label'))?.trim());
+    const handleBox=await handle.boundingBox();
+    assert.ok(Math.abs(handleBox.x+handleBox.width/2-x)<=2);
+    await handle.tap();
+    assert.equal(await sheet.isHidden(),true);
+    assert.deepEqual(await actions(),[{kind:'panel',open:false}]);
+
+    await open();
+    assert.deepEqual(await actions(),[{kind:'panel',open:true}]);
+    const heading=await header.boundingBox();
+    const headerY=Math.round(heading.y+heading.height/2);
+    await drag([x,headerY],[x,headerY+38],[x,headerY+96]);
+    assert.equal(await sheet.isHidden(),true);
+    assert.deepEqual(await actions(),[{kind:'panel',open:false}]);
+
+    await open();
+    assert.deepEqual(await actions(),[{kind:'panel',open:true}]);
+    await recommendations.filter({hasText:'Compact recommendation'}).tap();
+    assert.equal(await sheet.isHidden(),true);
+    assert.notEqual(await page.locator('html').getAttribute('data-tubelens-full'),null);
+    const selection=await actions();
+    assert.deepEqual(selection.filter(a=>a.kind==='route'),[{kind:'route',url:'https://www.youtube.com/watch?v=nextvideo01',keepFull:true}]);
+    assert.deepEqual(selection.filter(a=>a.kind!=='route'),[{kind:'panel',open:false}]);
+  });
+}
+
+test('the fullscreen recommendation sheet moves with the finger and restores its position after an incomplete drag',async t=>{
+  const {page,drag,emit,actions}=await setup(t);
+  await page.evaluate(()=>ui.onFull(true));
+  const sheet=page.locator('#tubelens-sheet');
+  const list=sheet.locator('.tubelens-list');
+  const top=()=>list.evaluate(node=>node.getBoundingClientRect().top);
+  const frame=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(resolve)));
+  const x=195,y=205;
+  async function move(toY){
+    await emit('touchMove',[x,toY]);
+    await frame();
+  }
+  function closeTo(actual,expected){
+    assert.ok(Math.abs(actual-expected)<=3,`expected ${actual}px to be within 3px of ${expected}px`);
+  }
+
+  await emit('touchStart',[x,y]);
+  await move(y-6);
+  assert.equal(await sheet.isHidden(),true);
+  await move(y-26);
+  assert.equal(await sheet.isVisible(),true);
+  const partial=await top();
+  assert.ok(partial<page.viewportSize().height);
+  await move(y-82);
+  closeTo(await top(),partial-56);
+  await move(y-14);
+  closeTo(await top(),partial+12);
+  await emit('touchEnd');
+  await frame();
+  assert.equal(await sheet.isHidden(),true);
+  assert.deepEqual(await actions(),[]);
+
+  await drag([x,y],[x,y-48],[x,y-112]);
+  assert.equal(await sheet.isVisible(),true);
+  assert.deepEqual(await actions(),[{kind:'panel',open:true}]);
+  const openTop=await top();
+  const heading=await sheet.locator('.tubelens-heading').boundingBox();
+  const headerY=Math.round(heading.y+heading.height/2);
+  await emit('touchStart',[x,headerY]);
+  await move(headerY+26);
+  const pulled=await top();
+  assert.ok(pulled>openTop+8);
+  await move(headerY+14);
+  closeTo(await top(),pulled-12);
+  await emit('touchEnd');
+  await frame();
+  closeTo(await top(),openTop);
+
+  await emit('touchStart',[x,headerY]);
+  await move(headerY+26);
+  closeTo(await top(),pulled);
+  await emit('touchCancel');
+  await frame();
+  closeTo(await top(),openTop);
+  assert.equal(await sheet.isVisible(),true);
+  assert.deepEqual(await actions(),[]);
+});
+
+test('fullscreen ignores edge-down, horizontal, reversed, short, and cancelled swipes',async t=>{
+  const {page,drag,emit,actions}=await setup(t);
+  await page.evaluate(()=>ui.onFull(true));
+  await drag([195,24],[195,60],[195,155]);
+  await page.evaluate(()=>listeners.forEach(fn=>fn({op:'resize',systemEdge:68})));
+  await drag([195,59],[195,121],[195,220]);
+  await drag([115,210],[167,180],[237,135]);
+  await drag([195,210],[195,140],[195,230]);
+  await drag([195,210],[195,189],[195,175]);
+  await emit('touchStart',[195,210]);
+  await emit('touchMove',[195,185]);
+  await emit('touchMove',[195,115]);
+  await emit('touchCancel');
+  assert.deepEqual(await actions(),[]);
+  assert.equal(await page.locator('#tubelens-sheet').isHidden(),true);
+  assert.equal(await page.locator('#tl-gesture').isHidden(),true);
+});
+test('animated recommendations settle after a short pull and close on backdrop tap',async t=>{
+  const {page,drag,actions}=await setup(t,true,{viewport:{width:840,height:390}});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.evaluate(()=>ui.onFull(true));
+  const sheet=page.locator('#tubelens-sheet');
+  await drag([305,245],[305,215]);
+  await sheet.waitFor({state:'hidden'});
+  assert.deepEqual(await actions(),[]);
+  await drag([305,245],[305,145]);
+  await sheet.locator('.tubelens-list').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+  await page.touchscreen.tap(300,90);
+  await sheet.waitFor({state:'hidden'});
+  assert.deepEqual(await actions(),[{kind:'panel',open:true},{kind:'panel',open:false}]);
+});
+test('an open fullscreen sheet picks up recommendations loaded by YouTube after the swipe',async t=>{
+  const {page,drag,actions}=await setup(t);
+  await page.evaluate(()=>ui.onFull(true));
+  await drag([195,205],[195,158],[195,93]);
+  const sheet=page.locator('#tubelens-sheet[data-related]');
+  await sheet.waitFor();
+  assert.equal(await sheet.locator('.tl-related-row button').count(),0);
+  await page.evaluate(markup=>{
+    const related=document.createElement('div');
+    related.id='related';
+    related.innerHTML=markup;
+    document.body.append(related);
+  },relatedMarkup);
+  await sheet.locator('.tl-related-row button').filter({hasText:'Recommended lockup'}).waitFor();
+  assert.equal(await sheet.locator('.tl-related-row button').count(),2);
+  assert.deepEqual(await actions(),[{kind:'panel',open:true}]);
 });
 test('seeking, horizontal movement, short drag, two fingers, cancellation and reversing do not switch modes',async t=>{
   const {page,drag,actions,emit}=await setup(t);

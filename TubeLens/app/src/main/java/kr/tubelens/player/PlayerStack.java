@@ -3,6 +3,7 @@ package kr.tubelens.player;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.ViewConfiguration;
+import android.view.WindowInsets;
 import android.widget.FrameLayout;
 
 // Observe in the stationary parent, before Android maps the event into the
@@ -35,6 +36,12 @@ final class PlayerStack extends FrameLayout {
     private boolean captured(){
         return mode==Mode.SCREEN||mode==Mode.PULL||mode==Mode.SLIDE||mode==Mode.LIFT;
     }
+    // Both the Android drag and the web fallback must ignore the same first contact.
+    static int systemEdge(MainActivity host,WindowInsets insets){
+        int top=insets==null?0:insets.getInsetsIgnoringVisibility(
+                WindowInsets.Type.statusBars()|WindowInsets.Type.displayCutout()).top;
+        return Math.max(host.dp(48),top+host.dp(12));
+    }
     boolean abort(){
         Mode current=mode;
         boolean owned=captured();
@@ -54,7 +61,8 @@ final class PlayerStack extends FrameLayout {
             startX=e.getX();startY=e.getY();
             if(host.leavingCard()){mode=Mode.DRAIN;return true;}
             if(host.cardAt(startX,startY))mode=Mode.CARD;
-            else if(host.videoAt(startX,startY))mode=Mode.VIDEO;
+            else if((!host.fullscreen||startY>=systemEdge(host,getRootWindowInsets()))
+                    &&host.videoAt(startX,startY))mode=Mode.VIDEO;
             if(mode!=Mode.NONE){
                 velocity=VelocityTracker.obtain();
                 velocity.addMovement(e);

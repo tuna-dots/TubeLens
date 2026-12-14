@@ -131,7 +131,8 @@ public final class MainActivity extends Activity {
         }
         if(feed==null)pending=uri;else route(uri);
     }
-    void route(URI uri){
+    void route(URI uri){route(uri,false);}
+    private void route(URI uri,boolean keepFull){
         if(closing || feed==null || !Routes.youtube(uri))return;
         stack.abort();motion.abortScreen();
         if(motion.departing())closeVideo();
@@ -147,7 +148,7 @@ public final class MainActivity extends Activity {
         if(prev!=null&&prev.equals(Routes.id(uri,false))&&!video.contains("&t=")){
             expand();return;
         }
-        if(fullscreen)fullscreen(false);
+        if(fullscreen&&!keepFull)fullscreen(false);
         if(feedFull){feed.web.exitFullScreen();feedFull=false;bars();}
         InputMethodManager imm=getSystemService(InputMethodManager.class);
         imm.hideSoftInputFromWindow(root.getWindowToken(),0);
@@ -160,7 +161,9 @@ public final class MainActivity extends Activity {
         }
         cover=null;
         title="";artist="";duration=0;position=0;rate=1;ad=false;playing=false;mediaReady=false;
-        sourceWidth=0;sourceHeight=0;overlay=false;
+        // Keep the last orientation until the next video's dimensions arrive.
+        if(!fullscreen){sourceWidth=0;sourceHeight=0;}
+        overlay=false;
         expand(false);
         PlayerService.connect(this);
         player.load(video);
@@ -179,7 +182,7 @@ public final class MainActivity extends Activity {
     }
     boolean videoAt(float x,float y){
         return !closing&&visible&&!minimized&&!feedFull&&settings==null&&!ad&&player!=null&&feed!=null
-                &&player.canGrab(x,y);
+                &&(!fullscreen||!overlay)&&player.canGrab(x,y);
     }
     void screenBackdrop(boolean on){stack.setBackgroundColor(on?Color.BLACK:Color.TRANSPARENT);}
     void beginScreenDrag(){motion.grabScreen(player,sourceWidth,sourceHeight);}
@@ -376,7 +379,8 @@ public final class MainActivity extends Activity {
         if("route".equals(kind)){
             URI u=Routes.parse(msg.optString("url"));
             if(!Routes.youtube(u))return;
-            if((from==feed&&(player==null||minimized))||(from==player&&!minimized))route(u);
+            if((from==feed&&(player==null||minimized))||(from==player&&!minimized))
+                route(u,from==player&&fullscreen&&msg.optBoolean("keepFull")&&Routes.watch(u)!=null);
             return;
         }
         if(from!=player){

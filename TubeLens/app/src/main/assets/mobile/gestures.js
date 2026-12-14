@@ -9,7 +9,7 @@ const LensGestures=(()=>{
   const top=()=>scrollY<=1&&(document.scrollingElement?.scrollTop||0)<=1&&(window.visualViewport?.offsetTop||0)<=1;
   const busy=()=>document.hidden||!document.body||!TubeLens.initialized||(window.visualViewport?.scale||1)>1.03;
   const panelOpen=()=>html().hasAttribute('data-tubelens-reader')||document.getElementById('tubelens-sheet')?.hidden===false;
-  let player=null,drag=null,hint=null,releaseTimer=0,refreshing=false;
+  let player=null,drag=null,hint=null,releaseTimer=0,refreshing=false,systemEdge=48;
   function canPull(e){
     if(refreshing||panelOpen()||!top()||document.fullscreenElement||html().hasAttribute('data-tubelens-full'))return false;
     if(TubeLens.watch){
@@ -37,31 +37,49 @@ const LensGestures=(()=>{
     hint.hidden=false;
   }
   function cancel(){
+    const slide=drag?.slide;
     drag=null;
     window.removeEventListener('touchmove',move,true);
     if(!refreshing&&hint)hint.hidden=true;
+    slide?.finish(false);
   }
   function start(e){
     if(!e.isTrusted)return;
     cancel();
     if(e.touches.length!==1||busy()||e.defaultPrevented)return;
     const t=e.touches[0],video=!!player&&e.composedPath().includes(player.layer);
+    const closing=player?.full()&&e.composedPath().includes(player.sheet)&&player.sheet.hasAttribute('data-related');
+    if(player?.full()&&t.clientY<systemEdge)return;
     if(video){
       if(!player.canSwipe()||e.target.closest('input,[role=slider]'))return;
-    }else if(!canPull(e))return;
-    drag={video,x:t.clientX,y:t.clientY,id:t.identifier,direction:0,
+    }else if(!closing&&!canPull(e))return;
+    drag={video,closing,x:t.clientX,y:t.clientY,id:t.identifier,direction:0,
+      lastAt:e.timeStamp,lastY:t.clientY,speed:0,
       threshold:video?Math.max(44,Math.min(68,player.layer.clientHeight*.23)):78};
     window.addEventListener('touchmove',move,{capture:true,passive:false});
   }
-  function track(t){
+  function track(t,at){
     if(!t||t.identifier!==drag.id||busy())return cancel();
     const dx=Math.abs(t.clientX-drag.x),dy=t.clientY-drag.y,distance=Math.abs(dy);
     if(!drag.direction){
-      if(Math.max(dx,distance)<5)return;
-      if(distance<dx*1.35||dy<0&&(!drag.video||player.full()))return cancel();
+      if(Math.max(dx,distance)<(drag.closing||drag.video&&player.full()?8:5))return;
+      if(distance<dx*1.35||dy<0&&!drag.video)return cancel();
       drag.direction=Math.sign(dy);
+      if(drag.closing||drag.video&&dy<0&&player.full()){
+        drag.slide=player.slideRelated(!drag.closing);
+        if(!drag.slide)return cancel();
+      }
     }
     if(dx>Math.max(24,distance*.8)||dy*drag.direction<0)return cancel();
+    if(drag.slide){
+      const dt=at-drag.lastAt;
+      if(dt>0&&(t.clientY!==drag.lastY||dt>90)){
+        drag.speed=(t.clientY-drag.lastY)*drag.direction/dt;
+        drag.lastAt=at;drag.lastY=t.clientY;
+      }
+      drag.slide.move(distance);
+      return distance>=drag.slide.threshold&&drag.speed>-.45||distance>=40&&drag.speed>.65;
+    }
     if(drag.video?!player.canSwipe():!top()||panelOpen())return cancel();
     const fraction=distance/drag.threshold;
     const action=drag.video?(dy<0?'expand':player.full()?'shrink':'mini'):fraction>=1?'ready':'pull';
@@ -71,14 +89,18 @@ const LensGestures=(()=>{
   function move(e){
     if(!e.isTrusted||!drag)return;
     if(e.touches.length!==1)return cancel();
-    track(e.touches[0]);
+    track(e.touches[0],e.timeStamp);
     if(drag?.direction&&e.cancelable)e.preventDefault();
   }
   function end(e){
     if(!e.isTrusted||!drag)return;
     if(e.touches.length||e.changedTouches.length!==1)return cancel();
-    const action=track(e.changedTouches[0]);
+    const action=track(e.changedTouches[0],e.timeStamp);
     if(drag?.direction&&e.cancelable)e.preventDefault();
+    if(drag?.slide){
+      const slide=drag.slide;drag.slide=null;
+      cancel();e.stopImmediatePropagation();slide.finish(action);return;
+    }
     cancel();
     if(!action)return;
     e.stopImmediatePropagation();
@@ -97,6 +119,9 @@ const LensGestures=(()=>{
   window.addEventListener('resize',cancel);
   document.addEventListener('visibilitychange',reset);
   document.addEventListener('yt-navigate-start',reset);
-  TubeLens.on(m=>{if(['full','reading','show','dismiss'].includes(m.op))reset();});
+  TubeLens.on(m=>{
+    if(Number.isFinite(m.systemEdge))systemEdge=Math.max(48,m.systemEdge);
+    if(['full','reading','show','dismiss'].includes(m.op))reset();
+  });
   return {bind(controller){player=controller;cancel();}};
 })();

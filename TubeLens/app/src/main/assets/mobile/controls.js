@@ -159,7 +159,7 @@ const TouchPlayer=(()=>{
       }
     });
     LensGestures.bind({
-      layer,full:()=>full,
+      layer,sheet,slideRelated,full:()=>full,
       canSwipe:()=>!ad&&!drag&&panel!=='sheet',
       canRefresh:()=>!full&&!ad&&!drag&&!panel&&!!video(),
       swipe(action){
@@ -239,20 +239,110 @@ const TouchPlayer=(()=>{
       setTimeout(()=>{if(panel===which&&!document.querySelector(which==='comments'?'ytd-comments#comments':'ytd-live-chat-frame#chat')){dismiss();tip(which==='comments'?tr('commentsError'):tr('chatError'))}},2400);
     }
     function dismiss(){
+      const preview=sheet.hasAttribute('data-preview');
+      clearTimeout(relatedTimer);sheet.removeAttribute('data-related');sheet.removeAttribute('data-preview');
       sheet.hidden=reader.hidden=true;sheet.replaceChildren();panel='';
-      delete html.dataset.tubelensReader;updateTabs();TubeLens.send('panel',{open:false});
+      delete html.dataset.tubelensReader;updateTabs();
+      if(!preview)TubeLens.send('panel',{open:false});
       focusBefore?.focus?.({preventScroll:true});focusBefore=null;
     }
-    function list(heading,parent){
+    function list(heading,parent,preview=false){
       if(sheet.hidden)focusBefore=document.activeElement;
       if(!reader.hidden){reader.hidden=true;delete html.dataset.tubelensReader;updateTabs();}
       panel='sheet';sheet.hidden=false;sheet.replaceChildren();
       sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-label',heading);
       const wrap=el('div','tubelens-list',sheet),hdr=el('div','tubelens-heading',wrap);
       el('strong','',hdr,heading);
+      if(preview){
+        sheet.setAttribute('data-preview','');
+        button(hdr,null,tr('close'),dismiss);
+        return wrap;
+      }
       button(hdr,parent?'down':'close',parent?tr('back'):tr('close'),parent||dismiss);
       TubeLens.send('panel',{open:true});
       hdr.querySelector('button').focus({preventScroll:true});
+      return wrap;
+    }
+    let relatedTimer=0;
+    // Keep the sheet on the compositor. During a drag only the transform
+    // changes, even if delayed thumbnails arrive or the finger reverses.
+    function slideRelated(opening){
+      if(!full||ad||drag||opening&&panel||!opening&&(!sheet.hasAttribute('data-related')||sheet.hasAttribute('data-preview')))return;
+      lastTap=lastSide=0;
+      const wrap=opening?recommendations():sheet.firstElementChild;
+      const height=wrap.offsetHeight;
+      let offset=opening?height:0;
+      function move(distance){
+        offset=opening?Math.max(0,height-distance):Math.min(height,distance);
+        wrap.style.transform='translate3d(0,'+offset+'px,0)';
+      }
+      function finish(commit){
+        if(!wrap.isConnected)return;
+        const open=opening===commit;
+        const target=open?0:wrap.offsetHeight;
+        const from=wrap.style.transform;
+        wrap.style.transform=open?'':'translate3d(0,100%,0)';
+        if(opening&&open){
+          sheet.removeAttribute('data-preview');
+          TubeLens.send('panel',{open:true});
+          wrap.querySelector('button').focus({preventScroll:true});
+        }
+        const rest=Math.abs(target-offset);
+        if(rest<1||matchMedia('(prefers-reduced-motion: reduce)').matches){
+          if(!open)dismiss();
+          return;
+        }
+        const settle=wrap.animate([{transform:from},{transform:open?'translate3d(0,0,0)':wrap.style.transform}],
+          {duration:Math.min(220,95+rest*.6),easing:'cubic-bezier(.16,.72,.25,1)'});
+        if(!open)settle.onfinish=()=>{if(wrap.isConnected)dismiss()};
+      }
+      return {move,finish,threshold:Math.max(48,Math.min(84,height*.32))};
+    }
+    function recommendations(){
+      show(false);
+      const wrap=list(tr('recommendation'),null,true);
+      sheet.setAttribute('data-related','');
+      const row=el('div','tl-related-row',wrap);
+      const status=el('p','',row,'…');status.setAttribute('role','status');
+      const current=new URL(location.href).searchParams.get('v');
+      const seen=new Set([current]);
+      // Use the watch page's own recommendations. Never copy handlers, tracking
+      // parameters, HTML, or image URLs from an arbitrary link into the overlay.
+      function fill(attempt=0){
+        if(!wrap.isConnected)return;
+        if(current!==new URL(location.href).searchParams.get('v'))return dismiss();
+        const source=document.querySelector('ytd-watch-flexy:not([hidden]) #related')||
+          document.querySelector('#related,ytd-watch-next-secondary-results-renderer');
+        for(const card of source?.querySelectorAll('yt-lockup-view-model,ytd-compact-video-renderer,ytd-video-renderer')||[]){
+          if(seen.size>=25)break;
+          if(card.closest('[hidden],ytd-ad-slot-renderer,ytd-promoted-sparkles-web-renderer,ad-slot-renderer,ytd-reel-shelf-renderer'))continue;
+          const link=card.querySelector('a[href*="/watch?"],a[href*="/live/"]');
+          const url=TubeLens.destination(link);
+          const id=url?.pathname==='/watch'?url.searchParams.get('v'):url?.pathname.match(/^\/live\/([\w-]{11})\/?$/)?.[1];
+          if(!id||!/^[-\w]{11}$/.test(id)||seen.has(id))continue;
+          const heading=card.querySelector('h3,h4,#video-title,.yt-lockup-metadata-view-model__title,.yt-lockup-metadata-view-model-wiz__title');
+          const title=(heading?.textContent?.trim()||link.title||link.getAttribute('aria-label')||'').slice(0,220);
+          if(!title)continue;
+          seen.add(id);status.remove();
+          const pick=button(row,null,title,()=>{
+            if(!wrap.isConnected||!full||ad)return;
+            dismiss();
+            TubeLens.send('route',{url:'https://www.youtube.com/watch?v='+id,keepFull:true});
+          });
+          const thumb=el('div','tl-related-thumb',pick);
+          const img=el('img','',thumb);img.alt='';img.loading='lazy';img.decoding='async';
+          img.referrerPolicy='no-referrer';img.src='https://i.ytimg.com/vi/'+id+'/mqdefault.jpg';
+          const stamp=card.querySelector('ytd-thumbnail-overlay-time-status-renderer,.yt-badge-shape__text,.yt-badge-shape-wiz__text')?.textContent?.trim();
+          if(stamp&&/^\d{1,3}:\d\d(?::\d\d)?$/.test(stamp))el('span','',thumb,stamp);
+          el('strong','',pick,title).dir='auto';
+          const channel=card.querySelector('ytd-channel-name a,a[href^="/@"],a[href^="/channel/"]')?.textContent?.trim();
+          if(channel)el('small','',pick,channel.slice(0,100)).dir='auto';
+        }
+        // Lazy-rendered lists may initially contain only a skeleton.
+        if(attempt<5&&seen.size<25)relatedTimer=setTimeout(()=>fill(attempt+1),250*2**attempt);
+        if(attempt===4&&seen.size===1)status.textContent=tr('noRelated');
+      }
+      fill();
       return wrap;
     }
     function item(container,ic,label,select,current){
@@ -405,7 +495,7 @@ const TouchPlayer=(()=>{
     }
     function onFull(value){
       if(value&&!full&&html.hasAttribute('data-tubelens-wide'))restoreTab=html.dataset.tubelensReader||'';
-      if(panel)dismiss();
+      if(panel&&(!value||!full||!sheet.hasAttribute('data-related')))dismiss();
       full=value;
       html.toggleAttribute('data-tubelens-full',full);
       change(fullBtn,full?'min':'max',full?tr('exitFull'):tr('full'));

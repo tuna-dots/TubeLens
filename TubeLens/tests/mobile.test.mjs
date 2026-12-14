@@ -14,7 +14,7 @@ test('player labels cover the device languages and fall back for fixtures and un
   for(const locale of ['ko','en','ja','zh-Hans','zh-Hant','es','pt','de','fr','ru','it','tr','ar','vi','id','hi','th']){
     options.uiLanguage=locale;
     assert.equal(labels.language(),locale);
-    for(const key of ['play','pause','quality','shortsPosition','homeSettings'])assert.ok(labels.get(key),locale+' '+key);
+    for(const key of ['play','pause','quality','shortsPosition','homeSettings','recommendation','noRelated'])assert.ok(labels.get(key),locale+' '+key);
     assert.match(labels.get('currentQuality','1080p'),/1080p/);
     assert.ok(!labels.get('speedValue',1.25).includes('{value}'));
   }

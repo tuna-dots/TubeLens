@@ -366,11 +366,16 @@ final class BrowserPane extends FrameLayout {
     void send(String op,long value){
         if(port==null||disposed)return;
         try{
-            port.postMessage(new JSONObject().put("op",op).put("value",value).put("dark",host.dark())
+            JSONObject message=new JSONObject().put("op",op).put("value",value).put("dark",host.dark())
                 .put("inline",watch&&host.inlineVideo())
                 .put("textScale",getResources().getConfiguration().fontScale)
                 .put("tablet",getResources().getConfiguration().smallestScreenWidthDp>=600)
-                .put("width",Math.round(getWidth()/getResources().getDisplayMetrics().density)));
+                .put("width",Math.round(getWidth()/getResources().getDisplayMetrics().density));
+            if(watch&&host.fullscreen&&("full".equals(op)||"resize".equals(op))){
+                message.put("systemEdge",Math.ceil(PlayerStack.systemEdge(host,getRootWindowInsets())
+                        /getResources().getDisplayMetrics().density));
+            }
+            port.postMessage(message);
         }catch(Exception ignored){}
     }
     void videoBounds(Rect result){
