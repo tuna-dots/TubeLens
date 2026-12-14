@@ -15,7 +15,8 @@ const TubeLensTranslate=(()=>{
   let cc,layer,identity='',timeline=null,activeTrack='',lastDisplay='';
   let serial=0,lastSocial=0,quietUntil=0,issue='',lastReport=0,lastRowsReport=0,nextRows=0;
   let visible=true,reading=true,refreshAt=0,trackSince=0;
-  const pathId=()=>videoId(new URL(location.href));
+  const pathId=()=>!TubeLens.watch&&location.pathname.startsWith('/shorts/')?
+    /^\/shorts\/([\w-]{11})\/?$/.exec(location.pathname)?.[1]||'':videoId(new URL(location.href));
   const enabled=()=>opts.on&&visible&&reading&&!navigating&&!document.hidden&&innerWidth>0;
   function scheduleRows(delay=80){
     if(!enabled()||(!opts.comments&&!opts.chat))return;
@@ -359,6 +360,13 @@ const TubeLensTranslate=(()=>{
     chat:LIVE_CHAT_ROWS.split(',').map(r=>r+' #message').join(',')
   };
   const hiddenDiscussion='[hidden],[inert],[aria-hidden=true]';
+  function hiddenBody(node){
+    // Shorts exposes the accessible label on the wrapping button. Only the
+    // visible body itself can be aria-hidden, never its row or panel.
+    if(!TubeLens.watch&&node.matches('ytm-comment-renderer button.YtmCommentRendererContent > p.YtmCommentRendererText[aria-hidden=true]'))
+      return node.hidden||node.inert||!!node.parentElement.closest(hiddenDiscussion);
+    return !!node.closest(hiddenDiscussion);
+  }
   function rowView(node,linked,chat){
     const view=!opts.dual&&linked?.added.isConnected?linked.added:chat?node:commentAnchor(node);
     if(!view.getClientRects().length&&view.ownerDocument.defaultView.getComputedStyle(view).display==='contents')
@@ -431,7 +439,7 @@ const TubeLensTranslate=(()=>{
       if(chat?(count>=48||distinct.size>=28):count>=28)break;
       const linked=rowLinks.get(node);
       if(linked&&!linked.added.isConnected)restore(node);
-      if(!chat&&node.closest(hiddenDiscussion))continue;
+      if(!chat&&hiddenBody(node))continue;
       const anchor=chat?node:commentAnchor(node);
       if(anchors.has(anchor))continue;
       const view=rowView(node,linked,chat);
@@ -484,11 +492,11 @@ const TubeLensTranslate=(()=>{
       if((visibleItems.length||mayLookAhead)&&socialReady(now,700)){
         const ahead=[];
         if(mayLookAhead&&(!firstSocial||visibleItems.length<=3)&&(visibleItems.length||!pending&&!inflight.size)){
-          const near=commentLookahead(root,visibleComment);
+          const near=commentLookahead(root,visibleComment,hiddenBody);
           if(near){
             const seen=new Set(items.map(({source})=>source));
             let nearby=0;
-            const nearbyRows=nodes.filter(node=>!anchors.has(commentAnchor(node))&&!node.closest(hiddenDiscussion))
+            const nearbyRows=nodes.filter(node=>!anchors.has(commentAnchor(node))&&!hiddenBody(node))
               .map(node=>({node,top:near(rowView(node,rowLinks.get(node),false))}))
               .filter(row=>Number.isFinite(row.top)).sort((a,b)=>a.top-b.top);
             for(const {node} of nearbyRows){
@@ -548,6 +556,7 @@ const TubeLensTranslate=(()=>{
     }catch(e){if(now-lastReport>6500){TubeLens.log('llm error '+e.name+' '+e.lineNumber);lastReport=now;}}
   }
   TubeLens.on(m=>{
+    if(m.op==='shortChanged')shortReady();
     if(m.op==='displayOrder'){
       if(opts.dual)for(const [node,state] of rowLinks){
         try{
@@ -578,8 +587,13 @@ const TubeLensTranslate=(()=>{
     navigating=true;restoreAll();original();forget();
   });
   const resume=()=>{navigating=false;nextRows=0;tick();};
+  function shortReady(){
+    const id=!TubeLens.watch&&location.pathname.startsWith('/shorts/')&&pathId();
+    if(navigating&&id&&id!==identity)resume();
+    else wakeRows();
+  }
   document.addEventListener('yt-navigate-finish',resume);
-  document.addEventListener('yt-page-data-updated',wakeRows);
+  document.addEventListener('yt-page-data-updated',shortReady);
   window.addEventListener('popstate',resume);
   window.addEventListener('pageshow',resume);
   window.addEventListener('resize',wakeRows);

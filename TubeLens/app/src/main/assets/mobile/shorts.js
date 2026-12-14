@@ -12,6 +12,79 @@
   // asynchronously. Keep the user's intent only across that hand-off.
   const shortId=()=>/^\/shorts\/([\w-]{11})(?:\/|$)/.exec(location.pathname)?.[1]||'';
   let current='',pending=null,closed=false,missingAt=0,recheck=0;
+  const rowSelector='ytm-comment-renderer,ytm-comment-view-model';
+  // Use the reply icon's count on the same comment. The like counter is
+  // optional, so indexing the collection of count labels is unsafe.
+  const threadTag='ytm-comment-thread-renderer';
+  const replyLabels=new WeakMap();
+  function replyText(n){
+    const lang=TubeLens.options.uiLanguage||'ko';
+    const labels={
+      ko:'답글 #개',ja:'返信 # 件','zh-Hans':'# 条回复','zh-Hant':'# 則回覆',
+      en:n===1?'# reply':'# replies',es:n===1?'# respuesta':'# respuestas',
+      pt:n===1?'# resposta':'# respostas',de:n===1?'# Antwort':'# Antworten',
+      fr:n===1?'# réponse':'# réponses',it:n===1?'# risposta':'# risposte',
+      tr:'# yanıt',ar:'الردود (#)',vi:'# phản hồi',id:'# balasan',hi:'# जवाब',th:'การตอบกลับ # รายการ',
+      ru:n%10===1&&n%100!==11?'# ответ':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'# ответа':'# ответов'
+    };
+    return (Object.hasOwn(labels,lang)?labels[lang]:labels.en).replace('#',n.toLocaleString(lang));
+  }
+  function updateReplies(thread){
+    const replies=thread.querySelector('ytm-comment-replies-renderer');
+    if(!replies||replies.closest(threadTag)!==thread)return;
+    const button=replies.querySelector('ytm-continuation-item-renderer .YtmContinuationItemRendererButton button');
+    if(!button||button.closest(threadTag)!==thread)return;
+    const label=button.querySelector('.ytSpecButtonShapeNextButtonTextContent [role=text]');
+    if(!label||label.childElementCount)return;
+    const saved=replyLabels.get(button);
+    const details=thread.querySelector('ytm-comment-renderer .YtmCommentRendererDetails');
+    const icons=details?.querySelectorAll(':scope > .YtmCommentRendererIcons');
+    const raw=icons?.length===3&&details.closest(threadTag)===thread&&
+      icons[2].querySelector(':scope > .YtmCommentRendererCount')?.textContent.trim();
+    const count=/^[1-9]\d{0,8}$/.test(raw)?Number(raw):0;
+    // An expanded continuation is for the remaining replies, not the total.
+    const collapsed=!replies.querySelector(rowSelector)&&button.getAttribute('aria-expanded')!=='true';
+    if(saved&&saved.label===label&&label.textContent===saved.text){
+      if(count&&collapsed&&saved.text===replyText(count)&&button.getAttribute('aria-label')===saved.text)return;
+      label.textContent=saved.original;
+      if(button.getAttribute('aria-label')===saved.text)button.setAttribute('aria-label',saved.original);
+    }
+    replyLabels.delete(button);
+    const original=label.textContent;
+    if(!count||!collapsed||!original||original!==button.getAttribute('aria-label')||/\p{N}/u.test(original))return;
+    const text=replyText(count);
+    replyLabels.set(button,{original,label,text});
+    label.textContent=text;
+    button.setAttribute('aria-label',text);
+  }
+  const replyChanges=new MutationObserver(records=>{
+    const dirty=new Set();
+    for(const record of records){
+      const target=record.target.nodeType===1?record.target:record.target.parentElement;
+      const thread=target?.closest(threadTag);
+      if(thread)dirty.add(thread);
+      for(const node of record.addedNodes){
+        if(node.nodeType!==1)continue;
+        if(node.matches(threadTag))dirty.add(node);
+        for(const row of node.querySelectorAll(threadTag))dirty.add(row);
+      }
+    }
+    for(const thread of dirty)if(panel?.contains(thread))updateReplies(thread);
+  });
+  function refreshReplies(){
+    if(panel)for(const thread of panel.querySelectorAll(threadTag))updateReplies(thread);
+  }
+  let previousRows=new WeakSet(),leaving=false;
+  function rememberRows(sheet){
+    previousRows=new WeakSet(sheet.querySelectorAll(rowSelector));
+  }
+  // The carousel may recycle both the sheet and its content wrapper. Until
+  // the old rows leave, keep their original video ID on that sheet.
+  function replacedRows(sheet,id){
+    if(!id||sheet.dataset.tlDiscussion===id)return false;
+    const rows=sheet.querySelectorAll(rowSelector);
+    return rows.length>0&&Array.from(rows).every(row=>!previousRows.has(row));
+  }
   function stopCarry(){
     clearTimeout(recheck);recheck=0;pending=null;missingAt=0;
     document.documentElement.removeAttribute('data-tl-waiting');
@@ -61,7 +134,16 @@
     if(!isShort()||panel&&!panel.isConnected||stage&&!stage.isConnected)return sync();
     for(const r of records){
       if(r.target.closest?.('panel-container,ytm-engagement-panel,ytm-engagement-panel-section-list-renderer')){
-        if(!panel||content===panel||!content?.isConnected||!panel.contains(r.target)||
+        // A sheet often opens with just a heading. Track lazy rows as they
+        // arrive, but freeze ownership during a navigation hand-off.
+        if(panel&&!leaving&&panel.dataset.tlDiscussion===shortId()&&panel.contains(r.target)){
+          for(const n of r.addedNodes){
+            if(n.nodeType!==1)continue;
+            if(n.matches(rowSelector))previousRows.add(n);
+            for(const row of n.querySelectorAll(rowSelector))previousRows.add(row);
+          }
+        }
+        if(!panel||panel.dataset.tlDiscussion!==shortId()||content===panel||!content?.isConnected||!panel.contains(r.target)||
             r.target.closest?.('h2,.engagement-panel-section-list-header')||
             !r.target.closest?.('.engagement-panel-content-wrapper'))schedule();
         continue;
@@ -114,6 +196,8 @@
     if(!frame)frame=requestAnimationFrame(measure);
   }
   function reset(){
+    replyChanges.disconnect();
+    previousRows=new WeakSet();leaving=false;
     stopCarry();closed=false;current='';expectUntil=0;
     attributes.disconnect();sizes.disconnect();
     if(frame)cancelAnimationFrame(frame);
@@ -178,7 +262,7 @@
     const inner=next.querySelector('.engagement-panel-container')||next;
     const root=document.documentElement;
     const mode=TubeLens.options.tablet&&innerWidth>=560?'side':'bottom';
-    const newDiscussion=next!==panel||content!==inner;
+    const newDiscussion=next!==panel||content!==inner||replacedRows(next,id);
     const changed=newDiscussion||stage!==reel||root.dataset.tlShorts!==mode;
     if(changed){
       const opening=!panel;
@@ -187,7 +271,14 @@
       panel=next;stage=reel;content=inner;
       attributes.disconnect();sizes.disconnect();
       root.dataset.tlShorts=mode;
-      if(newDiscussion)panel.setAttribute('data-tl-discussion',id);
+      if(newDiscussion){
+        rememberRows(panel);leaving=false;
+        panel.setAttribute('data-tl-discussion',id);
+        replyChanges.disconnect();
+        refreshReplies();
+        replyChanges.observe(panel,{subtree:true,childList:true,characterData:true,attributes:true,
+          attributeFilter:['aria-expanded','aria-label']});
+      }
       stage.setAttribute('data-tl-reel','');
       for(const el of new Set([panel,content,panel.querySelector('ytm-engagement-panel-section-list-renderer')].filter(Boolean))){
         attributes.observe(el,watchAttrs);
@@ -213,11 +304,18 @@
   },true);
   for(const evt of ['transitionrun','animationstart','touchend','touchcancel'])
     document.addEventListener(evt,e=>{if(panel&&(e.target===panel||e.target===content||evt.startsWith('touch')&&panel.contains(e.target)))follow(340);},{capture:true,passive:true});
+  document.addEventListener('yt-navigate-start',()=>{
+    if(panel&&!leaving&&panel.dataset.tlDiscussion===shortId()){
+      rememberRows(panel);leaving=true;
+    }
+  },true);
+  document.addEventListener('yt-navigate-finish',()=>{leaving=false;},true);
   for(const evt of ['yt-navigate-finish','yt-page-data-updated','visibilitychange','loadedmetadata','playing'])
     document.addEventListener(evt,schedule,true);
   for(const evt of ['resize','pageshow','popstate'])window.addEventListener(evt,schedule);
   window.visualViewport?.addEventListener('resize',schedule);
   TubeLens.on(m=>{
+    if(m.op==='config')refreshReplies();
     if(m.op==='dismissShorts'&&isShort()&&panel){
       closed=true;
       stopCarry();

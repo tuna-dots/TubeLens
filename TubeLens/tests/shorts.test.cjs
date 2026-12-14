@@ -10,7 +10,7 @@ test.before(async()=>{browser=await chromium.launch({headless:true,executablePat
   args:['--no-first-run','--disable-background-networking']})});
 test.after(async()=>{await browser?.close()});
 
-async function setup(t,{width=412,height=835,tablet=false,motion=false}={}){
+async function setup(t,{width=412,height=835,tablet=false,motion=false,url='/shorts/abcdefghijk'}={}){
   const p=await browser.newPage({viewport:{width,height},offline:true,hasTouch:true,isMobile:true,
     reducedMotion:motion?'no-preference':'reduce'});
   p.setDefaultTimeout(4500);
@@ -33,7 +33,7 @@ async function setup(t,{width=412,height=835,tablet=false,motion=false}={}){
     '</div></div></div><ytm-app><panel-container></panel-container></ytm-app>'+
     '<div id="tubelens-subtitle"><div>번역 자막 예시</div></div></body></html>';
   await p.route('**/*',r=>r.fulfill({contentType:'text/html',body}));
-  await p.goto('https://m.youtube.com/shorts/abcdefghijk');
+  await p.goto('https://m.youtube.com'+url);
   for(const n of ['mobile.css','manual.css','tablet.css','shorts.css'])await p.addStyleTag({path:asset(n)});
   await p.evaluate(()=>{
     const handlers=[];
@@ -62,6 +62,135 @@ async function setup(t,{width=412,height=835,tablet=false,motion=false}={}){
   await p.evaluate(tablet=>native({op:'init',tablet,textScale:1,dark:true}),tablet);
   return p;
 }
+
+test('Shorts puts each reply count on its own collapsed button without changing the click target',async t=>{
+  const p=await setup(t);
+  await p.evaluate(()=>{
+    native({op:'config',on:false,uiLanguage:'ko'});
+    openSheet();
+    const row=n=>'<ytm-comment-thread-renderer><ytm-comment-renderer><div class="YtmCommentRendererDetails">'+
+      '<div class="YtmCommentRendererIcons"><span class="YtmCommentRendererCount">990</span></div>'+
+      '<div class="YtmCommentRendererIcons"></div><div class="YtmCommentRendererIcons">'+
+      '<span class="YtmCommentRendererCount replies">'+n+'</span></div></div></ytm-comment-renderer>'+
+      '<ytm-comment-replies-renderer><ytm-continuation-item-renderer><ytm-button-renderer class="YtmContinuationItemRendererButton">'+
+      '<button aria-label="답글 더보기"><div class="ytSpecButtonShapeNextButtonTextContent"><span role="text">답글 더보기</span></div></button>'+
+      '</ytm-button-renderer></ytm-continuation-item-renderer></ytm-comment-replies-renderer></ytm-comment-thread-renderer>';
+    const body=sheet.querySelector('.engagement-panel-content-wrapper');
+    body.innerHTML=row(34)+row(1)+row('')+row('1K');
+    window.firstButton=body.querySelector('button');
+    firstButton.onclick=()=>{window.clicked=true};
+    window.addRow=()=>body.insertAdjacentHTML('beforeend',row(88));
+  });
+  await p.waitForSelector('button[aria-label="답글 34개"]');
+  const buttons=p.locator('.YtmContinuationItemRendererButton button');
+  assert.deepEqual(await buttons.allTextContents(),['답글 34개','답글 1개','답글 더보기','답글 더보기']);
+  await p.evaluate(()=>{firstButton.click();addRow();sheet.querySelector('.replies').firstChild.data='23';});
+  await p.waitForSelector('button[aria-label="답글 23개"]');
+  assert.equal(await p.evaluate(()=>window.clicked),true);
+  assert.equal(await buttons.last().textContent(),'답글 88개');
+  await p.evaluate(()=>firstButton.setAttribute('aria-expanded','true'));
+  assert.equal(await buttons.first().textContent(),'답글 더보기');
+  await p.evaluate(()=>firstButton.removeAttribute('aria-expanded'));
+  assert.equal(await buttons.first().textContent(),'답글 23개');
+  await p.evaluate(()=>{sheet.querySelector('.replies').remove();});
+  assert.equal(await buttons.first().textContent(),'답글 더보기');
+  await p.evaluate(()=>native({op:'config',uiLanguage:'en'}));
+  assert.equal(await buttons.nth(1).textContent(),'1 reply');
+  assert.equal(await buttons.last().textContent(),'88 replies');
+});
+
+const oldShort='abcdefghij1';
+const newShort='abcdefghij2';
+const oldComment='The newest comment';
+const newComment='A comment for the incoming Short';
+const translateRequests=p=>p.evaluate(()=>commands.filter(m=>m.kind==='translate').map(({video,items})=>({video,items})));
+
+async function translatingShorts(t,url='/shorts/'+oldShort){
+  const p=await setup(t,{url});
+  for(const name of ['track.js','translate.js'])await p.addScriptTag({path:asset(name)});
+  await p.evaluate(()=>{
+    TubeLensTranslate.bind({state:()=>({enabled:false,tracks:[],selected:''})});
+    native({op:'config',on:true,comments:true,captions:false,epoch:1});
+    openSheet();
+    window.commentBody=sheet.querySelector('.engagement-panel-content-wrapper');
+    window.replaceComments=text=>{
+      commentBody.innerHTML='<ytm-comments-header-renderer></ytm-comments-header-renderer>'+
+        '<ytm-comment-thread-renderer><ytm-comment-view-model style="display:block">'+
+        '<span class="yt-core-attributed-string" role="text"></span>'+
+        '</ytm-comment-view-model></ytm-comment-thread-renderer>';
+      commentBody.querySelector('[role=text]').textContent=text;
+    };
+  });
+  return p;
+}
+
+test('Shorts translates the visible aria-hidden body inside the labelled button only',async t=>{
+  const p=await translatingShorts(t);
+  await p.evaluate(()=>{
+    const row=text=>'<ytm-comment-renderer><button class="YtmCommentRendererContent" aria-label="Author and actions">'+
+      '<p aria-hidden="true" class="YtmCommentRendererText"><span class="ytAttributedStringHost" role="text">'+text+'</span></p>'+
+      '</button></ytm-comment-renderer>';
+    commentBody.innerHTML=row('First visible body')+
+      '<div aria-hidden="true">'+row('Hidden ancestor')+'</div>'+
+      '<div inert>'+row('Inert row')+'</div>'+
+      row('Zero opacity').replace('<p ','<p style="opacity:0" ')+
+      row('Hidden body').replace('<p ','<p hidden ')+
+      row('Draft').replace('<p ','<p contenteditable="true" ');
+  });
+  await p.waitForFunction(()=>commands.some(m=>m.kind==='translate'));
+  assert.deepEqual(await translateRequests(p),[{video:oldShort,items:['First visible body']}]);
+  await p.evaluate(()=>{
+    const req=commands.find(m=>m.kind==='translate');
+    native({op:'result',batch:req.batch,epoch:req.epoch,wait:0,items:['보이는 댓글']});
+  });
+  await p.locator('.tubelens-result').waitFor();
+  assert.equal(await p.locator('.tubelens-result').textContent(),'보이는 댓글');
+});
+
+test('Shorts comment translation uses the path video ID when a different v query is present',async t=>{
+  const p=await translatingShorts(t,`/shorts/${oldShort}?v=${newShort}`);
+  await p.waitForFunction(()=>commands.some(m=>m.kind==='translate'));
+  assert.deepEqual(await translateRequests(p),[{video:oldShort,items:[oldComment]}]);
+});
+
+for(const {before,signal} of [
+  {before:true,signal:'shortChanged'},
+  {before:false,signal:'shortChanged'},
+  {before:false,signal:'yt-page-data-updated'},
+])test(`Shorts translation accepts an in-place body replacement ${before?'before':'after'} ${signal}`,async t=>{
+  const p=await translatingShorts(t);
+  await p.waitForFunction(()=>commands.some(m=>m.kind==='translate'));
+  assert.deepEqual(await translateRequests(p),[{video:oldShort,items:[oldComment]}]);
+  await p.evaluate(()=>document.dispatchEvent(new Event('yt-navigate-start')));
+  if(before){
+    await p.evaluate(text=>replaceComments(text),newComment);
+    await p.waitForTimeout(900);
+    assert.deepEqual(await translateRequests(p),[{video:oldShort,items:[oldComment]}]);
+  }
+  await p.evaluate(({id,signal})=>{
+    history.pushState(null,'','/shorts/'+id);
+    if(signal==='shortChanged')native({op:'shortChanged',value:1});
+    else document.dispatchEvent(new Event(signal));
+  },{id:newShort,signal});
+  if(!before){
+    await p.waitForTimeout(900);
+    assert.deepEqual(await translateRequests(p),[{video:oldShort,items:[oldComment]}]);
+    await p.evaluate(text=>replaceComments(text),newComment);
+  }
+  await p.waitForFunction(()=>commands.filter(m=>m.kind==='translate').length>=2);
+  assert.deepEqual(await translateRequests(p),[
+    {video:oldShort,items:[oldComment]},
+    {video:newShort,items:[newComment]},
+  ]);
+  assert.equal(await p.evaluate(()=>sheet.isConnected&&commentBody.isConnected&&sheet.contains(commentBody)),true);
+  await p.evaluate(()=>{
+    const request=commands.filter(m=>m.kind==='translate').at(-1);
+    native({op:'result',batch:request.batch,epoch:request.epoch,wait:0,items:['Translated incoming comment']});
+  });
+  await p.locator('.tubelens-result').waitFor();
+  assert.equal(await p.locator('.tubelens-result').textContent(),'Translated incoming comment');
+});
+
 const box=(p,selector)=>p.locator(selector).boundingBox();
 async function waitMode(p,mode){
   await p.waitForFunction(m=>(document.documentElement.dataset.tlShorts||'')===m,mode);

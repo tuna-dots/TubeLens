@@ -265,7 +265,7 @@ const TubeLensTrack = (() => {
   }
   const scrolls=(node,style)=>/^(auto|scroll|overlay)$/.test(style.overflowY)&&node.scrollHeight>node.clientHeight;
 
-  function commentLookahead(root, visible){
+  function commentLookahead(root, visible, hidden = node=>node.closest(hiddenComment)){
     const win=root.ownerDocument.defaultView;
     let pane;
     for(let node=visible.parentElement;node;node=node.parentElement){
@@ -284,7 +284,7 @@ const TubeLensTrack = (() => {
     }
     const limit=area.bottom+(area.bottom-area.top);
     return node=>{
-      if(!pane.contains(node)||node.closest(hiddenComment))return Infinity;
+      if(!pane.contains(node)||hidden(node))return Infinity;
       const rect=node.getBoundingClientRect();
       if(!rect.width||!rect.height||rect.top<area.bottom||rect.top>=limit)return Infinity;
       const next={...area,top:area.bottom,bottom:limit};

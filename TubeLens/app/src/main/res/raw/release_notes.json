@@ -1,73 +1,90 @@
 {
-  "tag": "android-v0.1.32",
+  "tag": "android-v0.1.34",
   "notes": {
     "ko": [
-      "댓글과 채팅은 처음에 최대 3개부터 번역하고, 지원되는 서비스에서는 완성된 줄부터 표시합니다.",
-      "댓글과 채팅의 말투와 인터넷 표현을 더 자연스럽게 옮기도록 개선했습니다."
+      "답글 수를 확인할 수 있는 경우 쇼츠 댓글의 ‘답글 보기’ 버튼에 표시합니다.",
+      "화면에 보이는 쇼츠 댓글 본문을 번역 대상으로 올바르게 인식하도록 수정했습니다.",
+      "댓글 창을 열어 둔 채 다음 쇼츠로 넘겨도 댓글 번역이 다시 시작됩니다."
     ],
     "en": [
-      "Translation starts with up to three comments or chat messages. Supported services show each line as soon as it’s ready.",
-      "Translations better capture the tone and internet slang in comments and chat."
+      "The “View replies” button on Shorts comments now shows the reply count when available.",
+      "Fixed how TubeLens detects visible Shorts comment text for translation.",
+      "Comment translation resumes when you swipe to the next Short with the comments panel open."
     ],
     "ja": [
-      "コメントとチャットはまず最大3件を翻訳し、対応サービスでは翻訳が完了した行から表示します。",
-      "コメントやチャットの口調やネット特有の表現をより自然に翻訳できるようにしました。"
+      "ショートのコメントで、返信数がわかる場合は「返信を表示」ボタンに表示されます。",
+      "画面に表示されているショートのコメント本文を翻訳対象として正しく認識するよう修正しました。",
+      "コメント欄を開いたままスワイプして次のショートに移動すると、コメントの翻訳が再開されます。"
     ],
     "zh-Hans": [
-      "评论和聊天消息先翻译最多 3 条，支持此功能的服务会逐条显示已完成的译文。",
-      "改进了评论和聊天中的语气及网络用语翻译，使表达更自然。"
+      "如果可获取回复数量，Shorts 评论的“查看回复”按钮会显示该数量。",
+      "修复了 Shorts 中屏幕上可见的评论正文无法被正确识别为翻译对象的问题。",
+      "评论面板保持打开时，滑动切换至下一条 Shorts 视频后，评论翻译会恢复。"
     ],
     "zh-Hant": [
-      "留言和聊天室訊息會先翻譯最多 3 則，支援這項功能的服務會逐則顯示已完成的譯文。",
-      "改善了留言和聊天訊息的翻譯，讓語氣和網路用語更自然。"
+      "如果可取得回覆數量，Shorts 留言的「查看回覆」按鈕會顯示該數量。",
+      "修正 Shorts 中畫面上可見的留言內文無法正確辨識為翻譯對象的問題。",
+      "留言面板保持開啟時，滑到下一部 Shorts 影片後，留言翻譯會繼續進行。"
     ],
     "es": [
-      "Primero se traducen hasta tres comentarios o mensajes del chat. Los servicios compatibles muestran cada línea en cuanto está lista.",
-      "Las traducciones reflejan con más naturalidad el tono y la jerga de internet de los comentarios y el chat."
+      "El botón «Ver respuestas» de los comentarios de Shorts muestra el número de respuestas cuando está disponible.",
+      "Se corrigió la detección del texto visible de los comentarios de Shorts para su traducción.",
+      "La traducción de comentarios se reanuda al deslizar al siguiente Short con el panel de comentarios abierto."
     ],
     "pt": [
-      "A tradução começa com até três comentários ou mensagens do chat. Os serviços compatíveis exibem cada linha assim que fica pronta.",
-      "As traduções reproduzem com mais naturalidade o tom e as gírias da internet nos comentários e no chat."
+      "O botão “Ver respostas” nos comentários dos Shorts mostra o número de respostas quando essa informação está disponível.",
+      "Corrigimos a detecção do texto visível dos comentários dos Shorts para tradução.",
+      "A tradução dos comentários é retomada ao deslizar para o próximo Short com o painel de comentários aberto."
     ],
     "de": [
-      "Die Übersetzung beginnt mit bis zu drei Kommentaren oder Chatnachrichten. Unterstützte Dienste zeigen jede Zeile an, sobald sie fertig ist.",
-      "Ton und Netzsprache in Kommentaren und Chats werden natürlicher übersetzt."
+      "Die Schaltfläche „Antworten ansehen“ zeigt in Shorts-Kommentaren die Anzahl der Antworten an, sofern sie verfügbar ist.",
+      "Die Erkennung sichtbarer Kommentartexte in Shorts für die Übersetzung wurde korrigiert.",
+      "Wenn du bei geöffnetem Kommentarbereich zum nächsten Short wischst, wird die Übersetzung der Kommentare fortgesetzt."
     ],
     "fr": [
-      "La traduction commence par trois commentaires ou messages du chat au maximum. Les services compatibles affichent chaque ligne dès qu’elle est prête.",
-      "Les traductions restituent plus naturellement le ton et les expressions du web dans les commentaires et le chat."
+      "Le bouton « Voir les réponses » des commentaires sur les Shorts affiche le nombre de réponses lorsque cette information est disponible.",
+      "Correction de la détection du texte visible des commentaires dans les Shorts pour la traduction.",
+      "La traduction des commentaires reprend quand vous passez au Short suivant d’un geste de balayage en laissant le panneau des commentaires ouvert."
     ],
     "ru": [
-      "Сначала переводятся до трёх комментариев или сообщений чата. В поддерживаемых сервисах каждая строка отображается, как только перевод готов.",
-      "При переводе комментариев и чата тон и сетевой сленг передаются естественнее."
+      "На кнопке «Показать ответы» в комментариях к Shorts теперь отображается число ответов, если оно известно.",
+      "Исправлено распознавание видимого на экране текста комментариев в Shorts для перевода.",
+      "Перевод комментариев возобновляется при переходе свайпом к следующему ролику Shorts, если панель комментариев остаётся открытой."
     ],
     "it": [
-      "La traduzione inizia con un massimo di tre commenti o messaggi della chat. I servizi compatibili mostrano ogni riga appena è pronta.",
-      "Le traduzioni rendono più naturali il tono e il gergo di internet nei commenti e nelle chat."
+      "Il pulsante «Mostra risposte» nei commenti degli Shorts mostra il numero di risposte quando è disponibile.",
+      "È stato corretto il rilevamento del testo visibile dei commenti degli Shorts da tradurre.",
+      "La traduzione dei commenti riprende quando scorri allo Short successivo lasciando aperto il pannello dei commenti."
     ],
     "tr": [
-      "Çeviri en fazla üç yorum veya sohbet mesajıyla başlar. Desteklenen hizmetler her satırı hazır olur olmaz gösterir.",
-      "Yorum ve sohbetlerdeki üslup ve internet ifadeleri çevirilere daha doğal yansıyor."
+      "Shorts yorumlarındaki “Yanıtları görüntüle” düğmesi, biliniyorsa yanıt sayısını gösterir.",
+      "Shorts’ta ekranda görünen yorum metninin çeviri için algılanması düzeltildi.",
+      "Yorum paneli açıkken sonraki Shorts videosuna kaydırdığınızda yorum çevirisi yeniden başlar."
     ],
     "ar": [
-      "تبدأ الترجمة بما يصل إلى ثلاثة تعليقات أو رسائل دردشة. وتعرض الخدمات المتوافقة كل سطر فور اكتمال ترجمته.",
-      "تنقل الترجمات الآن أسلوب التعليقات والدردشة وتعبيرات الإنترنت بصورة أكثر طبيعية."
+      "يعرض زر «عرض الردود» في تعليقات Shorts عدد الردود عند توفره.",
+      "تم إصلاح مشكلة في التعرّف على نص التعليقات الظاهر على الشاشة في فيديوهات Shorts لترجمته.",
+      "تُستأنف ترجمة التعليقات عند التمرير إلى فيديو Shorts التالي مع إبقاء لوحة التعليقات مفتوحة."
     ],
     "vi": [
-      "Bản dịch bắt đầu với tối đa ba bình luận hoặc tin nhắn trò chuyện. Các dịch vụ có hỗ trợ sẽ hiển thị từng dòng ngay khi dịch xong.",
-      "Bản dịch thể hiện tự nhiên hơn giọng điệu và tiếng lóng trên mạng trong bình luận và tin nhắn trò chuyện."
+      "Nút “Xem câu trả lời” trong phần bình luận của Shorts hiển thị số lượt trả lời khi có thông tin.",
+      "Đã sửa lỗi nhận diện nội dung bình luận đang hiển thị trên màn hình trong Shorts để dịch.",
+      "Tính năng dịch bình luận tiếp tục hoạt động khi bạn vuốt sang video Shorts tiếp theo trong lúc bảng bình luận vẫn mở."
     ],
     "id": [
-      "Penerjemahan dimulai dengan maksimal tiga komentar atau pesan chat. Layanan yang mendukung fitur ini menampilkan setiap baris begitu terjemahannya siap.",
-      "Terjemahan kini lebih alami dalam menyampaikan nada dan bahasa gaul internet di komentar dan chat."
+      "Tombol “Lihat balasan” di komentar Shorts menampilkan jumlah balasan jika tersedia.",
+      "Deteksi teks komentar Shorts yang terlihat di layar telah diperbaiki agar dapat diterjemahkan.",
+      "Penerjemahan komentar dilanjutkan saat Anda menggeser ke video Shorts berikutnya dengan panel komentar tetap terbuka."
     ],
     "hi": [
-      "पहले अधिकतम तीन टिप्पणियों या चैट संदेशों का अनुवाद होता है। यह सुविधा देने वाली सेवाएँ हर पंक्ति का अनुवाद तैयार होते ही उसे दिखाती हैं।",
-      "अनुवाद अब टिप्पणियों और चैट की बोलचाल और इंटरनेट की अनौपचारिक भाषा को ज़्यादा स्वाभाविक ढंग से पेश करते हैं।"
+      "Shorts की टिप्पणियों में “जवाब देखें” बटन अब जवाबों की संख्या दिखाता है, अगर वह उपलब्ध हो।",
+      "अनुवाद के लिए Shorts में स्क्रीन पर दिख रही टिप्पणियों के टेक्स्ट की पहचान में आई समस्या ठीक की गई है।",
+      "टिप्पणी पैनल खुला रखकर अगले Short पर जाने के लिए स्वाइप करने पर टिप्पणियों का अनुवाद फिर शुरू हो जाता है।"
     ],
     "th": [
-      "เริ่มแปลความคิดเห็นหรือข้อความแชทสูงสุด 3 รายการ บริการที่รองรับจะแสดงแต่ละบรรทัดทันทีที่แปลเสร็จ",
-      "คำแปลถ่ายทอดน้ำเสียงและสำนวนบนอินเทอร์เน็ตในความคิดเห็นและแชทได้เป็นธรรมชาติขึ้น"
+      "ปุ่ม “ดูการตอบกลับ” ในความคิดเห็นของ Shorts จะแสดงจำนวนการตอบกลับเมื่อมีข้อมูล",
+      "แก้ไขการตรวจจับข้อความความคิดเห็นที่แสดงบนหน้าจอใน Shorts เพื่อนำไปแปล",
+      "การแปลความคิดเห็นจะกลับมาทำงานเมื่อปัดไปยัง Short ถัดไปขณะที่แผงความคิดเห็นยังเปิดอยู่"
     ]
   }
 }
