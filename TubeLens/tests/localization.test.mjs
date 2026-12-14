@@ -23,7 +23,9 @@ test('every display language includes settings, consent text and its formatting 
     for(const [key,value] of en){
       assert.deepEqual(placeholders(localized.get(key)),placeholders(value),code+' '+key);
     }
-    for(const key of ['lens_display_order','lens_translation_first','lens_original_first']){
+    for(const key of ['lens_display_order','lens_translation_first','lens_original_first',
+      'lens_prompt_tab','lens_prompt_field','lens_prompt_help','lens_prompt_example',
+      'lens_prompt_privacy','lens_prompt_save','lens_prompt_reset','lens_prompt_saved']){
       assert.ok(localized.get(key),code+' '+key);
       if(code!=='en')assert.notEqual(localized.get(key),en.get(key),code+' '+key);
     }
@@ -45,6 +47,24 @@ test('provider disclosure and key controls are available in all display language
     for(const [key,value] of en){
       assert.deepEqual(placeholders(localized.get(key)),placeholders(value),code+' '+key);
       if(code!=='en')assert.notEqual(localized.get(key),value,code+' '+key);
+    }
+  }
+});
+
+test('inactive key deletion and sample responses are localized with the required fields',()=>{
+  const file='api_compat.xml';
+  const en=resource('en',file);
+  const expected={
+    compat_erase_saved:[],
+    compat_erase_saved_confirm:['%1$s'],
+    compat_test_result:['%1$s','%2$s','%3$s'],
+  };
+  for(const code of codes){
+    const localized=resource(code,file);
+    assert.deepEqual([...localized.keys()].sort(),[...en.keys()].sort(),code);
+    for(const [key,args] of Object.entries(expected)){
+      assert.deepEqual(placeholders(localized.get(key)),args,code+' '+key);
+      if(code!=='en')assert.notEqual(localized.get(key),en.get(key),code+' '+key);
     }
   }
 });

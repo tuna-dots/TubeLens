@@ -48,7 +48,14 @@ public final class Credentials {
     }
     synchronized void setApiConnection(ApiEndpoint endpoint, String key, boolean erase) throws Exception {
         JSONObject old = state();
-        value = ApiCredentials.change(old, endpoint, key, erase);
+        saveApiState(old, ApiCredentials.change(old, endpoint, key, erase));
+    }
+    synchronized void removeInactiveApiConnection(ApiEndpoint endpoint) throws Exception {
+        JSONObject old = state();
+        saveApiState(old, ApiCredentials.removeInactive(old, endpoint));
+    }
+    private void saveApiState(JSONObject old, JSONObject next) throws Exception {
+        value = next;
         try {
             save();
         } catch (Exception e) {

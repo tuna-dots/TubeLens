@@ -117,4 +117,12 @@
     <string name="lens_display_order">Thứ tự hiển thị bản dịch</string>
     <string name="lens_translation_first">Bản dịch trước</string>
     <string name="lens_original_first">Bản gốc trước</string>
+    <string name="lens_prompt_tab">Chỉ dẫn dịch</string>
+    <string name="lens_prompt_field">Tùy chọn bản dịch</string>
+    <string name="lens_prompt_help">Chọn cách diễn đạt, giọng điệu hoặc thuật ngữ ưu tiên cho mọi bản dịch. Để trống nếu không muốn áp dụng. Giới hạn %1$d ký tự.</string>
+    <string name="lens_prompt_example">Ví dụ: dùng giọng lịch sự và giữ nguyên tên sản phẩm.</string>
+    <string name="lens_prompt_privacy">Khi dịch trực tuyến, các tùy chọn này được gửi tới dịch vụ đã chọn. Tránh nhập mật khẩu, khóa API hoặc thông tin nhạy cảm khác.</string>
+    <string name="lens_prompt_save">Lưu chỉ dẫn</string>
+    <string name="lens_prompt_reset">Đặt lại chỉ dẫn</string>
+    <string name="lens_prompt_saved">Đã lưu chỉ dẫn dịch.</string>
 </resources>

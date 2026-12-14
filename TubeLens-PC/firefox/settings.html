@@ -2,7 +2,12 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TubeLens</title><link rel="icon" href="icons/32.png"><link rel="stylesheet" href="settings.css">
 <main>
-<header><img src="icons/96.png" width="44" height="44" alt=""><h1>TubeLens</h1><small id="version"></small></header>
+<header><img src="icons/96.png" width="44" height="44" alt=""><h1 id="settingsHeading">TubeLens</h1><small id="version"></small></header>
+<div class="settings-tabs" role="tablist" aria-labelledby="settingsHeading">
+<button type="button" role="tab" id="settingsTab" aria-selected="true" aria-controls="settingsPanel" data-key="settingsTab"></button>
+<button type="button" role="tab" id="promptTab" aria-selected="false" aria-controls="promptPanel" tabindex="-1" data-key="promptTab"></button>
+</div>
+<div id="settingsPanel" role="tabpanel" aria-labelledby="settingsTab">
 <div role="status" id="status"></div>
 <section><h2 id="providerLabel" data-key="provider"></h2>
 <select id="provider" aria-labelledby="providerLabel" aria-describedby="switchHint" disabled><option value="chatgpt">ChatGPT</option><option value="local" data-key="localProvider"></option><option value="api">OpenAI API</option><option value="anthropic">Anthropic Claude API</option><option value="gemini">Google Gemini Developer API</option><option value="xai">xAI Grok API</option><option value="openrouter">OpenRouter API</option>
@@ -94,5 +99,21 @@
 <a target="_blank" rel="noreferrer noopener" id="newVersion" data-key="releaseDownloads" hidden></a></div>
 <p id="updateStatus" role="status" aria-atomic="true"></p>
 <p id="updateLastChecked" hidden></p></section>
+</div>
+<div id="promptPanel" role="tabpanel" aria-labelledby="promptTab" hidden>
+<section class="prompt-editor">
+<label for="translationPrompt" data-key="promptLabel"></label>
+<p id="promptHint" data-key="promptHint"></p>
+<p id="promptExample" data-key="promptExample"></p>
+<textarea id="translationPrompt" rows="6" maxlength="1000" dir="auto" aria-describedby="promptHint promptExample promptWarning promptCount" disabled></textarea>
+<div class="prompt-controls">
+<div class="buttons"><button type="button" id="savePrompt" data-key="promptSave" disabled></button>
+<button type="button" class="secondary" id="resetPrompt" data-key="promptReset" disabled></button></div>
+<span id="promptCount" dir="ltr">0 / 1000</span>
+</div>
+<p id="promptWarning" data-key="promptWarning"></p>
+<p id="promptStatus" role="status" aria-atomic="true"></p>
+</section>
+</div>
 <footer><p data-key="help"></p><a id="sponsor" target="_blank" rel="noreferrer noopener" hidden></a></footer>
 </main><script src="locales.js"></script><script src="compatible.js"></script><script src="update-notes.js"></script><script src="settings.js"></script></html>

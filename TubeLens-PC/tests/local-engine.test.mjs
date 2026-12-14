@@ -24,16 +24,18 @@ const batch={model:slug,kind:'chat',texts:['Hello'],target:'ko'};
 
 test('local translation survives cold start, validates messages and never consults a remote provider',async()=>{
   const {run,requests}=fixture();
-  for(const kind of ['title','description','captions','comments','chat']){
-    assert.deepEqual(await run('translate',{...batch,kind}),{translations:['안녕하세요']});
+  const translationPrompt='Use professional honorifics.';
+  for(const kind of ['title','description','captions','comments','chat','draft']){
+    assert.deepEqual(await run('translate',{...batch,kind,translationPrompt}),{translations:['안녕하세요']});
   }
-  assert.equal(requests.length,5);
+  assert.equal(requests.length,6);
+  assert.ok(requests.every(request=>request.instructions.includes(translationPrompt)));
   assert.match(requests[0].instructions,/Korean/);
   await assert.rejects(run('translate',{...batch,kind:'other'}),{message:'invalid'});
   await assert.rejects(run('translate',{...batch,model:'other'}),{message:'local_missing'});
   await assert.rejects(run('translate',{...batch,provider:'chatgpt'}),{message:'signed_out'});
   await run('logout');
-  assert.equal(requests.length,5);
+  assert.equal(requests.length,6);
 });
 test('emoji added by a model do not become part of a viewer’s original reaction',async()=>{
   const {run}=fixture({chatLocal:async()=>JSON.stringify({translations:[

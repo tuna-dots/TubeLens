@@ -26,17 +26,21 @@ for(const shorts of [false,true])test('live caption preferences switch the playe
   const generated={languageCode:'es',kind:'asr',vssId:'a.es'};
   let tracks=[generated],current=generated,on=true;
   const options={target:'ko',captionPriority:['es','ja'],allowAutoCaptions:false};
+  const video={getClientRects:()=>[1],closest:()=>null};
   const player={
     getPlayerResponse:()=>({videoDetails:{videoId:'fixture'},captions:{playerCaptionsTracklistRenderer:{captionTracks:tracks}}}),
     getOption:(_,k)=>k==='track'?current:tracks,
     setOption:(_,k,value)=>{assert.equal(k,'track');current=value;on=true;},
     loadModule:()=>{},unloadModule:()=>{current=null;on=false;},
-    isSubtitlesOn:()=>on,matches:()=>false,toggleAttribute(){},removeAttribute(){}
+    isSubtitlesOn:()=>on,matches:()=>false,toggleAttribute(){},removeAttribute(){},
+    querySelector:()=>video,closest:()=>null,getClientRects:()=>[1],
+    getBoundingClientRect:()=>({top:0,left:0,bottom:300,right:300})
   };
   const location=new URL('https://www.youtube.com/'+(shorts?'shorts/fixture':'watch?v=fixture'));
   const document={querySelector:()=>player,querySelectorAll:()=>[player]};
   const cc=vm.runInNewContext(source('captions.js')+'\nCaptions.create('+shorts+')',
-    {URL,location,document,TubeLens:{options,log:msg=>assert.fail(msg)},setTimeout(){}});
+    {URL,location,document,innerWidth:360,innerHeight:720,
+      getComputedStyle:()=>({visibility:'visible'}),TubeLens:{options,log:msg=>assert.fail(msg)},setTimeout(){}});
   cc.update();assert.equal(on,false);
   options.allowAutoCaptions=true;
   cc.update();assert.equal(current.kind,'asr');
@@ -46,8 +50,22 @@ for(const shorts of [false,true])test('live caption preferences switch the playe
   cc.update();assert.equal(current.languageCode,'ja');
   options.captionPriority=[];
   cc.update();assert.equal(current.languageCode,'ko');
+  tracks=[{languageCode:'en'},{languageCode:'en-US'}];
+  current=tracks[0];options.captionPriority=['en'];
+  assert.equal(cc.update().enabled,true);
+  tracks.push({languageCode:'en'});
+  assert.equal(cc.update().enabled,false);
   cc.select('off');options.allowAutoCaptions=false;
   cc.update();assert.equal(on,false);
+});
+test('caption resolution prefers exact tags among candidates with matching selectors',()=>{
+  const exact={languageCode:'en'},regional={languageCode:'en-US'},duplicate={languageCode:'en'};
+  assert.equal(C.resolve('en',false,{},[regional,exact]),exact);
+  assert.equal(C.resolve('en-us',false,{},[exact,regional]),regional);
+  assert.equal(C.resolve('en',false,{},[regional,exact,duplicate]),undefined);
+  const identified={...regional,id:'alternate'},conflicting={...exact,id:'standard'};
+  assert.equal(C.resolve('en',false,{id:'alternate'},[exact,identified]),identified);
+  assert.equal(C.resolve('en',false,{id:'alternate'},[conflicting,regional]),regional);
 });
 test('custom source order is independent of target and generated captions are opt-in fallback',()=>{
   const generated={languageCode:'ja',kind:'asr',vssId:'a.ja'};
@@ -110,7 +128,17 @@ function page(host='www',hash=''){
   vm.runInNewContext(source('page.js'),{window:win,document:doc,location,history,CustomEvent,URL,XMLHttpRequest:XHR,TextDecoder,TextEncoder});
   const fire=(type,detail)=>doc.dispatchEvent(new CustomEvent('tubelens-'+type,{detail}));
   const fetchResponse=(path,body,options)=>{served=new Response(body,options);return win.fetch(path);};
-  return {win,doc,location,fire,fetchResponse,XHR,send:async(path,body)=>{
+  const defer=path=>{
+    let finish;
+    served=new Promise(resolve=>{finish=resolve;});
+    const request=win.fetch(path);
+    return async data=>{
+      finish(new Response(data));
+      await request;
+      await new Promise(resolve=>setImmediate(resolve));
+    };
+  };
+  return {win,doc,location,fire,fetchResponse,XHR,defer,send:async(path,body)=>{
     const r=await fetchResponse(path,JSON.stringify(body));
     const data=await r.json();
     await new Promise(resolve=>setImmediate(resolve));
@@ -295,7 +323,7 @@ test('auto-generated timedtext is forwarded only during opt-in, never translated
   await send(base,{});
   fire('caption-read','');
   await send(base,{});
-  assert.deepEqual(seen,[{id:'abcdefghijk',lang:'en',data:'{}',auto:true}]);
+  assert.deepEqual(seen,[{id:'abcdefghijk',lang:'en',data:'{}',auto:true,order:1}]);
 });
 test('observes only selected authored player responses, no URL or request metadata crosses worlds',async()=>{
   const {doc,fire,send,requests}=page();
@@ -307,9 +335,54 @@ test('observes only selected authored player responses, no URL or request metada
     await send(path,body);
   assert.equal(seen.length,0);
   assert.deepEqual(await send(base+'&tracking=test',body),body);
-  assert.deepEqual(seen,[{id:'abcdefghijk',lang:'ja',data:JSON.stringify(body)}]);
+  assert.deepEqual(seen,[{id:'abcdefghijk',lang:'ja',data:JSON.stringify(body),order:1}]);
   fire('caption-off');await send(base,body);assert.equal(seen.length,1);
   assert.equal(requests(),8);
+});
+test('timed-text capture reports only the track selectors used to distinguish authored variants',async()=>{
+  const {doc,fire,send}=page();
+  const seen=[];doc.addEventListener('tubelens-caption-data',e=>seen.push(JSON.parse(e.detail)));
+  fire('caption-read');
+  const base='/api/timedtext?v=abcdefghijk&lang=ja&vssid=.ja&trackId=12&signature=private';
+  await send(base+'&name=standard',{});
+  await send(base+'&name=alternate',{});
+  assert.deepEqual(seen.map(m=>m.track),[
+    {vss:'.ja',name:'standard',id:'12'},{vss:'.ja',name:'alternate',id:'12'}
+  ]);
+  assert.ok(seen.every(m=>!JSON.stringify(m).includes('private')));
+});
+test('timed-text ordering is per track across fetch and XHR, with replay after selection changes',async()=>{
+  const {doc,fire,defer,XHR}=page();
+  const seen=[];doc.addEventListener('tubelens-caption-data',e=>seen.push(JSON.parse(e.detail)));
+  const base='/api/timedtext?v=abcdefghijk&lang=ja&vssid=.ja&name=';
+  const keys=['standard','alternate'].map(name=>JSON.stringify(['ja',false,'.ja',name,'']));
+  const select=(n,track=0)=>fire('caption-select',JSON.stringify(['abcdefghijk',n,keys[track],keys]));
+  fire('caption-read');select(1);
+  const a=defer(base+'standard'),b=new XHR();
+  b.open('GET',base+'alternate');
+  await a('selected');
+  Object.assign(b,{status:200,raw:'unselected'});
+  b.dispatchEvent(new Event('loadend'));
+  assert.deepEqual(seen.map(r=>[r.track.name,r.data]),[['standard','selected'],['alternate','unselected']]);
+  const older=defer(base+'standard'),newer=defer(base+'standard&fmt=json3');
+  await newer('latest');
+  await older('out of order');
+  assert.deepEqual(seen.map(r=>r.data),['selected','unselected','latest']);
+  const previousSelection=defer(base+'standard');
+  select(2,1);
+  const intermediateSelection=defer(base+'alternate');
+  select(3);
+  assert.deepEqual(seen.slice(-2).map(r=>r.data),['unselected','latest']);
+  const count=seen.length;
+  await previousSelection('previous A');
+  await intermediateSelection('previous B');
+  assert.equal(seen.length,count);
+  await defer(base+'standard')('fresh A');
+  assert.equal(seen.at(-1).data,'fresh A');
+  const preloaded=defer(base+'alternate');
+  select(4,1);
+  await preloaded('fresh B already in flight');
+  assert.equal(seen.at(-1).data,'fresh B already in flight');
 });
 test('filter ignores other websites, navigations and sign-in traffic and tracks a disabled preference',async()=>{
   let handle,listen,filter;

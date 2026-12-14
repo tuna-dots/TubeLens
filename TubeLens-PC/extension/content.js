@@ -37,6 +37,7 @@
       displayOrder: value?.displayOrder === 'original-first' ? 'original-first' : 'translation-first',
       target: LANGUAGES.has(value?.target) ? value.target : 'ko',
       model: typeof value?.model === 'string' ? value.model : '',
+      modelBlocked: !!value?.model && Array.isArray(value.blockedModels) && value.blockedModels.includes(value.model),
       provider: typeof value?.provider === 'string' ? value.provider : 'chatgpt',
       binding: Number.isSafeInteger(value?.binding) ? value.binding : 0,
       consent: value?.consent === true&&(value.consentProvider===(value.provider??'chatgpt')||
@@ -77,15 +78,17 @@
   }
 
   function parseCapture(detail, id) {
-    if (!id || typeof detail !== 'string' || detail.length > MAX_TRACK * 2 + 256) return;
+    if (!id || typeof detail !== 'string' || detail.length > MAX_TRACK * 2 + 4096) return;
     try {
       const track = JSON.parse(detail);
       if (track?.id !== id || typeof track.lang !== 'string' ||
           !/^[a-z]{2,3}(?:-[a-z0-9]{1,8}){0,3}$/i.test(track.lang)) return;
       const rows = decodeTrack(track.body);
-      if (rows.length) return {lang: track.lang, auto: track.auto === true, rows};
+      if (rows.length) return {lang: track.lang, auto: track.auto === true, rows,
+        ...(track.trackId ? {trackId: captionTrackId(track.trackId)} : {})};
     } catch {}
   }
+  const captionTrackId = value => typeof value === 'string' && value.length <= 2400 ? value : '';
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = {decodeTrack, page, parseCapture, rank, settings, uniqueBatch, language};
@@ -145,6 +148,7 @@
   let current = settings(null);
   let route = '';
   let generation = 0;
+  let promptRevision = 0;
   let track;
   let overlay;
   let markedPlayer;
@@ -153,6 +157,7 @@
   let lastTick = 0;
   let captureOn = false;
   let selectedTrack = null;
+  let captionRevision = 0;
   let pendingTick = false;
   // Counts for this route only. Never expose comment text, URLs or credentials.
   const newStats = () => ({found: 0, visible: 0, sent: 0, shown: 0, state: 'idle'});
@@ -198,13 +203,54 @@
     light.setAttribute('aria-hidden', 'true');
     host.body.append(light);
   }
+  function cancelRows(kind) {
+    for (const request of requests) {
+      if (kind && request.kind !== kind) continue;
+      // Only cancel work this document submitted. A navigation may also
+      // invalidate the extension context before the message can be sent.
+      try {
+        extension.runtime.sendMessage({type:'cancelTranslation',jobId:request.jobId}).catch(()=>{});
+      } catch {}
+    }
+    if (kind) cooldown.delete(kind);
+  }
   async function requestTranslation(request) {
+    request.jobId = request.stream || crypto.randomUUID();
     requests.add(request);
     syncLight();
     try { return await extension.runtime.sendMessage(request); }
     finally { requests.delete(request); syncLight(); }
   }
   document.addEventListener('visibilitychange', syncLight);
+
+  if (typeof tubeLensDraftComposer === 'function') {
+    const draftContext = () => {
+      const url = new URL(location.href);
+      const info = page(url);
+      return (isTop && info.id || info.chat && /^\/live_chat\/?$/.test(url.pathname))
+        ? JSON.stringify([url.href,current.provider,current.binding,current.model,current.consent,promptRevision]) : '';
+    };
+    const draftReady = () => current.consent && !!current.model && !current.modelBlocked;
+    tubeLensDraftComposer({
+      config: () => ({
+        ready: draftReady(), lang: clientLanguage(videoLabels), target: current.target, context: draftContext(),
+      }),
+      translate: async (text, target) => {
+        if (!draftContext() || document.hidden || typeof text !== 'string' || !text.trim() ||
+            text.length > MAX_TEXT || !LANGUAGES.has(target)) throw new Error('invalid');
+        if (!draftReady()) throw new Error(current.modelBlocked ? 'permission' : 'consent');
+        const answer = await requestTranslation({type: 'translate', kind: 'draft', texts: [text], target,
+          provider: current.provider, binding: current.binding});
+        if (answer?.ok !== true) throw new Error(answer?.error || 'response');
+        const [value] = Array.isArray(answer.translations) && answer.translations.length === 1 ? answer.translations : [];
+        if (typeof value !== 'string' || !value.trim() || value.length > MAX_TEXT * 2) throw new Error('response');
+        return value;
+      },
+      configure: () => {
+        if (draftContext()) void extension.runtime.sendMessage({type: 'openDraftSettings'}).catch(() => {});
+      },
+    });
+  }
 
   // A completed row or a newly inserted comment should not wait for the player timer.
   let fastFrame = 0;
@@ -236,7 +282,8 @@
   async function translate(kind, values, stillRequested = null) {
     const info = page(new URL(location.href));
     const validPage = kind === 'chat' ? info.chat : isTop && info.id;
-    if (!validPage || !mode(kind) || document.hidden || (!stillRequested && (busy.has(kind) || (cooldown.get(kind) ?? 0) > Date.now()))) return false;
+    if (!validPage || !mode(kind) || document.hidden || (!stillRequested &&
+        (current.modelBlocked || busy.has(kind) || (cooldown.get(kind) ?? 0) > Date.now()))) return false;
     const social = kind === 'comments' || kind === 'chat';
     const batch = uniqueBatch(values.filter(value => !cache.has(key(kind, value)) && !pending.has(key(kind, value))));
     const starter = social && !started.has(kind) && batch.length > 3;
@@ -245,12 +292,15 @@
     if (!batch.length) return true;
     const saved = generation;
     const locationKey = route;
+    const revision = kind === 'captions' ? captionRevision : null;
+    const obsolete = () => saved !== generation || locationKey !== route ||
+      (kind === 'captions' && revision !== captionRevision);
     if (social) started.add(kind);
     const stream = !stillRequested && (social || kind === 'captions') ? crypto.randomUUID() : null;
     if (stream) {
       const seen = new Set();
       streams.set(stream, (index, text) => {
-        if (saved !== generation || locationKey !== route || !mode(kind) || !Number.isInteger(index) ||
+        if (obsolete() || !mode(kind) || !Number.isInteger(index) ||
             index < 0 || index >= batch.length || seen.has(index) ||
             typeof text !== 'string' || !text.trim() || text.length > MAX_TEXT * 2) return;
         const original = batch[index];
@@ -293,7 +343,7 @@
           if (response?.error !== 'busy') break;
         }
       }
-      if (saved !== generation || locationKey !== route || !mode(kind)) return false;
+      if (obsolete() || !mode(kind)) return false;
       if (response?.ok !== true || !Array.isArray(response.translations) || response.translations.length !== batch.length ||
           response.translations.some(value => typeof value !== 'string' || (kind === 'comments' && !value.trim()) || value.length > MAX_TEXT * 2)) {
         const retryAfterMs = ['busy','quota'].includes(response?.error) && Number.isSafeInteger(response.retryAfterMs)
@@ -304,6 +354,7 @@
         if (kind === 'comments') {
           stats.state = ['busy','quota','response','timeout','signed_out','invalid','disabled','consent','host','permission'].includes(response?.error) ? response.error : 'error';
         }
+        if (response?.error === 'permission') return false;
         // A malformed multi-row response should not block every subsequent
         // comment. Split on a fresh scan so old or closed panels cannot retry.
         if (kind === 'comments' && (response?.invalidRows === true || response?.ok === true)) {
@@ -341,6 +392,7 @@
       }
       return true;
     } catch {
+      if (obsolete()) return false;
       if (saved === generation && kind === 'comments') stats.state = 'connection';
       if (saved === generation && kind === 'captions') ccStats.state = 'connection';
       if (saved === generation) cooldown.set(kind, Date.now() + 30000);
@@ -438,6 +490,7 @@
   }
 
   function clear(removeManual = true, keepTrack = false, navigating = false) {
+    cancelRows();
     if (!navigating) recent.clear();
     streams.clear();
     started.clear();
@@ -814,7 +867,7 @@
   function playerCues(player, video, now) {
     if (!selectedTrack?.confirmed || !selectedTrack.lang) return [];
     const native = reader.nativeTrack(video);
-    if (native && sameLanguage(native.language, selectedTrack.lang)) {
+    if (native && !selectedTrack.ambiguous && sameLanguage(native.language, selectedTrack.lang)) {
       const rows = [];
       const cues = native.cues;
       for (let i = 0; i < cues.length && rows.length < MAX_LINES; i++) {
@@ -841,8 +894,11 @@
     ccStats.source = !mode('captions') ? 'off' : !source ? 'no-track' : !source.lang ? 'no-source' :
       source.auto && !current.allowAutoCaptions ? 'asr-off' : language(source.lang) === current.target ? 'same' : 'player';
     if (ccStats.source !== 'player') return removeOverlay();
+    const shorts = location.pathname.startsWith('/shorts/');
+    const id = page(new URL(location.href)).id;
     const players = document.querySelectorAll('#movie_player, #shorts-player, .html5-video-player, ytm-player');
     const player = [...players].find(node => {
+      if (shorts && (!selectedTrack || node.getAttribute('data-tubelens-pc-caption-video') !== id)) return false;
       const v = node.querySelector('video');
       if (!v || v.closest('[hidden], [inert], ytd-reel-video-renderer[aria-hidden="true"]')) return false;
       if (visible(node)) return true;
@@ -1072,21 +1128,30 @@
     // two explicit variants such as pt-PT and pt-BR, or Hans and Hant.
     return (!a.includes('-') || !b.includes('-')) && !!language(a) && language(a) === language(b);
   }
-  const matchesSelected = item => sameLanguage(item.lang, selectedTrack.lang) && item.auto === selectedTrack.auto;
+  const matchesSelected = item => sameLanguage(item.lang, selectedTrack.lang) && item.auto === selectedTrack.auto &&
+    (item.trackId || '') === selectedTrack.trackId;
   document.addEventListener('tubelens-pc-caption-selected', event => {
     if (!captureOn) return;
     try {
       const value = JSON.parse(event.detail);
       if (value.id !== page(new URL(location.href)).id || typeof value.lang !== 'string') return;
       if (value.lang && !/^[a-z]{2,3}(?:-[a-z0-9]{1,8}){0,3}$/i.test(value.lang)) return;
-      selectedTrack = {lang: value.lang.toLowerCase(), auto: value.auto === true, confirmed: value.confirmed === true};
+      const next = {lang: value.lang.toLowerCase(), auto: value.auto === true, confirmed: value.confirmed === true,
+        trackId: captionTrackId(value.trackId), ambiguous: value.ambiguous === true, detail:event.detail};
+      if (selectedTrack?.trackId !== next.trackId || selectedTrack.lang !== next.lang || selectedTrack.auto !== next.auto) {
+        captionRevision++;
+        cancelRows('captions');
+      }
+      selectedTrack = next;
       if (!track || !matchesSelected(track)) {
         track = null;
         removeOverlay();
       }
       schedule();
       if (track || language(value.lang) === current.target) {
-        queueMicrotask(() => document.dispatchEvent(new CustomEvent('tubelens-pc-caption-loaded')));
+        queueMicrotask(() => {
+          if (selectedTrack === next) document.dispatchEvent(new CustomEvent('tubelens-pc-caption-loaded', {detail:next.detail}));
+        });
       }
     } catch {}
   });
@@ -1104,22 +1169,27 @@
     const incoming = parseCapture(detail, page(new URL(location.href)).id);
     if (!incoming || (incoming.auto && !current.allowAutoCaptions)) return;
     const score = t => rank(t.lang, current.captionPriority, t.auto);
-    if (selectedTrack ? !matchesSelected(incoming) : track && score(incoming) > score(track)) return;
-    if (track?.lang === incoming.lang && track.auto === incoming.auto && incoming.rows.length < 250) {
+    if (selectedTrack ? !matchesSelected(incoming) : incoming.trackId || track && score(incoming) > score(track)) return;
+    if (track?.lang === incoming.lang && track.auto === incoming.auto && track.trackId === incoming.trackId && incoming.rows.length < 250) {
       const rows = new Map(track.rows.map(row => [`${row.start}|${row.value}`, row]));
       for (const row of incoming.rows) rows.set(`${row.start}|${row.value}`, row);
       incoming.rows = [...rows.values()].sort((a, b) => a.start - b.start).slice(-MAX_CUES);
     }
     track = incoming;
-    document.dispatchEvent(new CustomEvent('tubelens-pc-caption-loaded'));
+    document.dispatchEvent(new CustomEvent('tubelens-pc-caption-loaded', {detail:selectedTrack?.detail}));
     schedule();
   });
 
-  const applySettings = value => {
+  const applySettings = (value, promptChanged = false) => {
     const next = settings(value);
-    if (JSON.stringify({...next, dual: current.dual, displayOrder: current.displayOrder}) === JSON.stringify(current)) {
-      if (next.dual === current.dual && next.displayOrder === current.displayOrder) return;
+    if (promptChanged) promptRevision++;
+    if (!promptChanged && JSON.stringify({...next, dual: current.dual, displayOrder: current.displayOrder,
+      modelBlocked: current.modelBlocked}) === JSON.stringify(current)) {
+      const recovered = current.modelBlocked && !next.modelBlocked;
+      const layoutChanged = next.dual !== current.dual || next.displayOrder !== current.displayOrder;
       current = next;
+      if (recovered) scheduleRows();
+      if (!layoutChanged) return;
       for (const [source, entry] of mounted) {
         if (!source.isConnected) continue;
         if (entry.kind === 'chat') arrangeChat(source, entry.node);
@@ -1164,7 +1234,8 @@
   extension.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && Object.hasOwn(changes, 'settings')) {
       settingsUpdated = true;
-      applySettings(changes.settings.newValue);
+      const {oldValue, newValue} = changes.settings;
+      applySettings(newValue, (oldValue?.translationPrompt || '') !== (newValue?.translationPrompt || ''));
     }
   });
   void extension.storage.local.get('settings').then(values => {

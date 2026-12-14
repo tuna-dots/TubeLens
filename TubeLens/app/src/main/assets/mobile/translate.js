@@ -12,7 +12,7 @@ const TubeLensTranslate=(()=>{
   const readerAttribute='data-tubelens-reader';
   let pendingSince=0,lastPendingReport=0,commentBusySince=0;
   const commentRetryWindow=12000;
-  let cc,layer,identity='',timeline=null,activeTrack='',lastDisplay='';
+  let cc,layer,identity='',timeline=null,activeTrack=0,lastDisplay='';
   let serial=0,lastSocial=0,quietUntil=0,issue='',lastReport=0,lastRowsReport=0,nextRows=0;
   let visible=true,reading=true,refreshAt=0,trackSince=0;
   const pathId=()=>!TubeLens.watch&&location.pathname.startsWith('/shorts/')?
@@ -74,6 +74,10 @@ const TubeLensTranslate=(()=>{
     commentBusySince=0;
     commentPending(false);
   }
+  function currentCaption(video,revision){
+    const state=cc?.state();
+    return state?.video===video&&state.enabled&&state.revision===revision;
+  }
   function send(cat,lang,candidates,limit=12,root=null){
     if(!enabled()||!opts[cat]||inflight.size>=(opts.localModel?1:2)||Date.now()<quietUntil)return;
     const list=[],keys=[];
@@ -86,12 +90,13 @@ const TubeLensTranslate=(()=>{
       list.push(text);keys.push(k);count+=text.length;
     }
     if(!list.length)return;
-    const batch=++serial,video=identity;
+    const batch=++serial,video=identity,track=activeTrack;
     for(const k of keys)waiting.add(k);
-    inflight.set(batch,{keys,cat,root,video,track:activeTrack,timeout:setTimeout(()=>{
+    inflight.set(batch,{keys,cat,root,video,track,timeout:setTimeout(()=>{
       for(const k of keys)waiting.delete(k);
       inflight.delete(batch);
       if(!enabled()||pathId()!==video)return;
+      if(cat==='captions'&&!currentCaption(video,track)){tick();return;}
       quietUntil=Date.now()+4500;issue='error';
       scheduleRows();
     },95000)});
@@ -110,7 +115,7 @@ const TubeLensTranslate=(()=>{
     const batch=inflight.get(msg.batch);
     if(!batch||msg.epoch!==opts.epoch)return;
     const current=opts.on&&opts[batch.cat]&&!navigating&&batch.video===pathId()&&
-      (batch.cat==='captions'?batch.track===cc?.state()?.selected:
+      (batch.cat==='captions'?currentCaption(batch.video,batch.track):
         batch.root===resolveSocialRoot(batch.cat,false));
     if(msg.op==='resultPartial'){
       const k=Number.isInteger(msg.index)&&batch.keys[msg.index];
@@ -122,7 +127,7 @@ const TubeLensTranslate=(()=>{
     }
     clearTimeout(batch.timeout);inflight.delete(msg.batch);
     for(const k of batch.keys)waiting.delete(k);
-    if(!current){scheduleRows();return;}
+    if(!current){if(batch.cat==='captions')tick();else scheduleRows();return;}
     const split=batch.cat==='comments'&&msg.note==='invalid_rows';
     if(split&&batch.keys.length>1)commentBatch=Math.ceil(batch.keys.length/2);
     let filled=0;
@@ -152,10 +157,18 @@ const TubeLensTranslate=(()=>{
       const msg=JSON.parse(event.detail);
       if(msg.id!==pathId()||!/^[a-z]{2,3}(?:-[a-z0-9]+)*$/i.test(msg.lang)||!msg.data)return;
       if(msg.auto&&opts.allowAutoCaptions!==true)return;
+      const state=cc?.state();
+      if(state?.video!==msg.id)return;
+      const text=value=>typeof value==='string'&&value.length<=128?value:'';
+      const fields={vss:text(msg.track?.vss),name:text(msg.track?.name),id:text(msg.track?.id)};
+      const source=Captions.resolve(msg.lang.toLowerCase(),msg.auto===true,fields,state.tracks);
+      if(!source||cc.key(source)!==state.selected)return;
+      const order=Number.isSafeInteger(msg.order)?msg.order:0;
+      if(timeline?.track===state.revision&&timeline.order>=order)return;
       const rows=decodeTrack(msg.data).slice(0,40000);
       if(!rows.length)return;
-      timeline={id:msg.id,lang:msg.lang.toLowerCase(),auto:!!msg.auto,rows};
-      TubeLens.log('llm track '+timeline.lang+' rows='+rows.length);
+      timeline={id:msg.id,track:state.revision,auto:!!msg.auto,rows,order};
+      TubeLens.log('llm track '+msg.lang+' rows='+rows.length);
     }catch{}
   });
   function windowRows(rows,time){
@@ -193,30 +206,32 @@ const TubeLensTranslate=(()=>{
     document.documentElement.setAttribute('data-tubelens-translated','');
   }
   function captions(now){
-    const state=cc?.state(),v=TubeLens.video();
-    const track=state?.enabled&&state.tracks.find(t=>cc.key(t)===state.selected);
-    const player=document.querySelector('[data-tubelens-authored]');
+    const state=!TubeLens.watch&&opts.captions?cc.update?.()||cc.state():cc.state();
+    const v=state.videoElement,player=state.player;
+    const track=state?.video===identity&&state.enabled&&Captions.selectedTrack(state);
     const code=(track?.languageCode||'').toLowerCase();
-    const newKey=track?cc.key(track):'';
-    if(newKey!==activeTrack){
-      activeTrack=newKey;trackSince=now;
+    const revision=state?.video===identity?state.revision:0;
+    if(revision!==activeTrack){
+      activeTrack=revision;trackSince=now;
+      if(timeline?.track!==revision)timeline=null;
       refreshAt=0;original();
     }
-    if(!v||!opts.captions||!track||!player||!player.contains(v)||
+    if(!v?.isConnected||!opts.captions||!track||!player?.contains(v)||
         !Captions.allowed(track)||Captions.lang(track)===Captions.language(target())||player.matches('.ad-showing,.ad-interrupting')||
         v.ended||v.seeking){original();return;}
     const time=v.currentTime;
     if(!Number.isFinite(time))return;
     const auto=Captions.generated(track);
-    let ready=timeline?.id===identity&&timeline?.lang===code&&timeline.auto===auto;
+    let ready=timeline?.id===identity&&timeline?.track===revision;
     if(!ready){
       const native=nativeTrack(v);
-      if(native&&native.language?.toLowerCase()===code){
-        timeline={id:identity,lang:code,auto,rows:nativeRows(native).slice(0,40000)};ready=true;
+      const ambiguous=state.tracks.some(t=>t!==track&&t.languageCode.toLowerCase()===code);
+      if(native&&!ambiguous&&native.language?.toLowerCase()===code){
+        timeline={id:identity,track:revision,auto,rows:nativeRows(native).slice(0,40000)};ready=true;
       }else if(now-trackSince>1800&&!refreshAt){
         refreshAt=now;
         // Translation may have been enabled after the player loaded a track.
-        try{player.wrappedJSObject?.setOption?.('captions','reload',true);}catch{}
+        try{(player.wrappedJSObject||player).setOption?.('captions','reload',true);}catch{}
       }
     }
     const rows=ready?windowRows(timeline.rows,time):[];
@@ -622,7 +637,7 @@ const TubeLensTranslate=(()=>{
     try{
       const id=pathId();
       if(id!==identity){
-        identity=id;activeTrack='';original();restoreAll();forget();nextRows=0;
+        identity=id;activeTrack=0;original();restoreAll();forget();nextRows=0;
         if(timeline?.id!==id)timeline=null;
       }
       if(!id)return;
@@ -657,7 +672,7 @@ const TubeLensTranslate=(()=>{
       forget();cache.clear();original();restoreAll();status();
       if(!opts.captions||timeline?.auto&&opts.allowAutoCaptions!==true)timeline=null;
       cc?.update?.();
-      activeTrack='';nextRows=0;
+      activeTrack=0;nextRows=0;
     }
     if(m.op==='show'||m.op==='reading'){
       if(m.op==='show')visible=!!m.value||TubeLens.watch&&!!m.inline;
@@ -691,6 +706,9 @@ const TubeLensTranslate=(()=>{
   document.addEventListener('seeked',tick,true);
   return {bind(controller){
     cc=controller;
+    cc.onSelection?.(state=>document.dispatchEvent(new CustomEvent('tubelens-caption-select',{
+      detail:JSON.stringify([state.video,state.revision,state.selected,state.tracks.map(cc.key)])
+    })));
     contextObserver.observe(document,{subtree:true,attributes:true,
       attributeFilter:[readerAttribute,'data-tl-discussion','video-id']});
     setInterval(()=>{if(opts.on)tick();},285);

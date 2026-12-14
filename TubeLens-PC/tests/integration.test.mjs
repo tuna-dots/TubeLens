@@ -4,6 +4,7 @@ import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {mkdtemp, readFile, readdir, rm, copyFile, mkdir, writeFile} from 'node:fs/promises';
 import {WindowsSessionStore} from '../native/auth.mjs';
+import {Engine} from '../native/engine.mjs';
 import {nativeParts} from '../native/payload.mjs';
 import {tmpdir} from 'node:os';
 import {basename, dirname, join, resolve} from 'node:path';
@@ -128,6 +129,109 @@ test('the settings page persists supported display orders without contacting the
   assert.deepEqual(browser.requests,[]);
 });
 
+test('the settings page owns the global translation prompt across providers and all translation kinds',async()=>{
+  const browser=browserFixture({releaseRepo:''});
+  const scope={provider:'chatgpt',binding:0};
+  const save=(patch,sender=settingsSender,current=scope)=>browser.message({type:'saveSettings',...current,patch},sender);
+  assert.equal((await save({translationPrompt:'Spoofed by a page'},pageSender)).error,'invalid');
+  assert.equal(browser.readSettings().translationPrompt,undefined);
+  for(const invalid of [null,123,'🙂'.repeat(501)]) {
+    assert.equal((await save({translationPrompt:invalid})).error,'invalid');
+  }
+  assert.equal((await save({translationPrompt:'🙂'.repeat(500)})).ok,true);
+  const prompt='Use plain language.\nKeep the audience’s familiar terms.';
+  assert.equal((await save({translationPrompt:'  '+prompt.replace('\n','\r\n')+'  '})).ok,true);
+  assert.equal(browser.readSettings().translationPrompt,prompt);
+  assert.deepEqual(browser.requests,[]);
+  assert.equal((await browser.message({type:'models',...scope,translationPrompt:'Untrusted'},settingsSender)).ok,true);
+  assert.equal(Object.hasOwn(browser.requests.at(-1),'translationPrompt'),false);
+  const chat={...pageSender,url:'https://www.youtube.com/live_chat?v=example',frameId:17};
+  for(const kind of ['captions','comments','chat','title','description','draft']) {
+    const answer=await browser.message({...translation,kind,translationPrompt:'Untrusted'},kind==='chat'?chat:pageSender);
+    assert.deepEqual(answer.translations,['Translated fixture']);
+    assert.equal(Object.hasOwn(answer,'translationPrompt'),false);
+    assert.equal(browser.requests.at(-1).translationPrompt,prompt);
+  }
+  const next={provider:'local',binding:1};
+  assert.equal((await browser.message({type:'switchProvider',...scope,choice:'local'},settingsSender)).ok,true);
+  assert.equal(browser.readSettings().translationPrompt,prompt);
+  assert.equal((await save({consent:true,model:'local-fixture'},settingsSender,next)).ok,true);
+  assert.equal((await browser.message({...translation,...next,kind:'draft'})).ok,true);
+  assert.equal(browser.requests.at(-1).translationPrompt,prompt);
+  assert.equal((await browser.message({type:'logout',...next},settingsSender)).ok,true);
+  assert.equal(browser.readSettings().translationPrompt,prompt);
+  assert.equal((await save({translationPrompt:' '},settingsSender,{...next,binding:2})).ok,true);
+  assert.equal(browser.readSettings().translationPrompt,'');
+});
+
+test('changing or clearing the prompt cancels stale translations while leaving model discovery active',async()=>{
+  const browser=browserFixture({releaseRepo:''});
+  const owner={...pageSender,documentId:'first',tab:{...pageSender.tab,id:7}};
+  const panel={provider:'chatgpt',binding:0};
+  const sendPrompt=translationPrompt=>browser.message({type:'saveSettings',...panel,patch:{translationPrompt}},settingsSender);
+  const translate=()=>browser.message({...translation,jobId:crypto.randomUUID()},owner);
+  const deferred=new Map();
+  browser.setHandler((request,respond)=>{
+    if(['models','translate'].includes(request.type))deferred.set(request.type,{request,respond});
+    else respond({id:request.id,ok:true});
+  });
+  const flush=()=>new Promise(resolve=>setImmediate(resolve));
+  const models=browser.message({type:'models',...panel},settingsSender);
+  await flush();
+  const first=translate();
+  await flush();
+  const old=deferred.get('translate');
+  assert.equal((await sendPrompt('Prefer everyday terms')).ok,true);
+  assert.deepEqual(await first,{ok:false,error:'disabled'});
+  old.respond({id:old.request.id,ok:true,translations:['stale']});
+  assert.equal(browser.requests.at(-1).type,'cancelTranslation');
+  assert.equal(browser.requests.at(-1).requestId,old.request.id);
+  assert.equal(browser.requests.some(request=>request.type==='cancel'),false);
+  const catalog=deferred.get('models');
+  catalog.respond({id:catalog.request.id,ok:true,models:[]});
+  assert.equal((await models).ok,true);
+  const second=translate();
+  await flush();
+  assert.equal(deferred.get('translate').request.translationPrompt,'Prefer everyday terms');
+  assert.equal((await sendPrompt('')).ok,true);
+  assert.deepEqual(await second,{ok:false,error:'disabled'});
+  const third=translate();
+  await flush();
+  const fresh=deferred.get('translate');
+  assert.equal(Object.hasOwn(fresh.request,'translationPrompt'),false);
+  fresh.respond({id:fresh.request.id,ok:true,translations:['fresh']});
+  assert.deepEqual((await third).translations,['fresh']);
+});
+
+test('navigation cancellation belongs to the submitting tab, frame and document, even during restore',async()=>{
+  const b=browserFixture({releaseRepo:''});
+  await b.message({type:'models'},settingsSender);
+  const owner={...pageSender,documentId:'first',tab:{...pageSender.tab,id:7}};
+  const jobId=crypto.randomUUID();
+  const stop={type:'cancelTranslation',jobId};
+  let waiting;
+  b.setHandler((m,reply)=>{
+    if(m.type==='translate')waiting=m.id;
+    else reply({id:m.id,ok:true});
+  });
+  const inFlight=b.message({...translation,jobId},owner);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(waiting);
+  for(const patch of [{documentId:'other'},{frameId:5},{tab:{...owner.tab,id:8}}]){
+    await b.message({...stop,requestId:waiting},{...owner,...patch});
+  }
+  assert.equal(b.requests.at(-1).type,'translate');
+  await b.message(stop,owner);
+  assert.equal((await inFlight).error,'disabled');
+  assert.equal(b.requests.at(-1).type,'cancelTranslation');
+  assert.equal(b.requests.at(-1).requestId,waiting);
+  const count=b.requests.length;
+  const beforeSettings=b.message({...translation,jobId},owner);
+  await b.message(stop,owner);
+  assert.equal((await beforeSettings).error,'disabled');
+  assert.equal(b.requests.length,count);
+});
+
 test('display preferences do not cancel an in-flight translation',async()=>{
   const browser=browserFixture({releaseRepo:''});
   assert.equal((await browser.message({type:'models'},settingsSender)).ok,true);
@@ -187,6 +291,50 @@ test('API credentials and update operations are restricted to the settings page'
   await browser.message({...translation,key:'ignored',provider:'api'});
   assert.equal(browser.requests.at(-1).provider,'api');
   assert.equal('key' in browser.requests.at(-1),false);
+});
+
+test('draft translation uses an explicitly selected language and the authorized provider with automatic translation disabled',async()=>{
+  const browser=browserFixture({releaseRepo:''});
+  assert.equal((await browser.message({type:'login'},settingsSender)).ok,true);
+  browser.setSettings({enabled:false,comments:false,chat:false});
+  const draft={...translation,kind:'draft',texts:[' first line\nsecond line '],target:'ja'};
+  const chat={...pageSender,url:'https://www.youtube.com/live_chat?v=example',frameId:2};
+  const replay={...chat,url:'https://www.youtube.com/live_chat_replay?v=example'};
+  for(const sender of [pageSender,chat]){
+    const result=await browser.message({...draft,stream:'01234567-aaaa-bbbb-cccc-0123456789ab'},sender);
+    assert.deepEqual(result.translations,['Translated '+draft.texts[0]]);
+    const {id,...sent}=browser.requests.at(-1);
+    assert.deepEqual(sent,{...draft,model:'fixture-model'});
+  }
+  assert.equal(browser.readSettings().target,'ko');
+  assert.equal((await browser.message(translation)).error,'disabled');
+  const requestCount=browser.requests.length;
+  for(const invalid of [{target:'xx'},{texts:['a','b']},{texts:[' '.repeat(5)]},{texts:['a'.repeat(6001)]}]){
+    assert.equal((await browser.message({...draft,...invalid})).error,'invalid');
+  }
+  for(const sender of [replay,{...pageSender,frameId:2},{...pageSender,tab:{...pageSender.tab,incognito:true}}]){
+    assert.equal((await browser.message(draft,sender)).error,'invalid');
+  }
+  assert.equal((await browser.message({...draft,binding:1})).error,'consent');
+  assert.equal(browser.requests.length,requestCount);
+  browser.setSettings({blockedModels:['fixture-model']});
+  assert.equal((await browser.message(draft)).error,'permission');
+  browser.setSettings({consent:false});
+  assert.equal((await browser.message(draft)).error,'consent');
+  assert.equal((await browser.message({type:'openDraftSettings'},replay)).error,'invalid');
+  assert.equal((await browser.message({type:'openDraftSettings'},chat)).ok,true);
+  assert.equal(browser.tabs.at(-1),origin+'settings.html');
+});
+
+test('draft translation can use the local engine without opening a cloud session',async()=>{
+  const browser=browserFixture({releaseRepo:''});
+  const scope={provider:'local',binding:1};
+  browser.setSettings({...scope,enabled:false,consent:true,consentProvider:'local',model:'qwen3:8b'});
+  const draft={...translation,...scope,kind:'draft',texts:['a'.repeat(6000)],target:'zh-Hant'};
+  assert.equal((await browser.message(draft)).ok,true);
+  assert.deepEqual(browser.requests,[{id:1,type:'translate',kind:'draft',provider:'local',
+    model:'qwen3:8b',texts:draft.texts,target:'zh-Hant'}]);
+  assert.deepEqual(browser.tabs,[]);
 });
 
 test('a different API service requires fresh consent and rejects queued requests and settings from the old binding',async()=>{
@@ -796,11 +944,11 @@ test('a custom endpoint is fixed at consent, cannot take page keys or URLs, and 
   assert.ok((await grant(baseUrl+'/')).ok);
   assert.equal((await grant('https://second.example.org')).ok,false);
   const key='fake-credential-only';
-  const connect={type:'apiConnect',...custom,key,model:'test/model',baseUrl};
+  const connect={type:'apiConnect',...custom,key,model:'test/model',selectedModel:'test/model',target:'ko',baseUrl};
   assert.equal((await panel({...connect,baseUrl:'https://second.example.org'})).ok,false);
   assert.ok((await panel(connect)).ok);
   const handle=stored.sessionProfile;
-  const probe={type:'apiTest',...custom,baseUrl,texts:['not allowed'],key:'not allowed'};
+  const probe={type:'apiTest',...custom,baseUrl,model:'test/model',target:'ko',texts:['not allowed'],key:'not allowed'};
   assert.equal((await b.message(probe)).ok,false);
   assert.ok((await panel(probe)).ok);
   assert.equal(b.requests.at(-1).key,undefined);
@@ -826,4 +974,134 @@ test('a custom endpoint is fixed at consent, cannot take page keys or URLs, and 
   assert.equal(b.requests.at(-1).baseUrl,baseUrl);
   assert.equal(stored.sessionProfile,null);
   assert.ok(!stored.connections.custom);
+});
+
+test('a queued change from another settings tab blocks stale paid samples and manual setup tests',async()=>{
+  const b=browserFixture({releaseRepo:''});
+  const scope={provider:'deepseek',binding:2};
+  b.setSettings({...scope,consent:true,consentProvider:scope.provider,model:'model-a',target:'ko',rpm:1});
+  const first={...settingsSender,tab:{id:11}},second={...settingsSender,tab:{id:12}};
+  const save=patch=>b.message({type:'saveSettings',...scope,patch},first);
+  await b.message({type:'apiConnect',...scope,key:'fixture-key'},first);
+  const test={type:'apiTest',...scope,model:'model-a',target:'ko'};
+  const manual={type:'apiConnect',...scope,key:'replacement-key',model:'manual',selectedModel:'model-a',target:'ko'};
+  const before=b.requests.length;
+  const write=save({model:'model-b'});
+  const stale=b.message(test,second);
+  assert.equal((await write).ok,true);
+  assert.equal((await stale).error,'sample_changed');
+  assert.equal((await b.message(manual,second)).error,'sample_changed');
+  assert.deepEqual(b.requests.slice(before).filter(m=>m.type==='apiTest'||m.type==='apiConnect'),[]);
+  await save({target:'fr'});
+  assert.equal((await b.message({...test,model:'model-b'},second)).error,'sample_changed');
+  assert.equal((await b.message({...test,model:'model-b',target:'fr',rpm:60},second)).ok,true);
+  assert.equal(b.requests.at(-1).type,'apiTest');
+  assert.equal(b.requests.at(-1).model,'model-b');
+  assert.equal(b.requests.at(-1).target,'fr');
+  assert.equal(b.requests.at(-1).rpm,1);
+  assert.equal((await b.message({...manual,selectedModel:'model-b',target:'fr',rpm:60},second)).ok,true);
+  assert.equal(b.requests.at(-1).type,'apiConnect');
+  assert.equal(b.requests.at(-1).model,'manual');
+  assert.equal(b.requests.at(-1).target,'fr');
+  assert.equal(b.requests.at(-1).rpm,1);
+});
+
+test('a selection changed during native restoration is rechecked before starting a sample',async()=>{
+  const b=browserFixture({releaseRepo:'',windows:true,stored:{sessionProfile:crypto.randomUUID()}});
+  const scope={provider:'deepseek',binding:2};
+  b.setSettings({...scope,consent:true,consentProvider:scope.provider,model:'model-a',target:'ko'});
+  let restore;
+  const restoring=new Promise(resolve=>b.setHandler((m,reply)=>{
+    if(m.type==='models'){
+      restore=()=>reply({id:m.id,ok:true,models:[{slug:'model-a',name:'A'}]});
+      resolve();
+    }else reply({id:m.id,ok:true});
+  }));
+  const probe=b.message({type:'apiTest',...scope,model:'model-a',target:'ko'},settingsSender);
+  await restoring;
+  assert.equal((await b.message({type:'saveSettings',...scope,patch:{target:'fr'}},settingsSender)).ok,true);
+  restore();
+  assert.equal((await probe).error,'sample_changed');
+  assert.equal(b.requests.some(m=>m.type==='apiTest'),false);
+});
+
+test('a denied sample blocks native dispatch and provider POSTs until the same model recovers',async()=>{
+  const browser=browserFixture({releaseRepo:''});
+  const scope={provider:'deepseek',binding:2};
+  const panel=message=>browser.message({...message,...scope},settingsSender);
+  const auto=()=>browser.message({...translation,...scope});
+  const select=model=>panel({type:'saveSettings',patch:{model}});
+  const sample={type:'apiTest',model:'model-a',target:'ko'};
+  browser.setSettings({...scope,consentProvider:scope.provider,model:sample.model});
+  const posts=[];
+  let status=403;
+  const engine=new Engine({connected:false},async(_url,options)=>{
+    if(options.method!=='POST')return Response.json({data:[{id:'model-a'},{id:'model-b'}]});
+    const {model}=JSON.parse(options.body);
+    posts.push(model);
+    if(model==='model-a'&&status)return new Response(null,{status});
+    return Response.json({choices:[{finish_reason:'stop',message:{
+      content:JSON.stringify({translations:[{id:0,text:'번역'}]})
+    }}]});
+  });
+  browser.setHandler((m,reply)=>engine.run(m).then(result=>reply({id:m.id,ok:true,...result}),
+    error=>reply({id:m.id,ok:false,error:error.message})));
+  assert.equal((await panel({type:'apiConnect',key:'fixture-key'})).ok,true);
+  assert.equal((await panel(sample)).error,'permission');
+  assert.deepEqual(browser.readSettings().blockedModels,['model-a']);
+  const before=browser.requests.length;
+  assert.equal((await auto()).error,'permission');
+  assert.equal((await auto()).error,'permission');
+  assert.equal(browser.requests.length,before);
+  const cold=browserFixture({releaseRepo:''});
+  cold.setSettings(browser.readSettings(),true);
+  assert.equal((await cold.message({...translation,...scope})).error,'permission');
+  assert.equal(cold.requests.length,0);
+  await assert.rejects(engine.run({...translation,provider:scope.provider,model:'model-a'}),{message:'permission'});
+  assert.deepEqual(posts,['model-a']);
+  assert.equal((await select('model-b')).ok,true);
+  assert.equal((await auto()).ok,true);
+  assert.equal((await select('model-a')).ok,true);
+  assert.equal((await auto()).error,'permission');
+  status=0;
+  assert.equal((await panel(sample)).ok,true);
+  assert.equal((await auto()).ok,true);
+  status=402;
+  assert.equal((await auto()).error,'permission');
+  assert.equal((await auto()).error,'permission');
+  status=0;
+  assert.equal((await browser.message({...translation,...scope,kind:'title'})).ok,true);
+  assert.equal((await auto()).ok,true);
+  assert.deepEqual(posts,['model-a','model-b','model-a','model-a','model-a','model-a','model-a']);
+  assert.deepEqual(browser.readSettings().blockedModels,[]);
+});
+
+test('a delayed denial cannot override a newer successful sample for the same model',async()=>{
+  const browser=browserFixture({releaseRepo:''});
+  const scope={provider:'deepseek',binding:2};
+  const model='model-a';
+  browser.setSettings({...scope,consentProvider:scope.provider,model});
+  const auto={...translation,...scope};
+  const panel=message=>browser.message({...message,...scope},settingsSender);
+  let release;
+  let count=0;
+  const waiting=new Promise(resolve=>{release=resolve;});
+  const engine=new Engine({connected:false},async(_url,options)=>{
+    if(options.method!=='POST')return Response.json({data:[{id:model}]});
+    if(++count===1)return new Promise(resolve=>release(()=>resolve(new Response(null,{status:403}))));
+    return Response.json({choices:[{finish_reason:'stop',message:{
+      content:JSON.stringify({translations:[{id:0,text:'번역'}]})
+    }}]});
+  });
+  browser.setHandler((m,reply)=>engine.run(m).then(result=>reply({id:m.id,ok:true,...result}),
+    error=>reply({id:m.id,ok:false,error:error.message})));
+  assert.equal((await panel({type:'apiConnect',key:'fixture-key'})).ok,true);
+  const old=browser.message(auto);
+  const deny=await waiting;
+  assert.equal((await panel({type:'apiTest',model,target:'ko'})).ok,true);
+  deny();
+  assert.equal((await old).error,'permission');
+  assert.equal(browser.readSettings().blockedModels,undefined);
+  assert.equal((await browser.message(auto)).ok,true);
+  assert.equal(count,3);
 });

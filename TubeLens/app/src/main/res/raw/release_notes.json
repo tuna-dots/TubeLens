@@ -1,90 +1,141 @@
 {
-  "tag": "android-v0.1.37",
+  "tag": "android-v0.1.42",
   "notes": {
     "ko": [
-      "DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq 또는 OpenAI 호환 HTTPS 서비스에 연결하세요.",
-      "모델 목록을 자동으로 불러오거나 모델 ID를 입력해 예문 번역을 테스트하세요. API 요금이 부과될 수 있습니다.",
-      "연결을 전환하면 자동 번역이 꺼집니다. 저장된 연결로 돌아갈 수 있습니다."
+      "설정의 번역 프롬프트에서 원하는 용어와 말투를 지정할 수 있습니다. 한글을 입력할 때 번역 버튼이 깜빡이던 문제를 고쳤습니다.",
+      "댓글·답글·실시간 채팅 초안을 게시 전에 번역할 수 있습니다. 튜브렌즈가 대신 게시하지 않습니다. 초안 번역 창에서 언어를 누르면 17개 언어 목록이 열립니다. 언어를 바꾸면 이전 결과가 사라집니다.",
+      "비활성 API 키를 다시 연결하지 않고 설정에서 삭제할 수 있습니다.",
+      "예문 테스트는 모델 목록과 별도로 원문, 요청한 언어, 모델 응답을 보여줍니다.",
+      "같은 언어의 자막 트랙을 바꿔도 새 트랙을 사용하고, 영상을 바꾸면 이전 영상의 번역 요청을 취소합니다.",
+      "쇼츠에서 현재 보이는 영상의 자막을 사용하고, 다른 자막이 먼저 로드되어도 선택한 자막을 유지합니다."
     ],
     "en": [
-      "Connect DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq or your own OpenAI-compatible HTTPS service.",
-      "Load models automatically or enter a model ID and test a sample translation. API charges may apply.",
-      "Switching turns off automatic translation. You can return to a saved connection."
+      "Use the Translation prompt tab in Settings to set preferred terms and tone. The Translate button now stays visible while you compose text.",
+      "Translate comment, reply, and live chat drafts before posting. TubeLens never posts them for you. Tap the language in the draft translator to choose from 17 languages. Changing it clears the previous result.",
+      "Delete inactive API keys in Settings without reconnecting.",
+      "Sample tests show the original text, requested language, and model response independently of the model list.",
+      "Subtitle changes work between tracks in the same language. Switching videos cancels translation requests for the previous video.",
+      "Shorts uses captions from the visible video. Your selected track stays active even if other tracks load first."
     ],
     "ja": [
-      "DeepSeek、Qwen、Kimi、GLM、MiniMax、Groq、または任意のOpenAI互換HTTPSサービスに接続できます。",
-      "モデル一覧を自動取得するか、モデルIDを入力して例文の翻訳をテストできます。API料金が発生する場合があります。",
-      "接続を切り替えると自動翻訳がオフになります。保存した接続に戻すことができます。"
+      "設定の翻訳プロンプトで用語や口調を指定できます。文字変換中に翻訳ボタンがちらつく問題も修正しました。",
+      "コメント、返信、ライブチャットの下書きを投稿前に翻訳できます。自動で投稿されることはありません。 下書きの翻訳画面で言語をタップすると、17言語から選べます。言語を変更すると前の翻訳結果が消えます。",
+      "再接続せずに、設定から使用していないAPIキーを削除できます。",
+      "例文テストでは、モデル一覧とは別に原文、指定した言語、モデルの応答を表示します。",
+      "同じ言語の字幕トラックも切り替えられます。動画を切り替えると、前の動画の翻訳リクエストはキャンセルされます。",
+      "ショートでは表示中の動画の字幕を使い、別の字幕が先に読み込まれても選択を維持します。"
     ],
     "zh-Hans": [
-      "连接 DeepSeek、Qwen、Kimi、GLM、MiniMax、Groq 或自己的 OpenAI 兼容 HTTPS 服务。",
-      "自动加载模型列表，或输入模型 ID 测试例句翻译。可能产生 API 费用。",
-      "切换连接会关闭自动翻译。你可以切回已保存的连接。"
+      "在设置的翻译提示词选项卡中指定用词和语气。修复了输入文字时翻译按钮闪烁的问题。",
+      "可在发布前翻译评论、回复和直播聊天草稿。TubeLens 不会代你发布。 在草稿翻译窗口中点按语言，即可从 17 种语言中选择。切换语言会清除上次的翻译结果。",
+      "可以直接在设置中删除未启用的 API 密钥，无需重新连接。",
+      "例句测试会单独显示原文、请求的语言和模型回复，不受模型列表影响。",
+      "支持在同一语言的字幕轨道之间切换。切换视频时会取消上一个视频的翻译请求。",
+      "Shorts 使用当前可见视频的字幕，即使其他字幕先加载，也会保留所选字幕。"
     ],
     "zh-Hant": [
-      "連接 DeepSeek、Qwen、Kimi、GLM、MiniMax、Groq 或自己的 OpenAI 相容 HTTPS 服務。",
-      "自動載入模型清單，或輸入模型 ID 測試例句翻譯。可能產生 API 費用。",
-      "切換連線會關閉自動翻譯。你可以切回已儲存的連線。"
+      "在設定的翻譯提示詞分頁指定用詞和語氣。已修正輸入文字時翻譯按鈕閃爍的問題。",
+      "可在發布前翻譯留言、回覆和直播聊天室草稿。TubeLens 不會代你發布。 在草稿翻譯視窗中點選語言，即可從 17 種語言中選擇。切換語言會清除上次的翻譯結果。",
+      "可以直接在設定中刪除未啟用的 API 金鑰，無須重新連線。",
+      "例句測試會另外顯示原文、指定語言和模型回覆，不受模型清單影響。",
+      "支援在同語言的字幕軌之間切換。切換影片時會取消上一部影片的翻譯請求。",
+      "Shorts 使用目前可見影片的字幕，即使其他字幕先載入，也會保留所選字幕。"
     ],
     "es": [
-      "Conecta DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq o tu propio servicio HTTPS compatible con OpenAI.",
-      "Carga los modelos automáticamente o introduce un ID de modelo y prueba la traducción de una frase. Podrían aplicarse cargos por el uso de la API.",
-      "Al cambiar de conexión, se desactiva la traducción automática. Puedes volver a una conexión guardada."
+      "Define la terminología y el tono en la pestaña de instrucciones de traducción de Ajustes. El botón Traducir ya no parpadea al escribir.",
+      "Traduce borradores de comentarios, respuestas y mensajes del chat en directo. TubeLens nunca los publica por ti. Toca el idioma en el traductor de borradores para elegir entre 17 idiomas. Al cambiarlo, se borra el resultado anterior.",
+      "Elimina claves de API inactivas desde Ajustes sin volver a conectar.",
+      "La prueba muestra el texto original, el idioma solicitado y la respuesta del modelo por separado de la lista de modelos.",
+      "Puedes cambiar entre pistas de subtítulos en el mismo idioma. Al cambiar de vídeo, se cancelan las solicitudes de traducción del anterior.",
+      "En Shorts se usan los subtítulos del vídeo visible y se mantiene la pista elegida aunque se carguen otras antes."
     ],
     "pt": [
-      "Conecte o DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq ou seu próprio serviço HTTPS compatível com a OpenAI.",
-      "Carregue os modelos automaticamente ou insira o ID do modelo e teste a tradução de uma frase. O uso da API pode gerar cobranças.",
-      "Ao trocar de conexão, a tradução automática é desativada. Você pode voltar a uma conexão salva."
+      "Defina termos e tom na aba de instruções de tradução nas configurações. O botão Traduzir não pisca mais ao digitar.",
+      "Traduza rascunhos de comentários, respostas e mensagens do chat ao vivo. O TubeLens nunca publica por você. Toque no idioma no tradutor de rascunhos para escolher entre 17 idiomas. A troca limpa o resultado anterior.",
+      "Exclua chaves de API inativas nas configurações sem reconectar.",
+      "O teste exibe o texto original, o idioma solicitado e a resposta do modelo separadamente da lista de modelos.",
+      "Alterne entre faixas de legenda no mesmo idioma. Ao trocar de vídeo, as solicitações de tradução do vídeo anterior são canceladas.",
+      "O Shorts usa as legendas do vídeo visível e mantém a faixa escolhida mesmo que outras carreguem primeiro."
     ],
     "de": [
-      "Verbinde DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq oder einen eigenen OpenAI-kompatiblen HTTPS-Dienst.",
-      "Lade Modelle automatisch oder gib eine Modell-ID ein und teste eine Beispielübersetzung. Dabei können API-Kosten anfallen.",
-      "Beim Wechsel der Verbindung wird die automatische Übersetzung ausgeschaltet. Du kannst zu einer gespeicherten Verbindung zurückkehren."
+      "Lege in den Einstellungen unter Übersetzungsanweisungen Begriffe und Tonfall fest. Die Schaltfläche zum Übersetzen flackert beim Tippen nicht mehr.",
+      "Übersetze Entwürfe für Kommentare, Antworten und Livechat-Nachrichten. TubeLens sendet sie nie für dich ab. Tippe beim Übersetzen eines Entwurfs auf die Sprache, um aus 17 Sprachen zu wählen. Beim Wechsel wird das vorige Ergebnis gelöscht.",
+      "Lösche in den Einstellungen inaktive API-Schlüssel, ohne die Verbindung wiederherzustellen.",
+      "Beim Beispieltest werden Originaltext, Zielsprache und Modellantwort unabhängig von der Modellliste angezeigt.",
+      "Der Wechsel zwischen Untertitelspuren derselben Sprache funktioniert. Beim Videowechsel werden Übersetzungsanfragen für das vorherige Video abgebrochen.",
+      "Shorts verwendet die Untertitel des sichtbaren Videos. Die gewählte Spur bleibt aktiv, auch wenn andere zuerst laden."
     ],
     "fr": [
-      "Connectez DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq ou votre propre service HTTPS compatible avec OpenAI.",
-      "Chargez automatiquement les modèles ou saisissez un identifiant de modèle pour tester la traduction d’une phrase. Des frais d’utilisation de l’API peuvent s’appliquer.",
-      "Le changement de connexion désactive la traduction automatique. Vous pouvez rétablir une connexion enregistrée."
+      "Choisissez vos termes et le ton dans l’onglet des consignes de traduction des paramètres. Le bouton Traduire ne clignote plus pendant la saisie.",
+      "Traduisez vos brouillons de commentaires, de réponses et de messages du chat en direct. TubeLens ne les publie jamais à votre place. Touchez la langue dans la fenêtre de traduction du brouillon pour choisir parmi 17 langues. Le changement efface le résultat précédent.",
+      "Supprimez les clés API inactives depuis les paramètres sans vous reconnecter.",
+      "Le test affiche le texte source, la langue demandée et la réponse du modèle indépendamment de la liste des modèles.",
+      "Vous pouvez changer de piste de sous-titres dans une même langue. Changer de vidéo annule les demandes de traduction de la vidéo précédente.",
+      "Shorts utilise les sous-titres de la vidéo visible et conserve la piste choisie même si une autre se charge avant."
     ],
     "ru": [
-      "Подключите DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq или свой HTTPS-сервис, совместимый с OpenAI.",
-      "Загрузите модели автоматически или укажите ID модели и проверьте перевод примера. За использование API может взиматься плата.",
-      "При смене подключения автоматический перевод отключается. Можно вернуться к сохранённому подключению."
+      "Задайте термины и тон на вкладке инструкций по переводу в настройках. Кнопка перевода больше не мигает при вводе текста.",
+      "Переводите черновики комментариев, ответов и сообщений в прямом эфире. TubeLens не отправляет их за вас. Нажмите на язык при переводе черновика, чтобы выбрать один из 17 языков. При смене языка предыдущий результат исчезнет.",
+      "Удаляйте неактивные ключи API в настройках без повторного подключения.",
+      "Пробный перевод показывает исходный текст, запрошенный язык и ответ модели отдельно от списка моделей.",
+      "Можно переключаться между дорожками субтитров на одном языке. При смене видео запросы на перевод предыдущего видео отменяются.",
+      "В Shorts используются субтитры видимого видео. Выбранная дорожка сохраняется, даже если другая загрузится раньше."
     ],
     "it": [
-      "Connetti DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq o il tuo servizio HTTPS compatibile con OpenAI.",
-      "Carica i modelli automaticamente oppure inserisci l’ID di un modello e prova a tradurre una frase di esempio. Potrebbero essere addebitati costi per l’API.",
-      "Quando cambi connessione, la traduzione automatica si disattiva. Puoi tornare a una connessione salvata."
+      "Scegli termini e tono nella scheda delle istruzioni di traduzione nelle impostazioni. Il pulsante Traduci non lampeggia più mentre scrivi.",
+      "Traduci le bozze di commenti, risposte e messaggi della chat dal vivo. TubeLens non le pubblica al posto tuo. Tocca la lingua nel traduttore di bozze per scegliere tra 17 lingue. Cambiandola si cancella il risultato precedente.",
+      "Elimina le chiavi API inattive dalle impostazioni senza riconnetterti.",
+      "Il test mostra il testo originale, la lingua richiesta e la risposta del modello separatamente dall’elenco dei modelli.",
+      "Puoi passare tra tracce di sottotitoli nella stessa lingua. Quando cambi video, le richieste di traduzione del video precedente vengono annullate.",
+      "Shorts usa i sottotitoli del video visibile e mantiene la traccia scelta anche se altre vengono caricate prima."
     ],
     "tr": [
-      "DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq veya kendi OpenAI uyumlu HTTPS hizmetinizi bağlayın.",
-      "Modelleri otomatik yükleyin veya model kimliğini girip örnek bir çeviriyi deneyin. API ücreti alınabilir.",
-      "Bağlantıyı değiştirince otomatik çeviri kapanır. Kayıtlı bir bağlantıya dönebilirsiniz."
+      "Ayarlardaki çeviri talimatları sekmesinde terimleri ve üslubu belirleyebilirsiniz. Çevir düğmesi yazarken artık yanıp sönmüyor.",
+      "Yorum, yanıt ve canlı sohbet taslaklarını gönderimden önce çevirin. TubeLens bunları sizin yerinize göndermez. Taslak çevirisinde dile dokunarak 17 dil arasından seçim yapabilirsiniz. Dili değiştirdiğinizde önceki sonuç temizlenir.",
+      "Etkin olmayan API anahtarlarını yeniden bağlanmadan Ayarlar’dan silin.",
+      "Örnek çeviri testi kaynak metni, istenen dili ve model yanıtını model listesinden ayrı gösterir.",
+      "Aynı dildeki altyazı parçaları arasında geçiş yapabilirsiniz. Video değişince önceki videonun çeviri istekleri iptal edilir.",
+      "Shorts, görünen videonun altyazılarını kullanır ve diğerleri önce yüklense bile seçtiğiniz altyazıyı korur."
     ],
     "ar": [
-      "اربط DeepSeek أو Qwen أو Kimi أو GLM أو MiniMax أو Groq أو خدمة HTTPS خاصة بك ومتوافقة مع OpenAI.",
-      "حمّل النماذج تلقائيًا أو أدخل معرّف نموذج واختبر ترجمة جملة نموذجية. قد تُفرض رسوم على استخدام API.",
-      "يؤدي تبديل الاتصال إلى إيقاف الترجمة التلقائية. يمكنك الرجوع إلى اتصال محفوظ."
+      "حدّد المصطلحات والأسلوب في علامة تبويب تعليمات الترجمة في الإعدادات. لم يعد زر الترجمة يومض أثناء الكتابة.",
+      "ترجم مسودات التعليقات والردود ورسائل الدردشة المباشرة. لا ينشرها TubeLens نيابةً عنك. اضغط على اللغة في نافذة ترجمة المسودة للاختيار من بين 17 لغة. يؤدي تغيير اللغة إلى مسح النتيجة السابقة.",
+      "احذف مفاتيح API غير النشطة من الإعدادات دون إعادة الاتصال.",
+      "يعرض الاختبار النص الأصلي واللغة المطلوبة ورد النموذج بشكل مستقل عن قائمة النماذج.",
+      "يمكنك التبديل بين مسارات الترجمة النصية باللغة نفسها. يؤدي تبديل الفيديو إلى إلغاء طلبات ترجمة الفيديو السابق.",
+      "تستخدم Shorts ترجمة الفيديو الظاهر وتحتفظ بالمسار المحدد حتى إذا اكتمل تحميل مسار آخر أولًا."
     ],
     "vi": [
-      "Kết nối DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq hoặc dịch vụ HTTPS tương thích với OpenAI của bạn.",
-      "Tự động tải mô hình hoặc nhập mã mô hình và thử dịch một câu mẫu. Có thể phát sinh phí API.",
-      "Việc đổi kết nối sẽ tắt dịch tự động. Bạn có thể quay lại một kết nối đã lưu."
+      "Đặt thuật ngữ và giọng điệu trong thẻ hướng dẫn dịch ở phần cài đặt. Nút Dịch không còn nhấp nháy khi nhập.",
+      "Dịch bản nháp bình luận, câu trả lời và tin nhắn trò chuyện trực tiếp. TubeLens không tự đăng thay bạn. Nhấn vào ngôn ngữ trong cửa sổ dịch bản nháp để chọn một trong 17 ngôn ngữ. Đổi ngôn ngữ sẽ xóa kết quả trước đó.",
+      "Xóa khóa API không hoạt động trong phần Cài đặt mà không cần kết nối lại.",
+      "Bài kiểm tra hiển thị văn bản gốc, ngôn ngữ yêu cầu và phản hồi của mô hình riêng với danh sách mô hình.",
+      "Có thể chuyển giữa các bản phụ đề cùng ngôn ngữ. Khi đổi video, các yêu cầu dịch của video trước sẽ bị hủy.",
+      "Shorts dùng phụ đề của video đang hiển thị và giữ phụ đề đã chọn ngay cả khi phụ đề khác tải trước."
     ],
     "id": [
-      "Hubungkan DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq, atau layanan HTTPS Anda sendiri yang kompatibel dengan OpenAI.",
-      "Muat model secara otomatis atau masukkan ID model dan uji terjemahan sebuah contoh kalimat. Biaya API mungkin berlaku.",
-      "Mengganti koneksi akan menonaktifkan terjemahan otomatis. Anda dapat kembali ke koneksi yang tersimpan."
+      "Atur istilah dan gaya bahasa di tab instruksi terjemahan dalam setelan. Tombol Terjemahkan tidak lagi berkedip saat mengetik.",
+      "Terjemahkan draf komentar, balasan, dan pesan live chat. TubeLens tidak mempostingnya untuk Anda. Ketuk bahasa di penerjemah draf untuk memilih dari 17 bahasa. Mengganti bahasa akan menghapus hasil sebelumnya.",
+      "Hapus kunci API yang tidak aktif di Pengaturan tanpa menyambungkan ulang.",
+      "Uji contoh menampilkan teks asli, bahasa yang diminta, dan respons model secara terpisah dari daftar model.",
+      "Anda dapat beralih di antara trek subtitel dengan bahasa yang sama. Beralih video membatalkan permintaan terjemahan untuk video sebelumnya.",
+      "Shorts memakai subtitle video yang terlihat dan mempertahankan pilihan Anda meski trek lain dimuat lebih dahulu."
     ],
     "hi": [
-      "DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq या अपनी OpenAI-संगत HTTPS सेवा को कनेक्ट करें।",
-      "मॉडल अपने आप लोड करें या मॉडल आईडी डालकर किसी उदाहरण का अनुवाद जाँचें। API शुल्क लग सकता है।",
-      "कनेक्शन बदलने पर अपने आप होने वाला अनुवाद बंद हो जाता है। आप सहेजे गए कनेक्शन पर लौट सकते हैं।"
+      "सेटिंग में अनुवाद निर्देश टैब पर शब्दावली और लहजा चुनें। टाइप करते समय अनुवाद बटन अब नहीं झिलमिलाता।",
+      "पोस्ट करने से पहले टिप्पणियों, जवाबों और लाइव चैट के ड्राफ़्ट का अनुवाद करें। TubeLens आपकी ओर से उन्हें पोस्ट नहीं करता। ड्राफ़्ट का अनुवाद करते समय भाषा पर टैप करके 17 भाषाओं में से चुनें। भाषा बदलने पर पिछला नतीजा हट जाता है।",
+      "सेटिंग में निष्क्रिय API कुंजियाँ दोबारा कनेक्ट किए बिना हटाएँ।",
+      "उदाहरण की जाँच में मूल पाठ, अनुरोधित भाषा और मॉडल का जवाब, मॉडल सूची से अलग दिखते हैं।",
+      "एक ही भाषा के अलग-अलग सबटाइटल ट्रैक चुन सकते हैं। वीडियो बदलने पर पिछले वीडियो के अनुवाद अनुरोध रद्द हो जाते हैं।",
+      "Shorts में दिखाई दे रहे वीडियो के सबटाइटल इस्तेमाल होते हैं। दूसरे ट्रैक पहले लोड होने पर भी चुना गया ट्रैक बना रहता है।"
     ],
     "th": [
-      "เชื่อมต่อ DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq หรือบริการ HTTPS ของคุณที่เข้ากันได้กับ OpenAI",
-      "โหลดโมเดลโดยอัตโนมัติ หรือป้อนรหัสโมเดลแล้วทดสอบแปลประโยคตัวอย่าง อาจมีค่าบริการ API",
-      "เมื่อเปลี่ยนการเชื่อมต่อ การแปลอัตโนมัติจะปิดลง คุณสามารถกลับไปใช้การเชื่อมต่อที่บันทึกไว้ได้"
+      "กำหนดคำศัพท์และน้ำเสียงในแท็บคำสั่งการแปลในการตั้งค่า ปุ่มแปลจะไม่กะพริบขณะพิมพ์อีกต่อไป",
+      "แปลฉบับร่างความคิดเห็น ข้อความตอบกลับ และข้อความแชทสดได้ก่อนโพสต์ TubeLens จะไม่โพสต์แทนคุณ แตะภาษาในหน้าต่างแปลฉบับร่างเพื่อเลือกจาก 17 ภาษา เมื่อเปลี่ยนภาษา ผลลัพธ์เดิมจะหายไป",
+      "ลบคีย์ API ที่ไม่ได้ใช้งานได้ในการตั้งค่าโดยไม่ต้องเชื่อมต่อใหม่",
+      "การทดสอบแสดงข้อความต้นฉบับ ภาษาที่ขอ และคำตอบจากโมเดลแยกจากรายการโมเดล",
+      "สลับแทร็กคำบรรยายในภาษาเดียวกันได้ เมื่อเปลี่ยนวิดีโอ ระบบจะยกเลิกคำขอแปลของวิดีโอก่อนหน้า",
+      "Shorts ใช้คำบรรยายของวิดีโอที่ปรากฏและคงคำบรรยายที่เลือกไว้แม้แทร็กอื่นจะโหลดก่อน"
     ]
   }
 }

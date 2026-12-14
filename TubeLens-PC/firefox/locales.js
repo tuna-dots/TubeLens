@@ -864,3 +864,221 @@ const compatibleText={
   }
 };
 for(const [code,fields] of Object.entries(compatibleText))Object.assign(clientStrings[code],fields);
+
+const compatibleStatus={
+  en:[
+    'Models loaded. API key and translation access are unverified.',
+    'The service rejected the API key (401). Enter a replacement key.',
+    'The service denied access. Check the key’s permissions and access to the selected model.',
+    'The model or target language changed. Check the current selection before testing.',
+    'The request limit has been reached or translation is busy. Try again shortly.'
+  ],
+  ko:[
+    '모델 목록을 불러왔습니다. API 키와 번역 권한은 아직 확인하지 않았습니다.',
+    '서비스에서 API 키를 거부했습니다(401). 새 키를 입력해 주세요.',
+    '서비스에서 접근을 거부했습니다. API 키 권한과 선택한 모델의 사용 권한을 확인해 주세요.',
+    '모델 또는 번역 언어가 바뀌었습니다. 현재 선택을 확인한 뒤 테스트해 주세요.',
+    '요청 한도에 도달했거나 번역이 진행 중입니다. 잠시 후 다시 시도해 주세요.'
+  ],
+  ja:[
+    'モデル一覧を取得しました。APIキーと翻訳権限は未確認です。',
+    'サービスがAPIキーを拒否しました（401）。新しいキーを入力してください。',
+    'サービスにアクセスできません。APIキーの権限と選択したモデルの利用権限を確認してください。',
+    'モデルまたは翻訳先が変更されました。現在の選択を確認してからテストしてください。',
+    'リクエストの上限に達したか、翻訳中です。しばらくしてから再試行してください。'
+  ],
+  'zh-Hans':[
+    '已加载模型列表。API 密钥和翻译权限尚未验证。',
+    '服务拒绝了 API 密钥（401）。请输入新密钥。',
+    '服务拒绝访问。请检查密钥权限和所选模型的访问权限。',
+    '模型或目标语言已更改。请确认当前选择后再测试。',
+    '已达到请求上限或正在翻译。请稍后重试。'
+  ],
+  'zh-Hant':[
+    '已載入模型清單。API 金鑰和翻譯權限尚未驗證。',
+    '服務拒絕了 API 金鑰（401）。請輸入新金鑰。',
+    '服務拒絕存取。請確認金鑰權限及所選模型的存取權限。',
+    '模型或目標語言已變更。請確認目前的選擇後再測試。',
+    '已達要求上限或正在翻譯。請稍後再試。'
+  ],
+  es:[
+    'Lista de modelos cargada. La clave API y el acceso a la traducción están pendientes de verificar.',
+    'El servicio rechazó la clave API (401). Introduce una clave nueva.',
+    'El servicio denegó el acceso. Revisa los permisos de la clave y el acceso al modelo seleccionado.',
+    'El modelo o el idioma de destino ha cambiado. Revisa la selección actual antes de probar.',
+    'Se alcanzó el límite de solicitudes o hay traducciones en curso. Inténtalo de nuevo en breve.'
+  ],
+  pt:[
+    'Lista de modelos carregada. A chave de API e o acesso à tradução ainda precisam ser verificados.',
+    'O serviço rejeitou a chave de API (401). Digite uma nova chave.',
+    'O serviço negou o acesso. Verifique as permissões da chave e o acesso ao modelo selecionado.',
+    'O modelo ou o idioma de destino mudou. Confira a seleção atual antes de testar.',
+    'O limite de solicitações foi atingido ou há traduções em andamento. Tente novamente em breve.'
+  ],
+  de:[
+    'Modellliste geladen. API-Schlüssel und Übersetzungszugriff sind noch ungeprüft.',
+    'Der Dienst hat den API-Schlüssel abgelehnt (401). Gib einen neuen Schlüssel ein.',
+    'Der Dienst hat den Zugriff verweigert. Prüfe die Schlüsselrechte und den Zugriff auf das ausgewählte Modell.',
+    'Das Modell oder die Zielsprache wurde geändert. Prüfe die aktuelle Auswahl vor dem Test.',
+    'Das Anfragelimit ist erreicht oder Übersetzungen laufen. Versuche es in Kürze erneut.'
+  ],
+  fr:[
+    'Liste des modèles chargée. La clé API et l’accès à la traduction restent à vérifier.',
+    'Le service a rejeté la clé API (401). Saisissez une nouvelle clé.',
+    'Le service a refusé l’accès. Vérifiez les autorisations de la clé et l’accès au modèle sélectionné.',
+    'Le modèle ou la langue cible a changé. Vérifiez la sélection actuelle avant le test.',
+    'La limite de requêtes est atteinte ou des traductions sont en cours. Réessayez dans un instant.'
+  ],
+  ru:[
+    'Список моделей загружен. Ключ API и доступ к переводу ещё не проверены.',
+    'Сервис отклонил ключ API (401). Введите новый ключ.',
+    'Сервис отказал в доступе. Проверьте права ключа и доступ к выбранной модели.',
+    'Модель или язык перевода изменились. Проверьте текущий выбор перед тестом.',
+    'Достигнут лимит запросов или выполняется перевод. Повторите попытку чуть позже.'
+  ],
+  it:[
+    'Elenco dei modelli caricato. La chiave API e l’accesso alla traduzione sono ancora da verificare.',
+    'Il servizio ha rifiutato la chiave API (401). Inserisci una nuova chiave.',
+    'Il servizio ha negato l’accesso. Controlla le autorizzazioni della chiave e l’accesso al modello selezionato.',
+    'Il modello o la lingua di destinazione è cambiato. Controlla la selezione attuale prima del test.',
+    'È stato raggiunto il limite di richieste o sono in corso delle traduzioni. Riprova tra poco.'
+  ],
+  tr:[
+    'Model listesi yüklendi. API anahtarı ve çeviri erişimi henüz doğrulanmadı.',
+    'Hizmet API anahtarını reddetti (401). Yeni bir anahtar girin.',
+    'Hizmet erişimi reddetti. Anahtarın izinlerini ve seçilen modele erişimi kontrol edin.',
+    'Model veya hedef dil değişti. Test etmeden önce güncel seçimi kontrol edin.',
+    'İstek sınırına ulaşıldı veya çeviri sürüyor. Kısa bir süre sonra tekrar deneyin.'
+  ],
+  ar:[
+    'تم تحميل قائمة النماذج. لم يتم التحقق بعد من مفتاح API وإمكانية الترجمة.',
+    'رفضت الخدمة مفتاح API ‏(401). أدخل مفتاحًا بديلًا.',
+    'رفضت الخدمة الوصول. تحقّق من أذونات المفتاح والوصول إلى النموذج المحدد.',
+    'تغيّر النموذج أو اللغة المستهدفة. تحقّق من الاختيار الحالي قبل الاختبار.',
+    'بلغت الحد الأقصى للطلبات أو هناك ترجمة جارية. أعد المحاولة بعد قليل.'
+  ],
+  vi:[
+    'Đã tải danh sách mô hình. Khóa API và quyền dịch chưa được xác minh.',
+    'Dịch vụ đã từ chối khóa API (401). Hãy nhập khóa mới.',
+    'Dịch vụ đã từ chối truy cập. Hãy kiểm tra quyền của khóa và quyền dùng mô hình đã chọn.',
+    'Mô hình hoặc ngôn ngữ đích đã thay đổi. Hãy kiểm tra lựa chọn hiện tại trước khi thử.',
+    'Đã đạt giới hạn yêu cầu hoặc đang dịch. Hãy thử lại sau ít phút.'
+  ],
+  id:[
+    'Daftar model dimuat. Kunci API dan akses terjemahan belum diverifikasi.',
+    'Layanan menolak kunci API (401). Masukkan kunci pengganti.',
+    'Layanan menolak akses. Periksa izin kunci dan akses ke model yang dipilih.',
+    'Model atau bahasa tujuan telah berubah. Periksa pilihan saat ini sebelum menguji.',
+    'Batas permintaan tercapai atau terjemahan sedang berjalan. Coba lagi sebentar.'
+  ],
+  hi:[
+    'मॉडल सूची लोड हो गई। API कुंजी और अनुवाद की अनुमति की पुष्टि बाकी है।',
+    'सेवा ने API कुंजी अस्वीकार कर दी (401)। नई कुंजी डालें।',
+    'सेवा ने पहुँच अस्वीकार कर दी। कुंजी की अनुमतियाँ और चुने गए मॉडल की पहुँच जाँचें।',
+    'मॉडल या लक्ष्य भाषा बदल गई है। परीक्षण से पहले मौजूदा विकल्प जाँचें।',
+    'अनुरोधों की सीमा पूरी हो गई है या अनुवाद जारी है। थोड़ी देर बाद फिर कोशिश करें।'
+  ],
+  th:[
+    'โหลดรายการโมเดลแล้ว ยังไม่ได้ตรวจสอบคีย์ API และสิทธิ์การแปล',
+    'บริการปฏิเสธคีย์ API (401) โปรดป้อนคีย์ใหม่',
+    'บริการปฏิเสธการเข้าถึง โปรดตรวจสอบสิทธิ์ของคีย์และสิทธิ์เข้าถึงโมเดลที่เลือก',
+    'โมเดลหรือภาษาปลายทางเปลี่ยนไปแล้ว โปรดตรวจสอบตัวเลือกปัจจุบันก่อนทดสอบ',
+    'ถึงขีดจำกัดคำขอหรือกำลังแปลอยู่ โปรดลองอีกครั้งในอีกสักครู่'
+  ]
+};
+for(const [code,[models_unverified,key_rejected,permission,sample_changed,busy]] of Object.entries(compatibleStatus)){
+  Object.assign(clientStrings[code],{models_unverified,key_rejected,permission,sample_changed,busy});
+}
+
+const translationPromptCopy={
+  "en":["Settings","Translation prompt","Translation instructions",
+    "Choose wording or tone for all translation services. Save an empty prompt to turn it off.",
+    "Example: Keep “YouTube” in English and use a conversational tone.",
+    "The selected service receives the saved prompt with translation requests. Keep sensitive information out of the prompt.",
+    "Save","Reset","Translation prompt saved.","Translation prompt turned off.","Couldn't save the translation prompt. Try again."],
+  "ko":["설정","번역 프롬프트","번역 지침",
+    "모든 번역 서비스에 적용할 단어 선택이나 말투를 정해요. 빈 상태로 저장하면 꺼져요.",
+    "예시: “YouTube”는 원문 그대로 두고, 자연스러운 대화체를 써 주세요.",
+    "번역 요청 시 저장한 프롬프트도 선택한 서비스에 함께 보내요. 민감한 정보는 입력하지 마세요.",
+    "저장","초기화","번역 프롬프트를 저장했어요.","번역 프롬프트를 껐어요.","번역 프롬프트를 저장하지 못했어요. 다시 시도해 주세요."],
+  "ja":["設定","翻訳プロンプト","翻訳の指示",
+    "すべての翻訳サービスで使う用語や文体を指定できます。空欄で保存すると無効になります。",
+    "例：「YouTube」はそのままにし、自然な話し言葉を使ってください。",
+    "保存したプロンプトは翻訳リクエストと一緒に選択したサービスへ送信されます。機密情報は入力しないでください。",
+    "保存","リセット","翻訳プロンプトを保存しました。","翻訳プロンプトを無効にしました。","翻訳プロンプトを保存できませんでした。もう一度お試しください。"],
+  "zh-Hans":["设置","翻译提示词","翻译要求",
+    "为所有翻译服务指定用词或语气。留空并保存即可关闭。",
+    "例如：保留“YouTube”的英文写法，并使用自然的口语。",
+    "翻译时，已保存的提示词会随请求发给所选服务。请勿输入敏感信息。",
+    "保存","重置","翻译提示词已保存。","翻译提示词已关闭。","无法保存翻译提示词。请重试。"],
+  "zh-Hant":["設定","翻譯提示詞","翻譯指示",
+    "為所有翻譯服務指定用詞或語氣。留白並儲存即可關閉。",
+    "例如：保留「YouTube」的英文寫法，並使用自然的口語。",
+    "翻譯時，已儲存的提示詞會隨請求傳送給所選服務。請勿輸入敏感資訊。",
+    "儲存","重設","翻譯提示詞已儲存。","翻譯提示詞已關閉。","無法儲存翻譯提示詞。請再試一次。"],
+  "es":["Ajustes","Instrucciones de traducción","Preferencias de redacción",
+    "Elige el vocabulario o el tono para todos los servicios de traducción. Guarda el campo vacío para desactivar las instrucciones.",
+    "Ejemplo: Mantén «YouTube» en inglés y usa un tono conversacional.",
+    "El servicio seleccionado recibe las instrucciones guardadas con las solicitudes de traducción. Evita incluir información sensible.",
+    "Guardar","Restablecer","Instrucciones de traducción guardadas.","Instrucciones de traducción desactivadas.","No se pudieron guardar las instrucciones de traducción. Inténtalo de nuevo."],
+  "pt":["Configurações","Prompt de tradução","Instruções de tradução",
+    "Escolha os termos ou o tom para todos os serviços de tradução. Salve o campo vazio para desativar o prompt.",
+    "Exemplo: Mantenha “YouTube” em inglês e use um tom de conversa.",
+    "O serviço selecionado recebe o prompt salvo junto com as solicitações de tradução. Evite incluir informações sensíveis.",
+    "Salvar","Redefinir","Prompt de tradução salvo.","Prompt de tradução desativado.","Não foi possível salvar o prompt de tradução. Tente novamente."],
+  "de":["Einstellungen","Übersetzungsprompt","Anweisungen zur Übersetzung",
+    "Lege Wortwahl oder Ton für alle Übersetzungsdienste fest. Speichere ein leeres Feld, um den Prompt zu deaktivieren.",
+    "Beispiel: Lass „YouTube“ auf Englisch stehen und verwende einen natürlichen Gesprächston.",
+    "Der gewählte Dienst erhält den gespeicherten Prompt zusammen mit Übersetzungsanfragen. Gib keine vertraulichen Informationen ein.",
+    "Speichern","Zurücksetzen","Übersetzungsprompt gespeichert.","Übersetzungsprompt deaktiviert.","Der Übersetzungsprompt konnte nicht gespeichert werden. Versuche es erneut."],
+  "fr":["Paramètres","Consigne de traduction","Instructions de traduction",
+    "Choisissez le vocabulaire ou le ton pour tous les services de traduction. Enregistrez le champ vide pour désactiver la consigne.",
+    "Exemple : gardez « YouTube » en anglais et adoptez un ton naturel et conversationnel.",
+    "Le service choisi reçoit la consigne enregistrée avec les demandes de traduction. Évitez d’y inclure des informations sensibles.",
+    "Enregistrer","Réinitialiser","Consigne de traduction enregistrée.","Consigne de traduction désactivée.","Impossible d’enregistrer la consigne de traduction. Réessayez."],
+  "it":["Impostazioni","Prompt di traduzione","Istruzioni di traduzione",
+    "Scegli le parole o il tono per tutti i servizi di traduzione. Salva il campo vuoto per disattivare il prompt.",
+    "Esempio: lascia «YouTube» in inglese e usa un tono colloquiale.",
+    "Il servizio scelto riceve il prompt salvato con le richieste di traduzione. Evita di inserire informazioni sensibili.",
+    "Salva","Ripristina","Prompt di traduzione salvato.","Prompt di traduzione disattivato.","Impossibile salvare il prompt di traduzione. Riprova."],
+  "ru":["Настройки","Промпт для перевода","Указания для перевода",
+    "Задайте лексику или тон для всех сервисов перевода. Чтобы отключить промпт, сохраните пустое поле.",
+    "Пример: оставьте «YouTube» на английском и используйте разговорный стиль.",
+    "Сохранённый промпт отправляется выбранному сервису вместе с запросами на перевод. Не вводите конфиденциальные данные.",
+    "Сохранить","Сбросить","Промпт для перевода сохранён.","Промпт для перевода отключён.","Не удалось сохранить промпт для перевода. Попробуйте ещё раз."],
+  "tr":["Ayarlar","Çeviri istemi","Çeviri talimatları",
+    "Tüm çeviri hizmetleri için sözcük seçimini veya üslubu belirleyin. İstemi kapatmak için alanı boş bırakıp kaydedin.",
+    "Örnek: “YouTube” adını İngilizce bırakın ve doğal bir konuşma dili kullanın.",
+    "Seçilen hizmet, kayıtlı istemi çeviri istekleriyle birlikte alır. Hassas bilgi girmeyin.",
+    "Kaydet","Sıfırla","Çeviri istemi kaydedildi.","Çeviri istemi kapatıldı.","Çeviri istemi kaydedilemedi. Tekrar deneyin."],
+  "ar":["الإعدادات","تعليمات الترجمة","تفضيلات الصياغة",
+    "حدّد المفردات أو الأسلوب لجميع خدمات الترجمة. احفظ الحقل فارغًا لإيقاف التعليمات.",
+    "مثال: أبقِ اسم «YouTube» بالإنجليزية واستخدم أسلوبًا حواريًا.",
+    "تتلقى الخدمة المختارة التعليمات المحفوظة مع طلبات الترجمة. تجنّب إدخال معلومات حساسة.",
+    "حفظ","إعادة ضبط","تم حفظ تعليمات الترجمة.","تم إيقاف تعليمات الترجمة.","تعذّر حفظ تعليمات الترجمة. حاول مرة أخرى."],
+  "hi":["सेटिंग","अनुवाद प्रॉम्प्ट","अनुवाद के निर्देश",
+    "सभी अनुवाद सेवाओं के लिए शब्दों या लहजे की पसंद तय करें। प्रॉम्प्ट बंद करने के लिए खाली फ़ील्ड सेव करें।",
+    "उदाहरण: “YouTube” को अंग्रेज़ी में रखें और बोलचाल की भाषा इस्तेमाल करें।",
+    "चुनी गई सेवा को अनुवाद के अनुरोधों के साथ सेव किया गया प्रॉम्प्ट भी मिलता है। संवेदनशील जानकारी दर्ज न करें।",
+    "सेव करें","रीसेट करें","अनुवाद प्रॉम्प्ट सेव हो गया।","अनुवाद प्रॉम्प्ट बंद हो गया।","अनुवाद प्रॉम्प्ट सेव नहीं हो सका। फिर से कोशिश करें।"],
+  "id":["Setelan","Prompt terjemahan","Petunjuk terjemahan",
+    "Tentukan pilihan kata atau gaya bahasa untuk semua layanan terjemahan. Simpan kolom kosong untuk menonaktifkan prompt.",
+    "Contoh: Biarkan “YouTube” dalam bahasa Inggris dan gunakan gaya percakapan.",
+    "Layanan yang dipilih menerima prompt tersimpan bersama permintaan terjemahan. Hindari memasukkan informasi sensitif.",
+    "Simpan","Setel ulang","Prompt terjemahan disimpan.","Prompt terjemahan dinonaktifkan.","Prompt terjemahan gagal disimpan. Coba lagi."],
+  "vi":["Cài đặt","Lời nhắc dịch","Hướng dẫn dịch",
+    "Chọn cách dùng từ hoặc giọng điệu cho mọi dịch vụ dịch. Để trống rồi lưu để tắt lời nhắc.",
+    "Ví dụ: Giữ nguyên “YouTube” bằng tiếng Anh và dùng giọng văn tự nhiên như khi trò chuyện.",
+    "Dịch vụ đã chọn nhận lời nhắc đã lưu cùng yêu cầu dịch. Tránh nhập thông tin nhạy cảm.",
+    "Lưu","Đặt lại","Đã lưu lời nhắc dịch.","Đã tắt lời nhắc dịch.","Không thể lưu lời nhắc dịch. Hãy thử lại."],
+  "th":["การตั้งค่า","พรอมต์การแปล","คำแนะนำการแปล",
+    "กำหนดการเลือกคำหรือน้ำเสียงสำหรับทุกบริการแปล เว้นช่องว่างไว้แล้วบันทึกเพื่อปิดพรอมต์",
+    "ตัวอย่าง: คงคำว่า “YouTube” ไว้เป็นภาษาอังกฤษและใช้ภาษาพูดที่เป็นธรรมชาติ",
+    "บริการที่เลือกจะได้รับพรอมต์ที่บันทึกไว้พร้อมคำขอแปล โปรดอย่าใส่ข้อมูลละเอียดอ่อน",
+    "บันทึก","รีเซ็ต","บันทึกพรอมต์การแปลแล้ว","ปิดพรอมต์การแปลแล้ว","บันทึกพรอมต์การแปลไม่ได้ โปรดลองอีกครั้ง"],
+};
+for(const [code,[settingsTab,promptTab,promptLabel,promptHint,promptExample,promptWarning,promptSave,promptReset,
+  promptSaved,promptOff,promptFailed]] of Object.entries(translationPromptCopy)){
+  Object.assign(clientStrings[code],{settingsTab,promptTab,promptLabel,promptHint,promptExample,promptWarning,promptSave,
+    promptReset,promptSaved,promptOff,promptFailed});
+}

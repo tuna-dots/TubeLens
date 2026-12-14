@@ -10,9 +10,11 @@
     <string name="compat_models_unavailable">Não foi possível carregar a lista de modelos. Insira o ID do modelo manualmente se esta API não fornecer uma lista.</string>
     <string name="compat_test">Testar conexão e tradução</string>
     <string name="compat_test_wait">Testando a tradução…</string>
-    <string name="compat_test_passed">O modelo retornou uma tradução de teste válida.</string>
+    <string name="compat_test_result">Idioma esperado: %1$s\nTexto original: %2$s\nResposta do modelo: %3$s\nConfira o idioma e o sentido da resposta.</string>
     <string name="compat_test_failed">A tradução de teste falhou. Confira a URL e a chave da API, o ID do modelo e as permissões da conta.</string>
     <string name="compat_test_notice">Envie uma frase de exemplo a %1$s para traduzi-la com %2$s. O uso da API pode gerar cobranças.</string>
     <string name="compat_use_chatgpt">Mudar para o ChatGPT</string>
     <string name="compat_use_saved">Usar a conexão de API salva</string>
+    <string name="compat_erase_saved">Excluir chave de API salva</string>
+    <string name="compat_erase_saved_confirm">Excluir deste dispositivo a chave de API salva para %1$s?</string>
 </resources>

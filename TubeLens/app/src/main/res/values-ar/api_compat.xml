@@ -10,9 +10,11 @@
     <string name="compat_models_unavailable">تعذّر تحميل قائمة النماذج. أدخل معرّف النموذج يدويًا إذا كانت واجهة API هذه لا تعرض قائمة بالنماذج.</string>
     <string name="compat_test">اختبار الاتصال والترجمة</string>
     <string name="compat_test_wait">جارٍ اختبار الترجمة…</string>
-    <string name="compat_test_passed">أعاد النموذج ترجمة اختبارية صالحة.</string>
+    <string name="compat_test_result">اللغة المتوقعة: %1$s\nالنص الأصلي: %2$s\nرد النموذج: %3$s\nتحقق من لغة الرد ومعناه.</string>
     <string name="compat_test_failed">فشلت الترجمة الاختبارية. تحقّق من عنوان API والمفتاح ومعرّف النموذج وصلاحيات الحساب.</string>
     <string name="compat_test_notice">إرسال جملة نموذجية واحدة إلى %1$s لترجمتها باستخدام %2$s. قد تُفرض رسوم على استخدام API.</string>
     <string name="compat_use_chatgpt">التبديل إلى ChatGPT</string>
     <string name="compat_use_saved">استخدام اتصال API المحفوظ</string>
+    <string name="compat_erase_saved">حذف مفتاح API محفوظ</string>
+    <string name="compat_erase_saved_confirm">هل تريد حذف مفتاح API المحفوظ لـ %1$s من هذا الجهاز؟</string>
 </resources>

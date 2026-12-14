@@ -117,4 +117,12 @@
     <string name="lens_display_order">Translation display order</string>
     <string name="lens_translation_first">Translation first</string>
     <string name="lens_original_first">Original first</string>
+    <string name="lens_prompt_tab">Translation prompt</string>
+    <string name="lens_prompt_field">Translation preferences</string>
+    <string name="lens_prompt_help">Set wording, tone, or preferred terms for all translations. Leave blank to disable. The character limit is %1$d.</string>
+    <string name="lens_prompt_example">For example, use polite language and keep product names unchanged.</string>
+    <string name="lens_prompt_privacy">Online translations send these preferences to the selected service. Avoid passwords, API keys, and other sensitive information.</string>
+    <string name="lens_prompt_save">Save prompt</string>
+    <string name="lens_prompt_reset">Reset prompt</string>
+    <string name="lens_prompt_saved">Translation prompt saved.</string>
 </resources>

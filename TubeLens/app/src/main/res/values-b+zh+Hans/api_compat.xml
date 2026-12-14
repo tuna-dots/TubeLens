@@ -10,9 +10,11 @@
     <string name="compat_models_unavailable">无法加载模型列表。如果此 API 不提供列表，请手动输入模型 ID。</string>
     <string name="compat_test">测试连接和翻译</string>
     <string name="compat_test_wait">正在测试翻译…</string>
-    <string name="compat_test_passed">模型返回了有效的测试译文。</string>
+    <string name="compat_test_result">预期语言：%1$s\n原文：%2$s\n模型回复：%3$s\n请检查回复的语言和含义。</string>
     <string name="compat_test_failed">测试翻译失败。请检查 API URL、密钥、模型 ID 和账号访问权限。</string>
     <string name="compat_test_notice">向 %1$s 发送一个例句，由 %2$s 翻译。可能产生 API 使用费用。</string>
     <string name="compat_use_chatgpt">切换到 ChatGPT</string>
     <string name="compat_use_saved">使用已保存的 API 连接</string>
+    <string name="compat_erase_saved">删除已保存的 API 密钥</string>
+    <string name="compat_erase_saved_confirm">要从本机删除为 %1$s 保存的 API 密钥吗？</string>
 </resources>

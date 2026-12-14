@@ -29,6 +29,9 @@ public class LensApplication extends Application {
     volatile Runnable observer;
     volatile String status="",lastError="";
     volatile boolean loading,quota,testing;
+    volatile Translator.Sample translationSample;
+    volatile boolean translationTestFailed;
+    private BooleanSupplier testRequest;
     volatile List<ModelGateway.Model> models=List.of();
     private final AtomicInteger catalogVersion=new AtomicInteger();
     private volatile long loadedAt;
@@ -162,38 +165,52 @@ public class LensApplication extends Application {
     }
     void testTranslation(ApiEndpoint endpoint){
         if(testing||endpoint==null||!endpoint.provider().compatible||!hasEndpointConsent(endpoint)||auth.signingOut())return;
-        String model=prefs.model(),target=prefs.target(),style=prefs.style();
+        String model=prefs.model(),target=prefs.target(),style=prefs.style(),prompt=prefs.translationPrompt();
         if(!endpoint.provider().acceptsModel(model))return;
         int generation=revision.get();
         BooleanSupplier valid=()->generation==revision.get()&&hasEndpointConsent(endpoint)&&!auth.signingOut();
+        testRequest=valid;
         testing=true;
-        lastError="";
-        message(getString(R.string.compat_test_wait));
+        translationSample=null;
+        translationTestFailed=false;
+        changed();
         io.execute(()->{
-            boolean success;
+            Translator.Sample sample;
             try {
                 if(!valid.getAsBoolean())return;
-                translator.test(endpoint.provider(),model,target,style,valid);
-                success=true;
-            } catch(Exception e){success=false;}
-            boolean passed=success;
+                sample=translator.test(endpoint.provider(),model,target,style,prompt,valid);
+            } catch(Exception e){sample=null;}
+            Translator.Sample result=sample;
             main.post(()->{
                 if(!valid.getAsBoolean())return;
+                translationSample=result;
+                translationTestFailed=result==null;
+                testRequest=null;
                 testing=false;
-                if(passed)message(getString(R.string.compat_test_passed));
-                else error(getString(R.string.compat_test_failed));
+                changed();
             });
         });
+    }
+    void setTranslationPrompt(String value){
+        String prompt=TranslationPrompt.normalize(value);
+        if(prompt.equals(prefs.translationPrompt()))return;
+        prefs.setTranslationPrompt(prompt);
+        if(local!=null)local.clearTestResult();
+        invalidate(true,false);
     }
     void resetTranslations(){
         catalogVersion.incrementAndGet();loading=false;models=List.of();quota=false;
         invalidate(true);
     }
-    void invalidate(boolean clear){
+    void invalidate(boolean clear){invalidate(clear,true);}
+    private void invalidate(boolean clear,boolean all){
         revision.incrementAndGet();
-        if(testing&&status.equals(getString(R.string.compat_test_wait)))status="";
+        if(!all&&testRequest!=null)api.cancelRequest(testRequest);
+        testRequest=null;
         testing=false;
-        translator.cancel(clear);changed();
+        translationSample=null;
+        translationTestFailed=false;
+        translator.cancel(clear,all);changed();
     }
     void stop(){
         prefs.setEnabled(false);

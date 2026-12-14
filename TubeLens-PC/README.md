@@ -1,4 +1,4 @@
-# TubeLens Desktop 0.1.17
+# TubeLens Desktop 0.1.21
 
 쇼츠 하단 진행바를 클릭하거나 드래그해 재생 위치를 바꿀 수 있습니다. 진행바에 키보드 초점을 두면 좌우 방향키로 5초씩 이동할 수 있습니다. 번역 연결은 필요하지 않습니다.
 
@@ -48,7 +48,7 @@ Windows에서는 Chrome, Brave, Vivaldi, Opera, 웨일이 Chrome 호스트 등�
 
 ### 소스 ZIP으로 수동 설치
 
-`TubeLens-PC-0.1.17.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
+`TubeLens-PC-0.1.21.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
 
 ### ChatGPT 연결
 
@@ -74,6 +74,16 @@ Windows에서는 같은 브라우저 프로필과 Windows 계정에서 전송 �
 - 데스크톱판은 광고 차단을 지원하지 않습니다. Chrome 시크릿 창과 Edge InPrivate 창에서는 번역을 사용할 수 없습니다. YouTube가 페이지 구조나 자막 형식을 바꾸면 일부 기능이 동작하지 않을 수 있습니다. 모델 답변이나 계정 한도에 따라 번역이 늦거나 실패할 수 있습니다.
 - 이 버전은 OS 사용자당 ChatGPT 등록 하나를 재사용합니다. 여러 계정이나 워크스페이스를 관리하는 화면은 제공하지 않습니다.
 - 이 ZIP은 Node.js 연결 프로그램을 실행할 수 있는 데스크톱 브라우저용입니다. 스마트폰에서는 Android 앱을 별도로 사용합니다. 모바일 브라우저와 iOS에서 이 데스크톱 확장을 사용하는 방법은 제공하지 않습니다.
+
+### 번역 프롬프트
+
+설정에서 **번역 프롬프트** 탭을 열고 자주 쓰는 표현이나 말투를 적은 뒤 저장하세요. 예를 들어 “推し는 최애로 옮기고, 채팅은 편하게 말하되 인터뷰 답변은 존댓말로 써 주세요.”처럼 작성할 수 있습니다. 최대 1,000자까지 저장하며, 지침을 비우고 저장하거나 초기화하면 기본 번역으로 돌아갑니다.
+
+자막, 댓글, 실시간 채팅, 제목, 설명과 직접 작성하는 초안에 공통으로 적용됩니다. 번역 서비스를 바꿔도 지침은 유지됩니다. 클라우드 번역을 사용할 때는 지침이 선택한 서비스로 전송되므로 민감한 정보를 넣지 마세요.
+
+### 초안 번역
+
+댓글·답글·실시간 채팅 입력란에 초안을 작성한 뒤 옆의 **번역**을 누르세요. 번역할 언어를 골라 **번역**을 다시 누르면 결과를 미리 볼 수 있습니다. **복사**하거나 **입력란에 넣기**를 선택하고, 내용을 확인한 뒤 YouTube에서 직접 게시하세요.
 
 ### 미검증 환경
 
@@ -137,7 +147,7 @@ On Windows, Chrome, Brave, Vivaldi, Opera, and Whale share the Chrome host regis
 
 ### Manual installation from source ZIP
 
-`TubeLens-PC-0.1.17.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
+`TubeLens-PC-0.1.21.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
 
 ### Connect ChatGPT
 
@@ -163,6 +173,14 @@ When both languages are visible, choose which text appears first in titles, desc
 - The desktop edition handles translation. It has no ad blocker. Translation is unavailable in incognito and InPrivate windows. YouTube layout or caption format changes can break individual features, and model responses or account limits can delay or prevent translation.
 - This version reuses one ChatGPT registration per OS user. It has no account or workspace manager.
 - This ZIP is for desktop browsers that can start the Node.js helper. On phones, use the separate Android app. This release provides no desktop extension setup for mobile browsers or iOS.
+
+### Translation prompt
+
+Open **Translation prompt** in Settings to save up to 1,000 characters of guidance for wording and tone. For example, “Keep product names in Japanese. Use casual language in chat and a polite tone in interviews.” The prompt applies to captions, comments, live chat, titles, descriptions and drafts. It stays on this device when you change providers. Cloud translations include it in the request, so keep sensitive details out. Reset it or save an empty prompt to use the defaults.
+
+### Translate a draft
+
+Write a comment, reply, or live chat message and choose **Translate** next to its editor. Pick a target language and choose **Translate** to preview the result. **Copy** it or choose **Insert into editor**, then review the text and post it yourself in YouTube.
 
 ### Untested environments
 
@@ -195,6 +213,10 @@ ChatGPT나 개인 API를 쓰다가 로컬 번역으로 전환하면 기존 클�
 Switching from ChatGPT or a personal API to local translation keeps the previous cloud connection, consent, and model selection. Select the same cloud service to restore the connection. On macOS and Linux, credentials are available while the helper is still running. Switching cloud services also keeps separate connections. To remove one, select that service and sign out or delete its key. Automatic translation turns off each time you switch services.
 
 ### 호환 API · Compatible APIs
+
+모델 목록은 인증 없이도 공개될 수 있습니다. 키와 모델의 접근 권한은 **예문 테스트**로 확인하세요. 테스트와 수동 모델 연결 시 보내는 예문도 분당 요청 한도에 포함됩니다. 전송 직전에 모델이나 대상 언어가 달라지면 요청을 취소합니다. 일시적인 목록 조회 오류가 발생하면 자동 번역 설정을 유지합니다. 연결이 복구되면 목록을 다시 불러오세요.
+
+Some services publish a model list without checking the key. Run a sample to check access to the chosen model. Samples count toward the per-minute request limit, including those sent when connecting a manual model ID. TubeLens cancels the sample if the selected model or target language changes before sending. Temporary catalog errors preserve your automatic translation preference. Reload the model list after the connection recovers.
 
 신뢰하는 서비스의 API 기본 주소(예: https://example.com/v1)를 입력합니다. 키, 쿼리와 마지막 경로는 제외하세요. 모델 ID를 비우면 목록을 조회합니다. 직접 입력하면 연결 시 예문을 전송하므로 요금이 발생할 수 있습니다. 저장된 사용자 지정 주소를 바꾸려면 기존 키를 삭제하고 새 주소와 키로 다시 동의합니다.
 

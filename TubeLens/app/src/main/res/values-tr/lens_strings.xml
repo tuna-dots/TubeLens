@@ -117,4 +117,12 @@
     <string name="lens_display_order">Çeviri görüntüleme sırası</string>
     <string name="lens_translation_first">Önce çeviri</string>
     <string name="lens_original_first">Önce özgün metin</string>
+    <string name="lens_prompt_tab">Çeviri talimatı</string>
+    <string name="lens_prompt_field">Çeviri tercihleri</string>
+    <string name="lens_prompt_help">Tüm çeviriler için üslubu, hitap biçimini veya tercih edilen terimleri belirleyin. Devre dışı bırakmak için alanı boş bırakın. En fazla %1$d karakter.</string>
+    <string name="lens_prompt_example">Örneğin, nazik bir dil kullanın ve ürün adlarını değiştirmeyin.</string>
+    <string name="lens_prompt_privacy">Çevrimiçi çevirilerde bu tercihler seçilen hizmete gönderilir. Parola, API anahtarı veya başka hassas bilgiler girmeyin.</string>
+    <string name="lens_prompt_save">Talimatı kaydet</string>
+    <string name="lens_prompt_reset">Talimatı sıfırla</string>
+    <string name="lens_prompt_saved">Çeviri talimatı kaydedildi.</string>
 </resources>

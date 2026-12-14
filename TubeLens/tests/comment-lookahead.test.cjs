@@ -61,7 +61,7 @@ async function fixture(t,{shorts=false,ahead=true,local=false,captions=false,reo
         shorts?'<aside data-tl-discussion="abcdefghij0">'+row('Old video comment')+'</aside>'+
           '<section id="active" data-tl-discussion="abcdefghij1"><div id="pane">'+rows+'</div></section>':
           '<ytd-watch-flexy video-id="abcdefghij1"><ytd-comments id="comments"><div id="pane">'+rows+'</div></ytd-comments></ytd-watch-flexy>')+
-      '<div data-tubelens-authored data-ink-authored><video></video></div></body></html>';
+      '<div id="movie_player" data-tubelens-authored data-ink-authored><video></video></div></body></html>';
     return r.fulfill({contentType:'text/html; charset=utf-8',body});
   });
   await page.goto('https://example.invalid/'+(shorts?'shorts/abcdefghij1':'watch?v=abcdefghij1'));
@@ -85,13 +85,14 @@ async function fixture(t,{shorts=false,ahead=true,local=false,captions=false,reo
       options:{on:true,dual:true,epoch:1,comments:true,commentAhead:ahead,localModel:local,captions,chat}};
     window.TubeLens=window.Ink=app;
     window.options=app.options;
-    window.Captions={allowed:()=>true,manual:()=>true,lang:t=>t.languageCode,language:l=>l,generated:()=>false};
     window.track={languageCode:'en'};
   },{shorts,ahead,local,captions,chat,noInterval});
-  for(const file of ['track.js','translate.js'])await page.addScriptTag({path:asset(file)});
+  for(const file of ['track.js','captions.js','translate.js'])await page.addScriptTag({path:asset(file)});
   await page.evaluate(captions=>{
     const translation=typeof TubeLensTranslate==='undefined'?InkTranslate:TubeLensTranslate;
-    translation.bind({key:()=>track.languageCode,state:()=>({enabled:captions,tracks:[track],selected:'en'})});
+    const {key}=Captions.create();
+    translation.bind({key,state:()=>({video:'abcdefghij1',revision:1,enabled:captions,tracks:[track],
+      selected:key(track),player:document.querySelector('#movie_player'),videoElement:document.querySelector('video')})});
     receive({op:'config'});
   },captions);
   return page;

@@ -10,9 +10,11 @@
     <string name="compat_models_unavailable">मॉडल की सूची लोड नहीं हो सकी। अगर यह API मॉडल की सूची नहीं देती है, तो मॉडल आईडी खुद डालें।</string>
     <string name="compat_test">कनेक्शन और अनुवाद जाँचें</string>
     <string name="compat_test_wait">अनुवाद की जाँच हो रही है…</string>
-    <string name="compat_test_passed">मॉडल ने परीक्षण के लिए सही फ़ॉर्मैट में अनुवाद लौटाया।</string>
+    <string name="compat_test_result">अपेक्षित भाषा: %1$s\nमूल पाठ: %2$s\nमॉडल का जवाब: %3$s\nजवाब की भाषा और अर्थ की जाँच करें।</string>
     <string name="compat_test_failed">अनुवाद परीक्षण विफल रहा। API URL, कुंजी, मॉडल आईडी और खाते की पहुँच जाँचें।</string>
     <string name="compat_test_notice">%2$s से अनुवाद के लिए एक उदाहरण वाक्य %1$s पर भेजें। API उपयोग का शुल्क लग सकता है।</string>
     <string name="compat_use_chatgpt">ChatGPT पर जाएँ</string>
     <string name="compat_use_saved">सहेजे गए API कनेक्शन का उपयोग करें</string>
+    <string name="compat_erase_saved">सहेजी गई API कुंजी हटाएँ</string>
+    <string name="compat_erase_saved_confirm">क्या इस डिवाइस से %1$s की सहेजी गई API कुंजी हटाएँ?</string>
 </resources>

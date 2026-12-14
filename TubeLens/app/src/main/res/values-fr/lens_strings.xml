@@ -117,4 +117,12 @@
     <string name="lens_display_order">Ordre d’affichage de la traduction</string>
     <string name="lens_translation_first">Traduction en premier</string>
     <string name="lens_original_first">Original en premier</string>
+    <string name="lens_prompt_tab">Consignes de traduction</string>
+    <string name="lens_prompt_field">Préférences de traduction</string>
+    <string name="lens_prompt_help">Indiquez les formulations, le ton ou les termes souhaités pour toutes les traductions. Laissez le champ vide pour désactiver ces préférences. Limite : %1$d caractères.</string>
+    <string name="lens_prompt_example">Par exemple, employez un ton poli et conservez les noms de produits.</string>
+    <string name="lens_prompt_privacy">Lors des traductions en ligne, ces préférences sont transmises au service sélectionné. Évitez de saisir des mots de passe, des clés d’API ou d’autres données sensibles.</string>
+    <string name="lens_prompt_save">Enregistrer les consignes</string>
+    <string name="lens_prompt_reset">Réinitialiser les consignes</string>
+    <string name="lens_prompt_saved">Consignes de traduction enregistrées.</string>
 </resources>

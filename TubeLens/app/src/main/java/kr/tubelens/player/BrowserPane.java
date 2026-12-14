@@ -89,7 +89,7 @@ final class BrowserPane extends FrameLayout {
                     p.disconnect();return;
                 }
                 commentPending(false);
-                port=p;document++;lastRevision=-1;lastQuality="";shortsComments=false;
+                port=p;leaveDocument();lastRevision=-1;lastQuality="";shortsComments=false;
                 if(watch&&!java.util.Objects.equals(readyVideo,Routes.id(origin,false)))dragBottom=0;
                 p.setDelegate(new WebExtension.PortDelegate(){
                     @Override public void onPortMessage(Object msg,WebExtension.Port from){
@@ -130,7 +130,7 @@ final class BrowserPane extends FrameLayout {
                         host.message(BrowserPane.this,data);
                     }
                     @Override public void onDisconnect(WebExtension.Port from){
-                        if(port==from){port=null;shortsComments=false;commentPending(false);}
+                        if(port==from){port=null;leaveDocument();shortsComments=false;commentPending(false);}
                     }
                 });
                 send("init",BuildConfig.DEBUG?1:0);
@@ -238,7 +238,7 @@ final class BrowserPane extends FrameLayout {
                     });
                     return;
                 }
-                address=url;
+                updateAddress(url);
                 if(!u.getPath().startsWith("/shorts"))shortsComments=false;
                 if(!watch&&shorts){host.pauseForShorts();send("shortChanged",1);}
             }
@@ -299,7 +299,7 @@ final class BrowserPane extends FrameLayout {
                     }
                 }
                 if(resumeOnce!=null&&(navigation!=resumeNavigation||!resumeOnce.optString("id").equals(Routes.id(Routes.parse(url),false))))resumeOnce=null;
-                document++;
+                leaveDocument();
                 clearError();progress.setProgress(5);progress.setVisibility(VISIBLE);
             }
             @Override public void onProgressChange(GeckoSession s,int value){
@@ -370,6 +370,15 @@ final class BrowserPane extends FrameLayout {
             host.syncRing();
         }
     }
+    private void leaveDocument(){
+        document++;
+        host.app.translator.leavePane(this);
+    }
+    private void updateAddress(String url){
+        String previous=Routes.id(Routes.parse(address),true);
+        address=url;
+        if(!java.util.Objects.equals(previous,Routes.id(Routes.parse(url),true)))leaveDocument();
+    }
     void translate(JSONObject request){
         WebExtension.Port target=port;
         int doc=document;
@@ -388,7 +397,7 @@ final class BrowserPane extends FrameLayout {
                     if(manual)result.put("op","manualResult");
                     target.postMessage(result);
                 }catch(Exception ignored){}
-            }});
+            }},this);
     }
     void screenFrame(boolean fromFull,float progress){
         if(port==null||disposed)return;
@@ -453,7 +462,7 @@ final class BrowserPane extends FrameLayout {
     }
     private void detachContent(){
         WebExtension.Port old=port;
-        if(old!=null){port=null;document++;old.disconnect();}
+        if(old!=null){port=null;leaveDocument();old.disconnect();}
     }
     @Override public void onWindowFocusChanged(boolean focused){
         super.onWindowFocusChanged(focused);
@@ -564,7 +573,7 @@ final class BrowserPane extends FrameLayout {
         if(watch)media=null;
         resumeOnce=null;
         login.start(Routes.loginDocument(Routes.navigation(url)));
-        if(!login.active())address=url;
+        if(!login.active())updateAddress(url);
         if(preview!=null)preview.begin(Routes.id(Routes.parse(url),false));
         clearError();progress.setVisibility(VISIBLE);progress.setProgress(7);
         // A fragment stays local. Let the watch document filter its first

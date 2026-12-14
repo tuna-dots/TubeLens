@@ -117,4 +117,12 @@
     <string name="lens_display_order">翻譯顯示順序</string>
     <string name="lens_translation_first">譯文在前</string>
     <string name="lens_original_first">原文在前</string>
+    <string name="lens_prompt_tab">翻譯提示詞</string>
+    <string name="lens_prompt_field">翻譯偏好</string>
+    <string name="lens_prompt_help">為所有翻譯設定措辭、語氣或偏好的用詞。留空即可停用。最多 %1$d 個字元。</string>
+    <string name="lens_prompt_example">例如：使用禮貌的語氣，保留產品名稱原文。</string>
+    <string name="lens_prompt_privacy">線上翻譯時，這些偏好會一併傳送至選取的服務。請勿輸入密碼、API 金鑰或其他敏感資訊。</string>
+    <string name="lens_prompt_save">儲存提示詞</string>
+    <string name="lens_prompt_reset">重設提示詞</string>
+    <string name="lens_prompt_saved">已儲存翻譯提示詞。</string>
 </resources>

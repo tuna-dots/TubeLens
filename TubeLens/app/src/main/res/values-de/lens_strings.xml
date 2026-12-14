@@ -117,4 +117,12 @@
     <string name="lens_display_order">Anzeigereihenfolge der Übersetzung</string>
     <string name="lens_translation_first">Übersetzung zuerst</string>
     <string name="lens_original_first">Original zuerst</string>
+    <string name="lens_prompt_tab">Übersetzungsanweisungen</string>
+    <string name="lens_prompt_field">Übersetzungswünsche</string>
+    <string name="lens_prompt_help">Lege Formulierungen, Tonfall oder bevorzugte Begriffe für alle Übersetzungen fest. Lass das Feld leer, um die Anweisungen zu deaktivieren. Maximal %1$d Zeichen.</string>
+    <string name="lens_prompt_example">Zum Beispiel: Verwende höfliche Formulierungen und lass Produktnamen unverändert.</string>
+    <string name="lens_prompt_privacy">Bei Online-Übersetzungen werden diese Wünsche an den ausgewählten Dienst übermittelt. Gib keine Passwörter, API-Schlüssel oder andere sensible Daten ein.</string>
+    <string name="lens_prompt_save">Anweisungen speichern</string>
+    <string name="lens_prompt_reset">Anweisungen zurücksetzen</string>
+    <string name="lens_prompt_saved">Übersetzungsanweisungen gespeichert.</string>
 </resources>

@@ -10,7 +10,7 @@
 
 쇼츠 댓글에 GIF 미지원 안내가 있으면 같은 댓글 목록의 페이지 정보와 클라이언트 버전으로 YouTube에 이미지 정보를 추가 요청합니다. 이 조회에는 로그인 쿠키나 인증 헤더를 포함하지 않습니다. 일치하는 이미지는 YouTube 이미지 서버에서 불러옵니다. GIF 데이터는 번역 서비스로 전송하지 않습니다.
 
-튜브렌즈는 내장 브라우저로 YouTube에 직접 접속합니다. Google과 YouTube는 페이지 열기, 검색, 재생 및 로그인 과정에서 검색어, 재생한 영상, 쿠키, IP 주소, 브라우저 정보 등을 받을 수 있습니다. 댓글이나 실시간 채팅을 작성하면 본문은 YouTube로 전송됩니다. 계정 정보와 인증 코드는 Google 로그인 화면에 입력하세요. YouTube의 로그인 상태 및 시청·검색 기록은 Google 계정 설정과 YouTube 정책을 따릅니다. [Google 개인정보처리방침](https://policies.google.com/privacy?hl=ko)
+튜브렌즈는 내장 브라우저로 YouTube에 직접 접속합니다. Google과 YouTube는 페이지 열기, 검색, 재생 및 로그인 과정에서 검색어, 재생한 영상, 쿠키, IP 주소, 브라우저 정보 등을 받을 수 있습니다. 댓글·답글이나 실시간 채팅 메시지를 게시하면 본문은 YouTube로 전송됩니다. 계정 정보와 인증 코드는 Google 로그인 화면에 입력하세요. YouTube의 로그인 상태 및 시청·검색 기록은 Google 계정 설정과 YouTube 정책을 따릅니다. [Google 개인정보처리방침](https://policies.google.com/privacy?hl=ko)
 
 이전 영상 버튼을 위해 재생 창의 YouTube 세션 저장소에 최근 영상 주소를 최대 30개 보관합니다. 주소에는 영상 ID와 해당하는 경우 재생목록 ID 및 순서만 포함됩니다. 이 목록은 번역 서비스에 보내지 않습니다.
 
@@ -26,6 +26,8 @@
 - 요청에는 선택한 모델, 대상 언어, 번역 지침, 원문 및 인증 정보가 포함됩니다. 자막 언어와 추론 설정도 적용되는 경우 함께 보냅니다. YouTube 로그인 정보, 쿠키, 시청 기록 및 영상·음성 파일은 번역 요청에서 제외합니다. 원문 안의 닉네임, 링크, 사용자 멘션 및 타임스탬프는 포함될 수 있습니다.
 - 흔한 이메일 주소, 전화번호, API 키 패턴이 감지된 댓글·채팅 메시지는 자동 번역에서 제외됩니다. 다른 형식의 연락처나 그 밖의 개인정보는 원문에 포함되어 전송될 수 있습니다. 민감한 정보나 아동의 개인정보가 들어간 문구는 번역하지 말고, 그런 내용이 나타날 수 있는 영상에서는 자동 번역을 끄세요.
 - 요청은 기기에서 연결한 서비스의 API에 직접 보냅니다. OpenAI에 보내는 번역 요청에는 응답 저장 옵션을 `store: false`로 지정합니다. OpenRouter는 번역할 텍스트를 선택한 모델을 운영하는 제공업체에 전달합니다. 요청을 받은 서비스는 접속 IP 등 통신에 수반되는 정보도 받을 수 있습니다. 처리와 보존에는 각 서비스의 정책과 계정 설정이 적용됩니다. 원문과 번역문은 앱이 실행되는 동안 메모리에 캐시됩니다.
+- 번역 프롬프트는 기기에 저장됩니다. 클라우드 번역을 선택하면 저장한 지침도 번역 요청과 함께 해당 서비스로 전송됩니다. 연결을 바꿔도 유지되므로 비밀 정보나 개인정보를 입력하지 마세요. 설정에서 지침을 삭제할 수 있습니다.
+- 댓글·답글·실시간 채팅 초안은 번역 창에서 언어를 고르고 **번역**을 눌렀을 때만 번역을 요청합니다. 클라우드 모드에서는 현재 초안과 번역에 필요한 설정을 동의한 서비스로 보냅니다. 기기 내 모드에서는 이 기기에서 처리합니다. TubeLens는 사용자를 대신해 게시하지 않습니다.
 
 ### ChatGPT 연결 및 개인 API 키
 
@@ -53,7 +55,7 @@ Effective date **2026-12-14**
 
 When YouTube marks a GIF as unsupported in Shorts comments, TubeLens requests image details from YouTube using the comment page identifier and client version. This lookup omits login cookies and authentication headers. TubeLens loads matching images from YouTube’s image server. It does not send GIF data to the translation provider.
 
-TubeLens connects directly to YouTube in its embedded browser. Google and YouTube can receive data such as searches, videos played, cookies, IP addresses and browser details. Comments and live chat you post go to YouTube. Enter your Google credentials on the Google sign-in page. Google account settings and YouTube policies govern your YouTube session and viewing and search history. [Google Privacy Policy](https://policies.google.com/privacy)
+TubeLens connects directly to YouTube in its embedded browser. Google and YouTube can receive data such as searches, videos played, cookies, IP addresses and browser details. YouTube receives the comments, replies, and live chat messages you post. Enter your Google credentials on the Google sign-in page. Google account settings and YouTube policies govern your YouTube session and viewing and search history. [Google Privacy Policy](https://policies.google.com/privacy)
 
 For the previous-video button, the player keeps up to 30 recent watch links in YouTube session storage for that player window. Each link includes the video ID and, where applicable, the playlist ID and position. TubeLens does not send this list to translation services.
 
@@ -69,6 +71,8 @@ Local translation does not send text to a cloud translator or fall back to one o
 - Requests contain the selected model, target language, translation instructions, source text and credentials for the connected service. Caption language and reasoning settings can be included when applicable. Translation requests exclude YouTube sign-in details, cookies, watch history and video or audio files. Names, links, mentions and timestamps in the text itself can be included.
 - Automatic translation skips comment and chat messages when it detects common email address, phone number or API key patterns. Other contact formats and personal information in the source text can still be sent. Avoid translating sensitive information or children's personal information. Turn off automatic translation where that material could appear.
 - Requests go directly from your device to the connected API. OpenAI translation requests specify `store: false` for response storage. OpenRouter forwards text to an upstream provider that serves the selected model. Services that receive requests can also receive connection data such as your IP address. Their policies and your account settings govern processing and retention. TubeLens caches source text and translations in memory while running.
+- The translation prompt is stored on this device. Cloud translations send it with the text to your selected provider. It stays in effect when you change providers. Keep secrets and personal details out of the prompt. You can clear it in Settings.
+- For a comment, reply, or live chat draft, translation starts only when you choose a language and select **Translate** in the draft dialog. In cloud mode, TubeLens sends the current draft and translation settings to the service you consented to use. In on-device mode, it processes the draft on your device. TubeLens does not post on your behalf.
 
 ### ChatGPT connection and personal API keys
 
@@ -90,6 +94,6 @@ For privacy inquiries, including requests to access, correct or delete personal 
 
 ## 호환 API · Compatible APIs
 
-DeepSeek, Qwen(싱가포르), Kimi, GLM, MiniMax, Groq 또는 직접 입력한 HTTPS 서비스로 연결할 수 있습니다. 선택한 서버에 인증용 키와 모델 조회 또는 번역에 필요한 데이터를 보냅니다. 예문 테스트도 사용량에 포함될 수 있습니다. 신뢰하는 서버와 전용 키를 사용하세요. URL에 비밀 정보를 넣지 마세요. 연결을 전환해도 기존 키가 남으므로 지우려면 해당 연결에서 키를 삭제하세요.
+DeepSeek, Qwen(싱가포르), Kimi, GLM, MiniMax, Groq 또는 직접 입력한 HTTPS 서비스로 연결할 수 있습니다. 선택한 서버에 인증용 키와 모델 조회 또는 번역에 필요한 데이터를 보냅니다. 예문 테스트도 사용량에 포함될 수 있습니다. 신뢰하는 서버와 전용 키를 사용하세요. URL에 비밀 정보를 넣지 마세요. 연결을 전환해도 기존 키는 남습니다. **저장된 API 키 삭제**에서 비활성 연결을 선택하면 다시 동의하거나 서버에 요청하지 않고 키를 지울 수 있습니다.
 
-You can connect to DeepSeek, Qwen (Singapore), Kimi, GLM, MiniMax, Groq or a custom HTTPS endpoint. That service receives the authentication key and the model listing or translation request, including any test sentence you choose to send. Tests can incur API charges. Only use a trusted server and a dedicated key. Keep credentials out of the URL. Switching preserves saved connections. Select the relevant connection to delete its key.
+You can connect to DeepSeek, Qwen (Singapore), Kimi, GLM, MiniMax, Groq or a custom HTTPS endpoint. That service receives the authentication key and the model listing or translation request, including any test sentence you choose to send. Tests can incur API charges. Only use a trusted server and a dedicated key. Keep credentials out of the URL. Switching preserves saved keys. Use **Delete saved API key** to remove an inactive key without renewing consent or making a network request.

@@ -6,7 +6,8 @@ import vm from 'node:vm';
 
 const stateSource = readFileSync(new URL('../extension/update-notes-state.js', import.meta.url), 'utf8');
 const notesSource = readFileSync(new URL('../extension/update-notes.js', import.meta.url), 'utf8');
-const version = '0.1.17';
+const {version} = JSON.parse(readFileSync(new URL('../extension/manifest.json', import.meta.url), 'utf8'));
+const previousVersion = '0.1.20';
 
 function storage(initial = {}) {
   let values = structuredClone(initial);
@@ -24,10 +25,10 @@ function start(data, current = version) {
 
 test('an upgrade leaves pending notes that only one tab may claim after a browser restart', async () => {
   const data = storage();
-  await start(data).observe({reason: 'update', previousVersion: '0.1.16'});
+  await start(data).observe({reason: 'update', previousVersion});
   const restarted = start(data);
   assert.deepEqual(await Promise.all([restarted.claim(), restarted.claim()]), [version, null]);
-  await start(data).observe({reason: 'update', previousVersion: '0.1.16'});
+  await start(data).observe({reason: 'update', previousVersion});
   assert.equal(await start(data).claim(), null);
 });
 
@@ -45,22 +46,22 @@ test('an unpacked upgrade can recover from older state without an install event'
   assert.equal(await start(data).claim(), version);
   assert.equal(await start(data).claim(), null);
 
-  const cachedUpdate = storage({updateCache: {version: '0.1.16'}});
+  const cachedUpdate = storage({updateCache: {version: previousVersion}});
   assert.equal(await start(cachedUpdate).claim(), version);
 
   const oldMarker = storage();
-  await start(oldMarker, '0.1.16').observe({reason: 'install'});
+  await start(oldMarker, previousVersion).observe({reason: 'install'});
   assert.equal(await start(oldMarker).claim(), version);
 });
 
 test('a late install event can recover a previous version after a tab started first', async () => {
   const state = start(storage());
   assert.equal(await state.claim(), null);
-  await state.observe({reason: 'update', previousVersion: '0.1.16'});
+  await state.observe({reason: 'update', previousVersion});
   assert.equal(await state.claim(), version);
 });
 
-test('release notes render all supported locales and retain provider names', () => {
+test('release notes match the extension manifest and render in every supported locale', () => {
   const window = vm.createContext({});
   vm.runInContext(notesSource, window);
   const document = {createElement: tag => ({tag, children: [], append(...items) { this.children.push(...items); }})};
@@ -73,9 +74,14 @@ test('release notes render all supported locales and retain provider names', () 
     assert.equal(section.lang, locale);
     assert.equal(section.dir, locale === 'ar' ? 'rtl' : 'ltr');
     assert.equal(heading.children[0].textContent, `TubeLens ${version}`);
-    assert.equal(list.children.length, 3);
-    assert.match(list.children[0].children[0].textContent, /DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq/);
-    summaries.add(list.children[1].textContent);
+    assert.equal(list.children.length, 4);
+    const lines = list.children.map(item => {
+      assert.equal(item.tag, 'li');
+      assert.ok(item.textContent.trim());
+      assert.doesNotMatch(item.textContent, /%s|[\p{Cc}\u202a-\u202e\u2066-\u2069]/u);
+      return item.textContent;
+    });
+    summaries.add(lines.join('\n'));
   }
   assert.equal(summaries.size, 17);
 });

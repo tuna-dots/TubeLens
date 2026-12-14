@@ -4,6 +4,8 @@ import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -49,8 +51,13 @@ final class ProviderChecks {
     private static String customBase=ENDPOINTS.get(ApiProvider.CUSTOM);
     private static String customCredential="synthetic-key-first";
     private static boolean probe;
+    private static String sampleResponse = "Tren yakında kalkıyor.";
+    private static volatile CatalogDelay catalogDelay;
     private static int opened;
     private static volatile int status = 200;
+    private record CatalogDelay(CountDownLatch started,CountDownLatch released) {
+        CatalogDelay(){this(new CountDownLatch(1),new CountDownLatch(1));}
+    }
 
     static void run() throws Exception {
         LensApplication app = new LensApplication();
@@ -158,17 +165,49 @@ final class ProviderChecks {
         status=200;
         probe=true;
         app.testTranslation(next);
-        await(()->!app.testing&&!app.status.equals(app.getString(R.string.compat_test_wait)));
-        assert app.status.equals(app.getString(R.string.compat_test_passed)) : app.status;
+        await(()->!app.testing);
+        assert app.translationSample.equals(new Translator.Sample("The train leaves soon.",sampleResponse,"tr"));
+
+        CatalogDelay delay=new CatalogDelay();
+        catalogDelay=delay;
+        app.prefs.putText("target","es");
+        String responseForSpanish="The train will depart shortly.";
+        sampleResponse=responseForSpanish;
+        app.refreshModels(true);
+        try{
+            assert delay.started().await(5,TimeUnit.SECONDS);
+            app.testTranslation(next);
+            await(()->!app.testing);
+            assert app.loading && !app.translationTestFailed;
+            assert app.translationSample.equals(new Translator.Sample("The train leaves soon.",responseForSpanish,"es"));
+        }finally{
+            delay.released().countDown();
+            catalogDelay=null;
+        }
+        await(()->!app.loading);
+        assert app.status.equals(app.getString(R.string.compat_models_unavailable));
+        assert app.translationSample.response().equals(responseForSpanish);
+        app.invalidate(true);
+        assert app.translationSample==null && !app.translationTestFailed;
+        sampleResponse="Tren yakında kalkıyor.";
         probe=false;
 
+        before=opened;
+        int revision=app.revision.get();
+        try{app.credentials.removeInactiveApiConnection(next);throw new AssertionError("Active key deleted");}
+        catch(TranslationCancelled expected){}
+        app.credentials.removeInactiveApiConnection(first);
+        assert opened==before && app.revision.get()==revision;
+        assert app.prefs.enabled() && app.prefs.model().equals(model) && app.hasEndpointConsent(next);
+        assert !ApiCredentials.saved(app.credentials.apiState).contains(first);
+        assert ApiCredentials.key(app.credentials.apiState,first).isEmpty();
         app.credentials.apiState=new JSONObject(app.credentials.apiState.toString());
         assert app.credentials.apiKey(next).equals("synthetic-key-second");
         app.changeConnection(null,null,true);
         assert ApiCredentials.key(app.credentials.apiState,next).isEmpty();
         customBase=first.base();
         customCredential="synthetic-key-first";
-        app.changeConnection(first,null,false);
+        app.changeConnection(first,customCredential,false);
         assert app.credentials.apiKey(first).equals(customCredential);
         assert ApiCredentials.key(app.credentials.apiState,ApiEndpoint.preset(ApiProvider.DEEPSEEK))
             .equals(credential(ApiProvider.DEEPSEEK));
@@ -203,7 +242,7 @@ final class ProviderChecks {
             final ByteArrayOutputStream body = new ByteArrayOutputStream();
 
             public OutputStream getOutputStream(){return body;}
-            public int getResponseCode(){
+            public int getResponseCode() throws IOException{
                 assert !getInstanceFollowRedirects();
                 String key = credential(provider);
                 String header = switch (provider) {
@@ -218,6 +257,14 @@ final class ProviderChecks {
                 assert !url.toString().contains(key);
                 assert (models?"GET":"POST").equals(getRequestMethod());
                 if (!models) checkPayload(new JSONObject(body.toString(StandardCharsets.UTF_8)));
+                CatalogDelay delay=catalogDelay;
+                if(models&&delay!=null){
+                    delay.started().countDown();
+                    try{
+                        if(!delay.released().await(5,TimeUnit.SECONDS))throw new IOException("Fixture timed out");
+                    }catch(InterruptedException e){throw new IOException(e);}
+                    return 404;
+                }
                 return status;
             }
             public InputStream getInputStream(){
@@ -292,7 +339,7 @@ final class ProviderChecks {
 
     private static String translation() {
         String text = probe?new JSONObject().put("translations",array(new JSONObject().put("id",0)
-            .put("source_language","en").put("text","Tren yakında kalkıyor."))).toString():"fixture output";
+            .put("source_language","en").put("text",sampleResponse))).toString():"fixture output";
         return switch (provider) {
             case OPENAI -> "data: "+new JSONObject().put("type","response.output_text.delta").put("delta",text)
                 +"\n\ndata: "+new JSONObject().put("type","response.completed")+"\n\n";

@@ -10,9 +10,11 @@
     <string name="compat_models_unavailable">Impossibile caricare l’elenco dei modelli. Inserisci l’ID del modello manualmente se l’API non fornisce un elenco.</string>
     <string name="compat_test">Verifica connessione e traduzione</string>
     <string name="compat_test_wait">Verifica della traduzione…</string>
-    <string name="compat_test_passed">Il modello ha restituito una traduzione di prova valida.</string>
+    <string name="compat_test_result">Lingua prevista: %1$s\nTesto originale: %2$s\nRisposta del modello: %3$s\nControlla la lingua e il significato della risposta.</string>
     <string name="compat_test_failed">La traduzione di prova non è riuscita. Controlla l’URL dell’API, la chiave, l’ID del modello e le autorizzazioni dell’account.</string>
     <string name="compat_test_notice">Invia una frase di esempio a %1$s per tradurla con %2$s. Potrebbero essere addebitati costi per l’API.</string>
     <string name="compat_use_chatgpt">Passa a ChatGPT</string>
     <string name="compat_use_saved">Usa la connessione API salvata</string>
+    <string name="compat_erase_saved">Elimina chiave API salvata</string>
+    <string name="compat_erase_saved_confirm">Eliminare da questo dispositivo la chiave API salvata per %1$s?</string>
 </resources>

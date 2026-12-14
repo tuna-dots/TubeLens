@@ -117,4 +117,12 @@
     <string name="lens_display_order">ترتيب عرض الترجمة</string>
     <string name="lens_translation_first">الترجمة أولًا</string>
     <string name="lens_original_first">النص الأصلي أولًا</string>
+    <string name="lens_prompt_tab">تعليمات الترجمة</string>
+    <string name="lens_prompt_field">تفضيلات الترجمة</string>
+    <string name="lens_prompt_help">حدّد الصياغة أو النبرة أو المصطلحات المفضّلة لجميع الترجمات. اترك الحقل فارغًا لتعطيل هذه التفضيلات. الحد الأقصى %1$d حرفًا.</string>
+    <string name="lens_prompt_example">مثال: استخدم لغة مهذّبة وأبقِ أسماء المنتجات كما هي.</string>
+    <string name="lens_prompt_privacy">في الترجمة عبر الإنترنت، تُرسل هذه التفضيلات إلى الخدمة المحدّدة. تجنّب إدخال كلمات المرور أو مفاتيح API أو أي معلومات حسّاسة أخرى.</string>
+    <string name="lens_prompt_save">حفظ التعليمات</string>
+    <string name="lens_prompt_reset">إعادة ضبط التعليمات</string>
+    <string name="lens_prompt_saved">تم حفظ تعليمات الترجمة.</string>
 </resources>

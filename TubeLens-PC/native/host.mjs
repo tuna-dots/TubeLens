@@ -50,7 +50,7 @@ async function dispatch(m){
         boundProvider=provider;
       }
     }
-    if(boundProvider&&provider!==boundProvider&&m.type!=='cancel')throw new Failure('invalid');
+    if(boundProvider&&provider!==boundProvider&&!['cancel','cancelTranslation'].includes(m.type))throw new Failure('invalid');
     const result=await engine.run(m,open=>send({id,open}),m.streamRows===true?(index,text)=>send({id,progress:true,index,text}):undefined);
     send({id,ok:true,...result});
   }catch(e){

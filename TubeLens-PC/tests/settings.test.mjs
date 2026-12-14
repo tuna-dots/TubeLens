@@ -53,15 +53,19 @@ async function panel({settings, language = 'en', userAgent = '', respond} = {}) 
   let storageListener;
   const chrome = {
     storage: {local: {
-      get: async () => ({settings}),
+      get: async () => ({settings:structuredClone(stored)}),
       set: async value => { saves.push(structuredClone(value)); },
     }, onChanged: {addListener: listener => { storageListener=listener; }}},
     runtime: {getManifest: () => ({version: '0.1.4'}), sendMessage: async message => {
       messages.push(structuredClone(message));
       if (message.type === 'saveSettings'){
+        const custom=Object.hasOwn(message.patch,'translationPrompt')?respond?.(message):null;
+        if(custom)return custom;
+        const oldValue=stored;
         stored={...stored,...message.patch};
         if(message.patch.consent)stored.consentProvider=message.provider;
         saves.push({settings:structuredClone(stored)});
+        storageListener({settings:{oldValue,newValue:stored}},'local');
         return {ok:true};
       }
       if (message.type==='logout'||message.type==='switchProvider'){
@@ -109,7 +113,10 @@ test('automatic translation is a described switch with localized status and help
     for (const key of ['autoTitle', 'autoOn', 'autoOff', 'autoPaused', 'autoHint', 'autoConnect','providerCost','routerPrivacy','getKey','switchHint','updatesTitle','autoInstall','updateHint','applyUpdate',
       'releaseDownloads','updateIdle','updateAvailable','updateRestart','updateManual','updateBusy','updateFailure','updateLastChecked',
       'captionPriorityTitle','captionPriorityHint','captionAutomatic','captionLanguage','captionAdd','captionReset','captionUp','captionDown',
-      'captionRemove','captionSameLanguage','captionAutoLabel','captionAutoHint','dual','displayOrder','translationFirst','originalFirst']) {
+      'captionRemove','captionSameLanguage','captionAutoLabel','captionAutoHint','dual','displayOrder','translationFirst','originalFirst',
+      'models_unverified','key_rejected','permission','sample_changed','busy',
+      'settingsTab','promptTab','promptLabel','promptHint','promptExample','promptWarning','promptSave','promptReset',
+      'promptSaved','promptOff','promptFailed']) {
       assert.ok(ui[key]?.trim(), `${language} ${key}`);
     }
     const {element, document} = await panel({language});
@@ -118,6 +125,62 @@ test('automatic translation is a described switch with localized status and help
     assert.equal(element('autoStatus').textContent, ui.autoOff);
     assert.equal(element('autoConnect').textContent, ui.autoConnect);
   }
+});
+
+test('the translation prompt tab preserves an unsaved draft through provider and settings changes', async () => {
+  const {element,click,messages,updateSettings}=await panel({settings:{translationPrompt:'Use simple terms.'}});
+  await click('promptTab');
+  assert.equal(element('settingsPanel').hidden,true);
+  assert.equal(element('promptTab')['aria-selected'],'true');
+  assert.equal(element('promptPanel').hidden,false);
+  const field=element('translationPrompt');
+  assert.equal(field.value,'Use simple terms.');
+  field.value='  Keep product names.\nUse a casual tone.  ';
+  field.oninput();
+  await click('settingsTab');
+  updateSettings({provider:'gemini',binding:1,translationPrompt:'Use a formal tone.'});
+  await click('promptTab');
+  assert.equal(field.value,'  Keep product names.\nUse a casual tone.  ');
+  assert.equal(messages.some(message=>message.type==='saveSettings'),false);
+  await click('savePrompt');
+  assert.equal(field.value,'Keep product names.\nUse a casual tone.');
+  assert.deepEqual(messages.at(-1),{type:'saveSettings',provider:'gemini',binding:1,patch:{translationPrompt:field.value}});
+  assert.equal(element('promptStatus').textContent,strings.en.promptSaved);
+  assert.equal(element('savePrompt').disabled,true);
+  await click('resetPrompt');
+  assert.deepEqual(messages.at(-1).patch,{translationPrompt:''});
+  assert.equal(field.value,'');
+  assert.equal(element('promptStatus').textContent,strings.en.promptOff);
+});
+
+test('translation prompt counts UTF-16 units and keeps the draft when a scoped save fails', async () => {
+  let failed=true;
+  const {element,click,messages,updateSettings}=await panel({settings:{translationPrompt:'Formal tone.'},
+    respond:msg=>msg.type==='saveSettings'&&failed?{ok:false,error:'scope'}:null});
+  const field=element('translationPrompt'), save=element('savePrompt');
+  field.value='🙂'.repeat(500)+'a';
+  field.oninput();
+  assert.equal(element('promptCount').textContent,'1001 / 1000');
+  assert.equal(save.disabled,true);
+  await click('savePrompt');
+  assert.equal(messages.some(message=>message.type==='saveSettings'),false);
+  field.value=field.value.slice(0,-1);
+  field.oninput();
+  assert.equal(save.disabled,false);
+  await click('savePrompt');
+  assert.equal(field.value.length,1000);
+  assert.equal(element('promptStatus').textContent,strings.en.promptFailed);
+  assert.equal(save.disabled,false);
+  failed=false;
+  await click('savePrompt');
+  assert.equal(messages.at(-1).patch.translationPrompt.length,1000);
+  updateSettings({translationPrompt:'New saved setting.'});
+  assert.equal(field.value,'New saved setting.');
+  field.value='   ';
+  field.oninput();
+  await click('savePrompt');
+  assert.equal(messages.at(-1).patch.translationPrompt,'');
+  assert.equal(field.value,'');
 });
 
 test('the display order is saved independently of bilingual visibility and follows external settings changes', async () => {
@@ -371,10 +434,89 @@ test('custom HTTPS server is locked after consent, tests require a model and do 
  await click('useKey');
  assert.equal(element('key').value,'');
  assert.equal(messages.find(m=>m.type==='apiConnect').baseUrl,base);
+ assert.deepEqual(messages.find(m=>m.type==='apiConnect'),{type:'apiConnect',provider:'custom',binding:1,
+   baseUrl:base,key:'sample-key',model:'fixture',target:'ko',selectedModel:''});
  assert.equal(element('model').value,'fixture');
  await click('apiTest');
  assert.match(element('apiReport').textContent,/안녕/);
  assert.equal(element('enabled').checked,false);
  await click('logout');
  assert.equal(element('baseUrl').disabled,false);
+});
+
+test('same-connection changes update the model, sample notice, target and every translation switch',async()=>{
+ const {element,updateSettings,click,messages}=await panel({
+   settings:{provider:'deepseek',binding:4,consent:true,consentProvider:'deepseek',model:'first'},
+   respond:message=>message.type==='models'?{ok:true,auth:'unverified',models:[
+     {slug:'first',name:'First'},{slug:'second',name:'Second'}
+   ]}:message.type==='apiTest'?{ok:true,translations:['안녕']}:undefined
+ });
+ assert.match(element('testCost').textContent,/first.+English/);
+ updateSettings({model:'second',target:'ko',enabled:true,captions:false,comments:true,chat:true,
+   commentAhead:true,dual:false,allowAutoCaptions:true});
+ assert.equal(element('model').value,'second');
+ assert.equal(element('target').value,'ko');
+ assert.match(element('testCost').textContent,/second.+한국어/);
+ for(const id of ['enabled','comments','chat','commentAhead','allowAutoCaptions'])assert.equal(element(id).checked,true);
+ for(const id of ['captions','dual'])assert.equal(element(id).checked,false);
+ await click('apiTest');
+ assert.deepEqual(messages.at(-1),{type:'apiTest',provider:'deepseek',binding:4,model:'second',target:'ko'});
+});
+
+test('transient model errors pause and allow retry without saving over the master or model',async()=>{
+ let error='quota';
+ const {element,click,saves}=await panel({
+   settings:{provider:'deepseek',binding:4,consent:true,consentProvider:'deepseek',enabled:true,model:'fixture'},
+   respond:message=>message.type==='models'&&(error?{ok:false,error}:{...modelList,auth:'unverified'})
+ });
+ for(const issue of ['quota','response','host']){
+   assert.equal(element('status').textContent,strings.en[issue]||strings.en.failed);
+   assert.equal(element('enabled').checked,true);
+   assert.equal(element('model').value,'fixture');
+   assert.equal(element('autoStatus').dataset.state,'paused');
+   assert.equal(element('reload').disabled,false);
+   error={quota:'response',response:'host',host:null}[issue];
+   await click('reload');
+ }
+ assert.equal(element('enabled').checked,true);
+ assert.equal(element('autoStatus').dataset.state,'on');
+ assert.deepEqual(saves,[]);
+});
+
+test('model permission changes from any tab pause only that model and preserve connection recovery',async()=>{
+ let rejected='permission';
+ const {element,click,change,updateSettings}=await panel({
+   settings:{provider:'deepseek',binding:4,consent:true,consentProvider:'deepseek',enabled:true,model:'fixture'},
+   respond:message=>{
+     if(message.type==='models')return {ok:true,auth:'unverified',
+       models:[...modelList.models,{name:'Other',slug:'other'}]};
+     if(message.type==='apiTest')return {ok:false,error:rejected};
+     if(message.type==='apiConnect')return {...modelList,auth:'unverified'};
+   }
+ });
+ assert.equal(element('status').textContent,strings.en.models_unverified);
+ await click('apiTest');
+ updateSettings({blockedModels:['fixture']});
+ assert.equal(element('status').textContent,strings.en.permission);
+ assert.equal(element('apiReport').hidden,true);
+ assert.equal(element('apiTest').disabled,false);
+ assert.equal(element('autoStatus').dataset.state,'paused');
+ await change('model','value','other');
+ assert.equal(element('autoStatus').dataset.state,'on');
+ assert.equal(element('status').textContent,strings.en.models_unverified);
+ await change('model','value','fixture');
+ assert.equal(element('autoStatus').dataset.state,'paused');
+ updateSettings({blockedModels:[]});
+ assert.equal(element('autoStatus').dataset.state,'on');
+ rejected='key_rejected';
+ await click('apiTest');
+ assert.equal(element('status').textContent,strings.en.key_rejected);
+ assert.equal(element('key').hidden,false);
+ assert.equal(element('key').disabled,false);
+ assert.equal(element('enabled').checked,true);
+ element('key').value='replacement';
+ element('key').oninput();
+ assert.equal(element('useKey').disabled,false);
+ await click('useKey');
+ assert.equal(element('status').textContent,strings.en.models_unverified);
 });

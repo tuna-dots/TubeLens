@@ -46,6 +46,18 @@ final class ApiCredentials {
     }
 
     static JSONObject change(JSONObject old, ApiEndpoint next, String key, boolean erase) throws Exception {
+        ApiEndpoint active = active(old);
+        return change(old, next, key, erase ? active : null, active);
+    }
+
+    static JSONObject removeInactive(JSONObject old, ApiEndpoint endpoint) throws Exception {
+        ApiEndpoint active = active(old);
+        if (endpoint.equals(active) || key(old, endpoint).isEmpty()) throw new TranslationCancelled();
+        return change(old, active, null, endpoint, active);
+    }
+
+    private static JSONObject change(JSONObject old, ApiEndpoint next, String key,
+                                     ApiEndpoint remove, ApiEndpoint active) throws Exception {
         JSONObject data = new JSONObject();
         Iterator<String> fields = old.keys();
         while (fields.hasNext()) {
@@ -54,9 +66,8 @@ final class ApiCredentials {
         }
         JSONObject previous = old.optJSONObject(CONNECTIONS);
         JSONObject connections = previous == null ? new JSONObject() : new JSONObject(previous.toString());
-        ApiEndpoint active = active(old);
         if (previous == null && active != null) connections.put(active.scope(), old.getString("apiKey"));
-        if (erase && active != null) connections.remove(active.scope());
+        if (remove != null) connections.remove(remove.scope());
         if (next != null) {
             if (key != null) {
                 if (!next.provider().acceptsKey(key)) throw new IllegalArgumentException("Invalid API key");

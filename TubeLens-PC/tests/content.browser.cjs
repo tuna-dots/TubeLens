@@ -591,6 +591,27 @@ async function commentFixture(browser, body, overrides, options = {}, variant = 
   return context;
 }
 
+test('a blocked content tab stops automatic requests and resumes when the model recovers', {timeout:15000}, async t=>{
+  const browser=await chromium.launch({executablePath:process.env.TL_BROWSER,headless:true,args:['--host-resolver-rules=MAP * ~NOTFOUND']});
+  t.after(()=>browser.close());
+  for(const variant of ['extension','firefox']){
+    const context=await commentFixture(browser,watch,{blockedModels:['fixture']},{},variant);
+    try {
+      const page=await context.newPage();
+      await page.goto(url);
+      await page.waitForFunction(()=>diagnose().visible>0);
+      await page.getByRole('button',{name:'Translate title',exact:true}).click();
+      await page.getByText('Translated Fixture video title',{exact:true}).waitFor();
+      assert.deepEqual(await commentBatches(page),[]);
+      await page.evaluate(()=>applyFixtureSettings({blockedModels:[]}));
+      await page.waitForFunction(()=>diagnose().shown>0,null,{timeout:2000});
+      assert.ok((await commentBatches(page)).length>0);
+    } finally {
+      await context.close();
+    }
+  }
+});
+
 const collapsedComment = 'The preview already contains the full fixture comment. '.repeat(40).trim();
 
 function collapsedCommentFixture(shorts, variant) {
@@ -1024,4 +1045,42 @@ test('comments start small, paint completed rows early, and reuse only same-vide
   await page.waitForFunction(()=>document.querySelectorAll('.tubelens-pc-result').length===5);
   assert.equal((await commentBatches(page)).length,2);
   assert.equal(await page.getByText('Ignore me').count(),0);
+});
+
+test('a prompt save discards the active translation and the cache from a recent video', {timeout:15000}, async t=>{
+  const browser=await chromium.launch({executablePath:process.env.TL_BROWSER,headless:true,args:['--host-resolver-rules=MAP * ~NOTFOUND']});
+  t.after(()=>browser.close());
+  const context=await commentFixture(browser,'<!doctype html><style>ytd-comments,ytd-comment-view-model{display:block;height:40px}</style><ytd-comments id="comments"></ytd-comments>',{});
+  const page=await context.newPage();
+  page.setDefaultTimeout(3500);
+  await page.goto(url);
+  const show=(path,text)=>page.evaluate(({path,html})=>{
+    if(path)history.pushState({},'',path);
+    document.querySelector('ytd-comments').innerHTML=html;
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+  },{path,html:commentRow(text,0)});
+  await show(null,'First video comment');
+  await page.getByText('Translated First video comment',{exact:true}).waitFor();
+  await show('/shorts/new-video','Current comment');
+  await page.getByText('Translated Current comment',{exact:true}).waitFor();
+  const translationPrompt='Saved style preference used only by the worker.';
+  await page.evaluate(prompt=>{
+    const send=chrome.runtime.sendMessage;
+    chrome.runtime.sendMessage=async request=>{
+      const result=await send(request);
+      if(request.kind==='comments')result.translations=request.texts.map(text=>'Refreshed '+text);
+      return result;
+    };
+    applyFixtureSettings({translationPrompt:prompt});
+  },translationPrompt);
+  await page.getByText('Refreshed Current comment',{exact:true}).waitFor();
+  assert.equal(await page.getByText('Translated Current comment',{exact:true}).count(),0);
+  await show(url,'First video comment');
+  await page.getByText('Refreshed First video comment',{exact:true}).waitFor();
+  assert.equal(await page.getByText('Translated First video comment',{exact:true}).count(),0);
+  assert.deepEqual(await commentBatches(page),[
+    ['First video comment'],['Current comment'],['Current comment'],['First video comment']
+  ]);
+  assert.equal(await page.evaluate(prompt=>JSON.stringify(window.requests).includes(prompt)||
+    document.body.textContent.includes(prompt),translationPrompt),false);
 });

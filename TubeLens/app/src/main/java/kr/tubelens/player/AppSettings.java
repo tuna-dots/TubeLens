@@ -10,6 +10,8 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
+import android.text.InputFilter;
+import android.text.InputType;
 import android.view.*;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.*;
@@ -27,13 +29,15 @@ final class AppSettings extends Dialog {
     final Preferences prefs;
     private int paper,card,ink,accent,quiet;
     int muted;
-    private TextView account,description,status,stats;
+    private TextView account,description,status,stats,testResult;
     private TextView wifiValue,mobileValue;
     private Button connect,resumeConsent,other,cancel,retry,usage,models,chooseModel,toggle,target,displayOrder,style,rpm,effort;
     private Button manualModel,testModel;
+    private EditText translationPrompt;
     private enum Tab {
         PLAYBACK(R.string.lens_tab_playback), CONNECTION(R.string.dist_connection),
-        TRANSLATION(R.string.lens_translation), ABOUT(R.string.lens_about);
+        TRANSLATION(R.string.lens_translation), TRANSLATION_PROMPT(R.string.lens_prompt_tab),
+        ABOUT(R.string.lens_about);
 
         final int title;
         Tab(int title){this.title=title;}
@@ -239,6 +243,7 @@ final class AppSettings extends Dialog {
     private void selectTab(Tab tab){
         if(tab==activeTab)return;
         rememberScroll();
+        if(activeTab==Tab.TRANSLATION_PROMPT)closePromptKeyboard();
         pages.get(activeTab).setVisibility(View.GONE);
         activeTab=tab;
         pages.get(tab).setVisibility(View.VISIBLE);
@@ -273,6 +278,7 @@ final class AppSettings extends Dialog {
 
     void scheme(){
         rememberScroll();
+        String promptDraft=translationPrompt==null?prefs.translationPrompt():translationPrompt.getText().toString();
         pages.clear();
         tabs.clear();
         if(localModels!=null){localModels.close();localModels=null;}
@@ -281,9 +287,11 @@ final class AppSettings extends Dialog {
         ink=dark?0xfffafafa:0xff161619;muted=dark?0xffb9bac1:0xff585861;
         accent=dark?0xffff7890:0xffbd123d;quiet=dark?0xff303036:0xffeeeeF2;
         Window w=getWindow();w.setDecorFitsSystemWindows(false);w.setBackgroundDrawable(bg(paper,0));
+        w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         LinearLayout root=column(null);root.setBackgroundColor(paper);
+        root.setFocusableInTouchMode(true);
         root.setOnApplyWindowInsetsListener((v,insets)->{
-            android.graphics.Insets i=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+            android.graphics.Insets i=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
             v.setPadding(i.left,i.top,i.right,i.bottom);return insets;
         });
         android.content.res.Configuration cfg=host.getResources().getConfiguration();
@@ -306,6 +314,7 @@ final class AppSettings extends Dialog {
         LinearLayout[] playbackTabs=settingColumns(tabPage(content,Tab.PLAYBACK,gutter),split);
         LinearLayout connectionPage=tabPage(content,Tab.CONNECTION,singleGutter);
         LinearLayout[] translationTabs=settingColumns(tabPage(content,Tab.TRANSLATION,gutter),split);
+        LinearLayout promptPage=tabPage(content,Tab.TRANSLATION_PROMPT,singleGutter);
         LinearLayout aboutPage=tabPage(content,Tab.ABOUT,singleGutter);
         LinearLayout playback=section(playbackTabs[0],text(R.string.lens_quality));
         wifiValue=qualityRow(playback,"Wi-Fi",PlaybackQuality.WIFI,R.drawable.network_wifi);
@@ -343,6 +352,9 @@ final class AppSettings extends Dialog {
         models=button(identity,text(R.string.lens_refresh_models),false,()->app.refreshModels(true));
         manualModel=button(identity,text(R.string.compat_model_edit),false,this::editModel);
         testModel=button(identity,text(R.string.compat_test),false,this::testModel);
+        testResult=label(identity,"",14,muted);
+        testResult.setTextIsSelectable(true);
+        testResult.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         usage=button(identity,text(R.string.lens_manage_usage),false,this::manage);
         status=label(identity,"",14,muted);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         stats=label(identity,"",13,muted);
@@ -377,6 +389,7 @@ final class AppSettings extends Dialog {
         if(app.localMode())show(rpm,false);
         else label(limits,text(R.string.lens_batch_help),14,muted);
 
+        translationPromptEditor(promptPage,promptDraft);
         LinearLayout information=section(aboutPage,text(R.string.lens_about));
         button(information,text(R.string.lens_privacy_title),false,this::privacy);
         button(information,text(R.string.lens_terms_title),false,this::serviceNotice);
@@ -384,6 +397,7 @@ final class AppSettings extends Dialog {
         DistributionSettings.addInformation(this,information);
         label(aboutPage,host.getString(R.string.app_name)+"  "+BuildConfig.VERSION_NAME+"    ·    "+text(R.string.lens_free_edition),13,muted).setGravity(Gravity.CENTER);
         setContentView(root);
+        root.requestFocus();
         WindowInsetsController ctrl=w.getInsetsController();
         int mask=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
         if(ctrl!=null)ctrl.setSystemBarsAppearance(dark?0:mask,mask);
@@ -391,6 +405,44 @@ final class AppSettings extends Dialog {
         restoreScroll(activeTab);
         if(isShowing()&&localModels!=null)localModels.start();
         update();
+    }
+    private void translationPromptEditor(LinearLayout page,String draft){
+        LinearLayout prompt=section(page,text(R.string.lens_prompt_tab));
+        label(prompt,text(R.string.lens_prompt_help,TranslationPrompt.LIMIT),14,muted);
+        TextView fieldLabel=label(prompt,text(R.string.lens_prompt_field),15,ink);
+        translationPrompt=new EditText(host);
+        translationPrompt.setId(View.generateViewId());
+        fieldLabel.setLabelFor(translationPrompt.getId());
+        translationPrompt.setTextColor(ink);
+        translationPrompt.setHintTextColor(muted);
+        translationPrompt.setTextSize(16);
+        translationPrompt.setGravity(Gravity.TOP|Gravity.START);
+        translationPrompt.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE|
+            InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        translationPrompt.setHorizontallyScrolling(false);
+        translationPrompt.setMinLines(4);
+        translationPrompt.setMaxLines(8);
+        translationPrompt.setPadding(dp(12),dp(10),dp(12),dp(10));
+        translationPrompt.setBackground(bg(quiet,12));
+        translationPrompt.setFilters(new InputFilter[]{new InputFilter.LengthFilter(TranslationPrompt.LIMIT)});
+        translationPrompt.setHint(R.string.lens_prompt_example);
+        translationPrompt.setText(draft);
+        prompt.addView(translationPrompt,new LinearLayout.LayoutParams(-1,-2));
+        label(prompt,text(R.string.lens_prompt_privacy),14,muted);
+        button(prompt,text(R.string.lens_prompt_save),true,()->savePrompt(translationPrompt.getText().toString()));
+        button(prompt,text(R.string.lens_prompt_reset),false,()->savePrompt(""));
+    }
+    private void savePrompt(String value){
+        app.setTranslationPrompt(value);
+        translationPrompt.setText(prefs.translationPrompt());
+        closePromptKeyboard();
+        Toast.makeText(host,text(R.string.lens_prompt_saved),Toast.LENGTH_SHORT).show();
+    }
+    private void closePromptKeyboard(){
+        if(!translationPrompt.hasFocus())return;
+        translationPrompt.clearFocus();
+        WindowInsetsController controller=getWindow().getInsetsController();
+        if(controller!=null)controller.hide(WindowInsets.Type.ime());
     }
     @Override protected void onStart(){
         super.onStart();
@@ -652,11 +704,13 @@ final class AppSettings extends Dialog {
     private void testModel(){
         ApiEndpoint endpoint=app.endpoint();
         String model=prefs.model();
+        String targetCode=prefs.target(),tone=prefs.style();
         if(endpoint==null||!endpoint.provider().compatible||!app.hasEndpointConsent(endpoint)
             ||!endpoint.provider().acceptsModel(model))return;
         dialog().setTitle(R.string.compat_test).setMessage(text(R.string.compat_test_notice,endpoint.base(),model))
             .setNegativeButton(R.string.lens_cancel,null).setPositiveButton(R.string.compat_test,(d,i)->{
-                if(model.equals(prefs.model()))app.testTranslation(endpoint);
+                if(model.equals(prefs.model())&&targetCode.equals(prefs.target())&&tone.equals(prefs.style()))
+                    app.testTranslation(endpoint);
             }).show();
     }
     private void toggle(){
@@ -703,6 +757,11 @@ final class AppSettings extends Dialog {
         show(testModel,compatible&&!pending);
         testModel.setText(text(app.testing?R.string.compat_test_wait:R.string.compat_test));
         testModel.setEnabled(compatible&&!app.testing&&provider.acceptsModel(current));
+        Translator.Sample sample=app.translationSample;
+        show(testResult,compatible&&!pending&&(sample!=null||app.translationTestFailed));
+        testResult.setText(sample!=null?text(R.string.compat_test_result,
+            LanguageRules.LABELS[LanguageRules.index(sample.target())],sample.source(),sample.response())
+            :app.translationTestFailed?text(R.string.compat_test_failed):"");
         for(ModelGateway.Model m:app.models)if(m.slug().equals(current)){current=m.label();break;}
         chooseModel.setText(current.isEmpty()?text(R.string.lens_choose_model):text(R.string.lens_model_title,current));
         toggle.setText(prefs.enabled()?text(R.string.lens_automatic_off):text(R.string.lens_automatic_on));

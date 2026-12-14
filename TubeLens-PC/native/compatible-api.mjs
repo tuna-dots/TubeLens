@@ -2,7 +2,8 @@
 import {lookup} from 'node:dns';
 import {request} from 'node:https';
 import {BlockList,isIP} from 'node:net';
-import {Readable} from 'node:stream';
+import {Duplex,Readable} from 'node:stream';
+import {createBrotliDecompress,createGunzip,createInflate} from 'node:zlib';
 
 const presets=new Map([
   ['deepseek','https://api.deepseek.com'],
@@ -64,12 +65,14 @@ export function publicLookup(hostname,options,callback,resolve=lookup){
   });
 }
 
-export function requestCustomApi(url,options){
+const decoders=new Map([['gzip',createGunzip],['deflate',createInflate],['br',createBrotliDecompress]]);
+
+export function requestCustomApi(url,options,send=request){
   return new Promise((resolve,reject)=>{
     const {method,signal,body}=options;
-    const headers={...options.headers,'Cache-Control':'no-store'};
+    const headers={...options.headers,'Cache-Control':'no-store','Accept-Encoding':'identity'};
     if(body!==undefined)headers['Content-Length']=Buffer.byteLength(body);
-    const req=request(url,{headers,method,signal,agent:false,rejectUnauthorized:true,lookup:publicLookup},response=>{
+    const req=send(url,{headers,method,signal,agent:false,rejectUnauthorized:true,lookup:publicLookup},response=>{
       const status=response.statusCode;
       // https.request never follows redirects. Reject them before the models
       // fallback can interpret the response as unavailable model discovery.
@@ -78,8 +81,19 @@ export function requestCustomApi(url,options){
         reject(new Error('Unexpected API redirect'));
         return;
       }
-      resolve({status,ok:status>=200&&status<300,headers:{get:name=>response.headers[name.toLowerCase()]},
-        body:Readable.toWeb(response)});
+      const ok=status>=200&&status<300;
+      const encoding=response.headers['content-encoding']?.trim().toLowerCase();
+      const decode=ok&&encoding&&encoding!=='identity';
+      const decoder=decode&&decoders.get(encoding);
+      if(decode&&!decoder){
+        response.destroy();
+        reject(new Error('Unsupported API response encoding'));
+        return;
+      }
+      const raw=Readable.toWeb(response);
+      // Engine bounds the decoded bytes while consuming this stream.
+      const decoded=decoder?raw.pipeThrough(Duplex.toWeb(decoder())):raw;
+      resolve({status,ok,headers:{get:name=>response.headers[name.toLowerCase()]},body:decoded});
     });
     req.once('error',reject);
     req.end(body);

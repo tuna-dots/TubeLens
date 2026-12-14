@@ -30,6 +30,14 @@ final class DistributionSettings {
     }
 
     static void addConnection(AppSettings d,LinearLayout identity){
+        LinearLayout controls=new LinearLayout(d.host);
+        controls.setOrientation(LinearLayout.VERTICAL);
+        identity.addView(controls);
+        connectionControls(d,controls);
+    }
+
+    private static void connectionControls(AppSettings d,LinearLayout identity){
+        identity.removeAllViews();
         ApiEndpoint endpoint=d.app.endpoint();
         d.button(identity,d.text(endpoint==null?R.string.dist_api_choose:R.string.dist_api_replace),
             false,()->chooseProvider(d));
@@ -41,6 +49,7 @@ final class DistributionSettings {
         if(!saved.isEmpty()){
             List<ApiEndpoint> choices=saved;
             d.button(identity,d.text(R.string.compat_use_saved),false,()->chooseSaved(d,choices,endpoint));
+            d.button(identity,d.text(R.string.compat_erase_saved),false,()->eraseSaved(d,identity,choices));
         }
         if(endpoint==null)return;
         d.button(identity,d.text(R.string.compat_use_chatgpt),false,()->{
@@ -64,6 +73,24 @@ final class DistributionSettings {
         String[] names=endpoints.stream().map(endpoint->displayName(d,endpoint)).toArray(String[]::new);
         d.dialog().setTitle(R.string.compat_use_saved).setItems(names,(dialog,i)->confirm(d,previous,endpoints.get(i),null))
             .setNegativeButton(R.string.dist_cancel,null).show();
+    }
+
+    private static void eraseSaved(AppSettings d,LinearLayout controls,List<ApiEndpoint> endpoints){
+        String[] names=endpoints.stream().map(endpoint->displayName(d,endpoint)).toArray(String[]::new);
+        d.dialog().setTitle(R.string.compat_erase_saved).setItems(names,(dialog,i)->{
+            ApiEndpoint endpoint=endpoints.get(i);
+            d.dialog().setTitle(R.string.dist_erase)
+                .setMessage(d.text(R.string.compat_erase_saved_confirm,displayName(d,endpoint)))
+                .setNegativeButton(R.string.dist_cancel,null)
+                .setPositiveButton(R.string.dist_erase,(confirmation,which)->{
+                    try{
+                        d.app.credentials.removeInactiveApiConnection(endpoint);
+                    }catch(Exception e){
+                        Toast.makeText(d.host,d.text(R.string.dist_failed),Toast.LENGTH_LONG).show();
+                    }
+                    connectionControls(d,controls);
+                }).show();
+        }).setNegativeButton(R.string.dist_cancel,null).show();
     }
 
     static void addInformation(AppSettings d,LinearLayout information){

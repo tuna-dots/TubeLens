@@ -117,4 +117,12 @@
     <string name="lens_display_order">Urutan tampilan terjemahan</string>
     <string name="lens_translation_first">Terjemahan terlebih dahulu</string>
     <string name="lens_original_first">Teks asli terlebih dahulu</string>
+    <string name="lens_prompt_tab">Instruksi terjemahan</string>
+    <string name="lens_prompt_field">Preferensi terjemahan</string>
+    <string name="lens_prompt_help">Atur pilihan kata, gaya bahasa, atau istilah untuk semua terjemahan. Kosongkan kolom ini untuk menonaktifkan preferensi. Maksimum %1$d karakter.</string>
+    <string name="lens_prompt_example">Misalnya, gunakan bahasa yang sopan dan pertahankan nama produk.</string>
+    <string name="lens_prompt_privacy">Untuk terjemahan online, preferensi ini dikirim ke layanan yang dipilih. Hindari memasukkan kata sandi, kunci API, atau informasi sensitif lainnya.</string>
+    <string name="lens_prompt_save">Simpan instruksi</string>
+    <string name="lens_prompt_reset">Setel ulang instruksi</string>
+    <string name="lens_prompt_saved">Instruksi terjemahan disimpan.</string>
 </resources>

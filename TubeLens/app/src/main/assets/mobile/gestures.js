@@ -3,7 +3,7 @@
 // midway, an active seek or a swipe between Shorts into a page reload.
 const LensGestures=(()=>{
   const blocked='video,audio,iframe,#movie_player,#tubelens-controls,#tubelens-sheet,#tubelens-reader,#tubelens-rail,#comments,[data-tubelens-chat],html[data-tubelens-wide] [data-tubelens-side],'+
-    'input,textarea,select,button,[role=slider],[role=textbox],[role=dialog],[role=menu],[aria-modal=true],'+
+    'input,textarea,select,button,[data-tubelens-draft],[role=slider],[role=textbox],[role=dialog],[role=menu],[aria-modal=true],'+
     '[contenteditable]:not([contenteditable=false]),ytm-engagement-panel-section-list-renderer,ytm-bottom-sheet-renderer,ytm-reel-video-renderer';
   const html=()=>document.documentElement;
   const top=()=>scrollY<=1&&(document.scrollingElement?.scrollTop||0)<=1&&(window.visualViewport?.offsetTop||0)<=1;

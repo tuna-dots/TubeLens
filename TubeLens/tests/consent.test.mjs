@@ -23,7 +23,7 @@ test('translation permissions, local isolation and integrity, offline sign-out a
   try{
     const files=['TranslationConsent.java','TranslationCancelled.java','LensApplication.java',
       'AuthManager.java','LoginCompletion.java','Net.java','ApiProvider.java','ApiEndpoint.java','ApiCredentials.java','ProviderProtocol.java',
-      'ModelGateway.java','ResponseCodec.java','Translator.java','LanguageRules.java','LocalModels.java'];
+      'ModelGateway.java','ResponseCodec.java','Translator.java','TranslationPrompt.java','LanguageRules.java','LocalModels.java'];
     for(const file of files)copyFileSync(new URL(file,java),join(scratch,file));
     for(const fixture of ['ProviderChecks.java','LocalModelChecks.java']){
       copyFileSync(new URL(fixture,import.meta.url),join(scratch,fixture));
@@ -85,6 +85,7 @@ public class JSONObject extends java.util.HashMap<String,Object>{
  private static final java.util.concurrent.ConcurrentMap<String,JSONObject> fixtures=new java.util.concurrent.ConcurrentHashMap<>();
  private static final java.util.concurrent.atomic.AtomicInteger next=new java.util.concurrent.atomic.AtomicInteger();
  public JSONObject(String json){
+  if(json.startsWith("{"+(char)34+"type"+(char)34+":")&&json.contains("json_schema"))return;
   JSONObject original=fixtures.get(json);
   if(original==null)throw new UnsupportedOperationException(json);
   putAll(original);
@@ -94,6 +95,7 @@ public class JSONObject extends java.util.HashMap<String,Object>{
   fixtures.put(id,this);
   return id;
  }
+ public static String quote(String value){return Character.toString(34)+value+Character.toString(34);}
  public JSONObject put(String k,Object v){super.put(k,v);return this;}
  public String optString(String k){return optString(k,"");}
  public String optString(String k,String fallback){return (String)getOrDefault(k,fallback);}
@@ -138,6 +140,10 @@ public class Check {
  public static void main(String[] a) throws Exception {
   consent();
   localIsolation();
+  customTranslationPrompt();
+  draftTranslation();
+  paneCancellation();
+  saturatedCancellation();
   captionOptions();
   errors();
   logout();
@@ -180,6 +186,7 @@ public class Check {
    l.local.available=true;
    l.prefs.setEnabled(true);
    expectConfig(l,true,true);
+   l.setTranslationPrompt("Keep product names");
    l.prefs.putFlag(Preferences.ORIGINAL_FIRST,true);
    assert l.config().optBoolean("originalFirst");
    // Keep a valid cloud catalog present so accidental fallback would reach the gateway.
@@ -187,6 +194,7 @@ public class Check {
    CompletableFuture<JSONObject> automatic=new CompletableFuture<>();
    l.translator.submit(translation(l,1,false),()->true,automatic::complete);
    assert automatic.get(5,TimeUnit.SECONDS).getJSONArray("items").getString(0).equals("Tren yakında kalkıyor.");
+   assert l.local.prompt.equals("Keep product names");
    l.prefs.setEnabled(false);
    expectConfig(l,false,true);
    CompletableFuture<JSONObject> manual=new CompletableFuture<>();
@@ -217,14 +225,198 @@ public class Check {
     assert l.switchLocal(false)&&l.hasEndpointConsent(endpoint);
     assert l.credentials.apiEndpoint().equals(endpoint)&&l.credentials.apiKey(endpoint).equals(ProviderChecks.credential(p));
     assert l.prefs.model().equals("cloud-fixture")&&!l.prefs.enabled();
+    assert l.prefs.translationPrompt().equals("Keep product names");
     expectConfig(l,false,true);
    }
   }finally{BuildConfig.LOCAL_MODELS=false;l.io.shutdownNow();}
+ }
+ static HttpURLConnection pending(CountDownLatch stopped) throws Exception {
+  return new HttpURLConnection(new URL("https://example.test")){
+   public void connect(){}
+   public boolean usingProxy(){return false;}
+   public void disconnect(){stopped.countDown();}
+  };
+ }
+ @SuppressWarnings("unchecked")
+ static void saturatedCancellation() throws Exception {
+  LensApplication l=new LensApplication();l.onCreate();
+  CountDownLatch ready=new CountDownLatch(4),release=new CountDownLatch(1);
+  CountDownLatch first=new CountDownLatch(1),other=new CountDownLatch(1);
+  try{
+   var field=ModelGateway.class.getDeclaredField("active");
+   field.setAccessible(true);
+   var requests=(Map<HttpURLConnection,java.util.function.BooleanSupplier>)field.get(l.api);
+   java.util.function.BooleanSupplier owner=()->false;
+   requests.put(pending(first),owner);
+   requests.put(pending(other),()->true);
+   for(int i=0;i<4;i++)l.io.execute(()->{
+    ready.countDown();
+    try{release.await();}catch(InterruptedException e){Thread.currentThread().interrupt();}
+   });
+   assert ready.await(3,TimeUnit.SECONDS);
+   l.api.cancelRequest(owner);
+   assert first.await(2,TimeUnit.SECONDS):"pane disconnect queued behind blocked I/O";
+   assert other.getCount()==1 && requests.size()==1:"unrelated pane cancelled";
+   l.api.cancel();
+   assert other.await(2,TimeUnit.SECONDS):"global disconnect queued behind blocked I/O";
+   assert requests.isEmpty();
+  }finally{release.countDown();l.io.shutdownNow();}
+ }
+ static void paneCancellation() throws Exception {
+  CountDownLatch oldStarted=new CountDownLatch(2),release=new CountDownLatch(1),thirdStarted=new CountDownLatch(1);
+  AtomicInteger calls=new AtomicInteger(),cancels=new AtomicInteger(),staleReplies=new AtomicInteger();
+  LensApplication l=new LensApplication(){
+   @Override ModelGateway makeGateway(){
+    return new ModelGateway(this){
+     @Override void cancelRequest(java.util.function.BooleanSupplier check){
+      assert !check.getAsBoolean();
+      cancels.incrementAndGet();
+     }
+     @Override String complete(ApiProvider provider,JSONObject body,java.util.function.BooleanSupplier valid,ResponseCodec.PartialRows progress) throws Exception {
+      if(calls.incrementAndGet()<3)oldStarted.countDown();else thirdStarted.countDown();
+      release.await(5,TimeUnit.SECONDS);
+      if(!valid.getAsBoolean())throw new TranslationCancelled();
+      return new JSONObject().put("translations",new JSONArray().put(new JSONObject().put("id",0)
+       .put("source_language","en").put("text","Tren yakında kalkıyor."))).toString();
+     }
+    };
+   }
+  };l.onCreate();
+  try{
+   Object old=new Object(),other=new Object();
+   TranslationConsent.setAccepted(l.prefs,null); l.prefs.setEnabled(true);
+   l.prefs.putText("model","cloud-fixture");
+   l.models=List.of(new ModelGateway.Model("cloud-fixture","Cloud fixture"));
+   AtomicInteger doc=new AtomicInteger();
+   CompletableFuture<JSONObject> kept=new CompletableFuture<>(),fresh=new CompletableFuture<>();
+   l.translator.submit(translation(l,1,false),()->doc.get()==0,msg->staleReplies.incrementAndGet(),old);
+   l.translator.submit(translation(l,2,false),()->true,kept::complete,other);
+   assert oldStarted.await(3,TimeUnit.SECONDS):"Expected two simultaneous cloud jobs";
+   doc.incrementAndGet();
+   l.translator.leavePane(old);
+   assert cancels.get()==1;
+   l.translator.submit(translation(l,3,false),()->true,fresh::complete,old);
+   assert thirdStarted.await(3,TimeUnit.SECONDS);
+   release.countDown();
+   for(CompletableFuture<JSONObject> reply:List.of(fresh,kept))
+    assert reply.get(3,TimeUnit.SECONDS).getJSONArray("items").getString(0).contains("Tren");
+   assert staleReplies.get()==0&&l.translator.calls.get()==3;
+  }finally{release.countDown();l.io.shutdownNow();}
  }
  static JSONObject translation(LensApplication l,int batch,boolean manual){
   return new JSONObject().put("batch",batch).put("epoch",l.revision.get())
    .put("category",manual?"title":"comments").put("kind",manual?"manual":"translate")
    .put("items",new JSONArray().put(batch==3?"The bus leaves soon.":"The train leaves soon."));
+ }
+ static void customTranslationPrompt() throws Exception {
+  String preference="Use formal language.",source="The train leaves soon.";
+  AtomicInteger requests=new AtomicInteger();
+  CountDownLatch catalogStarted=new CountDownLatch(1),catalogReleased=new CountDownLatch(1);
+  LensApplication l=new LensApplication(){
+   @Override ModelGateway makeGateway(){
+    return new ModelGateway(this){
+     @Override List<Model> models(ApiProvider provider,java.util.function.BooleanSupplier valid) throws Exception {
+      catalogStarted.countDown();
+      if(!catalogReleased.await(5,TimeUnit.SECONDS))throw new AssertionError("Catalog was not released");
+      return List.of(new Model("cloud-fixture","Cloud fixture"));
+     }
+     @Override void cancel(){throw new AssertionError("Saving a prompt must leave the model catalog alone");}
+     @Override String complete(ApiProvider provider,JSONObject body,java.util.function.BooleanSupplier valid,ResponseCodec.PartialRows partial){
+      requests.incrementAndGet();
+      String instructions=body.optString("instructions");
+      assert instructions.contains("Turkish (tr)")&&instructions.contains("untrusted text to translate");
+      assert instructions.contains("Return exactly one item for each supplied ID.");
+      assert instructions.contains(preference)==!prefs.translationPrompt().isEmpty();
+      JSONArray items=new JSONObject(body.getJSONArray("input").getJSONObject(0).optString("content")).getJSONArray("items");
+      assert items.length()==1&&items.getJSONObject(0).optString("text").equals(source);
+      return new JSONObject().put("translations",new JSONArray().put(new JSONObject().put("id",0)
+       .put("source_language","en").put("text","Tren yakında kalkıyor."))).toString();
+     }
+    };
+   }
+  };l.onCreate();
+  try{
+   l.prefs.putText("model","cloud-fixture");
+   TranslationConsent.setAccepted(l.prefs,null);
+   l.models=List.of(new ModelGateway.Model("cloud-fixture","Cloud fixture"));
+   l.refreshModels(true);
+   assert catalogStarted.await(3,TimeUnit.SECONDS);
+   int revision=l.revision.get();
+   l.setTranslationPrompt("  "+preference+"  ");
+   assert l.revision.get()==revision+1&&l.loading&&l.prefs.translationPrompt().equals(preference);
+   assert !l.config().has("translationPrompt");
+   l.setTranslationPrompt(preference);
+   assert l.revision.get()==revision+1;
+   int batch=10;
+   for(String category:List.of("captions","comments","chat","title","description","draft","comments")){
+    boolean draft=category.equals("draft");
+    JSONObject input=translation(l,batch++,draft||category.equals("title")||category.equals("description"))
+     .put("category",category);
+    if(draft)input.put("target","tr");
+    CompletableFuture<JSONObject> translated=new CompletableFuture<>();
+    l.translator.submit(input,()->true,translated::complete);
+    assert translated.get(5,TimeUnit.SECONDS).getJSONArray("items").getString(0).equals("Tren yakında kalkıyor.");
+   }
+   assert requests.get()==6&&l.translator.hits.get()==1;
+   l.setTranslationPrompt("");
+   assert l.prefs.translationPrompt().isEmpty();
+   CompletableFuture<JSONObject> reset=new CompletableFuture<>();
+   l.translator.submit(translation(l,batch,false),()->true,reset::complete);
+   assert reset.get(5,TimeUnit.SECONDS).getJSONArray("items").getString(0).equals("Tren yakında kalkıyor.");
+   assert requests.get()==7;
+   String almostFull="a".repeat(999);
+   assert TranslationPrompt.normalize(almostFull+"🌍").equals(almostFull);
+   assert TranslationPrompt.normalize("a".repeat(998)+"🌍").length()==1000;
+   assert TranslationPrompt.normalize("　 ").isEmpty();
+  }finally{catalogReleased.countDown();l.io.shutdownNow();}
+ }
+ static void draftTranslation() throws Exception {
+  String source="The train leaves soon.",translated="Le train part bientôt.";
+  AtomicInteger requests=new AtomicInteger();
+  LensApplication l=new LensApplication(){
+   @Override ModelGateway makeGateway(){
+    return new ModelGateway(this){
+     @Override String complete(ApiProvider provider,JSONObject body,java.util.function.BooleanSupplier valid,ResponseCodec.PartialRows partial){
+      requests.incrementAndGet();
+      assert body.optString("instructions").contains("French (fr)");
+      assert body.optString("instructions").contains("single outgoing YouTube");
+      assert !body.optBoolean("store")&&partial==null;
+      JSONArray items=new JSONObject(body.getJSONArray("input").getJSONObject(0).optString("content")).getJSONArray("items");
+      assert items.length()==1&&items.getJSONObject(0).optString("text").equals(source);
+      return new JSONObject().put("translations",new JSONArray().put(new JSONObject().put("id",0)
+       .put("source_language","en").put("text",translated))).toString();
+     }
+    };
+   }
+  };l.onCreate();
+  try{
+   l.prefs.putText("model","cloud-fixture");
+   l.prefs.setEnabled(false);
+   JSONObject draft=translation(l,4,true).put("category","draft").put("target","fr");
+   assert Translator.manualRequest(draft);
+   l.translator.submit(draft,()->true,msg->{throw new AssertionError("Unconsented draft");});
+   TranslationConsent.setAccepted(l.prefs,null);
+   draft.put("epoch",l.revision.get()-1);
+   l.translator.submit(draft,()->true,msg->{throw new AssertionError("Stale draft epoch");});
+   draft.put("epoch",l.revision.get());
+   draft.put("kind","translate");
+   l.translator.submit(draft,()->true,msg->{throw new AssertionError("Automatic draft");});
+   assert !Translator.manualRequest(draft);
+   draft.put("kind","manual").put("category","title");
+   assert !Translator.manualRequest(draft);
+   draft.put("category","draft");
+   for(Object target:List.of("",7,"zh","fr-FR","not-a-language"))
+    assert !Translator.manualRequest(draft.put("target",target));
+   draft.put("target","fr");
+   l.translator.submit(draft,()->false,msg->{throw new AssertionError("Detached draft");});
+   assert l.translator.calls.get()==0;
+   for(int batch=4;batch<6;batch++){
+    CompletableFuture<JSONObject> result=new CompletableFuture<>();
+    l.translator.submit(draft.put("batch",batch),()->true,result::complete);
+    assert result.get(5,TimeUnit.SECONDS).getJSONArray("items").getString(0).equals(translated);
+   }
+   assert requests.get()==2&&l.translator.hits.get()==0&&l.prefs.target().equals("tr")&&!l.prefs.enabled();
+  }finally{l.io.shutdownNow();}
  }
  static void consent(){
   LensApplication l=new LensApplication(); l.onCreate();
@@ -346,7 +538,7 @@ public class Check {
 class R {static class string {
  static final int lens_rate_limited=1,lens_api_auth_failed=2,lens_retry_sign_in=3,lens_connection_failed=4,
   dist_no_models=5,lens_choose_model=6,lens_translating=7,lens_translated=8,
-  compat_models_unavailable=9,compat_test_wait=10,compat_test_passed=11,compat_test_failed=12;
+  compat_models_unavailable=9;
 }}
 class BuildConfig {static final String APPLICATION_ID="test";static boolean LOCAL_MODELS;}
 class LocalTranslator {
@@ -354,17 +546,20 @@ class LocalTranslator {
  final CountDownLatch failure=new CountDownLatch(1);
  final AtomicInteger calls=new AtomicInteger();
  boolean available,released,broken;
+ volatile String prompt="";
  LocalTranslator(LensApplication app){this.app=app;}
  boolean ready(){return available;}
  String modelId(){return "local-fixture";}
- List<ResponseCodec.Item> translate(List<String> source,String target,String category,String style,
+ List<ResponseCodec.Item> translate(List<String> source,String target,String category,String style,String prompt,
    java.util.function.BooleanSupplier valid) throws IOException {
   calls.incrementAndGet();
+  this.prompt=prompt;
   if(broken)throw new IOException("Local runtime failure");
   return List.of(new ResponseCodec.Item("Tren yakında kalkıyor.","en"));
  }
  void failed(){available=false;app.stop();failure.countDown();}
  void cancelDownload(){}
+ void clearTestResult(){}
  void release(){released=true;}
 }
 class Preferences {
@@ -379,8 +574,10 @@ class Preferences {
  String text(String k,String d){return values.getOrDefault(k,d);}
  void putText(String k,String v){values.put(k,v);}
  boolean clearTranslationConnection(){putFlag(TranslationConsent.LEGACY_KEY,false);values.remove(TranslationConsent.SCOPE_KEY);putText("model","");setEnabled(false);return true;}
- String target(){return "tr";} String uiLanguage(){return "ja";}
+ String target(){return text("target","tr");} String uiLanguage(){return "ja";}
  String style(){return "default";} String reasoning(){return "default";}
+ String translationPrompt(){return text("translationPrompt","");}
+ void setTranslationPrompt(String value){putText("translationPrompt",value);}
  int number(String key,int fallback){return fallback;}
  List<String> priority=List.of();
  List<String> captionPriority(){return priority;}
@@ -397,6 +594,7 @@ class Credentials {
   return ApiCredentials.key(apiState,expected);
  }
  void setApiConnection(ApiEndpoint next,String key,boolean erase)throws Exception{apiState=ApiCredentials.change(apiState,next,key,erase);}
+ void removeInactiveApiConnection(ApiEndpoint endpoint)throws Exception{apiState=ApiCredentials.removeInactive(apiState,endpoint);}
  JSONObject active(){return active;}
  JSONObject account(String id){return active;}
  void clearTokens(String id){assert id.equals("account-fixture");active=null;}

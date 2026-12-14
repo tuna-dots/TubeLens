@@ -10,9 +10,11 @@
     <string name="compat_models_unavailable">โหลดรายการโมเดลไม่ได้ หาก API นี้ไม่มีรายการโมเดล ให้ป้อนรหัสโมเดลเอง</string>
     <string name="compat_test">ทดสอบการเชื่อมต่อและการแปล</string>
     <string name="compat_test_wait">กำลังทดสอบการแปล…</string>
-    <string name="compat_test_passed">โมเดลส่งคำแปลทดสอบที่ใช้ได้กลับมา</string>
+    <string name="compat_test_result">ภาษาที่คาดหวัง: %1$s\nข้อความต้นฉบับ: %2$s\nคำตอบจากโมเดล: %3$s\nตรวจสอบภาษาและความหมายของคำตอบ</string>
     <string name="compat_test_failed">ทดสอบการแปลไม่สำเร็จ ตรวจสอบ URL ของ API, คีย์, รหัสโมเดล และสิทธิ์การเข้าถึงของบัญชี</string>
     <string name="compat_test_notice">ส่งประโยคตัวอย่างหนึ่งประโยคไปยัง %1$s เพื่อให้ %2$s แปล การใช้ API อาจมีค่าบริการ</string>
     <string name="compat_use_chatgpt">สลับไปใช้ ChatGPT</string>
     <string name="compat_use_saved">ใช้การเชื่อมต่อ API ที่บันทึกไว้</string>
+    <string name="compat_erase_saved">ลบคีย์ API ที่บันทึกไว้</string>
+    <string name="compat_erase_saved_confirm">ลบคีย์ API ของ %1$s ที่บันทึกไว้จากอุปกรณ์นี้หรือไม่</string>
 </resources>

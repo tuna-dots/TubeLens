@@ -137,6 +137,7 @@ const services=[
 for(const service of services)test(`${service.provider} uses its own authenticated models and translation protocol`,async()=>{
   const {provider,keyPrefix,slug,header,modelUrl,url,list,result,prompt}=service;
   const key=keyPrefix+'a'.repeat(24),calls=[];
+  const translationPrompt='Use everyday phrasing.';
   const output=JSON.stringify({translations:[{id:1,text:'둘'},{id:0,text:'하나'}]});
   const engine=new Engine({...account(),connected:false,token(){assert.fail('OAuth must stay isolated');}},async(target,options)=>{
     calls.push(target);
@@ -151,6 +152,8 @@ for(const service of services)test(`${service.provider} uses its own authenticat
     assert.equal(options.body.includes(key),false);
     const body=JSON.parse(options.body);
     assert.deepEqual(JSON.parse(prompt(body)),{items:[{id:0,text:'First'},{id:1,text:'Second'}]});
+    const instructions=body.system??body.systemInstruction?.parts[0].text??body.messages[0].content;
+    assert.ok(instructions.includes(translationPrompt));
     if(provider==='openrouter')assert.deepEqual(body.provider,{allow_fallbacks:false});
     if(provider==='anthropic')assert.match(options.headers['anthropic-version'],/^\d{4}-\d\d-\d\d$/);
     return Response.json(result(provider==='xai'?'\x60\x60\x60json\n'+output+'\n\x60\x60\x60':output));
@@ -160,7 +163,7 @@ for(const service of services)test(`${service.provider} uses its own authenticat
   assert.equal(calls.length,0);
   const {models}=await engine.run(connect);
   assert.deepEqual(models.map(m=>m.slug),[slug]);
-  const req={...message,provider,model:slug};
+  const req={...message,provider,model:slug,translationPrompt};
   await assert.rejects(engine.run({...req,provider:'api'}),/signed_out/);
   await assert.rejects(engine.run({...req,model:'another-model'}),/invalid/);
   assert.deepEqual((await engine.run(req)).translations,['하나','둘']);
@@ -222,12 +225,37 @@ test('input bounds and trusted prompt metadata keep page content in the data fie
   assert.equal(request.input[0].role, 'user');
   assert.deepEqual(JSON.parse(request.input[0].content), {items: [{id: 0, text: injection}]});
   assert.doesNotThrow(() => payload({...message, kind: 'description', texts: ['a'.repeat(6000)]}, models));
+  const draft = payload({...message, kind: 'draft', target: 'ja', texts: [injection+'\nSecond line.']}, models);
+  assert.match(draft.instructions, /language ja only/);
+  assert.match(draft.instructions, /One outgoing YouTube comment, reply, or live chat draft/);
+  assert.match(draft.instructions, /Do not answer the author/);
+  assert.equal(draft.instructions.includes(injection), false);
+  assert.deepEqual(JSON.parse(draft.input[0].content), {items: [{id: 0, text: injection+'\nSecond line.'}]});
+  assert.doesNotThrow(() => payload({...message, kind: 'draft', texts: ['a'.repeat(6000)]}, models));
   for (const invalid of [
     {model: 'unlisted-model'}, {kind: 'settings'}, {target: 'xx'}, {texts: 'text'}, {texts: []},
     {texts: [' x ', '  ']}, {texts: ['a'.repeat(6001)]}, {texts: ['a'.repeat(3000), 'b'.repeat(3001)]},
-    {texts: Array(13).fill('a')}, {texts: [12]}, {kind: 'description'},
+    {texts: Array(13).fill('a')}, {texts: [12]}, {kind: 'description'}, {kind: 'draft'},
   ]) {
     assert.throws(() => payload({...message, ...invalid}, models), /^Error: invalid$/);
+  }
+});
+
+test('the saved translation preference guides each kind without replacing mandatory instructions',()=>{
+  const translationPrompt='Prefer common words.\nWrite conversationally.';
+  const texts=['Original text.'];
+  for(const kind of ['title','description','draft','captions','comments','chat']){
+    const req=payload({...message,kind,target:'ja',texts,translationPrompt},models);
+    assert.match(req.instructions,/language ja only/);
+    assert.match(req.instructions,/It may override default register and tone guidance while preserving the target language/);
+    assert.match(req.instructions,/Output only JSON/);
+    assert.ok(req.instructions.includes(translationPrompt));
+    assert.deepEqual(JSON.parse(req.input[0].content),{items:[{id:0,text:texts[0]}]});
+  }
+  assert.deepEqual(payload({...message,translationPrompt:'  '},models),payload(message,models));
+  assert.doesNotThrow(()=>payload({...message,translationPrompt:'🙂'.repeat(500)},models));
+  for(const invalid of [null,5,'🙂'.repeat(501)]){
+    assert.throws(()=>payload({...message,translationPrompt:invalid},models),/^Error: invalid$/);
   }
 });
 
@@ -322,7 +350,7 @@ test('engine maps service errors and invalidates finished work after cancellatio
     return new Promise(resolve => { resolveRequest = resolve; });
   });
   engine.models = models;
-  for (const [code, error] of [[429, 'quota'], [401, 'signed_out'], [403, 'permission'], [500, 'response']]) {
+  for (const [code, error] of [[429, 'quota'], [401, 'signed_out'], [500, 'response']]) {
     status = code;
     await assert.rejects(engine.run(message), new RegExp(error));
   }
@@ -334,6 +362,29 @@ test('engine maps service errors and invalidates finished work after cancellatio
   resolveRequest(new Response(fixtureStream([{id: 0, text: 'one'}, {id: 1, text: 'two'}])));
   await assert.rejects(live, /disabled/);
   assert.equal(engine.tasks.size, 0);
+  status = 403;
+  await assert.rejects(engine.run(message), /permission/);
+});
+
+test('leaving one video releases its slot immediately without cancelling another job or refunding RPM', async () => {
+  const work=[];
+  const engine=new Engine(account(),async (url,options)=>new Promise(resolve=>work.push({resolve,signal:options.signal})));
+  engine.models=models;
+  const run=id=>engine.run({...message,id,rpm:3});
+  const old=run(31), other=run(32);
+  await new Promise(resolve=>setImmediate(resolve));
+  await assert.rejects(run(33),/busy/);
+  await engine.run({type:'cancelTranslation',requestId:31});
+  assert.equal(work[0].signal.aborted,true);
+  assert.equal(work[1].signal.aborted,false);
+  const fresh=run(34);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(work.length,3);
+  for(const job of work)job.resolve(new Response(fixtureStream([{id:0,text:'하나'},{id:1,text:'둘'}])));
+  await assert.rejects(old,/disabled/);
+  for(const result of await Promise.all([fresh,other]))assert.deepEqual(result.translations,['하나','둘']);
+  assert.equal(engine.tasks.size,0);
+  await assert.rejects(run(35),/busy/);
 });
 
 test('cancel stops later progress from an in-flight stream', async () => {
@@ -359,10 +410,10 @@ test('cancel stops later progress from an in-flight stream', async () => {
   assert.deepEqual(seen, [[0, 'one']]);
 });
 
-test('single title and description requests retain final-only delivery', async () => {
+test('manual title, description and draft requests use final-only delivery', async () => {
   const engine = new Engine(account(), async () => new Response(fixtureStream([{id: 0, text: 'one'}])));
   engine.models = models;
-  for (const kind of ['title', 'description']) {
+  for (const kind of ['title', 'description', 'draft']) {
     assert.deepEqual(await engine.run({...message, kind, texts: ['First']}, undefined,
       () => assert.fail('Single items use final-only delivery')), {translations: ['one']});
   }

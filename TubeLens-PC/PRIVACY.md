@@ -4,12 +4,14 @@
 
 ## 한국어
 
-시행일 **2026-12-15** · TubeLens Desktop 0.1.17
+시행일 **2026-12-15** · TubeLens Desktop 0.1.21
 
 ### YouTube 이용과 번역
 
 - 브라우저가 YouTube 로그인, 페이지 로드와 재생을 처리합니다. Google과 YouTube는 검색, 재생, 댓글 작성 등 서비스 이용에 수반되는 정보를 받을 수 있습니다. 확장은 지원되는 YouTube 영상 페이지와 채팅에서 번역에 필요한 콘텐츠를 읽습니다. [Google 개인정보처리방침](https://policies.google.com/privacy?hl=ko)
 - 전송에 동의하고 영상 제목이나 설명 옆의 **번역**을 누르면 해당 문구를 보냅니다. 자동 번역은 처음에 꺼져 있습니다. 자동 생성 자막은 별도로 허용한 경우에만 번역 대상에 포함합니다. 출력 언어와 같은 자막은 전송하지 않습니다. 자동 번역을 켠 항목에서는 자막의 현재 구간과 앞으로 최대 약 60초, 화면에 보이는 댓글·답글 또는 실시간 채팅 메시지를 보낼 수 있습니다. **스크롤하기 전에 아래 댓글 최대 6개 미리 번역**을 켜면 열린 댓글창의 화면 바로 아래에서 이미 불러온 댓글도 최대 6개까지 보낼 수 있습니다. 이 옵션은 기본값이 꺼짐이며, 화면에 일부만 보이는 긴 댓글은 해당 댓글에 이미 불러온 본문 전체를 나누어 보낼 수 있습니다. 숨겨진 답글이나 닫힌 댓글창은 제외합니다.
+- 번역 프롬프트는 기기에 저장됩니다. 클라우드 번역을 선택하면 저장한 지침도 번역 요청과 함께 해당 서비스로 전송됩니다. 연결을 바꿔도 유지되므로 비밀 정보나 개인정보를 입력하지 마세요. 설정에서 지침을 삭제할 수 있습니다.
+- 초안 번역은 댓글·답글·실시간 채팅 입력란의 **번역** 창에서 언어를 고르고 **번역**을 눌렀을 때만 요청합니다. 현재 초안과 번역에 필요한 설정을 연결 프로그램에 전달합니다. 클라우드 모드에서는 동의한 서비스로 전송되고, Ollama 모드에서는 이 기기에서 처리됩니다. TubeLens는 사용자를 대신해 게시하지 않습니다.
 - 흔한 이메일 주소, 전화번호, API 키 패턴이 감지된 댓글·채팅 메시지는 자동 번역에서 제외됩니다. 다른 형식의 연락처, 이름, 링크나 그 밖의 개인정보는 원문에 포함되어 전송될 수 있습니다. 민감한 정보나 아동의 개인정보가 들어간 문구는 번역하지 말고, 그런 내용이 나타날 수 있는 영상에서는 자동 번역을 끄세요.
 - 확장은 텍스트, 번역 지침, 대상 언어와 선택한 모델을 로컬 연결 프로그램에 전달합니다. YouTube 쿠키, 로그인 정보, 자막 요청 헤더, 시청 기록과 영상·음성은 번역 요청에서 제외합니다.
 - ChatGPT나 개인 API 키로 클라우드 번역을 선택하면 연결 프로그램이 동의한 서비스의 HTTPS 주소로 요청을 보냅니다. 모델 조회와 번역은 ChatGPT 접근 토큰 또는 선택한 공급자의 API 키로 인증합니다. OpenAI 번역은 `store: false`로 요청합니다. 서비스는 IP 주소 등 접속 정보를 받을 수 있으며 처리와 보존에는 해당 정책과 계정 설정이 적용됩니다. OpenRouter를 선택하면 OpenRouter가 선택한 모델을 호스팅하는 서비스에 번역 텍스트를 전달합니다. [OpenAI](https://openai.com/ko-KR/policies/kr-privacy-policy/) · [Anthropic](https://www.anthropic.com/legal/privacy) · [Gemini API](https://ai.google.dev/gemini-api/terms) · [xAI](https://x.ai/legal/privacy-policy) · [OpenRouter](https://openrouter.ai/privacy)
@@ -43,12 +45,14 @@
 
 ## English
 
-Effective date **2026-12-15** · TubeLens Desktop 0.1.17
+Effective date **2026-12-15** · TubeLens Desktop 0.1.21
 
 ### Using YouTube and translation
 
 - Your browser handles YouTube sign-in, page loads and playback. Google and YouTube can receive information from searches, playback, comments and other use of their services. The extension reads content for translation on supported video and chat pages. [Google Privacy Policy](https://policies.google.com/privacy)
 - After you consent, choosing **Translate** beside a video title or description sends that text. Automatic translation starts off. Auto-generated captions are eligible only if you allow them. Captions in the target language are not sent. When you enable translation for a category, TubeLens can send captions from the current position and up to about 60 seconds ahead, visible comments and replies, or visible live chat messages. If you enable **Pretranslate up to 6 comments below the screen**, it can also send up to 6 already-loaded comments just below the visible area of the open comments pane. The option is off by default and skips hidden replies and closed panels. For a visible collapsed comment, the full loaded text may be sent in parts.
+- The translation prompt is stored on this device. Cloud translations send it with the text to your selected provider. It stays in effect when you change providers. Keep secrets and personal details out of the prompt. You can clear it in Settings.
+- Draft translation runs only when you choose a language and select **Translate** in the comment, reply, or live chat draft dialog. TubeLens passes the current draft and translation settings to the local helper. In cloud mode, the helper sends the request to the service you consented to use. In Ollama mode, it is processed on this computer. TubeLens does not post on your behalf.
 - Automatic translation skips comment and chat messages when it detects common email address, phone number or API key patterns. Other contact formats, names, links and personal information in the source text can still be sent. Avoid translating sensitive information or children's personal information. Turn off automatic translation where that material could appear.
 - The extension passes text, translation instructions, the target language and the selected model to the local helper. Translation requests exclude YouTube cookies, sign-in details, caption request headers, watch history and video or audio.
 - If you choose cloud translation with ChatGPT or a personal API key, the helper sends requests over HTTPS to the service you consented to use. The helper authenticates model listing and translation requests with a ChatGPT access token or the selected provider’s API key. OpenAI translation requests specify `store: false`. Services can receive connection data such as your IP address. Each service’s policies and your account settings govern processing and retention. If you select OpenRouter, it sends translation text to a service that hosts the selected model. [OpenAI](https://openai.com/policies/row-privacy-policy/) · [Anthropic](https://www.anthropic.com/legal/privacy) · [Gemini API](https://ai.google.dev/gemini-api/terms) · [xAI](https://x.ai/legal/privacy-policy) · [OpenRouter](https://openrouter.ai/privacy)

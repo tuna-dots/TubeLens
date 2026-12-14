@@ -117,4 +117,12 @@
     <string name="lens_display_order">Порядок отображения перевода</string>
     <string name="lens_translation_first">Сначала перевод</string>
     <string name="lens_original_first">Сначала оригинал</string>
+    <string name="lens_prompt_tab">Инструкции для перевода</string>
+    <string name="lens_prompt_field">Настройки стиля перевода</string>
+    <string name="lens_prompt_help">Задайте формулировки, тон или предпочтительные термины для всех переводов. Чтобы отключить инструкции, оставьте поле пустым. Не более %1$d символов.</string>
+    <string name="lens_prompt_example">Например, используйте вежливый тон и сохраняйте оригинальные названия продуктов.</string>
+    <string name="lens_prompt_privacy">При онлайн-переводе эти инструкции передаются выбранному сервису. Не вводите пароли, ключи API и другие конфиденциальные данные.</string>
+    <string name="lens_prompt_save">Сохранить инструкции</string>
+    <string name="lens_prompt_reset">Сбросить инструкции</string>
+    <string name="lens_prompt_saved">Инструкции для перевода сохранены.</string>
 </resources>

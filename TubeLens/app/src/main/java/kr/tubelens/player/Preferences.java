@@ -8,6 +8,7 @@ import java.util.*;
 public final class Preferences {
     static final String ALLOW_AUTO_CAPTIONS="allowAutoCaptions";
     static final String ORIGINAL_FIRST="originalFirst";
+    private static final String TRANSLATION_PROMPT="translationPrompt";
     private static final String CAPTION_PRIORITY="captionPriority";
     final SharedPreferences store;
     public Preferences(Context c){store=c.getSharedPreferences("settings",Context.MODE_PRIVATE);}
@@ -46,6 +47,13 @@ public final class Preferences {
         return LanguageRules.deviceDefault(locale==null?Locale.getDefault():locale);
     }
     public String style(){return text("style","default");}
+    String translationPrompt(){return TranslationPrompt.normalize(text(TRANSLATION_PROMPT,""));}
+    void setTranslationPrompt(String value){
+        SharedPreferences.Editor edit=store.edit();
+        if(value.isEmpty())edit.remove(TRANSLATION_PROMPT);
+        else edit.putString(TRANSLATION_PROMPT,value);
+        edit.apply();
+    }
     public String reasoning(){return text("reasoning","default");}
     public String identity(){return model()+"|"+target()+"|"+style()+"|"+reasoning();}
 }

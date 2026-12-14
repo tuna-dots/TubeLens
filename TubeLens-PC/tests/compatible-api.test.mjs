@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
+import {EventEmitter} from 'node:events';
 import {mkdtemp,readFile,readdir,rmdir,unlink,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {Readable} from 'node:stream';
+import {brotliCompressSync,deflateSync,gzipSync} from 'node:zlib';
 import test from 'node:test';
 import {createApiVault} from '../native/api-vault.mjs';
-import {compatibleBaseUrl,publicLookup} from '../native/compatible-api.mjs';
+import {compatibleBaseUrl,publicLookup,requestCustomApi} from '../native/compatible-api.mjs';
 import {Engine} from '../native/engine.mjs';
 
 const key='fixture-key+/=';
@@ -17,6 +20,7 @@ const consent={...scope,consent:true};
 const available={models:[{slug:model,name:model}]};
 const profile=randomUUID();
 const samples=['오늘은 날씨가 맑아요.'];
+const translationPrompt='Use the audience’s preferred terms.';
 const makeEngine=(transport,vault)=>new Engine({connected:false},transport,undefined,{vault,profile});
 const completion=text=>Response.json({choices:[{finish_reason:'stop',message:{
   content:'<think>Internal notes</think>\n'+JSON.stringify({translations:[{id:0,text}]})
@@ -32,6 +36,7 @@ const tested=async (url,options,expected=baseUrl)=>{
   assert.deepEqual(body.thinking,expected==='https://api.deepseek.com'?{type:'disabled'}:undefined);
   assert.equal(JSON.parse(body.messages[1].content).items[0].text,'The weather is clear today.');
   assert.ok(body.messages[0].content.includes('language ko'));
+  assert.ok(!body.messages[0].content.includes(translationPrompt));
   return completion(samples[0]);
 };
 
@@ -71,14 +76,21 @@ test('fixed presets discover models at their own HTTPS API roots',async()=>{
         null,{id:model},{id:model},{id:'legacy-whisper-1'},{id:'image',output_modalities:['image']},
         {id:'broken\n'}
       ]});
+      if(JSON.parse(options.body).messages[0].content.includes(translationPrompt)){
+        assert.equal(url,base+'/chat/completions');
+        assert.equal(JSON.parse(JSON.parse(options.body).messages[1].content).items[0].text,'A comment.');
+        return completion('댓글입니다.');
+      }
       return tested(url,options,base);
     });
     await assert.rejects(engine.run({type:'apiConnect',provider,key}),{message:'consent'});
     await assert.rejects(engine.run({type:'apiConnect',provider,key,baseUrl,consent:true}),{message:'invalid'});
     assert.deepEqual(calls,[]);
-    assert.deepEqual(await engine.run({type:'apiConnect',provider,key,consent:true}),available);
-    assert.deepEqual(await engine.run({type:'apiTest',provider,model,consent:true}),{translations:samples});
-    assert.deepEqual(calls,[base+'/models',base+'/chat/completions']);
+    assert.deepEqual(await engine.run({type:'apiConnect',provider,key,consent:true}),{...available,auth:'unverified'});
+    assert.deepEqual(await engine.run({type:'apiTest',provider,model,consent:true,translationPrompt}),{translations:samples});
+    assert.deepEqual(await engine.run({type:'translate',provider,model,kind:'comments',target:'ko',
+      texts:['A comment.'],translationPrompt}),{translations:['댓글입니다.']});
+    assert.deepEqual(calls,[base+'/models',base+'/chat/completions',base+'/chat/completions']);
   }
 });
 
@@ -94,8 +106,8 @@ test('automatic discovery failure leaves a manual model available after its test
   assert.deepEqual(await engine.run({...consent,type:'apiTest',model,key,texts:['private page text']}),
     {translations:samples});
   await assert.rejects(engine.run({...scope,type:'models'}),{message:'signed_out'});
-  assert.deepEqual(await engine.run({...consent,type:'apiConnect',key,model}),available);
-  assert.deepEqual(await engine.run({...scope,type:'models'}),available);
+  assert.deepEqual(await engine.run({...consent,type:'apiConnect',key,model}),{...available,auth:'verified'});
+  assert.deepEqual(await engine.run({...scope,type:'models'}),{...available,auth:'verified'});
   assert.deepEqual(calls,[baseUrl+'/models',baseUrl+'/chat/completions',baseUrl+'/chat/completions']);
 });
 
@@ -171,7 +183,7 @@ test('compatible sessions do not save redirects or replace the working key after
   await assert.rejects(engine.run({...consent,type:'apiConnect',key:'redirect-key'}),{message:'response'});
   assert.equal(records.size,0);
   await engine.run({...consent,type:'apiConnect',key,model});
-  await assert.rejects(engine.run({...consent,type:'apiConnect',model,key:'denied-key'}),{message:'signed_out'});
+  await assert.rejects(engine.run({...consent,type:'apiConnect',model,key:'denied-key'}),{message:'key_rejected'});
   assert.deepEqual(await engine.run({...consent,type:'apiTest',model}),{translations:samples});
   assert.equal([...records.values()][0].key,key);
 });
@@ -185,7 +197,7 @@ test('Windows credentials bind both the key and manual model to the exact endpoi
   const encrypted=await readFile(join(storage,first));
   assert.equal(encrypted.includes(Buffer.from(key)),false);
   assert.equal(encrypted.includes(Buffer.from(model)),false);
-  assert.deepEqual(await makeEngine(open,createApiVault(dir)).run({...scope,type:'models'}),available);
+  assert.deepEqual(await makeEngine(open,createApiVault(dir)).run({...scope,type:'models'}),{...available,auth:'unverified'});
   await assert.rejects(makeEngine(open,vault).run({...scope,baseUrl:alternate,type:'models'}),{message:'signed_out'});
   await vault.write(profile,'custom','other-key',alternate,'other-model');
   const second=(await readdir(storage)).find(name=>name!==first);
@@ -204,4 +216,79 @@ test('a preset and custom provider do not share credentials at the same endpoint
   assert.deepEqual(await vault.read(profile,'deepseek',endpoint),{key,model});
   await vault.erase(profile,'custom',endpoint);
   assert.deepEqual(await vault.read(profile,'deepseek',endpoint),{key,model});
+});
+
+test('public model discovery never establishes translation access, and 401 and 403 stay distinct',async()=>{
+  const calls=[];
+  const engine=makeEngine(async(url,options)=>{
+    calls.push([url,options.headers.Authorization]);
+    if(url.endsWith('/models'))return Response.json({data:[{id:model}]});
+    if(options.headers.Authorization==='Bearer '+key)return new Response(null,{status:401});
+    if(options.headers.Authorization==='Bearer limited-key')return new Response(null,{status:403});
+    return completion(samples[0]);
+  });
+  const connect={...consent,type:'apiConnect'};
+  const test={...consent,type:'apiTest',model,target:'ko'};
+  assert.deepEqual(await engine.run({...connect,key}),{...available,auth:'unverified'});
+  assert.deepEqual(calls,[[baseUrl+'/models','Bearer '+key]]);
+  await assert.rejects(engine.run(test),{message:'key_rejected'});
+  await assert.rejects(engine.run({...scope,type:'models'}),{message:'key_rejected'});
+  assert.equal(calls.length,2);
+  assert.deepEqual(await engine.run({...connect,key:'limited-key'}),{...available,auth:'unverified'});
+  await assert.rejects(engine.run(test),{message:'permission'});
+  assert.deepEqual(await engine.run({...scope,type:'models'}),{...available,auth:'unverified'});
+  assert.deepEqual(await engine.run({...connect,key:'working-key',model,target:'ko'}),{...available,auth:'verified'});
+});
+
+test('regular requests and both paid sample paths share the configured minute budget',async()=>{
+  const calls=[];
+  const transport=async(url,options)=>{
+    calls.push(url);
+    if(!options.body)return Response.json({data:[{id:model}]});
+    return completion(samples[0]);
+  };
+  const connect={...consent,type:'apiConnect',key};
+  const test={...consent,type:'apiTest',model,target:'ko',rpm:1};
+  const manual={...connect,model,target:'ko',rpm:1};
+  const translate={...scope,type:'translate',kind:'title',texts:['Page source'],model,target:'ko',rpm:1};
+  const engine=makeEngine(transport);
+  await engine.run(connect);
+  await engine.run(translate);
+  await assert.rejects(engine.run(translate),{message:'busy'});
+  await assert.rejects(engine.run(test),{message:'busy'});
+  await assert.rejects(engine.run(manual),{message:'busy'});
+  assert.deepEqual(calls,[baseUrl+'/models',baseUrl+'/chat/completions']);
+  calls.length=0;
+  const fromManual=makeEngine(transport);
+  await fromManual.run(manual);
+  await assert.rejects(fromManual.run(manual),{message:'busy'});
+  await assert.rejects(fromManual.run(test),{message:'busy'});
+  await assert.rejects(fromManual.run(translate),{message:'busy'});
+  assert.deepEqual(calls,[baseUrl+'/chat/completions']);
+});
+
+test('the custom HTTPS transport requests identity and bounds decompressed model lists',async()=>{
+  const mock=encoding=>(url,options,callback)=>{
+    assert.equal(url,baseUrl+'/models');
+    assert.equal(options.headers['Accept-Encoding'],'identity');
+    const req=new EventEmitter();
+    req.end=()=>{
+      const response=Readable.from([encoding.body]);
+      response.statusCode=200;
+      response.headers={'content-encoding':encoding.name};
+      callback(response);
+    };
+    return req;
+  };
+  const plain=Buffer.from(JSON.stringify({data:[{id:model}]}));
+  for(const [name,body] of [
+    ['identity',plain],['gzip',gzipSync(plain)],['deflate',deflateSync(plain)],['br',brotliCompressSync(plain)]
+  ]){
+    const engine=makeEngine((url,options)=>requestCustomApi(url,options,mock({name,body})));
+    assert.deepEqual(await engine.run({...consent,type:'apiConnect',key}),{...available,auth:'unverified'});
+  }
+  const oversized=gzipSync(Buffer.concat([plain,Buffer.alloc(4*1024*1024,32)]));
+  assert.ok(oversized.length<10000);
+  const engine=makeEngine((url,options)=>requestCustomApi(url,options,mock({name:'gzip',body:oversized})));
+  await assert.rejects(engine.run({...consent,type:'apiConnect',key}),{message:'models_unavailable'});
 });

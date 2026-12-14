@@ -9,6 +9,28 @@ document.documentElement.dir=language==='ar'?'rtl':'ltr';
 const el=id=>document.getElementById(id);
 el('version').textContent='Desktop · '+extApi.runtime.getManifest().version;
 for(const node of document.querySelectorAll('[data-key]'))node.textContent=ui[node.dataset.key];
+const settingsTabs=['settingsTab','promptTab'].map(el);
+function selectSettingsTab(selected){
+ for(const tab of settingsTabs){
+   const active=tab===selected;
+   tab.setAttribute('aria-selected',String(active));
+   tab.tabIndex=active?0:-1;
+   el(tab===settingsTabs[0]?'settingsPanel':'promptPanel').hidden=!active;
+ }
+}
+for(const [index,tab] of settingsTabs.entries()){
+ tab.onclick=()=>selectSettingsTab(tab);
+ tab.onkeydown=event=>{
+   let next;
+   if(event.key==='Home')next=settingsTabs[0];
+   if(event.key==='End')next=settingsTabs.at(-1);
+   if(event.key==='ArrowLeft'||event.key==='ArrowRight')next=settingsTabs[1-index];
+   if(!next)return;
+   event.preventDefault();
+   selectSettingsTab(next);
+   next.focus();
+ };
+}
 if(typeof ui.sponsorUrl==='string'&&/^https:\/\/github\.com\/sponsors\/[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(ui.sponsorUrl)&&typeof ui.support==='string'&&ui.support.trim()){
  const sponsor=el('sponsor');
  sponsor.href=ui.sponsorUrl;
@@ -34,14 +56,31 @@ const report=message=>{
  el('apiReport').textContent=message||'';
  el('apiReport').hidden=!message;
 };
-const testNotice=(base,model)=>ui.compat_test_notice.replace('%1$s',base).replace('%2$s',model);
-const show=key=>{el('status').textContent=key==='signed_out'?'':ui[key]||ui.failed;};
-let state,connected=false,attempt=0,working=false,switching=false;
+const testNotice=(base,model,target)=>
+ ui.compat_test_notice.replace('%1$s',()=>base).replace('%2$s',()=>model)+' '+ui.target+' · '+targets[target];
+let state,connected=false,auth='',models=[],attempt=0,working=false,switching=false,selectionWrites=0;
+let status='signed_out';
+const modelBlocked=()=>state?.blockedModels.includes(state.model);
+function renderStatus(){
+ const key=connected&&modelBlocked()?'permission':status;
+ el('status').textContent=key==='signed_out'?'':ui[key]||ui.failed;
+}
+const show=key=>{status=key;renderStatus();};
 const scope=()=>({provider:state.provider,binding:state.binding});
 const sameScope=value=>value.provider===state.provider&&value.binding===state.binding;
-const save=patch=>extApi.runtime.sendMessage({type:'saveSettings',...scope(),patch});
+async function save(patch,expectedModel){
+ const previous=state;
+ const result=await extApi.runtime.sendMessage({type:'saveSettings',...scope(),patch,
+   ...(expectedModel===undefined?{}:{expectedModel})});
+ // The acknowledgement can arrive before storage.onChanged. Never roll
+ // back an intervening change from a second settings page.
+ if(result.ok&&state===previous)state={...previous,...patch};
+ return result;
+}
 const readCaptionPriority=value=>Array.isArray(value)
   ? [...new Set(value.filter(code=>typeof code==='string'&&Object.hasOwn(targets,code)))] : [];
+const promptLimit=1000;
+const cleanPrompt=value=>value.replace(/\r\n?/g,'\n').trim();
 function readSettings(settings={}){
  const provider=providers.has(settings.provider)?settings.provider:'chatgpt';
  const binding=Number.isSafeInteger(settings.binding)?settings.binding:0;
@@ -49,10 +88,42 @@ function readSettings(settings={}){
    (!settings.consentProvider&&!binding&&['chatgpt','api'].includes(provider)));
  return {provider,binding,consent,baseUrl:provider==='custom'&&consent?customBase(settings.baseUrl):'',rpm:Number.isInteger(settings.rpm)&&settings.rpm>=1&&settings.rpm<=60?settings.rpm:12,enabled:consent&&settings.enabled===true,
    model:consent&&typeof settings.model==='string'?settings.model:'',
+   blockedModels:consent&&Array.isArray(settings.blockedModels)?settings.blockedModels:[],
    captions:settings.captions!==false,comments:settings.comments===true,commentAhead:settings.commentAhead===true,chat:settings.chat===true,dual:settings.dual!==false,
    displayOrder:settings.displayOrder==='original-first'?'original-first':'translation-first',
    target:Object.hasOwn(targets,settings.target)?settings.target:language,
+   translationPrompt:typeof settings.translationPrompt==='string'&&settings.translationPrompt.length<=promptLimit
+     ?cleanPrompt(settings.translationPrompt):'',
    captionPriority:readCaptionPriority(settings.captionPriority),allowAutoCaptions:settings.allowAutoCaptions===true};
+}
+let displayedPrompt='',promptSaving=false;
+function renderTranslationPrompt(){
+ const field=el('translationPrompt');
+ if(field.value===displayedPrompt&&displayedPrompt!==state.translationPrompt)field.value=state.translationPrompt;
+ displayedPrompt=state.translationPrompt;
+ field.disabled=false;
+ field.readOnly=promptSaving;
+ el('promptCount').textContent=field.value.length+' / '+promptLimit;
+ el('savePrompt').disabled=promptSaving||field.value.length>promptLimit||cleanPrompt(field.value)===displayedPrompt;
+ el('resetPrompt').disabled=promptSaving||(!field.value&&!displayedPrompt);
+}
+async function saveTranslationPrompt(reset){
+ const button=el(reset?'resetPrompt':'savePrompt');
+ if(button.disabled)return;
+ const field=el('translationPrompt');
+ const value=reset?'':cleanPrompt(field.value);
+ const focused=document.activeElement===button;
+ const status=el('promptStatus');
+ promptSaving=true;
+ status.textContent='';
+ renderTranslationPrompt();
+ const result=value===state.translationPrompt?{ok:true}
+   :await save({translationPrompt:value}).catch(()=>({ok:false}));
+ promptSaving=false;
+ if(result.ok)field.value=state.translationPrompt;
+ status.textContent=ui[result.ok?(value?'promptSaved':'promptOff'):'promptFailed'];
+ renderTranslationPrompt();
+ if(focused&&(document.activeElement===button||document.activeElement===document.body))field.focus();
 }
 let renderedPriority,prioritySaving=false;
 async function saveCaptionPriority(captionPriority,origin,focusAfter){
@@ -62,8 +133,7 @@ async function saveCaptionPriority(captionPriority,origin,focusAfter){
  prioritySaving=true;
  const result=await save({captionPriority}).catch(()=>({error:'host'}));
  prioritySaving=false;
- if(result.ok&&sameScope(before))state.captionPriority=captionPriority;
- else if(!result.ok)show(result.error);
+ if(!result.ok&&sameScope(before))show(result.error);
  renderCaptionPriority();
  if(focused&&(document.activeElement===origin||document.activeElement===document.body)){
    const next=focusAfter();
@@ -207,18 +277,16 @@ async function localRequest(type='localInfo',slug){
  download=result.download;
  if(type==='localInfo'){
    localInfo=result;
-   const models=result.models;
+   models=result.models;
    connected=!!models.length&&!result.issue&&state.consent;
-   el('model').replaceChildren(new Option('—',''),...models.map(m=>new Option(m.name,m.slug)));
    if(connected){
      const preferred=installChoice||state.model;
      const suggested=models.find(m=>m.slug===result.hardware.recommended);
      const next=models.some(m=>m.slug===preferred)?preferred:preferred?'':suggested?.slug||(models.length===1?models[0].slug:'');
      if(next!==state.model){
-       const saved=await save({model:next}).catch(()=>({}));
+       const saved=await save({model:next},state.model).catch(()=>({error:'host'}));
        if(token!==localAttempt||!sameScope(message))return;
-       if(saved.ok)state.model=next;
-       else{connected=false;show('host');}
+       if(!saved.ok&&saved.error!=='sample_changed'){connected=false;show(saved.error);}
      }
    }
    if(download?.state!=='running')installChoice=undefined;
@@ -232,6 +300,23 @@ async function localRequest(type='localInfo',slug){
    el('downloadStatus').textContent=ui.localPending+' · '+download.slug+' · '+download.progress+'%';
    el('downloadProgress').value=download.progress;
  }else render();
+}
+let renderedModels,renderedExtra;
+function renderModels(){
+ const extra=state.model&&!models.some(model=>model.slug===state.model)?state.model:'';
+ if(models!==renderedModels||extra!==renderedExtra){
+   const options=models.map(m=>new Option(m.name,m.slug));
+   if(extra)options.push(new Option(extra,extra));
+   el('model').replaceChildren(new Option('—',''),...options);
+   renderedModels=models;
+   renderedExtra=extra;
+ }
+ el('model').value=state.model;
+}
+function clearConnection(){
+ connected=false;
+ auth='';
+ models=[];
 }
 function render(){
  const local=state.provider==='local',api=!local&&state.provider!=='chatgpt';
@@ -247,12 +332,14 @@ function render(){
  const manual=el('manualModel').value.trim();
  el('manualPanel').hidden=!service||connected;
  el('manualModel').disabled=working||connected;
- el('manualHelp').textContent=manual?(compatibleModel(manual)?testNotice(base,manual):ui.compat_model_invalid):ui.modelsAuto;
+ el('manualHelp').textContent=manual?(compatibleModel(manual)?testNotice(base,manual,state.target):ui.compat_model_invalid):ui.modelsAuto;
  el('apiProbe').hidden=!service||!connected;
- el('testCost').textContent=state.model?testNotice(base,state.model):'';
- el('apiTest').disabled=working||!connected||!state.model;
+ const selected=models.some(model=>model.slug===state.model);
+ el('testCost').textContent=selected?testNotice(base,state.model,state.target):'';
+ el('apiTest').disabled=working||selectionWrites>0||!connected||!selected;
  el('useKey').textContent=service&&manual?ui.compat_test:ui.connect;
- const available=state.consent&&connected&&!!state.model;
+ const available=state.consent&&connected&&selected&&!modelBlocked();
+ renderStatus();
  for(const k of checks)el(k).checked=state[k]===true;
  el('provider').value=state.provider;
  el('provider').disabled=working;
@@ -264,7 +351,8 @@ function render(){
  el('displayOrder').disabled=working||!state.dual;
  el('captionSource').disabled=working;
  renderCaptionPriority();
- el('model').value=state.model;
+ renderTranslationPrompt();
+ renderModels();
  el('notice').textContent=local?ui.localNotice:ui.notice.replace('OpenAI',recipient);
  el('consentText').textContent=local?ui.localConsent:ui.consent.replace('OpenAI',recipient);
  renderLocal();
@@ -285,11 +373,12 @@ function render(){
  link.hidden=!keyPage;
  el('key').disabled=working||!api||connected;
  el('login').disabled=api||local||!state.consent||working||connected;
- el('useKey').disabled=!!(service&&manual&&!compatibleModel(manual))||!api||!state.consent||working||connected||!el('key').value.trim();
+ el('useKey').disabled=!!(service&&manual&&!compatibleModel(manual))||!api||!state.consent||working||
+   selectionWrites>0||connected||!el('key').value.trim();
  el('logout').disabled=!state.consent||local&&working;
  el('logout').textContent=local?ui.localDisconnect:api?ui.erase:ui.logout;
  el('consent').disabled=working||custom&&!base;
- el('reload').disabled=working||!local&&(!state.consent||!connected);
+ el('reload').disabled=working||!local&&!state.consent;
  el('model').disabled=!connected||working;
  const autoStatus=el('autoStatus');
  const autoState=!state.enabled?'off':available?'on':'paused';
@@ -303,14 +392,23 @@ function render(){
 }
 async function request(type,choice){
  if(type==='models'&&state.provider==='local')return localRequest();
+ if((type==='apiTest'||type==='apiConnect')&&(working||selectionWrites))return;
  if(type==='switchProvider'||type==='logout')resetLocal();
  const msg={type,...scope()};
  report('');
  if(state.provider==='custom'&&(type==='apiConnect'||type==='apiTest'))msg.baseUrl=state.baseUrl;
+ if(type==='apiTest'){
+   if(el('apiTest').disabled)return;
+   Object.assign(msg,{model:state.model,target:state.target});
+ }
  if(type==='apiConnect'){
    if(state.provider==='chatgpt'||!state.consent)return;
    msg.key=el('key').value.trim();
-   if(compatibleServices.has(state.provider)&&el('manualModel').value.trim())msg.model=el('manualModel').value.trim();
+   const model=el('manualModel').value.trim();
+   if(compatibleServices.has(state.provider)&&model){
+     if(!compatibleModel(model))return;
+     Object.assign(msg,{model,target:state.target,selectedModel:state.model});
+   }
  }
  if(type==='switchProvider')msg.choice=choice;
  const n=++attempt;
@@ -330,7 +428,20 @@ async function request(type,choice){
  if(!transition&&!sameScope(msg)){render();return;}
  if(type==='apiTest'){
    const sample=result.translations?.[0];
-   report(result.ok&&typeof sample==='string'&&sample.trim()?ui.compat_test_passed+' '+sample.slice(0,300):ui.compat_test_failed);
+   const success=result.ok&&typeof sample==='string'&&sample.trim();
+   if(result.error==='key_rejected'||result.error==='signed_out'){
+     connected=false;
+     auth=result.error;
+     show(auth==='key_rejected'?auth:'failed');
+     report('');
+   }else if(msg.model===state.model&&msg.target===state.target&&(success||result.error==='permission')){
+     if(success){auth='verified';show('ready');}
+     if(!success)report('');
+   }
+   if(result.error==='sample_changed'||msg.model===state.model&&msg.target===state.target&&
+      !['key_rejected','signed_out','permission'].includes(result.error)){
+     report(success?ui.compat_test_passed+' '+sample.slice(0,300):ui[result.error]||ui.compat_test_failed);
+   }
    render();return;
  }
  if(transition){
@@ -341,31 +452,31 @@ async function request(type,choice){
        render();
        return;
      }
-     state=next;
-     connected=false;
-     el('model').replaceChildren();
+     if(!sameScope(next))state=next;
+     clearConnection();
    }
    show(result.ok?'signed_out':result.error);
    if(result.settings&&state.provider==='local')return localRequest();
    if(result.ok&&type==='switchProvider'&&state.consent)return request('models');
  }else if(result.ok&&result.models?.length){
    connected=true;
+   models=result.models;
+   auth=result.auth||'';
    const legacy=['chatgpt','api'].includes(state.provider);
-   el('model').replaceChildren(new Option('—',''),...result.models.map(m=>new Option(m.name,m.slug)));
-   const preferred=msg.model||state.model;
-   const model=result.models.some(m=>m.slug===preferred)?preferred:legacy?result.models[0].slug:'';
-   if(msg.model)report(ui.compat_test_passed);
+   const manual=msg.model&&msg.selectedModel===state.model&&msg.target===state.target;
+   const model=manual?msg.model:legacy&&!models.some(item=>item.slug===state.model)?models[0].slug:state.model;
    el('manualModel').value='';
-   if(model!==state.model){
-     await save({model}).catch(()=>{});
+   let saved;
+   if(model!==state.model&&models.some(item=>item.slug===model)){
+     saved=await save({model},state.model).catch(()=>({error:'host'}));
      if(n!==attempt||!sameScope(msg))return;
-     state.model=model;
    }
-   show('ready');
+   if(manual&&(!saved||saved.ok))report(ui.compat_test_passed);
+   show(auth==='unverified'?'models_unverified':'ready');
  }else{
    connected=false;
-   if(state.provider!=='chatgpt'&&state.enabled){state.enabled=false;await save({enabled:false});}
-   if(compatibleServices.has(state.provider)&&type==='apiConnect'){
+   if(result.error==='key_rejected')auth=result.error;
+   if(compatibleServices.has(state.provider)&&type==='apiConnect'&&!['key_rejected','permission'].includes(result.error)){
      report(result.error==='models_unavailable'?ui.compat_models_unavailable:ui[result.error]||ui.compat_test_failed);
    }
    show(type==='apiConnect'&&result.error==='signed_out'?'failed':result.error);
@@ -456,24 +567,14 @@ async function start(){
    if(!changes.settings)return;
    const next=readSettings(changes.settings.newValue);
    if(sameScope(next)){
-     state.target=next.target;
-     state.rpm=next.rpm;
-     el('rpm').value=String(next.rpm);
-     state.dual=next.dual;
-     state.displayOrder=next.displayOrder;
-     state.captionPriority=next.captionPriority;
-     state.comments=next.comments;
-     state.commentAhead=next.commentAhead;
-     el('comments').checked=state.comments;
-     el('commentAhead').checked=state.commentAhead;
-     el('commentAhead').disabled=working||!state.comments;
-     state.allowAutoCaptions=next.allowAutoCaptions;
-     el('target').value=state.target;
-     el('dual').checked=state.dual;
-     el('displayOrder').value=state.displayOrder;
-     el('displayOrder').disabled=working||!state.dual;
-     el('allowAutoCaptions').checked=state.allowAutoCaptions;
-     renderCaptionPriority();
+     const modelChanged=state.model!==next.model;
+     if(modelChanged||state.target!==next.target)report('');
+     state=next;
+     if(modelChanged&&state.model&&state.consent&&!working&&!models.some(model=>model.slug===state.model)){
+       void request('models');
+       return;
+     }
+     render();
      return;
    }
    resetLocal();
@@ -481,8 +582,7 @@ async function start(){
    el('baseUrl').value=el('manualModel').value='';
    report('');
    el('key').value='';
-   el('model').replaceChildren();
-   connected=false;
+   clearConnection();
    show('signed_out');
    if(!switching){
      attempt++;
@@ -498,23 +598,30 @@ async function start(){
    if(k==='consent'&&!el(k).checked){await request('logout');return;}
    const value=checks.includes(k)?el(k).checked:k==='rpm'?Number(el(k).value):el(k).value;
    const before=scope();
-   if(k==='model'||k==='target'||k==='consent')report('');
+   const selection=k==='model'||k==='target';
+   if(selection||k==='consent')report('');
    const base=k==='consent'&&state.provider==='custom'?customBase(el('baseUrl').value):'';
    if(k==='consent'&&state.provider==='custom'&&!base){render();return;}
    if(k==='consent'){el('baseUrl').disabled=true;el('consent').disabled=true;}
+   if(selection){selectionWrites++;render();}
    const result=await save(k==='consent'?{consent:true,target:state.target,...(base?{baseUrl:base}:{})}:{[k]:value}).catch(()=>({error:'host'}));
+   if(selection)selectionWrites--;
    if(result.ok&&sameScope(before)){
-     if(base)state.baseUrl=base;
-     state[k]=value;
      if(k==='consent'&&state.provider==='local')return localRequest();
    }
-   else show(result.error);
+   else if(!result.ok&&sameScope(before))show(result.error);
    render();
  };
  el('provider').onchange=()=>request('switchProvider',el('provider').value);
  el('cancelDownload').onclick=()=>localRequest('localCancel');
  el('captionAdd').onclick=addCaptionLanguage;
  el('captionReset').onclick=()=>saveCaptionPriority([],el('captionReset'),()=>el('captionLanguage'));
+ el('translationPrompt').oninput=()=>{
+   el('promptStatus').textContent='';
+   renderTranslationPrompt();
+ };
+ el('savePrompt').onclick=()=>saveTranslationPrompt(false);
+ el('resetPrompt').onclick=()=>saveTranslationPrompt(true);
  el('key').oninput=render;
  el('baseUrl').oninput=()=>{el('key').value='';report('');render();};
  el('manualModel').oninput=()=>{report('');render();};

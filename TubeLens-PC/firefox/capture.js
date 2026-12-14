@@ -10,8 +10,16 @@
   let generation = 0;
   let priority = [], allowAuto = false, wanted = '', applied = false, attempts = 0, timer;
   let activeId = '', activationUsed = false, activatingUntil = 0;
-  let lastTrack = '', announcedKey = '', loadedKey = '';
-  let blockedPlayer, reloadTimer;
+  let lastTrack = '', announcedKey = '', selectionVersion = 0;
+  let loaded = false, reloaded = false;
+  let blockedPlayer, reloadTimer, activePlayer, candidates = [];
+  const playerSelector = '#movie_player,#shorts-player,.html5-video-player';
+  const playerVideo = 'data-tubelens-pc-caption-video';
+  function markPlayer(player, id) {
+    if (activePlayer !== player) activePlayer?.removeAttribute(playerVideo);
+    activePlayer = player;
+    if (player && player.getAttribute(playerVideo) !== id) player.setAttribute(playerVideo, id);
+  }
   function blockAuto(player) {
     if (blockedPlayer === player) return;
     blockedPlayer?.classList.remove('tubelens-pc-generated-off');
@@ -33,26 +41,74 @@
     const params = url.searchParams;
     const id = params.get('v');
     const lang = params.get('lang');
-    const vss = params.get('vssId') || params.get('vssid') || '';
+    const fields = urlFields(params);
     if (!id || id !== videoId() || !/^[\w-]{1,32}$/.test(id) || !lang ||
         !/^[a-z]{2,3}(?:-[a-z0-9]{1,8}){0,3}$/i.test(lang) ||
         params.get('type') === 'list' || params.has('tlang') || params.has('tlangCode') ||
         !/^(?:asr)?$/i.test(params.get('kind') || '')) return;
-    const auto = /^asr$/i.test(params.get('kind')) || /^a\./i.test(vss);
+    const auto = /^asr$/i.test(params.get('kind')) || /^a\./i.test(fields.vss);
     if (auto && !allowAuto) return;
-    return {id, lang, auto, generation};
+    return {id, lang, auto, fields};
   }
 
   function validResponse(url, meta) {
     const response = track(url);
-    return response?.lang === meta.lang && response.auto === meta.auto;
+    return response?.lang === meta.lang && response.auto === meta.auto &&
+      JSON.stringify(response.fields) === JSON.stringify(meta.fields);
+  }
+
+  // Some watch pages expose the CC button and timed text, but not the
+  // player API. Never infer a Shorts player from document order.
+  function watchWithoutApi() {
+    if (location.pathname !== '/watch' || activePlayer || document.hidden) return;
+    const players = document.querySelectorAll('#movie_player');
+    const player = players[0];
+    if (players.length !== 1 || player.getOption || player.getPlayerResponse || ad(player) ||
+        player.closest('[hidden],[inert],[aria-hidden="true"]') || !player.getClientRects().length ||
+        !player.querySelector('video') || subtitlesOn(player) !== true) return;
+    return player;
+  }
+  let passiveKey = '', passiveVersion = 0;
+  function requestTrack(url, method) {
+    const request = track(url, method);
+    if (!request) return;
+    if (!activePlayer) {
+      const player = watchWithoutApi();
+      if (!player) return;
+      const next = key(request);
+      if (passiveKey !== next) { passiveKey = next; passiveVersion++; }
+      return {...request, player, generation, passiveVersion};
+    }
+    if (!playable(activePlayer, request.id)) return;
+    const source = resolve(request, candidates);
+    if (source) {
+      // Selecting a source can start its request before the player reports the change.
+      const version = key(source) === announcedKey ? selectionVersion : selectionVersion + 1;
+      return {...request, source, generation, version, player:activePlayer};
+    }
   }
 
   function send(meta, body) {
     if (!active || meta.generation !== generation || meta.id !== videoId() ||
         typeof body !== 'string' || !body.length || body.length > maximum) return;
+    if (meta.passiveVersion !== undefined) {
+      if (meta.passiveVersion !== passiveVersion || watchWithoutApi() !== meta.player) return;
+      announce(meta.player, meta.id, meta, false);
+      document.dispatchEvent(new CustomEvent('tubelens-pc-caption-data', {
+        detail: JSON.stringify({id:meta.id, lang:meta.lang, auto:meta.auto, trackId:trackId(meta), body}),
+      }));
+      return;
+    }
+    if (meta.player !== activePlayer || !playable(meta.player, meta.id) || subtitlesOn(meta.player) !== true) return;
+    const current = resolve(describe(meta.player.getOption('captions','track')), candidates);
+    if (!current || key(current) !== key(meta.source)) return;
+    if (key(current) !== announcedKey) {
+      if (!applied || meta.version !== selectionVersion + 1) return;
+      announce(meta.player, meta.id, current, true);
+    }
+    if (meta.version !== selectionVersion) return;
     document.dispatchEvent(new CustomEvent('tubelens-pc-caption-data', {
-      detail: JSON.stringify({id: meta.id, lang: meta.lang, auto: meta.auto, body}),
+      detail: JSON.stringify({id: meta.id, lang: meta.source.lang, auto: meta.auto, trackId: trackId(meta.source), body}),
     }));
   }
 
@@ -81,7 +137,7 @@
     try {
       const [input, init] = args;
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input?.url;
-      const meta = track(url, init?.method || input?.method);
+      const meta = requestTrack(url, init?.method || input?.method);
       if (meta) void result.then(async response => {
         if (response.ok && validResponse(response.url, meta)) send(meta, await read(response));
       }).catch(() => {});
@@ -98,7 +154,7 @@
     receivers.delete(this);
     try {
       const href = args[1] instanceof URL ? args[1].href : args[1];
-      const meta = track(href, args[0]);
+      const meta = requestTrack(href, args[0]);
       if (meta) {
         const load = () => {
           receivers.delete(this);
@@ -118,6 +174,13 @@
     return result;
   };
 
+  function field(value) {
+    return ['string','number'].includes(typeof value) && String(value).length <= 128 ? String(value) : '';
+  }
+  function urlFields(q) {
+    return {vss:field(q.get('vssId') || q.get('vssid') || q.get('vss_id')), name:field(q.get('name')),
+      id:field(q.get('trackId') || q.get('track_id') || q.get('id'))};
+  }
   function describe(t) {
     if (!t || typeof t.languageCode !== 'string' || t.translationLanguage || t.translation_language ||
         t.isTranslated || t.is_translated || t.tlang || t.tlangCode) return;
@@ -127,16 +190,41 @@
       !!t.isAutoGenerated || !!t.is_auto_generated || /[?&](?:kind=asr(?:&|$)|vssid=a\.)/i.test(base);
     const lang = t.languageCode;
     try {
+      const url = urlFields(new URL(base, location.href).searchParams);
+      const fields = {vss:field(t.vssId || t.vss_id) || url.vss, name:url.name || field(t.name),
+        id:field(t.id ?? t.trackId ?? t.track_id) || url.id};
       const locale = new Intl.Locale(lang.replace(/_/g, '-'));
       const code = locale.language === 'zh' && (locale.script || locale.region) ?
         'zh-' + locale.maximize().script : locale.language;
       const index = priority.indexOf(code);
-      return {lang, auto, t, rank: (auto ? priority.length + 1 : 0) + (index < 0 ? priority.length : index)};
+      return {lang, auto, fields, t, rank: (auto ? priority.length + 1 : 0) + (index < 0 ? priority.length : index)};
     } catch {}
   }
 
   const eligible = item => item && (!item.auto || allowAuto);
-  const key = item => item ? JSON.stringify([item.lang.toLowerCase(), item.auto]) : '';
+  const trackId = item => item && Object.values(item.fields).some(Boolean) ? JSON.stringify(Object.values(item.fields)) : '';
+  const key = item => item ? JSON.stringify([item.lang.toLowerCase(), item.auto, trackId(item)]) : '';
+  function sameLanguage(a, b) {
+    const left = a.toLowerCase(), right = b.toLowerCase();
+    return left === right || left.startsWith(right + '-') || right.startsWith(left + '-');
+  }
+  function resolve(source, items) {
+    if (!source) return;
+    const language = source.lang.toLowerCase();
+    let found, score = -1, exact = false;
+    for (const item of items) {
+      if (item.auto !== source.auto || !sameLanguage(item.lang, source.lang)) continue;
+      const comparable = Object.keys(item.fields).filter(field => item.fields[field] && source.fields[field]);
+      if (comparable.some(field => item.fields[field] !== source.fields[field])) continue;
+      const exactLanguage = item.lang.toLowerCase() === language;
+      if (comparable.length > score || (comparable.length === score && exactLanguage && !exact)) {
+        found = item;
+        score = comparable.length;
+        exact = exactLanguage;
+      } else if (comparable.length === score && exactLanguage === exact) found = undefined;
+    }
+    return found;
+  }
   const ad = player => player.matches('.ad-showing,.ad-interrupting');
   const ccButton = player => player.querySelector('.ytp-subtitles-button[aria-pressed]');
   function subtitlesOn(player) {
@@ -150,31 +238,55 @@
       !player.closest('[hidden],[inert],[aria-hidden="true"]') &&
       player.getPlayerResponse?.()?.videoDetails?.videoId === id;
   }
+  function findPlayer(id) {
+    const players = [...document.querySelectorAll(playerSelector)].filter(player =>
+      playable(player, id) && player.getOption && player.getClientRects().length &&
+      getComputedStyle(player).visibility === 'visible');
+    if (!location.pathname.startsWith('/shorts/')) return players[0];
+    const activeReel = 'ytd-reel-video-renderer[is-active]:not([is-active="false"]),ytm-reel-video-renderer[is-active]:not([is-active="false"])';
+    return players.find(player => player.closest(activeReel)) || players[0];
+  }
   function prepare(id) {
     if (activeId === id) return;
     activeId = id;
+    markPlayer(null);
+    candidates = [];
     activationUsed = false;
     activatingUntil = 0;
-    wanted = lastTrack = announcedKey = loadedKey = '';
+    wanted = '';
+    resetSelection();
     applied = false;
     attempts = 0;
-    clearTimeout(reloadTimer);
     blockAuto(null);
   }
+  function resetSelection() {
+    selectionVersion++;
+    lastTrack = announcedKey = '';
+    loaded = reloaded = false;
+    clearTimeout(reloadTimer);
+  }
   function announce(player, id, item, confirmed) {
-    const detail = JSON.stringify({id, lang: item?.lang || '', auto: !!item?.auto, confirmed});
+    const nextKey = key(item);
+    if (announcedKey !== nextKey) resetSelection();
+    announcedKey = nextKey;
+    const sourceId = trackId(item);
+    const ambiguous = item && candidates.some(other => other !== item && sameLanguage(other.lang, item.lang));
+    const detail = JSON.stringify({id, lang: item?.lang || '', auto: !!item?.auto, confirmed, selectionVersion,
+      ...(sourceId ? {trackId:sourceId} : {}), ...(ambiguous ? {ambiguous:true} : {})});
     if (lastTrack === detail) return;
     clearTimeout(reloadTimer);
     lastTrack = detail;
-    announcedKey = key(item);
     document.dispatchEvent(new CustomEvent('tubelens-pc-caption-selected', {detail}));
-    if (!confirmed || !announcedKey || loadedKey === announcedKey) return;
+    if (!confirmed || !nextKey || loaded || reloaded || lastTrack !== detail) return;
     reloadTimer = setTimeout(() => {
       try {
         if (!active || document.hidden || videoId() !== id || lastTrack !== detail ||
-            !playable(player, id) || subtitlesOn(player) !== true || loadedKey === announcedKey) return;
+            !playable(player, id) || subtitlesOn(player) !== true || loaded) return;
         const current = describe(player.getOption('captions','track'));
-        if (eligible(current) && key(current) === announcedKey) player.setOption?.('captions','reload',true);
+        if (key(resolve(current, candidates)) === nextKey) {
+          reloaded = true;
+          player.setOption?.('captions','reload',true);
+        }
       } catch {}
     }, 1800);
   }
@@ -191,9 +303,11 @@
   }
   function select(player, source) {
     const info = {languageCode: source.lang};
-    for (const field of ['vssId','vss_id','kind','id','name','displayName','languageName']) {
+    for (const field of ['vssId','vss_id','kind','id','trackId','track_id','name','displayName','languageName']) {
       if (['string','number'].includes(typeof source.t[field])) info[field] = source.t[field];
     }
+    if (!info.vssId && !info.vss_id && source.fields.vss) info.vssId = source.fields.vss;
+    if (!info.name && source.fields.name) info.name = source.fields.name;
     player.setOption('captions','track',info);
   }
 
@@ -205,22 +319,26 @@
       const id = videoId();
       prepare(id);
       if (!id) return;
-      for (const player of document.querySelectorAll('#movie_player,#shorts-player,.html5-video-player')) {
-        if (!playable(player, id) || !player.getOption || !player.getClientRects().length ||
-            getComputedStyle(player).visibility !== 'visible') continue;
+      const player = findPlayer(id);
+      if (activePlayer !== player) {
+        markPlayer(player, id);
+        blockAuto(null);
+        candidates = [];
+        resetSelection();
+      }
+      if (player) {
         let on = subtitlesOn(player);
-        if (on === null) continue;
+        if (on === null) return;
         const response = player.getPlayerResponse();
         const listed = response.captions?.playerCaptionsTracklistRenderer?.captionTracks;
         const tracks = listed?.length ? listed : player.getOption('captions','tracklist');
-        const candidates = Array.from(tracks || [], describe).filter(eligible).sort((a,b) => a.rank - b.rank);
-        const best = candidates[0];
+        candidates = Array.from(tracks || [], describe).filter(eligible).sort((a,b) => a.rank - b.rank);
+        const best = candidates.find(item => resolve(item, candidates) === item);
         if (!on) {
           blockAuto(null);
           const enable = !activationUsed && best && activate(player);
           if (!enable) {
             if (Date.now() >= activatingUntil) {
-              loadedKey = '';
               announce(player, id, null, false);
             }
             return;
@@ -235,24 +353,26 @@
         }
         activationUsed = true;
         activatingUntil = 0;
-        const current = describe(player.getOption('captions','track'));
-        blockAuto(current?.auto && !allowAuto ? player : null);
+        const observed = describe(player.getOption('captions','track'));
+        blockAuto(observed?.auto && !allowAuto ? player : null);
+        const current = resolve(observed, candidates);
         const desired = key(best);
         if (wanted !== desired) { wanted = desired; applied = false; attempts = 0; }
         if (wanted && key(current) === wanted) applied = true;
+        if (current && best && current.rank === best.rank && current.lang.toLowerCase() !== best.lang.toLowerCase() &&
+            sameLanguage(current.lang, best.lang)) applied = true;
         if (best && !applied && attempts < 3 && player.setOption) {
           announce(player, id, best, false);
           attempts++;
           if (!active || document.hidden || videoId() !== id || !playable(player, id) || subtitlesOn(player) !== true) return;
           select(player, best);
-          const selected = describe(player.getOption('captions','track'));
+          const selected = resolve(describe(player.getOption('captions','track')), candidates);
           if (eligible(selected) && key(selected) === wanted && subtitlesOn(player) === true) {
             applied = true;
             announce(player, id, selected, true);
           }
         } else {
-          const selected = eligible(current) && candidates.some(item => key(item) === key(current)) ? current : null;
-          announce(player, id, selected, !!selected);
+          announce(player, id, current, !!current);
         }
         return;
       }
@@ -262,7 +382,7 @@
   document.addEventListener('click', event => {
     if (!active || !event.isTrusted) return;
     const button = event.target.closest?.('.ytp-subtitles-button[aria-pressed="true"]');
-    const player = button?.closest('#movie_player,#shorts-player,.html5-video-player');
+    const player = button?.closest(playerSelector);
     const id = videoId();
     if (!id || !player || !playable(player, id)) return;
     prepare(id);
@@ -271,8 +391,9 @@
     clearTimeout(reloadTimer);
   }, true);
 
-  document.addEventListener('tubelens-pc-caption-loaded', () => {
-    loadedKey = announcedKey;
+  document.addEventListener('tubelens-pc-caption-loaded', event => {
+    if (event.detail !== lastTrack) return;
+    loaded = true;
     clearTimeout(reloadTimer);
   });
   document.addEventListener('tubelens-pc-caption-config', event => {
@@ -295,9 +416,10 @@
       priority = nextPriority;
       allowAuto = nextAuto;
     }
-    lastTrack = announcedKey = loadedKey = '';
+    resetSelection();
+    markPlayer(null);
+    candidates = [];
     clearInterval(timer);
-    clearTimeout(reloadTimer);
     blockAuto(null);
     if (active) {
       choose();

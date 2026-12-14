@@ -10,9 +10,11 @@
     <string name="compat_models_unavailable">Не удалось загрузить список моделей. Введите ID модели вручную, если этот API не предоставляет список.</string>
     <string name="compat_test">Проверить подключение и перевод</string>
     <string name="compat_test_wait">Проверка перевода…</string>
-    <string name="compat_test_passed">Модель вернула действительный пробный перевод.</string>
+    <string name="compat_test_result">Ожидаемый язык: %1$s\nИсходный текст: %2$s\nОтвет модели: %3$s\nПроверьте язык и смысл ответа.</string>
     <string name="compat_test_failed">Не удалось выполнить пробный перевод. Проверьте адрес и ключ API, ID модели и права доступа к аккаунту.</string>
     <string name="compat_test_notice">Отправьте одно предложение на %1$s для перевода с помощью %2$s. За использование API может взиматься плата.</string>
     <string name="compat_use_chatgpt">Переключиться на ChatGPT</string>
     <string name="compat_use_saved">Использовать сохранённое подключение к API</string>
+    <string name="compat_erase_saved">Удалить сохранённый ключ API</string>
+    <string name="compat_erase_saved_confirm">Удалить с этого устройства сохранённый ключ API для %1$s?</string>
 </resources>

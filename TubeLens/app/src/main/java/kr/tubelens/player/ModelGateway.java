@@ -9,16 +9,26 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
 /** Only this native transport sends authenticated inference requests. */
 class ModelGateway {
+    // All I/O workers may be waiting on the very connections we need to close.
+    private static final ThreadPoolExecutor DISCONNECT = new ThreadPoolExecutor(
+        2, 2, 15, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), task -> {
+            Thread thread = new Thread(task, "TubeLens-disconnect");
+            thread.setDaemon(true);
+            return thread;
+        });
+    static { DISCONNECT.allowCoreThreadTimeOut(true); }
     record Model(String slug,String label){}
     private static final String API="https://api.openai.com/v1/";
     private final LensApplication app;
-    private final Set<HttpURLConnection> active=ConcurrentHashMap.newKeySet();
+    private final ConcurrentHashMap<HttpURLConnection,BooleanSupplier> active=new ConcurrentHashMap<>();
 
     ModelGateway(LensApplication app){this.app=app;}
 
@@ -104,7 +114,7 @@ class ModelGateway {
             connection.setDoOutput(true);
             connection.setRequestProperty("Content-Type", "application/json");
         }
-        active.add(connection);
+        active.put(connection,valid);
         return connection;
     }
 
@@ -119,7 +129,16 @@ class ModelGateway {
         connection.disconnect();
     }
 
-    void cancel(){
-        for(HttpURLConnection c:active)app.io.execute(c::disconnect);
+    private void disconnectAsync(HttpURLConnection connection, BooleanSupplier owner) {
+        if (active.remove(connection, owner)) DISCONNECT.execute(connection::disconnect);
+    }
+
+    void cancelRequest(BooleanSupplier check) {
+        active.forEach((connection, owner) -> {
+            if (owner == check) disconnectAsync(connection, owner);
+        });
+    }
+    void cancel() {
+        active.forEach(this::disconnectAsync);
     }
 }

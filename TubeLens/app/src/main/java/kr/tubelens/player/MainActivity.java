@@ -405,8 +405,9 @@ public final class MainActivity extends Activity {
             if(!visible||!active||settings!=null)return;
             if("settings".equals(kind))openSettings();
             else if("manual".equals(kind)){
+                if(!Translator.manualRequest(msg)||msg.optInt("epoch",-1)!=app.revision.get())return;
                 if(!app.manualReady()){openSettings();return;}
-                if(Translator.manualRequest(msg))from.translate(msg);
+                from.translate(msg);
             }
             else if(from==player||"captions".equals(msg.optString("category"))||"comments".equals(msg.optString("category")))from.translate(msg);
             return;

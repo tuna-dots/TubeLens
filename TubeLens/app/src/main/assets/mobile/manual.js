@@ -240,8 +240,48 @@
   function schedule(){
     if(!scheduled&&active())scheduled=setTimeout(scan,150);
   }
+  const drafts=new Map();
+  const draftContext=()=>JSON.stringify([location.pathname,location.search,opts.epoch]);
+  function finishDraft(batch,value,error){
+    const draft=drafts.get(batch);
+    if(!draft)return;
+    drafts.delete(batch);
+    clearTimeout(draft.timer);
+    if(error)draft.reject(error);
+    else draft.resolve(value);
+  }
+  if(typeof tubeLensDraftComposer==='function')tubeLensDraftComposer({
+    android:true,
+    config:()=>({
+      ready:!!opts.manual,lang:opts.uiLanguage||'ko',target:opts.target,
+      context:draftContext(),maxLength:opts.localModel?360:6000
+    }),
+    configure:()=>TubeLens.send('settings'),
+    translate:async(text,target)=>{
+      if(!opts.manual||!text.trim()||text.length>(opts.localModel?360:6000))throw new Error(labels().retry);
+      const batch=++serial,context=draftContext();
+      return new Promise((resolve,reject)=>{
+        const timer=setTimeout(()=>finishDraft(batch,null,new Error(labels().retry)),90000);
+        drafts.set(batch,{context,resolve,reject,timer});
+        TubeLens.send('manual',{epoch:opts.epoch,batch,category:'draft',target,items:[text]});
+      });
+    }
+  });
   TubeLens.on(m=>{
-    if(m.op==='manualResult'){receive(m);return;}
+    if(m.op==='manualResult'){
+      const draft=drafts.get(m.batch);
+      if(draft){
+        const value=m.items?.[0];
+        if(m.epoch!==opts.epoch||draft.context!==draftContext()||m.note||
+          typeof value!=='string'||!value.trim()||value.length>16000)
+          finishDraft(m.batch,null,new Error(labels().retry));
+        else finishDraft(m.batch,value);
+      }else receive(m);
+      return;
+    }
+    if(m.op==='config')for(const [batch,draft] of drafts){
+      if(draft.context!==draftContext()||!opts.manual)finishDraft(batch,null,new Error(labels().retry));
+    }
     if(m.op==='displayOrder'){
       for(const s of live.values())if(s.output?.isConnected)layoutResult(s.output);
       return;

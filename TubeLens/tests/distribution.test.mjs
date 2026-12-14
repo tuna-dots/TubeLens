@@ -41,7 +41,11 @@ test('a failed API connection write restores the previous encrypted state in mem
   // Use the production mutation with a failing in-memory store instead of the Android Keystore.
   const source=readFileSync(new URL('Credentials.java',java),'utf8');
   const mutation=source.match(/synchronized void setApiConnection\(ApiEndpoint endpoint, String key, boolean erase\)[\s\S]*?\n    \}/)?.[0];
+  const removal=source.match(/synchronized void removeInactiveApiConnection\(ApiEndpoint endpoint\)[\s\S]*?\n    \}/)?.[0];
+  const persist=source.match(/private void saveApiState\(JSONObject old, JSONObject next\)[\s\S]*?\n    \}/)?.[0];
   assert.ok(mutation);
+  assert.ok(removal);
+  assert.ok(persist);
   const dir=mkdtempSync(join(tmpdir(),'tubelens-key-'));
   try{
     const file=join(dir,'KeyTrial.java');
@@ -52,6 +56,10 @@ test('a failed API connection write restores the previous encrypted state in mem
     static JSONObject change(JSONObject old,ApiEndpoint endpoint,String key,boolean erase){
       return new JSONObject(endpoint,key);
     }
+    static JSONObject removeInactive(JSONObject old,ApiEndpoint endpoint){
+      assert !old.endpoint().equals(endpoint);
+      return new JSONObject(old.endpoint(),"removed secondary key");
+    }
   }
   JSONObject value, stored;
   JSONObject state(){return value;}
@@ -61,6 +69,8 @@ test('a failed API connection write restores the previous encrypted state in mem
     stored=value;
   }
   ${mutation}
+  ${removal}
+  ${persist}
   public static void main(String[] args)throws Exception{
     KeyTrial t=new KeyTrial();
     ApiEndpoint openai=new ApiEndpoint("OPENAI");
@@ -70,6 +80,8 @@ test('a failed API connection write restores the previous encrypted state in mem
     JSONObject previous=t.value;
     t.fail=true;
     try{t.setApiConnection(anthropic,"new-dummy",false);throw new AssertionError();}catch(java.io.IOException expected){}
+    assert t.value==previous && t.stored==previous;
+    try{t.removeInactiveApiConnection(anthropic);throw new AssertionError();}catch(java.io.IOException expected){}
     assert t.value==previous && t.stored==previous;
   }
 }`);

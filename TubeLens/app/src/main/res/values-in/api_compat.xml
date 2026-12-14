@@ -10,9 +10,11 @@
     <string name="compat_models_unavailable">Daftar model gagal dimuat. Masukkan ID model secara manual jika API ini tidak menyediakan daftar model.</string>
     <string name="compat_test">Uji koneksi dan terjemahan</string>
     <string name="compat_test_wait">Menguji terjemahan…</string>
-    <string name="compat_test_passed">Model mengembalikan terjemahan uji yang valid.</string>
+    <string name="compat_test_result">Bahasa yang diharapkan: %1$s\nTeks sumber: %2$s\nRespons model: %3$s\nPeriksa bahasa dan makna respons.</string>
     <string name="compat_test_failed">Uji terjemahan gagal. Periksa URL API, kunci, ID model, dan akses akun.</string>
     <string name="compat_test_notice">Kirim satu contoh kalimat ke %1$s untuk diterjemahkan dengan %2$s. Biaya penggunaan API mungkin berlaku.</string>
     <string name="compat_use_chatgpt">Beralih ke ChatGPT</string>
     <string name="compat_use_saved">Gunakan koneksi API yang tersimpan</string>
+    <string name="compat_erase_saved">Hapus kunci API tersimpan</string>
+    <string name="compat_erase_saved_confirm">Hapus kunci API yang disimpan untuk %1$s dari perangkat ini?</string>
 </resources>

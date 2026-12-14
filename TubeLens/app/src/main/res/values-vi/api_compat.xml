@@ -10,9 +10,11 @@
     <string name="compat_models_unavailable">Không thể tải danh sách mô hình. Hãy nhập mã mô hình nếu API này không cung cấp danh sách.</string>
     <string name="compat_test">Kiểm tra kết nối và bản dịch</string>
     <string name="compat_test_wait">Đang thử dịch…</string>
-    <string name="compat_test_passed">Mô hình đã trả về bản dịch thử hợp lệ.</string>
+    <string name="compat_test_result">Ngôn ngữ mong muốn: %1$s\nVăn bản gốc: %2$s\nPhản hồi của mô hình: %3$s\nHãy kiểm tra ngôn ngữ và ý nghĩa của phản hồi.</string>
     <string name="compat_test_failed">Không thể dịch thử. Hãy kiểm tra URL API, khóa, mã mô hình và quyền truy cập của tài khoản.</string>
     <string name="compat_test_notice">Gửi một câu mẫu đến %1$s để dịch bằng %2$s. Có thể phát sinh phí sử dụng API.</string>
     <string name="compat_use_chatgpt">Chuyển sang ChatGPT</string>
     <string name="compat_use_saved">Dùng kết nối API đã lưu</string>
+    <string name="compat_erase_saved">Xóa khóa API đã lưu</string>
+    <string name="compat_erase_saved_confirm">Xóa khóa API đã lưu cho %1$s khỏi thiết bị này?</string>
 </resources>

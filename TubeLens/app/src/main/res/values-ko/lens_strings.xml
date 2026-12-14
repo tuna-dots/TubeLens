@@ -117,4 +117,12 @@
     <string name="lens_display_order">번역 표시 순서</string>
     <string name="lens_translation_first">번역 먼저</string>
     <string name="lens_original_first">원문 먼저</string>
+    <string name="lens_prompt_tab">번역 프롬프트</string>
+    <string name="lens_prompt_field">번역 지침</string>
+    <string name="lens_prompt_help">모든 번역에 적용할 표현, 말투, 용어를 지정해요. 비워 두면 비활성화돼요. 최대 %1$d자까지 입력할 수 있어요.</string>
+    <string name="lens_prompt_example">예: 존댓말을 쓰고 제품명은 원문 그대로 유지해 주세요.</string>
+    <string name="lens_prompt_privacy">온라인 번역 시 이 지침이 선택한 서비스에 함께 전송돼요. 비밀번호, API 키 등 민감한 정보는 입력하지 마세요.</string>
+    <string name="lens_prompt_save">프롬프트 저장</string>
+    <string name="lens_prompt_reset">프롬프트 초기화</string>
+    <string name="lens_prompt_saved">번역 프롬프트를 저장했어요.</string>
 </resources>

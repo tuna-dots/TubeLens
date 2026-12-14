@@ -10,9 +10,11 @@
     <string name="compat_models_unavailable">모델 목록을 불러오지 못했습니다. 이 API가 목록을 제공하지 않으면 모델 ID를 직접 입력해 주세요.</string>
     <string name="compat_test">연결 및 번역 테스트</string>
     <string name="compat_test_wait">번역 테스트 중…</string>
-    <string name="compat_test_passed">모델에서 유효한 테스트 번역을 받았습니다.</string>
+    <string name="compat_test_result">요청한 언어: %1$s\n원문: %2$s\n모델 응답: %3$s\n응답의 언어와 내용이 맞는지 확인하세요.</string>
     <string name="compat_test_failed">번역 테스트에 실패했습니다. API 주소, 키, 모델 ID, 계정 권한을 확인해 주세요.</string>
     <string name="compat_test_notice">예문 한 문장을 %1$s에 보내 %2$s 모델로 번역합니다. API 사용 요금이 부과될 수 있습니다.</string>
     <string name="compat_use_chatgpt">ChatGPT로 전환</string>
     <string name="compat_use_saved">저장된 API 연결 사용</string>
+    <string name="compat_erase_saved">저장된 API 키 삭제</string>
+    <string name="compat_erase_saved_confirm">이 기기에 저장된 %1$s API 키를 삭제할까요?</string>
 </resources>

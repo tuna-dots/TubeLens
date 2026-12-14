@@ -218,53 +218,119 @@
 (() => {
   const marker = Symbol.for('tubelens.captionSource.1');
   if (window[marker]) { window[marker].resume(); return; }
-  let active = false, latest, sequence = 0, allowAuto = false;
+  let active = false, sequence = 0, allowAuto = false, captureId = '', revision, selected;
+  const requests = new Map(), cached = new Map();
+  let cachedSize = 0;
   const maxSize = 6 * 1024 * 1024;
-  const videoId = () => new URL(location.href).searchParams.get('v') ||
-    location.pathname.match(/^\/(?:shorts|embed|live)\/([^/?]+)/)?.[1] || '';
-  function emit() {
-    if (active && latest && latest.id === videoId()) {
-      document.dispatchEvent(new CustomEvent('tubelens-caption-data', {detail: JSON.stringify(latest)}));
-    }
+  const videoId = () => location.pathname.match(/^\/(?:shorts|embed|live)\/([^/?]+)/)?.[1] ||
+    new URL(location.href).searchParams.get('v') || '';
+  function clear() {
+    requests.clear();cached.clear();cachedSize=0;
   }
-  const api = {resume() { active = true; emit(); }};
+  function syncVideo() {
+    const id=videoId();
+    if(captureId!==id){clear();captureId=id;revision=undefined;selected=undefined;}
+  }
+  function emit(record) {
+    document.dispatchEvent(new CustomEvent('tubelens-caption-data', {detail: JSON.stringify(record)}));
+  }
+  function replay() {
+    syncVideo();
+    if(active)for(const record of cached.values())emit(record);
+  }
+  const api = {resume() { active = true; replay(); }};
   Object.defineProperty(window, marker, {value: api});
-  const clear = () => { sequence++; latest = null; };
   // YouTube may announce navigation while initializing the current video.
   // Do not invalidate a pending response until the actual video changes.
-  document.addEventListener('yt-navigate-finish', () => {
-    if (latest && latest.id !== videoId()) latest = null;
-  });
-  document.addEventListener('tubelens-caption-pause', () => { active = false; sequence++; });
+  document.addEventListener('yt-navigate-finish', syncVideo);
+  document.addEventListener('tubelens-caption-pause', () => { active = false; requests.clear(); });
   document.addEventListener('tubelens-caption-off', () => { active = false; clear(); });
+  function requestTrack(meta,tracks) {
+    const fields=Object.values(meta.fields);
+    let match,score=-1;
+    for(const {key,tag,auto,selectors} of tracks){
+      if(auto!==meta.auto||(tag!==meta.lang&&!tag.startsWith(meta.lang+'-')&&!meta.lang.startsWith(tag+'-')))continue;
+      const shared=selectors.filter((field,i)=>field&&fields[i]);
+      if(selectors.some((field,i)=>field&&fields[i]&&field!==fields[i]))continue;
+      const rank=shared.length*2+Number(tag===meta.lang);
+      if(rank>score){match=key;score=rank;}
+      else if(rank===score)match=undefined;
+    }
+    return match;
+  }
+  document.addEventListener('tubelens-caption-select',event=>{
+    try{
+      syncVideo();
+      const [id,next,choice,keys]=JSON.parse(event.detail);
+      if(id!==captureId||!Number.isSafeInteger(next)||next===revision)return;
+      if(selected&&selected!=='off'){
+        const tracks=[...keys];
+        if(!tracks.includes(selected))tracks.push(selected);
+        const candidates=tracks.map(key=>{
+          const [tag,auto,...selectors]=JSON.parse(key);
+          return {key,tag,auto,selectors};
+        });
+        for(const [key,meta] of requests){
+          if(requestTrack(meta,candidates)===selected)requests.delete(key);
+        }
+      }
+      revision=next;
+      selected=choice;
+      replay();
+    }catch{}
+  });
   document.addEventListener('tubelens-caption-read', event => {
     const next = event.detail === 'asr';
-    if (next !== allowAuto) { sequence++; if (latest?.auto) latest = null; }
+    if (next !== allowAuto) {
+      requests.clear();
+      if(!next)for(const [key,record] of cached){
+        if(record.auto){cachedSize-=record.data.length;cached.delete(key);}
+      }
+    }
     allowAuto = next;
     api.resume();
   });
   document.addEventListener('tubelens-page-check',()=>document.dispatchEvent(new CustomEvent('tubelens-page-ready')));
   document.dispatchEvent(new CustomEvent('tubelens-page-ready'));
+  const selector = value => value?.length <= 128 ? value : '';
   function identify(input) {
     if (!active || !input || typeof input !== 'string' || !input.includes('/api/timedtext')) return;
     try {
       const url = new URL(input, location.href);
       if (url.origin !== location.origin || url.pathname !== '/api/timedtext') return;
+      syncVideo();
       const q = url.searchParams, id = q.get('v');
-      if (!id || id !== videoId() || q.get('type') === 'list') return;
-      const auto = /^asr$/i.test(q.get('kind')||'') || /^a\./i.test(q.get('vssId')||q.get('vssid')||'');
+      if (!id || id !== captureId || q.get('type') === 'list') return;
+      const fields = {vss:selector(q.get('vssId')||q.get('vssid')||q.get('vss_id')), name:selector(q.get('name')),
+        id:selector(q.get('trackId')||q.get('track_id')||q.get('id'))};
+      const auto = /^asr$/i.test(q.get('kind')||'') || /^a\./i.test(fields.vss);
       if(q.has('tlang') || q.has('tlangCode') || (auto && !allowAuto)) return;
-      const lang = (q.get('lang') || '').slice(0,32);
+      const lang = (q.get('lang') || '').slice(0,32).toLowerCase();
       if(!/^[a-z]{2,3}(?:-[a-z0-9]+)*$/i.test(lang))return;
-      return {id, lang, auto, order:++sequence};
+      const key=JSON.stringify([lang,auto,...Object.values(fields)]),order=++sequence;
+      const meta={id,lang,auto,fields,key,order};
+      requests.delete(key);
+      requests.set(key,meta);
+      if(requests.size>32)requests.delete(requests.keys().next().value);
+      return meta;
     } catch {}
   }
   function accept(meta, data) {
-    if (!active || meta.order !== sequence || meta.id !== videoId()) return;
-    if (typeof data !== 'string' || data.length > maxSize) data = '';
-    latest = {id:meta.id, lang:meta.lang, data};
-    if(meta.auto) latest.auto=true;
-    emit();
+    syncVideo();
+    if (!active || meta !== requests.get(meta.key) || meta.id !== captureId) return;
+    requests.delete(meta.key);
+    if (typeof data !== 'string' || !data || data.length > maxSize) return;
+    const record={id:meta.id,lang:meta.lang,data,order:meta.order};
+    if(meta.auto)record.auto=true;
+    if(Object.values(meta.fields).some(Boolean))record.track=meta.fields;
+    cachedSize-=cached.get(meta.key)?.data.length||0;
+    cached.delete(meta.key);
+    cached.set(meta.key,record);cachedSize+=data.length;
+    while(cached.size>8||cachedSize>maxSize){
+      const key=cached.keys().next().value;
+      cachedSize-=cached.get(key).data.length;cached.delete(key);
+    }
+    emit(record);
   }
   const fetchOriginal = window.fetch;
   window.fetch = function(...args) {

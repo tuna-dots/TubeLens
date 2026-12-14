@@ -22,7 +22,8 @@ final class Translator {
     private final LinkedHashMap<String,String> cache=new LinkedHashMap<>(128,.75f,true);
     private final ArrayDeque<Long> starts=new ArrayDeque<>();
     private long generation;
-    private int busy;
+    private record Batch(Object pane,boolean comments){}
+    private final Map<BooleanSupplier,Batch> running=new java.util.IdentityHashMap<>();
     private int busyOther;
     volatile Runnable activityObserver;
     synchronized boolean isTranslating(){return busyOther>0;}
@@ -35,15 +36,16 @@ final class Translator {
     volatile long millis;
 
     Translator(LensApplication app){this.app=app;}
-    synchronized void cancel(boolean reset){
+    synchronized void cancel(boolean reset,boolean all){
         generation++;
-        busy=0;
+        if(all)app.api.cancel();
+        else for(BooleanSupplier check:running.keySet())app.api.cancelRequest(check);
+        running.clear();
         if(busyOther>0){busyOther=0;activityChanged();}
-        app.api.cancel();
         if(reset){cache.clear();plain=false;}
     }
     synchronized void resetConnection() {
-        cancel(true);
+        cancel(true,true);
         starts.clear();
         calls.set(0);
         hits.set(0);
@@ -53,9 +55,14 @@ final class Translator {
     static boolean manualRequest(JSONObject msg){
         String type=msg.optString("category");
         JSONArray items=msg.optJSONArray("items");
-        return "manual".equals(msg.optString("kind"))&&("title".equals(type)||"description".equals(type))
-            &&items!=null&&items.length()==1&&items.opt(0) instanceof String item
-            &&!item.trim().isEmpty()&&item.length()<=6000&&msg.optString("language").isEmpty();
+        if(!"manual".equals(msg.optString("kind"))||items==null||items.length()!=1
+            ||!(items.opt(0) instanceof String item)||item.trim().isEmpty()||item.length()>6000
+            ||!msg.optString("language").isEmpty())return false;
+        if("draft".equals(type)){
+            return msg.opt("target") instanceof String target&&LanguageRules.index(target)>=0
+                &&!msg.has("partial");
+        }
+        return ("title".equals(type)||"description".equals(type))&&!msg.has("target");
     }
     private synchronized boolean valid(long gen,String type,int revision,BooleanSupplier attached,boolean manual){
         return gen==generation&&app.revision.get()==revision&&attached.getAsBoolean()
@@ -90,18 +97,41 @@ final class Translator {
             ||(!value.equals(text)&&LanguageRules.missing(text,value,target)))return text;
         return value;
     }
-    synchronized void submit(JSONObject in,BooleanSupplier attached,Consumer<JSONObject> answer){
+    private synchronized void finish(BooleanSupplier check){
+        Batch batch=running.remove(check);
+        if(batch!=null&&!batch.comments()&&--busyOther==0)activityChanged();
+    }
+    synchronized void leavePane(Object pane){
+        // An old response may still be unwinding when a new batch starts.
+        // Remove the old slot exactly once without resetting rate accounting.
+        for(BooleanSupplier check:new ArrayList<>(running.keySet())){
+            if(running.get(check).pane()!=pane)continue;
+            finish(check);
+            app.api.cancelRequest(check);
+        }
+    }
+    void submit(JSONObject in,BooleanSupplier attached,Consumer<JSONObject> answer){
+        submit(in,attached,answer,null);
+    }
+    synchronized void submit(JSONObject in,BooleanSupplier attached,Consumer<JSONObject> answer,Object pane){
         final int id=in.optInt("batch",-1),revision=in.optInt("epoch",-1);
         final String type=in.optString("category"),language=in.optString("language","");
         final long gen=generation;
         final boolean manual="manual".equals(in.optString("kind"));
-        if(manual&&!manualRequest(in))return;
+        final boolean draft="draft".equals(type);
+        if((manual&&!manualRequest(in))||(!manual&&(draft||in.has("target"))))return;
         final BooleanSupplier ok=()->valid(gen,type,revision,attached,manual);
         if(id<0||!ok.getAsBoolean()||!language.matches("[a-zA-Z0-9_-]{0,32}"))return;
         JSONArray incoming=in.optJSONArray("items");
         if(incoming==null||incoming.length()<1||incoming.length()>12)return;
         final boolean local=app.localMode();
-        final String model=local?app.local.modelId():app.prefs.model(),target=app.prefs.target(),style=app.prefs.style(),effort=app.prefs.reasoning();
+        if(draft&&local&&((String)incoming.opt(0)).length()>360){
+            answer.accept(response(id,revision,List.of(),0,"too_long"));return;
+        }
+        final String model=local?app.local.modelId():app.prefs.model();
+        final String target=draft?in.optString("target"):app.prefs.target();
+        final String style=draft?"default":app.prefs.style(),effort=app.prefs.reasoning();
+        final String prompt=app.prefs.translationPrompt();
         final ApiEndpoint endpoint = local?null:app.endpoint();
         final ApiProvider provider = endpoint==null?null:endpoint.provider();
         final boolean responses = provider == null || provider == ApiProvider.OPENAI;
@@ -113,18 +143,22 @@ final class Translator {
         for(int i=0;i<incoming.length();i++){
             if(!(incoming.opt(i) instanceof String text)||text.length()>6000||(total+=text.length())>12000)return;
             source.add(text);
-            String hit=cache.get(key(identity,type,language,text));
+            String hit=draft?null:cache.get(key(identity,type,language,text));
             if(hit!=null){result.add(hit);hits.incrementAndGet();}
             else if(!LanguageRules.readableInput(text)||!manual&&(targetTrack||!LanguageRules.needs(text,target)))result.add(text);
             else{result.add("");unique.putIfAbsent(text,unique.size());}
         }
         if(unique.isEmpty()){answer.accept(response(id,revision,result,0,""));return;}
-        if(busy>=(local?1:2)){answer.accept(response(id,revision,result,800,"busy"));return;}
-        if(!local&&app.models.isEmpty()&&(provider==null||!provider.compatible)){
+        if(running.size()>=(local?1:2)){answer.accept(response(id,revision,result,800,"busy"));return;}
+        if(!draft&&!local&&app.models.isEmpty()&&(provider==null||!provider.compatible)){
             app.refreshModels(false);
             answer.accept(response(id,revision,result,app.loading?2500:8000,"models"));return;
         }
-        if(!local&&!app.hasModel(model)){app.stop();app.error(app.getString(R.string.lens_choose_model));return;}
+        if(!local&&(!draft||!app.models.isEmpty())&&!app.hasModel(model)){
+            if(draft)answer.accept(response(id,revision,List.of(),0,"models"));
+            else{app.stop();app.error(app.getString(R.string.lens_choose_model));}
+            return;
+        }
         long wait=local?0:acquire();
         if(local)calls.incrementAndGet();
         if(wait!=0){answer.accept(response(id,revision,result,wait,"limit"));return;}
@@ -142,7 +176,7 @@ final class Translator {
                 app.main.post(()->{if(ok.getAsBoolean())answer.accept(progress);});
             }
         }):null;
-        busy++;
+        running.put(ok,new Batch(pane,comments));
         if(!comments&&++busyOther==1)activityChanged();
         app.io.execute(()->{
             long before=SystemClock.elapsedRealtime();
@@ -151,16 +185,16 @@ final class Translator {
                 if(!ok.getAsBoolean())return;
                 List<ResponseCodec.Item> translated;
                 if(local){
-                    try{translated=app.local.translate(missing,target,type,style,ok);}
+                    try{translated=app.local.translate(missing,target,type,style,prompt,ok);}
                     catch(LinkageError e){throw new java.io.IOException("On-device runtime unavailable",e);}
                 }else try{
-                    translated=request(provider,model,target,style,effort,missing,type,language,ok,responses&&!plain,partial);
+                    translated=request(provider,model,target,style,effort,prompt,missing,type,language,ok,responses&&!plain&&!draft,partial);
                 }catch(Net.ApiException e){
                     boolean format=e.status==400&&(e.param.equals("text")||e.param.startsWith("text.format"));
-                    if(!responses||!format||plain||!ok.getAsBoolean())throw e;
+                    if(draft||!responses||!format||plain||!ok.getAsBoolean())throw e;
                     plain=true;
                     if(acquire()!=0)throw e;
-                    translated=request(provider,model,target,style,effort,missing,type,language,ok,false,partial);
+                    translated=request(provider,model,target,style,effort,prompt,missing,type,language,ok,false,partial);
                 }
                 synchronized(this){
                     if(!ok.getAsBoolean())return;
@@ -170,7 +204,7 @@ final class Translator {
                         if(index==null)continue;
                         String value=validatedValue(text,target,translated.get(index));
                         result.set(i,value);
-                        cache.put(key(identity,type,language,text),value);
+                        if(!draft)cache.put(key(identity,type,language,text),value);
                         if(!value.equals(text))lines.incrementAndGet();
                     }
                     while(cache.size()>1400)cache.remove(cache.keySet().iterator().next());
@@ -186,37 +220,37 @@ final class Translator {
                     for(int i=0;i<source.size();i++)if(result.get(i).isEmpty())result.set(i,source.get(i));
                     note="refused";
                 }else{delay=15000;note="error";}
-                if(!"invalid_rows".equals(note))app.main.post(()->{
+                if((!draft||local)&&!"invalid_rows".equals(note))app.main.post(()->{
                     if(!ok.getAsBoolean())return;
                     if(local)app.local.failed();
                     else app.failure(e);
                 });
             }finally{
-                synchronized(this){
-                    if(gen==generation){
-                        busy--;
-                        if(!comments&&--busyOther==0)activityChanged();
-                    }
-                }
+                finish(ok);
             }
             JSONObject out=response(id,revision,result,delay,note);
             app.main.post(()->{if(ok.getAsBoolean())answer.accept(out);});
         });
     }
-    void test(ApiProvider provider,String model,String target,String style,BooleanSupplier valid) throws Exception{
+    record Sample(String source,String response,String target){}
+
+    Sample test(ApiProvider provider,String model,String target,String style,String prompt,BooleanSupplier valid) throws Exception{
         String sample=target.equals("en")?"Le train part bientôt.":"The train leaves soon.";
-        ResponseCodec.Item translated=request(provider,model,target,style,"default",List.of(sample),
+        ResponseCodec.Item translated=request(provider,model,target,style,"default",prompt,List.of(sample),
             "captions","",valid,false,null).get(0);
-        if(sample.equals(validatedValue(sample,target,translated)))
+        String response=validatedValue(sample,target,translated);
+        if(sample.equals(response))
             throw new Net.ApiException("target_language",0,"");
+        return new Sample(sample,response,target);
     }
-    private List<ResponseCodec.Item> request(ApiProvider provider,String model,String target,String style,String effort,List<String> lines,
+    private List<ResponseCodec.Item> request(ApiProvider provider,String model,String target,String style,String effort,String prompt,List<String> lines,
                                             String type,String language,BooleanSupplier ok,boolean structured,
                                             ResponseCodec.PartialRows partial) throws Exception{
         String targetName=LanguageRules.targetName(target)+" ("+target+")";
         String detail=switch(type){
             case "title" -> "Translate just the video title. Keep it concise, preserving the author's style and names. No extra quoting or commentary.";
             case "description" -> "Translate the complete video description. Keep all paragraphs, chapter timestamps, URLs and list ordering intact. Do not summarize.";
+            case "draft" -> "Translate this single outgoing YouTube comment, reply, or live chat draft as if its author wrote it naturally in the target language. Preserve the author's voice, line breaks, and intended meaning. Do not answer the draft.";
             case "captions" -> "These are consecutive YouTube subtitle lines. Read them together for context, keep each line's own timing, and translate fragments without repeating or shifting meaning to another ID. Prefer short, readable spoken captions.";
             case "chat" -> "Each item is an independent live chat message by a different speaker. Keep chat slang, laughter and emoji natural, short and faithful.";
             default -> "Each item is an independent YouTube comment. Keep tone and paragraph breaks. Do not combine comments.";
@@ -235,7 +269,7 @@ final class Translator {
         JSONObject payload=new JSONObject().put("items",items);
         if(!language.isEmpty())payload.put("track_language",language);
         JSONObject body=new JSONObject().put("model",model).put("store",false).put("stream",true)
-            .put("instructions",instructions).put("input",new JSONArray()
+            .put("instructions",TranslationPrompt.instructions(instructions,prompt)).put("input",new JSONArray()
             .put(new JSONObject().put("role","user").put("content",payload.toString())));
         if(Set.of("none","low","medium","high").contains(effort))body.put("reasoning",new JSONObject().put("effort",effort));
         if(structured)body.put("text",new JSONObject().put("format",ResponseCodec.format()));

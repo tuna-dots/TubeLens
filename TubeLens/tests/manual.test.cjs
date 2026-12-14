@@ -328,10 +328,10 @@ test('replacing the chat document leaves later comment rows usable',async t=>{
   assert.deepEqual((await msgs(p))[1].items,['A new comment']);
 });
 
-async function captionFixture(t,{shorts=false,dual=true,code='ja'}={}){
+async function captionFixture(t,{shorts=false,dual=true,code='ja',duplicates=false,timedText=false}={}){
   const p=await fixture(t,{dual});
   await p.addScriptTag({path:file('captions.js')});
-  await p.evaluate(({shorts,code})=>{
+  await p.evaluate(({shorts,code,duplicates,timedText})=>{
     if(shorts){
       history.replaceState({},'','/shorts/abcdefghij1');
       document.documentElement.dataset.tubelensMode='feed';
@@ -339,19 +339,86 @@ async function captionFixture(t,{shorts=false,dual=true,code='ja'}={}){
       TubeLens.watch=false;
     }
     const player=document.getElementById('movie_player');
-    player.setAttribute('data-tubelens-authored','');
+    const clones=[];
+    if(duplicates){
+      const slot=document.createElement('div');
+      slot.id='carousel-player-slot';
+      const carousel=document.createElement('div');
+      carousel.id='player-shorts-container';
+      player.before(carousel);carousel.append(slot);slot.append(player);
+      for(const [where,id,hide] of [['before','abcdefghij1',true],['before','abcdefghij2',false],
+        ['after','abcdefghij1',true],['after','abcdefghij2',false]]){
+        const clone=document.createElement('div');
+        clone.className='html5-video-player';
+        clone.hidden=hide;
+        clone.innerHTML='<video class="html5-main-video"></video><ytm-caption-window-renderer>別の字幕</ytm-caption-window-renderer>';
+        carousel[where](clone);clones.push([clone,id]);
+      }
+    }
     const cue=code==='ko'?'안녕하세요':'こんにちは';
     player.innerHTML='<video></video>'+(shorts?'<ytm-caption-window-renderer>'+cue+'</ytm-caption-window-renderer>':
       '<div class="ytp-caption-window-container"><div class="caption-window"><span class="ytp-caption-segment">'+cue+'</span></div></div>');
-    TubeLens.video=()=>player.querySelector('video');
+    if(timedText){
+      player.querySelector('.ytp-caption-window-container').remove();
+      window.fetch=url=>new Promise(resolve=>{
+        const name=new URL(url,location.href).searchParams.get('name');
+        window.pendingTracks[name]=text=>resolve(new Response(JSON.stringify({
+          events:[{tStartMs:0,dDurationMs:5000,segs:[{utf8:text}]}]
+        })));
+      });
+      window.pendingTracks={};
+      window.requestTrack=name=>fetch('/api/timedtext?v=abcdefghij1&lang=ja&vssid=.ja&name='+name);
+    }
+    TubeLens.video=()=>document.querySelector('video.html5-main-video,video');
     TubeLens.options.captions=true;
-    const track={languageCode:code,vssId:'.'+code};
-    window.cc={state:()=>({enabled:true,selected:track.vssId,tracks:[track]}),key:t=>t.vssId};
-  },{shorts,code});
+    const track={languageCode:code,vssId:'.'+code,name:'standard'};
+    window.captionChoices=timedText?[track,{...track,name:'alternate'}]:[track];
+    let selected=track,on=true;
+    player.getPlayerResponse=()=>({videoDetails:window.video,
+      captions:{playerCaptionsTracklistRenderer:{captionTracks:captionChoices}}});
+    player.getOption=(_,key)=>key==='track'?selected:captionChoices;
+    player.setOption=(_,key,value)=>{if(key==='track')selected=value;};
+    player.isSubtitlesOn=()=>on;
+    player.loadModule=()=>{on=true;};
+    player.unloadModule=()=>{selected=null;on=false;};
+    for(const [clone,id] of clones){
+      for(const method of ['getOption','setOption','isSubtitlesOn','loadModule','unloadModule'])clone[method]=player[method];
+      clone.getPlayerResponse=()=>({...player.getPlayerResponse(),videoDetails:{videoId:id}});
+    }
+    window.cc=Captions.create(shorts);
+    cc.update();
+  },{shorts,code,duplicates,timedText});
+  if(timedText){
+    await p.addScriptTag({path:file('page.js')});
+    await p.evaluate(()=>document.dispatchEvent(new CustomEvent('tubelens-caption-read')));
+  }
   await p.addScriptTag({path:file('translate.js')});
   await p.evaluate(()=>{TubeLensTranslate.bind(cc);reply({op:'reading',value:1})});
   return p;
 }
+test('Shorts reads video and cues from the current visible carousel player',async t=>{
+  const p=await captionFixture(t,{shorts:true,duplicates:true});
+  assert.deepEqual((await msgs(p)).map(m=>m.items),[['こんにちは']]);
+  assert.deepEqual(await p.evaluate(()=>{
+    const {player,videoElement}=cc.state();
+    return [
+      [...document.querySelectorAll('[data-tubelens-authored]')].map(el=>el.id),
+      player?.contains(videoElement),videoElement===document.querySelector('video')
+    ];
+  }),[['movie_player'],true,false]);
+});
+test('the selected caption timeline survives a concurrent request for another track',async t=>{
+  const p=await captionFixture(t,{timedText:true});
+  await p.evaluate(async()=>{
+    const selected=requestTrack('standard'),other=requestTrack('alternate');
+    pendingTracks.standard('選んだ字幕');
+    await selected;
+    pendingTracks.alternate('別の字幕');
+    await other;
+  });
+  await p.waitForFunction(()=>messages.length>0);
+  assert.deepEqual((await msgs(p)).map(m=>m.items),[['選んだ字幕']]);
+});
 for(const shorts of [false,true])for(const dual of [false,true])
   test('only Korean is visible after caption translation, shorts='+shorts+', other originals='+dual,async t=>{
     const p=await captionFixture(t,{shorts,dual});
@@ -383,7 +450,7 @@ test('foreign generated captions are translated only while allowed',async t=>{
     reply({op:'config'});
   });
   assert.deepEqual(await msgs(p),[]);
-  await p.evaluate(()=>{TubeLens.options.allowAutoCaptions=true;reply({op:'config'});});
+  await p.evaluate(()=>{TubeLens.options.allowAutoCaptions=true;reply({op:'config'});cc.update();reply({op:'reading',value:1});});
   assert.deepEqual((await msgs(p)).map(m=>m.items),[['こんにちは']]);
   await p.evaluate(()=>{
     TubeLens.options.allowAutoCaptions=false;
@@ -409,4 +476,35 @@ test('Korean authored captions stay visible and do not request translation',asyn
   assert.deepEqual(await msgs(p),[]);
   assert.ok(await p.locator('.ytp-caption-segment').isVisible());
   assert.equal(await p.locator('#tubelens-subtitle').count(),0);
+});
+
+for(const shorts of [false,true])test('rejects old same-language timed text and model results, shorts='+shorts,async t=>{
+  const p=await captionFixture(t,{shorts});
+  assert.deepEqual((await msgs(p)).map(m=>m.items),[['こんにちは']]);
+  await p.evaluate(()=>{
+    const old=cc.state();
+    captionChoices.push({...captionChoices[0],name:'alternate'});
+    cc.select(captionChoices[1]);
+    const updated=cc.update();
+    if(!updated.enabled||updated.selected===old.selected||updated.revision===old.revision)
+      throw Error('The alternate caption track was not selected');
+    const native=document.querySelector('.ytp-caption-segment,ytm-caption-window-renderer');
+    native.remove();
+    window.emitTrack=(name,text)=>document.dispatchEvent(new CustomEvent('tubelens-caption-data',{detail:JSON.stringify({
+      id:'abcdefghij1',lang:'ja',track:{vss:'.ja',name},data:JSON.stringify({
+        events:[{tStartMs:0,dDurationMs:5000,segs:[{utf8:text}]}]
+      })
+    })}));
+    emitTrack('alternate','こんにちは');
+    emitTrack('standard','古い字幕');
+    emitTrack('', '不明な字幕');
+    const first=messages[0];
+    reply({op:'resultPartial',batch:first.batch,epoch:first.epoch,index:0,value:'이전 자막'});
+    reply({op:'result',batch:first.batch,epoch:first.epoch,items:['이전 자막']});
+  });
+  await p.waitForFunction(()=>messages.length===2);
+  assert.deepEqual((await msgs(p)).map(m=>m.items),[['こんにちは'],['こんにちは']]);
+  assert.equal(await p.locator('#tubelens-subtitle').count(),0);
+  await p.evaluate(()=>{const m=messages[1];reply({op:'result',batch:m.batch,epoch:m.epoch,items:['새 자막']});});
+  assert.equal(await p.locator('#tubelens-subtitle').textContent(),'새 자막');
 });
