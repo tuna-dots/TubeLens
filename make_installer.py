@@ -132,14 +132,26 @@ def build_windows_launcher(working_directory, compiler):
         "/win32icon:" + str(INSTALL / "TubeLens.ico"),
         "/out:" + str(executable), str(INSTALL / "SetupWindow.cs")
     ], check=True)
-    return executable.read_bytes()
+    host = working_directory / "TubeLensHost.exe"
+    subprocess.run([
+        str(compiler), "/nologo", "/codepage:65001", "/target:winexe", "/platform:anycpu",
+        "/optimize+", "/win32icon:" + str(INSTALL / "TubeLens.ico"),
+        "/out:" + str(host), str(INSTALL / "TubeLensHost.cs")
+    ], check=True)
+    return executable.read_bytes(), host.read_bytes()
 
 
 def pack(target, output, version, common, cache, download, win_launcher):
     files = dict(common)
     files.update(runtime_from_release(target, cache, download))
     if target.startswith("win-"):
-        files["Install TubeLens.exe"] = (win_launcher, 0o755)
+        setup, host = win_launcher
+        files["Install TubeLens.exe"] = (setup, 0o755)
+        files["runtime/TubeLensHost.exe"] = (host, 0o755)
+        files["install/TubeLensHost.cs"] = ((INSTALL / "TubeLensHost.cs").read_bytes(), 0o644)
+        runtime = json.loads(files["runtime/runtime.json"][0])
+        runtime["hostSha256"] = hashlib.sha256(host).hexdigest()
+        files["runtime/runtime.json"] = (json.dumps(runtime, indent=2).encode() + b"\n", 0o644)
         files["install/SetupWindow.cs"] = ((INSTALL / "SetupWindow.cs").read_bytes(), 0o644)
         files["install/SetupWindow.manifest"] = ((INSTALL / "SetupWindow.manifest").read_bytes(), 0o644)
         extension = "zip"

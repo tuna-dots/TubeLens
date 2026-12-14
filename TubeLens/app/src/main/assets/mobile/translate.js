@@ -210,7 +210,7 @@ const TubeLensTranslate=(()=>{
     node.setAttribute('data-tubelens-source',state.mode);
     if(chat){
       const dark=node.ownerDocument.documentElement.hasAttribute('dark')||opts.dark;
-      result.style.cssText='display:block;overflow-wrap:anywhere;white-space:pre-wrap;font-size:14px;line-height:1.4;margin:1px 0 0;font-weight:500;';
+      result.style.cssText='display:inline!important;overflow-wrap:anywhere;white-space:pre-wrap;font-size:inherit;line-height:inherit;margin:0;font-weight:500;';
       result.style.color='var(--yt-live-chat-primary-text-color,'+(dark?'#f6f6f6':'#171719')+')';
       if(opts.dual){
         apply('display','block');apply('color',dark?'#b1b1b8':'#64646b');

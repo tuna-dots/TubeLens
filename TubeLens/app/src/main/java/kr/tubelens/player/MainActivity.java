@@ -23,6 +23,11 @@ public final class MainActivity extends Activity {
     private PlayerStack stack;
     private BrowserPane feed,player;
     private MiniBar mini;
+    private TranslationRing ring;
+    private final Runnable translationActivity=this::syncRing;
+    private void syncRing(){
+        if(ring!=null)ring.active(visible&&!closing&&settings==null&&!immersive()&&app.translator.isTranslating());
+    }
     private MiniMotion motion;
     private boolean minimized,closing,overlay,feedFull;
     volatile boolean visible;
@@ -78,6 +83,11 @@ public final class MainActivity extends Activity {
         stack=new PlayerStack(this);
         root.addView(stack,new LinearLayout.LayoutParams(-1,0,1));
         mini=new MiniBar(this);stack.addView(mini,new FrameLayout.LayoutParams(-1,-2));
+        ring=new TranslationRing(this);
+        FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(dp(26),dp(26),Gravity.BOTTOM|Gravity.RIGHT);
+        corner.rightMargin=corner.bottomMargin=dp(12);
+        stack.addView(ring,corner);
+        app.translator.activityObserver=translationActivity;
         motion=new MiniMotion(this,mini);
         stack.addOnLayoutChangeListener((v,l,t,r,b,oldL,oldT,oldR,oldB)->{
             if(r-l!=oldR-oldL||b-t!=oldB-oldT)stack.post(this::refreshDock);
@@ -453,6 +463,7 @@ public final class MainActivity extends Activity {
         if(player!=null)player.send("reading",0);
         if(feed!=null)feed.send("reading",0);
         settings=new AppSettings(this);
+        syncRing();
         settings.setOnDismissListener(d->{
             settings=null;
             if(closing)return;
@@ -467,6 +478,7 @@ public final class MainActivity extends Activity {
         if(!isInMultiWindowMode() && getRequestedOrientation()!=desired)setRequestedOrientation(desired);
     }
     private void bars(){
+        syncRing();
         boolean full=immersive();
         WindowInsetsController ctrl=getWindow().getInsetsController();
         root.setBackgroundColor(full?Color.BLACK:bg());
@@ -554,6 +566,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onStart(){
         super.onStart();visible=true;startPoll();trace("start");
+        syncRing();
         ReleaseCheck.daily(this);
         if(player!=null){
             player.send("background",0);
@@ -576,6 +589,7 @@ public final class MainActivity extends Activity {
     @Override protected void onPause(){app.auth.foreground(false);super.onPause();}
     @Override protected void onStop(){
         visible=false;
+        syncRing();
         ReleaseCheck.stopped(this);
         stack.abort();motion.abortScreen();
         if(motion.departing())closeVideo();
@@ -587,6 +601,8 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onDestroy(){
         closing=true;main.removeCallbacksAndMessages(null);
+        if(app.translator.activityObserver==translationActivity)app.translator.activityObserver=null;
+        syncRing();
         motion.release();
         if(quality!=null)quality.close();
         if(app.observer==observe)app.observer=null;

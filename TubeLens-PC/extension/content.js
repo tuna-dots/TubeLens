@@ -130,6 +130,33 @@
   let captureOn = false;
   let selectedTrack = null;
   let pendingTick = false;
+  const requests = new Set();
+  let light;
+  function syncLight() {
+    if (!requests.size || document.hidden) {
+      light?.remove();
+      light = null;
+      return;
+    }
+    if (light?.isConnected) return;
+    // A same-origin chat iframe shares the watch page's corner and fullscreen state.
+    let host = document;
+    try {
+      if (!isTop && window.top.location.origin === location.origin) host = window.top.document;
+    } catch { /* Cross-origin chat popouts keep their own indicator. */ }
+    if (!host.body) return;
+    light = host.createElement('span');
+    light.className = 'tubelens-pc-translating';
+    light.setAttribute('aria-hidden', 'true');
+    host.body.append(light);
+  }
+  async function requestTranslation(request) {
+    requests.add(request);
+    syncLight();
+    try { return await extension.runtime.sendMessage(request); }
+    finally { requests.delete(request); syncLight(); }
+  }
+  document.addEventListener('visibilitychange', syncLight);
 
   function schedule() {
     if (pendingTick) return;
@@ -161,7 +188,7 @@
     try {
       const request = {type: 'translate', kind, texts: batch, target: current.target,
         provider:current.provider,binding:current.binding};
-      let response = await extension.runtime.sendMessage(request);
+      let response = await requestTranslation(request);
       // Only busy means the helper refused the job before contacting the provider.
       // Never repeat an uncertain, rate-limited or signed-out request.
       if (stillRequested && response?.error === 'busy') {
@@ -170,7 +197,7 @@
           await new Promise(resolve => setTimeout(resolve, delay));
           if (saved !== generation || locationKey !== route || page(new URL(location.href)).id !== info.id ||
               !mode(kind) || document.hidden || !stillRequested() || Date.now() > deadline) break;
-          response = await extension.runtime.sendMessage(request);
+          response = await requestTranslation(request);
           if (response?.error !== 'busy') break;
         }
       }
@@ -215,6 +242,11 @@
     return node;
   }
 
+  function releaseSocial(source, {node, kind}) {
+    node.remove();
+    if (kind === 'chat') source.classList.remove('tubelens-pc-chat-original', 'tubelens-pc-chat-hidden');
+  }
+
   function removeOverlay() {
     markedPlayer?.classList.remove('tubelens-pc-captions-visible');
     markedPlayer = null;
@@ -240,9 +272,11 @@
     removeOverlay();
     cache.clear();
     pending.clear();
+    requests.clear();
+    syncLight();
     busy.clear();
     cooldown.clear();
-    for (const {node} of mounted.values()) node.remove();
+    for (const [source, entry] of mounted) releaseSocial(source, entry);
     mounted.clear();
     for (const entry of manual.values()) {
       entry.result?.remove();
@@ -344,16 +378,18 @@
   }
 
   function scanSocial(kind) {
+    const chat = kind === 'chat';
     for (const [source, entry] of mounted) {
-      if (entry.kind === kind && (!mode(kind) || !source.isConnected || entry.value !== normalize(source.textContent))) {
-        entry.node.remove();
+      if (entry.kind === kind && (!mode(kind) || !source.isConnected || entry.value !== normalize(source.textContent) ||
+          (chat && (!source.matches(selectors.chat) || source.previousElementSibling !== entry.node)))) {
+        releaseSocial(source, entry);
         mounted.delete(source);
       }
     }
     if (!mode(kind)) return;
     const candidates = new Set();
     for (const source of document.querySelectorAll(selectors[kind])) {
-      if (mounted.has(source) || source.closest('.tubelens-pc-result') || !visible(kind === 'chat' ? source.closest(chatRows) || source : source)) continue;
+      if (mounted.has(source) || source.closest('.tubelens-pc-result') || !visible(chat ? source.closest(chatRows) || source : source)) continue;
       const value = normalize(source.textContent);
       if (!value || value.length > 1800 || reader.sensitiveSocialText(value)) continue;
       if (!cache.has(key(kind, value))) {
@@ -362,8 +398,14 @@
       }
       const translation = cache.get(key(kind, value));
       if (!translation || translation === value) continue;
-      const node = resultBlock(translation, value);
-      source.after(node);
+      const node = chat ? makeText('span', 'tubelens-pc-result tubelens-pc-chat-result', translation) : resultBlock(translation, value);
+      if (chat) {
+        node.lang = current.target;
+        source.before(node);
+        source.classList.add(current.dual ? 'tubelens-pc-chat-original' : 'tubelens-pc-chat-hidden');
+      } else {
+        source.after(node);
+      }
       mounted.set(source, {node, kind, value});
     }
     if (candidates.size) void translate(kind, [...candidates]);

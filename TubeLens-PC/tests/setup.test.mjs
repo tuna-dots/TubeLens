@@ -243,6 +243,75 @@ test('Windows Chromium writes its own key and Chrome-compatible targets share ow
   assert.equal(values.get(chromium.registry), chromium.manifest);
 });
 
+test('bundled Windows host migrates a shared CMD registration after verifying the executable', t => {
+  const opts = fixture(t, 'win32');
+  opts.bundle = path.join(opts.home, 'bundle');
+  const runtimeDir = path.join(opts.bundle, 'runtime');
+  fs.mkdirSync(runtimeDir, {recursive: true});
+  for (const directory of ['extension', 'native']) {
+    fs.cpSync(path.join(base, directory), path.join(opts.bundle, directory), {recursive: true});
+  }
+
+  const runtime = Buffer.from('verified Node.js fixture');
+  const license = Buffer.from('Node.js license fixture');
+  const executable = Buffer.from('verified native host fixture');
+  const bundledHost = path.join(runtimeDir, 'TubeLensHost.exe');
+  const sha256 = data => createHash('sha256').update(data).digest('hex');
+  opts.execPath = path.join(runtimeDir, 'node.exe');
+  opts.portableRuntime = {
+    license: path.join(runtimeDir, 'LICENSE'),
+    sha256: sha256(runtime),
+    licenseSha256: sha256(license),
+    hostSha256: sha256(executable)
+  };
+  fs.writeFileSync(opts.execPath, runtime);
+  fs.writeFileSync(opts.portableRuntime.license, license);
+  fs.writeFileSync(bundledHost, 'modified native host fixture');
+
+  const values = new Map();
+  opts.registryAdapter = {
+    read(key) { return values.get(key); },
+    install(key, file) { values.set(key, file); },
+    remove(key) { values.delete(key); }
+  };
+  const {dir, bin, manifest, registry} = registrationFor('chrome', opts);
+  const installedHost = path.join(dir, 'TubeLensHost.exe');
+  const session = path.join(dir, 'session-802a4eba-adfb-44c7-9858-7c6fbf342a7e.dpapi');
+  const readManifest = () => JSON.parse(fs.readFileSync(manifest, 'utf8'));
+
+  runSetup('install', 'chrome', opts);
+  fs.writeFileSync(session, 'saved profile ciphertext');
+  assert.equal(readManifest().path, bin);
+  const legacyLauncher = fs.readFileSync(bin);
+
+  const installer = {...opts, manageExtension: true};
+  assert.throws(() => runSetup('install', 'brave', installer), /checksum|sha256|hash/i);
+  assert.equal(readManifest().path, bin);
+  assert.deepEqual(fs.readFileSync(bin), legacyLauncher);
+  assert.equal(fs.existsSync(installedHost), false);
+  assert.equal(values.get(registry), manifest);
+  assert.equal(fs.readFileSync(session, 'utf8'), 'saved profile ciphertext');
+  assert.match(runSetup('check', 'chrome', opts), /registration present/);
+  assert.match(runSetup('check', 'brave', opts), /registration shared/);
+
+  fs.writeFileSync(bundledHost, executable);
+  assert.match(runSetup('install', 'brave', installer), /Registered/);
+  assert.equal(readManifest().path, installedHost);
+  assert.deepEqual(fs.readFileSync(installedHost), executable);
+  assert.equal(fs.existsSync(bin), false);
+  assert.equal(fs.readFileSync(session, 'utf8'), 'saved profile ciphertext');
+
+  fs.unlinkSync(bundledHost);
+  assert.match(runSetup('check', 'chrome', opts), /registration present/);
+  assert.match(runSetup('check', 'brave', installer), /registration present/);
+  assert.match(runSetup('remove', 'brave', installer), /remains/);
+  assert.equal(fs.readFileSync(session, 'utf8'), 'saved profile ciphertext');
+  assert.match(runSetup('remove', 'chrome', opts), /Removed chrome host/);
+  for (const file of [installedHost, manifest, session]) assert.equal(fs.existsSync(file), false);
+  assert.equal(values.has(registry), false);
+  assert.match(runSetup('check', 'chrome', opts), /registration absent/);
+});
+
 test('verified portable runtime survives moved package and is removed with its host', t => {
   const opts = fixture(t, 'linux');
   const {dir, bin, manifest} = registrationFor('chrome', opts);

@@ -256,8 +256,9 @@ iframe { width: 420px; height: 155px; border: 0; }
 const chat = `<!doctype html><meta charset="UTF-8"><style>
 #scroller { height: 72px; overflow-y: auto; }
 yt-live-chat-text-message-renderer { display: block; min-height: 90px; }
+#message { display: inline; }
 </style>${contentStyle}<div id="scroller">
-<yt-live-chat-text-message-renderer><span class="kbt-output">Other chat translation</span><span id="message" class="kbt-source">Visible fixture chat</span></yt-live-chat-text-message-renderer>
+<yt-live-chat-text-message-renderer><span class="kbt-output">Other chat translation</span><span id="chat-author">Fixture user</span> <span id="message" class="kbt-source">Visible <a href="/watch?v=fixture-video">fixture</a> chat<img alt="Fixture emoji"></span></yt-live-chat-text-message-renderer>
 <yt-live-chat-text-message-renderer><span id="message">Clipped fixture chat</span></yt-live-chat-text-message-renderer>
 </div>`;
 
@@ -342,9 +343,27 @@ test('TubeLens PC translates only eligible visible fixture content and cleans up
     await page.goto(url);
     const frame = page.frameLocator('iframe');
     const translatedChat = frame.getByText('Translated Visible fixture chat', {exact: true});
+    const originalChat = frame.locator('#message.kbt-source');
     const translatedComment = page.getByText('Translated Visible fixture comment', {exact: true});
     await translatedChat.waitFor();
+    assert.equal(await frame.locator('#chat-author + .tubelens-pc-chat-result + #message').count(), 1);
+    assert.equal(await translatedChat.evaluate(node => {
+      const author = node.previousElementSibling.getBoundingClientRect();
+      const translation = node.getBoundingClientRect();
+      const original = node.nextElementSibling.getBoundingClientRect();
+      return translation.top < author.bottom && original.top >= translation.bottom;
+    }), true);
+    assert.equal(await originalChat.locator('a').getAttribute('href'), '/watch?v=fixture-video');
+    assert.equal(await originalChat.locator('img').getAttribute('alt'), 'Fixture emoji');
+    assert.equal(await frame.locator('.tubelens-pc-original').count(), 0);
     await page.waitForFunction(() => window.requests.some(request => request.kind === 'comments'));
+    const light = page.locator('body > .tubelens-pc-translating').first();
+    await light.waitFor({state:'visible'});
+    assert.equal(await light.evaluate(n=>getComputedStyle(n).pointerEvents),'none');
+    await page.evaluate(()=>document.body.requestFullscreen());
+    await light.waitFor({state:'hidden'});
+    await page.evaluate(()=>document.exitFullscreen());
+    await light.waitFor({state:'visible'});
 
     const title = page.getByRole('button', {name: 'Translate title', exact: true});
     const description = page.getByRole('button', {name: 'Translate description', exact: true});
@@ -362,6 +381,7 @@ test('TubeLens PC translates only eligible visible fixture content and cleans up
     assert.equal(await page.getByText('Visible fixture comment', {exact: true}).count(), 2);
     await description.click();
     await translatedDescription.waitFor();
+    await light.waitFor({state:'detached'});
     assert.deepEqual(await page.evaluate(() => window.requests.filter(request => request.kind === 'title' || request.kind === 'description')
       .map(({kind, texts}) => ({kind, texts}))), [
       {kind: 'title', texts: ['Fixture video title']},
@@ -418,10 +438,19 @@ test('TubeLens PC translates only eligible visible fixture content and cleans up
     await page.locator('.ytp-subtitles-button').evaluate(button => button.setAttribute('aria-pressed', 'true'));
     await page.getByText('Translated ko fixture cue', {exact: true}).waitFor();
 
+    await frame.locator('body').evaluate(() => window.applyFixtureSettings({dual: false}));
+    await translatedChat.waitFor();
+    await originalChat.waitFor({state: 'hidden'});
+    await originalChat.evaluate(node => { node.textContent = 'Recycled fixture chat'; });
+    await frame.getByText('Translated Recycled fixture chat', {exact: true}).waitFor();
+    await translatedChat.waitFor({state: 'detached'});
+    await originalChat.waitFor({state: 'hidden'});
     await page.evaluate(() => window.applyFixtureSettings({enabled: false}));
     await frame.locator('body').evaluate(() => window.applyFixtureSettings({enabled: false}));
     await page.locator('.tubelens-pc-result').first().waitFor({state: 'detached'});
     await frame.locator('.tubelens-pc-result').first().waitFor({state: 'detached'});
+    await originalChat.waitFor();
+    assert.equal(await originalChat.evaluate(node => getComputedStyle(node).display), 'inline');
     assert.equal(await page.locator('.kbt-output').textContent(), 'Other translation');
     assert.equal(await frame.locator('.kbt-output').textContent(), 'Other chat translation');
     assert.equal(await page.locator('.ytp-caption-window-container').isVisible(), true);

@@ -1,4 +1,36 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+body > .tubelens-pc-translating {
+  position: fixed;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  z-index: 2147483646;
+  filter: drop-shadow(0 0 3px #ff316a99);
+  animation: tl-light-show 100ms 120ms both;
+}
+body > .tubelens-pc-translating::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: conic-gradient(from 90deg, transparent, #ff316a22 27%, #ff316a 76%, #ffb7d3 95%, white);
+  mask: radial-gradient(closest-side, transparent 72%, black 80% 94%, transparent);
+  animation: tl-light-spin .95s linear infinite;
+}
+body > .tubelens-pc-translating ~ .tubelens-pc-translating,
+html:has(:fullscreen) .tubelens-pc-translating,
+html:fullscreen .tubelens-pc-translating,
+body:has(.html5-video-player.ytp-fullscreen, ytd-watch-flexy[fullscreen]) .tubelens-pc-translating {
+  display: none !important;
+}
+@keyframes tl-light-spin { to { transform: rotate(1turn); } }
+@keyframes tl-light-show { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  body > .tubelens-pc-translating::before { animation: none; }
+}
 :root {
   --tubelens-pc-primary: #0f0f0f;
   --tubelens-pc-secondary: #606060;
@@ -64,12 +96,23 @@
   unicode-bidi: plaintext;
 }
 
-:is(yt-live-chat-text-message-renderer, yt-live-chat-paid-message-renderer, yt-live-chat-membership-item-renderer) .tubelens-pc-result {
+.tubelens-pc-chat-result {
+  display: inline;
+  margin: 0;
+  margin-inline-start: .25em;
   color: var(--yt-live-chat-primary-text-color, var(--tubelens-pc-primary));
 }
 
-:is(yt-live-chat-text-message-renderer, yt-live-chat-paid-message-renderer, yt-live-chat-membership-item-renderer) .tubelens-pc-original {
-  color: var(--yt-live-chat-secondary-text-color, var(--tubelens-pc-secondary));
+#message.tubelens-pc-chat-original {
+  display: block !important;
+  margin-top: 2px;
+  color: var(--yt-live-chat-secondary-text-color, var(--tubelens-pc-secondary)) !important;
+  font-size: max(.86em, 12px) !important;
+  line-height: 1.35 !important;
+}
+
+#message.tubelens-pc-chat-hidden {
+  display: none !important;
 }
 
 .tubelens-pc-caption {

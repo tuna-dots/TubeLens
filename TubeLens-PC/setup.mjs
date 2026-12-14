@@ -179,6 +179,12 @@ export function runSetup(mode, browser, {
   }
   const bundled = mode === 'install' && portableRuntime;
   const managed = bundled && manageExtension && !firefox;
+  const guiHost = win && bundled && manageExtension;
+  const hostFile = path.join(dir, 'TubeLensHost.exe');
+  const hostData = guiHost && fs.readFileSync(path.join(bundle, 'runtime', 'TubeLensHost.exe'));
+  if (guiHost && digest(hostData) !== portableRuntime.hostSha256) {
+    throw Error('Windows host does not match its package checksum');
+  }
   const runtimeData = bundled && fs.readFileSync(execPath);
   const licenseData = bundled && fs.readFileSync(portableRuntime.license);
   if (bundled && (digest(runtimeData) !== portableRuntime.sha256 || !licenseData.length ||
@@ -190,7 +196,7 @@ export function runSetup(mode, browser, {
   const ownership = path.join(dir, 'registration.json');
   const lock = path.join(dir, '.registration-lock');
   const json = {
-    name: product, description: 'TubeLens ChatGPT translator', type: 'stdio', path: bin,
+    name: product, description: 'TubeLens ChatGPT translator', type: 'stdio', path: guiHost ? hostFile : bin,
     ...(firefox ? {allowed_extensions: [geckoId]} : {allowed_origins: ['chrome-extension://' + id + '/']})
   };
 
@@ -209,9 +215,11 @@ export function runSetup(mode, browser, {
 
   try {
     const registered = regularFile(manifest, uid);
+    let wasGui = false;
     if (registered) {
       const current = JSON.parse(fs.readFileSync(manifest, 'utf8'));
-      if (current.name !== product || current.path !== bin || current.type !== 'stdio' ||
+      wasGui = win && current.path === hostFile;
+      if (current.name !== product || (!wasGui && current.path !== bin) || current.type !== 'stdio' ||
           JSON.stringify(current.allowed_extensions) !== JSON.stringify(json.allowed_extensions) ||
           JSON.stringify(current.allowed_origins) !== JSON.stringify(json.allowed_origins)) {
         throw Error('Unrecognized registration: ' + manifest);
@@ -225,8 +233,11 @@ export function runSetup(mode, browser, {
         active.some(owner => !owners.includes(owner)) || new Set(active).size !== active.length) {
       throw Error('Unrecognized registration ownership: ' + ownership);
     }
-    const files = [bin, ...destinations];
+    const files = [wasGui ? hostFile : bin, ...destinations];
     const present = files.map(file => regularFile(file, uid));
+    if (mode === 'install' && wasGui !== Boolean(guiHost) && regularFile(json.path, uid)) {
+      throw Error('Unexpected launcher in installation folder');
+    }
     if (present.includes(true) && !active.length) throw Error('Unexpected file in installation folder');
     const runtimeMarked = regularFile(runtimeMarker, uid);
     const runtimePresent = regularFile(runtimeFile, uid);
@@ -248,7 +259,9 @@ export function runSetup(mode, browser, {
       const usableRuntime = !runtimeMarked || (runtimePresent && licensePresent &&
         digest(fs.readFileSync(runtimeFile)) === installedRuntime.sha256 &&
         digest(fs.readFileSync(runtimeLicense)) === installedRuntime.licenseSha256);
-      const complete = registered && present.every(Boolean) && usableRuntime && (!adapter || registryValue);
+      const usableHost = !wasGui || (present[0] && runtimeMarked &&
+        digest(fs.readFileSync(hostFile)) === installedRuntime.hostSha256);
+      const complete = registered && present.every(Boolean) && usableRuntime && usableHost && (!adapter || registryValue);
       const status = complete ? (active.includes(browser) ? 'present' : 'shared') : active.length ? 'incomplete' : 'absent';
       return 'Bundle OK · ' + browser + ' · ' + (firefox ? geckoId : id) + ' · registration ' + status;
     }
@@ -298,7 +311,8 @@ export function runSetup(mode, browser, {
     writeFile(ownership, JSON.stringify(ownerList), 0o600, existingOwnerFile);
     if (bundled) {
       const {sha256, licenseSha256} = portableRuntime;
-      writeFile(runtimeMarker, JSON.stringify({sha256, licenseSha256}), 0o600, runtimeMarked);
+      const hostSha256 = guiHost ? portableRuntime.hostSha256 : undefined;
+      writeFile(runtimeMarker, JSON.stringify({sha256, licenseSha256, hostSha256}), 0o600, runtimeMarked);
       if (!runtimePresent || digest(fs.readFileSync(runtimeFile)) !== portableRuntime.sha256) {
         writeFile(runtimeFile, runtimeData, 0o700, runtimePresent);
       }
@@ -317,8 +331,15 @@ export function runSetup(mode, browser, {
       ? '@echo off\r\nsetlocal DisableDelayedExpansion\r\nset "NODE_OPTIONS="\r\nset "NODE_PATH="\r\nchcp 65001 >nul\r\n"' +
         launcherExecutable + '" "' + launcherEntry + '" "%~' + argument + '"\r\n'
       : '#!/bin/sh\nunset NODE_OPTIONS NODE_PATH\nexec ' + quote(launcherExecutable) + ' ' + quote(launcherEntry) + ' "$' + argument + '"\n';
-    writeFile(bin, launcher, 0o700, present[0]);
+    if (guiHost) {
+      if (!wasGui || !present[0] || digest(fs.readFileSync(hostFile)) !== portableRuntime.hostSha256) {
+        writeFile(hostFile, hostData, 0o700, wasGui && present[0]);
+      }
+    } else {
+      writeFile(bin, launcher, 0o700, !wasGui && present[0]);
+    }
     writeFile(manifest, JSON.stringify(json, null, 2), 0o600, registered);
+    if (files[0] !== json.path && present[0]) fs.unlinkSync(files[0]);
     if (adapter) adapter.install(registry, manifest);
     // A source reinstall may switch to a different Node executable. Clean up only after registering it.
     const runtimePath = path.resolve(launcherExecutable);

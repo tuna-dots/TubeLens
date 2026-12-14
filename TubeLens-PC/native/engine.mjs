@@ -268,7 +268,7 @@ export class Engine{
   }
   async run(msg,openUrl){
     const {type}=msg;
-    if(type==='update')return releaseStatus(releaseRepo,'0.1.5',this.transport);
+    if(type==='update')return releaseStatus(releaseRepo,'0.1.6',this.transport);
     if(type==='cancel'){this.cancel();return {};}
     if(type==='logout'){
       const apiOnly=this.#provider!==undefined||isApiService(msg.provider)||msg.provider==='local';

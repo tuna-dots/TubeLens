@@ -4,7 +4,7 @@
 
 ## 한국어
 
-시행일 **2026-12-14** · TubeLens Desktop 0.1.5
+시행일 **2026-12-14** · TubeLens Desktop 0.1.6
 
 ### YouTube 이용과 번역
 
@@ -42,7 +42,7 @@
 
 ## English
 
-Effective date **2026-12-14** · TubeLens Desktop 0.1.5
+Effective date **2026-12-14** · TubeLens Desktop 0.1.6
 
 ### Using YouTube and translation
 
