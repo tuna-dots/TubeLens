@@ -23,8 +23,8 @@ YouTube 로그인은 앱 안에서 진행됩니다. 2단계 인증을 위해 다
 Windows PowerShell에서 파일 해시와 서명을 확인하는 예입니다. 두 번째 명령에는 Android SDK Build Tools의 apksigner가 필요합니다.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\TubeLens-0.1.28-arm64-v8a.apk
-apksigner verify --print-certs .\TubeLens-0.1.28-arm64-v8a.apk
+Get-FileHash -Algorithm SHA256 -LiteralPath .\TubeLens-0.1.29-arm64-v8a.apk
+apksigner verify --print-certs .\TubeLens-0.1.29-arm64-v8a.apk
 ```
 
 ## 설치와 사용
@@ -39,6 +39,10 @@ apksigner verify --print-certs .\TubeLens-0.1.28-arm64-v8a.apk
 처음에는 기기 언어를 따라가고 지원하지 않는 언어는 영어로 표시합니다. 설정에서 번역 대상 언어 17개 중 하나를 선택할 수 있습니다. **API 제공업체 선택**에서 OpenAI API, Anthropic Claude, Google Gemini Developer API, xAI Grok, OpenRouter 중 하나를 고릅니다. 제공업체의 전송 및 과금 안내에 동의하고 본인 키를 입력한 뒤 번역 모델을 선택하세요. API 사용량과 요금은 제공업체의 API 계정에 반영됩니다. OpenRouter는 선택한 모델을 운영하는 제공업체에 번역할 텍스트를 전달합니다.
 
 키는 한 번에 하나만 저장하며, Android Keystore로 보호하는 앱 전용 암호화 파일에 보관합니다. 선택한 제공업체에 보내는 모델 조회와 번역 요청을 인증할 때 사용합니다. 키를 교체하거나 연결을 전환하면 모델 선택과 기존 전송 동의를 초기화하고 자동 번역을 끕니다. **API 키 삭제** 또는 **개인정보 안내 → 동의 철회**로 기기에 저장된 키를 지울 수 있습니다. 키 자체를 폐기하려면 발급한 제공업체에서 삭제하세요. [개인정보 처리 안내](PRIVACY.md)
+
+## 기기 내 번역 설치
+
+홈 상단의 번역 아이콘 → 번역 연결 → 기기 내 번역으로 전환 → 기기 내 번역 허용 → 모델 설치를 선택합니다. Wi-Fi에서 설치하는 것을 권장합니다. 설치가 끝나면 번역 테스트를 누르고, 필요한 자동 번역 항목을 켭니다. 다운로드가 중단되면 설치 재시도를 누르세요. 별도 시험판에서 받은 모델은 이전되지 않습니다.
 
 ## 업데이트 설정
 

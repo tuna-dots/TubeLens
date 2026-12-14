@@ -24,6 +24,7 @@ public class LensApplication extends Application {
     AuthManager auth;
     ModelGateway api;
     Translator translator;
+    LocalTranslator local;
     volatile Runnable observer;
     volatile String status="",lastError="";
     volatile boolean loading,quota;
@@ -40,6 +41,7 @@ public class LensApplication extends Application {
         auth=new AuthManager(this);
         api=makeGateway();
         translator=new Translator(this);
+        if(BuildConfig.LOCAL_MODELS)local=new LocalTranslator(this);
     }
     ModelGateway makeGateway(){return new ModelGateway(this);}
     void changed(){main.post(()->{Runnable r=observer;if(r!=null)r.run();});}
@@ -70,8 +72,24 @@ public class LensApplication extends Application {
         catch (Exception e) { return null; }
     }
     boolean keyMode(){return provider()!=null;}
+    boolean localMode(){return BuildConfig.LOCAL_MODELS&&prefs.flag("localMode",false);}
+    boolean switchLocal(boolean enabled){
+        if(!BuildConfig.LOCAL_MODELS||switchingConnection||auth.pending()||auth.signingOut())return false;
+        if(localMode()==enabled)return true;
+        // Suspend this provider without revoking its credentials, model or consent.
+        switchingConnection=true;
+        try{
+            prefs.setEnabled(false);
+            prefs.putFlag("localMode",enabled);
+            resetTranslations();
+            translator.resetConnection();
+            if(!enabled){local.cancelDownload();local.release();}
+            lastError=status="";
+        }finally{switchingConnection=false;changed();}
+        return true;
+    }
     boolean hasConsent(ApiProvider expected) {
-        if (switchingConnection) return false;
+        if (localMode() || switchingConnection) return false;
         try {
             return credentials.apiProvider() == expected && TranslationConsent.accepted(prefs, expected);
         } catch (Exception e) { return false; }
@@ -138,10 +156,11 @@ public class LensApplication extends Application {
         invalidate(true);
     }
     boolean allowed(String category){
-        return !auth.signingOut()&&hasConsent()&&prefs.enabled()&&!prefs.model().isEmpty()&&
+        return (localMode()?local.ready():!auth.signingOut()&&hasConsent()&&!prefs.model().isEmpty())&&prefs.enabled()&&
             ("captions".equals(category)||"comments".equals(category)||"chat".equals(category))&&prefs.flag(category,true);
     }
     boolean manualReady(){
+        if(localMode())return local.ready();
         if(auth.signingOut()||!hasConsent()||prefs.model().isEmpty())return false;
         try{return keyMode()||usable(credentials.active());}
         catch(Exception e){return false;}
@@ -149,12 +168,18 @@ public class LensApplication extends Application {
     JSONObject config(){
         try{
             return new JSONObject().put("op","config").put("epoch",revision.get())
+                .put("localModel",localMode())
                 .put("target",prefs.target()).put("uiLanguage",prefs.uiLanguage())
                 .put("captionPriority",new JSONArray(prefs.captionPriority()))
                 .put("allowAutoCaptions",prefs.flag(Preferences.ALLOW_AUTO_CAPTIONS,false))
+                .put("originalFirst",prefs.flag(Preferences.ORIGINAL_FIRST,false))
                 .put("ads",prefs.flag("ads",true)).put("captions",allowed("captions"))
                 .put("comments",allowed("comments")).put("chat",allowed("chat"))
-                .put("originalFirst",prefs.flag(Preferences.ORIGINAL_FIRST,false)).put("dual",prefs.flag("dual",true)).put("on",!auth.signingOut()&&hasConsent()&&prefs.enabled()).put("manual",manualReady());
+                .put("dual",prefs.flag("dual",true)).put("on",prefs.enabled()&&(localMode()?local.ready():!auth.signingOut()&&hasConsent())).put("manual",manualReady());
         }catch(Exception impossible){throw new AssertionError(impossible);}
+    }
+    @Override public void onTrimMemory(int level){
+        super.onTrimMemory(level);
+        if(local!=null&&level>=TRIM_MEMORY_UI_HIDDEN)local.release();
     }
 }

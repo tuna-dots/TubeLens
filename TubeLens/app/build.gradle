@@ -8,9 +8,12 @@ android {
         applicationId 'kr.tubelens.community'
         minSdk 30
         targetSdk 36
-        versionCode 38
-        versionName '0.1.28'
+        versionCode 39
+        versionName '0.1.29'
+        buildConfigField 'boolean', 'LOCAL_MODELS', '"arm64-v8a".equals(android.os.Build.SUPPORTED_ABIS[0])'
     }
+    // Ship the upstream runtime notices with the APK as well as the source archive.
+    sourceSets.main.assets.srcDir(rootProject.file('licenses/supplement'))
     buildFeatures { buildConfig = true }
     packaging { jniLibs.useLegacyPackaging = true }
     compileOptions {
@@ -45,5 +48,8 @@ android {
             universalApk = false
         }
     }
+}
+dependencies {
+    implementation 'com.google.ai.edge.litertlm:litertlm-android:0.18.1'
 }
 apply from: 'community-gecko.gradle'

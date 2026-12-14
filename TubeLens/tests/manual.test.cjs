@@ -25,7 +25,7 @@ test('standalone reader decodes XML, rejects declarations and clips hidden messa
   });
   assert.deepEqual(data,[false,true,false,[{start:3,end:5,source:'A & B'}],[{start:.5,end:1.25,source:'字幕'}],[]]);
 });
-async function fixture(t,{on=true,linked=true,width=408,size=1,dual=true,originalFirst=false}={}){
+async function fixture(t,{on=true,linked=true,width=408,size=1,dual=true,originalFirst=false,localModel=false}={}){
   const page=await browser.newPage({viewport:{width,height:900},offline:true});
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -40,17 +40,17 @@ async function fixture(t,{on=true,linked=true,width=408,size=1,dual=true,origina
   await page.goto('https://example.invalid/watch?v=abcdefghij1');
   for(const n of ['mobile.css','manual.css'])await page.addStyleTag({path:file(n)});
   await page.addScriptTag({path:file('track.js')});
-  await page.evaluate(({on,linked,size,dual,originalFirst})=>{
+  await page.evaluate(({on,linked,size,dual,originalFirst,localModel})=>{
     window.messages=[];
     window.video={videoId:'abcdefghij1',shortDescription:'Full description\n00:12 http://example.invalid/a\n#end'};
     document.querySelector('#movie_player').getPlayerResponse=()=>({videoDetails:window.video});
     document.documentElement.style.setProperty('--tubelens-ui',size);
     window.TubeLens={watch:true,debug:false,log(){},on(fn){window.reply=fn},ready(fn){fn()},
-      options:{epoch:1,manual:linked,on,dual,originalFirst},destination(a){if(a)return new URL(a.href,location.href)},
+      options:{epoch:1,manual:linked,on,dual,originalFirst,localModel},destination(a){if(a)return new URL(a.href,location.href)},
       send(kind,info){window.messages.push({kind,...info})}};
     window.done=(index,text,note='')=>{const m=messages[index];reply({op:'manualResult',epoch:m.epoch,batch:m.batch,items:[text],note})};
     window.order=originalFirst=>{TubeLens.options.originalFirst=originalFirst;reply({op:'displayOrder',originalFirst});};
-  },{on,linked,size,dual,originalFirst});
+  },{on,linked,size,dual,originalFirst,localModel});
   await page.addScriptTag({path:file('manual.js')});
   await page.locator('[data-tl-slot=description] .tl-translate').waitFor({timeout:4000});
   return page;
@@ -109,8 +109,8 @@ test('manual translations honor the source visibility preference and preserve li
   assert.equal(await p.locator('h3').textContent(),'Other video');
   assert.equal((await msgs(p)).length,1);
 });
-test('bilingual metadata switches order and emphasis without another request',async t=>{
-  const p=await fixture(t,{originalFirst:true});
+for(const localModel of [false,true])test(`bilingual metadata switches order and emphasis without another ${localModel?'local':'cloud'} request`,async t=>{
+  const p=await fixture(t,{originalFirst:true,localModel});
   for(const kind of ['title','description','list'])await btn(p,kind).click();
   await p.evaluate(()=>{
     done(0,'영상 제목');done(1,'첫 줄\n두 번째 줄\n세 번째 줄\n네 번째 줄\n다섯 번째 줄');done(2,'다른 동영상');

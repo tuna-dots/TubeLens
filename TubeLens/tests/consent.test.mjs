@@ -18,29 +18,46 @@ test('consent is required before browser login, token access and model requests'
   assert.match(ui,/requestConsent\(text\(R\.string\.lens_agree_connect\)[\s\S]*?app\.auth\.login\(accountId\)/);
   assert.match(ui,/private void withdrawConsent\(\)\{\s*if\(DistributionSettings.change\(this,null,null\)\)/);
 });
-test('translation permissions, offline sign-out, token revocation and quota handling', {skip:!process.env.JAVA_HOME},()=>{
+test('translation permissions, local isolation and integrity, offline sign-out and quota handling', {skip:!process.env.JAVA_HOME},()=>{
   const scratch=mkdtempSync(join(tmpdir(),'tubelens-consent-'));
   try{
     const files=['TranslationConsent.java','TranslationCancelled.java','LensApplication.java',
-      'AuthManager.java','LoginCompletion.java','Net.java','ApiProvider.java','ProviderProtocol.java','ModelGateway.java','ResponseCodec.java'];
+      'AuthManager.java','LoginCompletion.java','Net.java','ApiProvider.java','ProviderProtocol.java',
+      'ModelGateway.java','ResponseCodec.java','Translator.java','LanguageRules.java','LocalModels.java'];
     for(const file of files)copyFileSync(new URL(file,java),join(scratch,file));
-    copyFileSync(new URL('ProviderChecks.java',import.meta.url),join(scratch,'ProviderChecks.java'));
-    files.push('ProviderChecks.java');
+    for(const fixture of ['ProviderChecks.java','LocalModelChecks.java']){
+      copyFileSync(new URL(fixture,import.meta.url),join(scratch,fixture));
+      files.push(fixture);
+    }
     for(const [file,text] of Object.entries(stubs)){
       mkdirSync(dirname(join(scratch,file)),{recursive:true});
       writeFileSync(join(scratch,file),text);
       files.push(file);
     }
-    for(const [name,args] of [['javac',['--release','17','-encoding','UTF-8','-d','out',...files]],['java',['-ea','-cp','out','kr.tubelens.player.Check']]]){
+    for(const [name,args] of [
+      ['javac',['--release','17','-encoding','UTF-8','-d','out',...files]],
+      ['java',['-ea','-cp','out','kr.tubelens.player.Check']],
+      ['java',['-ea','-cp','out','kr.tubelens.player.LocalModelChecks']]
+    ]){
       const r=spawnSync(join(process.env.JAVA_HOME,'bin',name+(process.platform==='win32'?'.exe':'')),args,{cwd:scratch,encoding:'utf8',timeout:20000});
-      assert.equal(r.status,0,r.error?.message||r.stderr);
+      assert.equal(r.status,0,r.error?.message||r.stderr||r.stdout);
     }
   }finally{rmSync(scratch,{recursive:true,force:true});}
 });
 const stubs={
+'android/app/ActivityManager.java':`package android.app;
+public class ActivityManager {
+ public static class MemoryInfo {public long totalMem;}
+ public boolean isLowRamDevice(){return false;}
+ public void getMemoryInfo(MemoryInfo info){}
+}`,
 'android/app/Application.java':`package android.app;
 public class Application {
+ public static final int TRIM_MEMORY_UI_HIDDEN=20;
+ public void onTrimMemory(int level){}
  public void onCreate(){}
+ public java.io.File getFilesDir(){return new java.io.File("models");}
+ public <T> T getSystemService(Class<T> type){return null;}
  public String getPackageName(){return "a";}
  public String getProcessName(){return "a";}
  public String getString(int id){return Integer.toString(id);}
@@ -81,6 +98,7 @@ public class JSONObject extends java.util.HashMap<String,Object>{
  public String optString(String k){return optString(k,"");}
  public String optString(String k,String fallback){return (String)getOrDefault(k,fallback);}
  public String getString(String k){return (String)get(k);}
+ public int optInt(String k,int fallback){return ((Number)getOrDefault(k,fallback)).intValue();}
  public Object opt(String k){return get(k);}
  public boolean has(String k){return containsKey(k);}
  public long optLong(String k){return optLong(k,0);}
@@ -102,6 +120,7 @@ public class JSONArray extends java.util.ArrayList<Object>{
  public JSONObject getJSONObject(int i){return (JSONObject)get(i);}
  public String getString(int i){return (String)get(i);}
  public String optString(int i){return (String)get(i);}
+ public Object opt(int i){return i>=0&&i<size()?get(i):null;}
 }`,
 'Check.java':`package kr.tubelens.player;
 import org.json.JSONArray;
@@ -114,6 +133,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class Check {
  public static void main(String[] a) throws Exception {
   consent();
+  localIsolation();
   captionOptions();
   errors();
   logout();
@@ -126,9 +146,85 @@ public class Check {
   assert c.get("ads").equals(true);
   assert c.get("target").equals("tr")&&c.get("uiLanguage").equals("ja");
  }
+ static void localIsolation() throws Exception{
+  BuildConfig.LOCAL_MODELS=true;
+  AtomicInteger cloudRequests=new AtomicInteger();
+  LensApplication l=new LensApplication(){
+   @Override ModelGateway makeGateway(){
+    return new ModelGateway(this){
+     @Override List<Model> models(ApiProvider provider,java.util.function.BooleanSupplier valid){
+      cloudRequests.incrementAndGet();
+      throw new AssertionError("A local-mode model refresh reached the cloud");
+     }
+     @Override String complete(ApiProvider provider,JSONObject body,java.util.function.BooleanSupplier valid){
+      cloudRequests.incrementAndGet();
+      throw new AssertionError("A local-mode translation reached the cloud");
+     }
+    };
+   }
+  };l.onCreate();
+  try{
+   TranslationConsent.setAccepted(l.prefs,null);
+   l.prefs.putText("model","cloud-fixture");
+   l.prefs.setEnabled(true);
+   assert !l.localMode()&&l.hasConsent();
+   int previousEpoch=l.revision.get();
+   assert l.switchLocal(true)&&!l.prefs.enabled()&&l.revision.get()!=previousEpoch;
+   assert !l.hasConsent()&&l.config().get("localModel").equals(true);
+   l.refreshModels(true);assert !l.loading&&cloudRequests.get()==0;
+   expectConfig(l,false,false);
+   l.local.available=true;
+   l.prefs.setEnabled(true);
+   expectConfig(l,true,true);
+   l.prefs.putFlag(Preferences.ORIGINAL_FIRST,true);
+   assert l.config().optBoolean("originalFirst");
+   // Keep a valid cloud catalog present so accidental fallback would reach the gateway.
+   l.models=List.of(new ModelGateway.Model("cloud-fixture","Cloud fixture"));
+   CompletableFuture<JSONObject> automatic=new CompletableFuture<>();
+   l.translator.submit(translation(l,1,false),()->true,automatic::complete);
+   assert automatic.get(5,TimeUnit.SECONDS).getJSONArray("items").getString(0).equals("Tren yakında kalkıyor.");
+   l.prefs.setEnabled(false);
+   expectConfig(l,false,true);
+   CompletableFuture<JSONObject> manual=new CompletableFuture<>();
+   l.translator.submit(translation(l,2,true),()->true,manual::complete);
+   assert manual.get(5,TimeUnit.SECONDS).getJSONArray("items").getString(0).equals("Tren yakında kalkıyor.");
+   assert l.local.calls.get()==2&&cloudRequests.get()==0;
+   l.local.broken=true;
+   l.prefs.setEnabled(true);
+   l.translator.submit(translation(l,3,false),()->true,reply->{});
+   assert l.local.failure.await(5,TimeUnit.SECONDS):"The local failure was not handled";
+   assert l.local.calls.get()==3&&!l.prefs.enabled()&&l.localMode()&&cloudRequests.get()==0;
+   expectConfig(l,false,false);
+   l.onTrimMemory(20);assert l.local.released;
+   JSONObject original=l.credentials.active;
+   assert l.switchLocal(false)&&l.hasConsent()&&!l.prefs.enabled();
+   assert l.credentials.active==original&&l.prefs.model().equals("cloud-fixture");
+   expectConfig(l,false,true);
+   assert l.config().optBoolean("originalFirst");
+   assert l.switchLocal(true)&&!l.hasConsent()&&!l.prefs.enabled();
+   assert l.switchLocal(false)&&l.credentials.active==original&&l.hasConsent();
+   for(ApiProvider p:ApiProvider.values()){
+    l.credentials.setApiKey(p,"fake-only");
+    TranslationConsent.setAccepted(l.prefs,p);
+    l.prefs.setEnabled(true);
+    assert l.switchLocal(true)&&!l.prefs.enabled()&&!l.hasConsent();
+    expectConfig(l,false,false);
+    assert l.switchLocal(false)&&l.hasConsent(p);
+    assert l.credentials.provider==p&&l.credentials.key.equals("fake-only");
+    assert l.prefs.model().equals("cloud-fixture")&&!l.prefs.enabled();
+    expectConfig(l,false,true);
+   }
+  }finally{BuildConfig.LOCAL_MODELS=false;l.io.shutdownNow();}
+ }
+ static JSONObject translation(LensApplication l,int batch,boolean manual){
+  return new JSONObject().put("batch",batch).put("epoch",l.revision.get())
+   .put("category",manual?"title":"comments").put("kind",manual?"manual":"translate")
+   .put("items",new JSONArray().put(batch==3?"The bus leaves soon.":"The train leaves soon."));
+ }
  static void consent(){
   LensApplication l=new LensApplication(); l.onCreate();
   try {
+   assert l.local==null&&!l.switchLocal(true)&&!l.config().optBoolean("localModel");
    for(boolean enabled:new boolean[]{false,true,false}){
     assert l.chatGptConsent()==enabled;
     expectConfig(l,enabled,enabled);
@@ -243,9 +339,28 @@ public class Check {
  }
 }
 class R {static class string {
- static final int lens_rate_limited=1,lens_api_auth_failed=2,lens_retry_sign_in=3,lens_connection_failed=4,dist_no_models=5,lens_choose_model=6;
+ static final int lens_rate_limited=1,lens_api_auth_failed=2,lens_retry_sign_in=3,lens_connection_failed=4,
+  dist_no_models=5,lens_choose_model=6,lens_translating=7,lens_translated=8;
 }}
-class BuildConfig {static final String APPLICATION_ID="test";}
+class BuildConfig {static final String APPLICATION_ID="test";static boolean LOCAL_MODELS;}
+class LocalTranslator {
+ final LensApplication app;
+ final CountDownLatch failure=new CountDownLatch(1);
+ final AtomicInteger calls=new AtomicInteger();
+ boolean available,released,broken;
+ LocalTranslator(LensApplication app){this.app=app;}
+ boolean ready(){return available;}
+ String modelId(){return "local-fixture";}
+ List<ResponseCodec.Item> translate(List<String> source,String target,String category,String style,
+   java.util.function.BooleanSupplier valid) throws IOException {
+  calls.incrementAndGet();
+  if(broken)throw new IOException("Local runtime failure");
+  return List.of(new ResponseCodec.Item("Tren yakında kalkıyor.","en"));
+ }
+ void failed(){available=false;app.stop();failure.countDown();}
+ void cancelDownload(){}
+ void release(){released=true;}
+}
 class Preferences {
  static final String ALLOW_AUTO_CAPTIONS="allowAutoCaptions";
  static final String ORIGINAL_FIRST="originalFirst";
@@ -259,6 +374,8 @@ class Preferences {
  void putText(String k,String v){values.put(k,v);}
  boolean clearTranslationConnection(){putFlag(TranslationConsent.LEGACY_KEY,false);values.remove(TranslationConsent.SCOPE_KEY);putText("model","");setEnabled(false);return true;}
  String target(){return "tr";} String uiLanguage(){return "ja";}
+ String style(){return "default";} String reasoning(){return "default";}
+ int number(String key,int fallback){return fallback;}
  List<String> priority=List.of();
  List<String> captionPriority(){return priority;}
 }
@@ -280,6 +397,5 @@ class Credentials {
  void save(){throw new AssertionError();}
  void savePending(String client){throw new AssertionError();}
 }
-class Translator {Translator(LensApplication a){} void cancel(boolean clear){} void resetConnection(){}}
 `
 };

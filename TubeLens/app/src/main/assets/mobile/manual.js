@@ -11,7 +11,7 @@
   const clean=s=>String(s||'').replace(/[\u200b\ufeff]/g,'').replace(/\r\n?/g,'\n').trim().normalize('NFC');
   const id=()=>TubeLensTrack.videoId(new URL(location.href));
   const shortTitle=el=>clean(el.textContent).replace(/\s+/g,' ');
-  const disabledSource=s=>!s||s.length>6000;
+  const disabledSource=s=>!s||s.length>(opts.localModel?360:6000);
   function details(){
     try{
       const el=document.querySelector('#movie_player');

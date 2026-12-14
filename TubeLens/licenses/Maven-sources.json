@@ -200,6 +200,22 @@
     "bytes": 21164
   },
   {
+    "id": "com.google.code.gson:gson:2.14.0",
+    "url": "https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.14.0/gson-2.14.0-sources.jar",
+    "file": "gson-2.14.0-sources.jar",
+    "sha256": "a4873f0ef88981cab520c3d7449cd89a68e605f15e9fe46e1aa2c77d5f87eb6f",
+    "upstream_sha1": "cc6b911babf29b06357fce701395a9c1b5b44b0d",
+    "bytes": 213519
+  },
+  {
+    "id": "com.google.errorprone:error_prone_annotations:2.48.0",
+    "url": "https://repo.maven.apache.org/maven2/com/google/errorprone/error_prone_annotations/2.48.0/error_prone_annotations-2.48.0-sources.jar",
+    "file": "error_prone_annotations-2.48.0-sources.jar",
+    "sha256": "5c1c7b797aa1effa050a06d2d98534a28750f5fa8bcca56d8f49a866ca8bd03f",
+    "upstream_sha1": "5f207cb42a42429569cd98d22c567bd93e49217a",
+    "bytes": 40016
+  },
+  {
     "id": "com.google.guava:failureaccess:1.0.2",
     "url": "https://repo.maven.apache.org/maven2/com/google/guava/failureaccess/1.0.2/failureaccess-1.0.2-sources.jar",
     "file": "failureaccess-1.0.2-sources.jar",
@@ -216,6 +232,14 @@
     "bytes": 1825657
   },
   {
+    "id": "org.jetbrains.kotlin:kotlin-reflect:2.4.0",
+    "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-reflect/2.4.0/kotlin-reflect-2.4.0-sources.jar",
+    "file": "kotlin-reflect-2.4.0-sources.jar",
+    "sha256": "ff246d790aad39f55779f44e410b477228999cd3c352585c73b56ea5df36549e",
+    "upstream_sha1": "b9b294a7b2f3dc31caf56eb584f6c583ce337764",
+    "bytes": 815995
+  },
+  {
     "id": "org.jetbrains.kotlin:kotlin-stdlib:2.4.21",
     "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.21/kotlin-stdlib-2.4.21-sources.jar",
     "file": "kotlin-stdlib-2.4.21-sources.jar",
@@ -224,20 +248,20 @@
     "bytes": 767009
   },
   {
-    "id": "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0",
-    "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-android/1.9.0/kotlinx-coroutines-android-1.9.0-sources.jar",
-    "file": "kotlinx-coroutines-android-1.9.0-sources.jar",
-    "sha256": "dd4d70dbc424eb0492126446b4035821d40d255664a8a36091d357f11390bc50",
-    "upstream_sha1": "51a2e7b688e0d79d0a9bdafd87b2b40ecc82a7ae",
-    "bytes": 7783
+    "id": "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0",
+    "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-android/1.11.0/kotlinx-coroutines-android-1.11.0-sources.jar",
+    "file": "kotlinx-coroutines-android-1.11.0-sources.jar",
+    "sha256": "d2760d65fc99c28d140b345163560926975cfe6ca36386c8964041f86eb2f4b6",
+    "upstream_sha1": "5909882998cc04147e3a500d9bd95dc995ae3745",
+    "bytes": 7779
   },
   {
-    "id": "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.9.0",
-    "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.9.0/kotlinx-coroutines-core-jvm-1.9.0-sources.jar",
-    "file": "kotlinx-coroutines-core-jvm-1.9.0-sources.jar",
-    "sha256": "01e0f26a274d8f2f2ae702b161bc0980cea817bfcaf66ca4944434ea7b601771",
-    "upstream_sha1": "2d4e1ecf680fbaad910557dbae5077014aeffde1",
-    "bytes": 396314
+    "id": "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0",
+    "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.11.0/kotlinx-coroutines-core-jvm-1.11.0-sources.jar",
+    "file": "kotlinx-coroutines-core-jvm-1.11.0-sources.jar",
+    "sha256": "3e0847c0b463965404d5b6fe5d6868000a220b050180dec68501801e9439976a",
+    "upstream_sha1": "9db4a9a41559fd6f57cfb0db791b3420c6389e1c",
+    "bytes": 438533
   },
   {
     "id": "org.jetbrains:annotations:23.0.0",

@@ -4,6 +4,8 @@ Translate YouTube captions (including optional auto-generated captions), comment
 
 ## Pick a translation service
 
+On Android ARM64, open **Settings → Translation connection → Switch to on-device translation**, allow local translation and install Qwen3 0.6B (343 MB) or 1.7B (977 MB). No account or API key is required for local translation. Models run on the CPU. Speed and accuracy vary, and each item is limited to 360 UTF-16 code units. YouTube still needs an internet connection.
+
 On desktop, choose **Ollama** to translate on your own computer. TubeLens can suggest a model based on your hardware and download it through a running [Ollama installation](https://ollama.com/download). [Local setup](TubeLens-PC/README.md#english)
 
 For cloud translation, sign in with ChatGPT or choose an API service and enter your own key. The API options are **OpenAI, Anthropic Claude, Google Gemini Developer API, xAI Grok and OpenRouter**. Select an available text model and a target language. You can try the Translate button on a single title before enabling automatic translation.

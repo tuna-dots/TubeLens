@@ -28,6 +28,7 @@ final class AppSettings extends Dialog {
     private TextView wifiValue,mobileValue;
     private Button connect,resumeConsent,other,cancel,retry,usage,models,chooseModel,toggle,target,displayOrder,style,rpm,effort;
     private ScrollView scroll;
+    private LocalModelSettings localModels;
     private String activeId="";
 
     AppSettings(MainActivity activity){
@@ -124,6 +125,7 @@ final class AppSettings extends Dialog {
         parent.addView(s,new LinearLayout.LayoutParams(-1,-2));return s;
     }
     void scheme(){
+        if(localModels!=null){localModels.close();localModels=null;}
         boolean dark=host.dark();
         paper=dark?0xff101012:0xfff4f4f6;card=dark?0xff1e1e22:Color.WHITE;
         ink=dark?0xfffafafa:0xff161619;muted=dark?0xffb9bac1:0xff585861;
@@ -167,6 +169,18 @@ final class AppSettings extends Dialog {
         updateQuality();
         label(playback,text(R.string.lens_quality_help),14,muted);
         LinearLayout identity=section(main,text(R.string.dist_connection));
+        if(BuildConfig.LOCAL_MODELS){
+            boolean local=app.localMode();
+            button(identity,text(local?R.string.local_lab_to_cloud:R.string.local_lab_to_local),false,()->{
+                if(!app.switchLocal(!local)){
+                    Toast.makeText(host,text(R.string.local_lab_wait_account),Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                activeId="";
+                scheme();
+            });
+            label(identity,text(R.string.local_lab_mode_note),14,muted);
+        }
         account=label(identity,"",17,ink);account.setTypeface(Typeface.DEFAULT_BOLD);
         description=label(identity,"",14,muted);
         connect=button(identity,text(R.string.lens_continue_chatgpt),true,()->signIn(""));
@@ -186,6 +200,7 @@ final class AppSettings extends Dialog {
         usage=button(identity,text(R.string.lens_manage_usage),false,this::manage);
         status=label(identity,"",14,muted);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         stats=label(identity,"",13,muted);
+        if(app.localMode())localModels=new LocalModelSettings(this,identity,ink);
 
         LinearLayout ad=section(main,text(R.string.lens_ads));
         option(ad,text(R.string.lens_block_ads),"ads");
@@ -212,12 +227,14 @@ final class AppSettings extends Dialog {
             List.of(6,12,20,30,60).indexOf(prefs.number("rpm",12)),i->{
                 prefs.putNumber("rpm",new int[]{6,12,20,30,60}[i]);app.invalidate(false);
             }));
-        label(limits,text(R.string.lens_batch_help),14,muted);
+        if(app.localMode())show(rpm,false);
+        else label(limits,text(R.string.lens_batch_help),14,muted);
 
         LinearLayout information=section(options,text(R.string.lens_about));
         button(information,text(R.string.lens_privacy_title),false,this::privacy);
         button(information,text(R.string.lens_terms_title),false,this::serviceNotice);
-        DistributionSettings.add(this,identity,information);
+        if(!app.localMode())DistributionSettings.add(this,identity,information);
+        else ReleaseCheck.controls(this,information);
         label(page,host.getString(R.string.app_name)+"  "+BuildConfig.VERSION_NAME+"    ·    "+text(R.string.lens_free_edition),13,muted).setGravity(Gravity.CENTER);
         setContentView(root);
         WindowInsetsController ctrl=w.getInsetsController();
@@ -226,6 +243,14 @@ final class AppSettings extends Dialog {
         root.requestApplyInsets();
         scroll.post(()->scroll.scrollTo(0,y));
         update();
+    }
+    @Override protected void onStart(){
+        super.onStart();
+        if(localModels!=null)localModels.start();
+    }
+    @Override protected void onStop(){
+        if(localModels!=null)localModels.close();
+        super.onStop();
     }
     AlertDialog.Builder dialog(){
         return new AlertDialog.Builder(host,host.dark()?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert);
@@ -366,6 +391,11 @@ final class AppSettings extends Dialog {
             }).show();
     }
     private void privacy(){
+        if(app.localMode()){
+            dialog().setTitle(R.string.lens_privacy_title).setMessage(R.string.local_lab_disclosure)
+                .setPositiveButton(R.string.lens_close,null).show();
+            return;
+        }
         ApiProvider provider = app.provider();
         String disclosure = provider == null
             ? text(R.string.lens_disclosure_content)+"\n\n"+text(R.string.lens_privacy_details)
@@ -446,7 +476,8 @@ final class AppSettings extends Dialog {
     }
     private void toggle(){
         if(prefs.enabled()){app.stop();app.message(text(R.string.lens_automatic_stopped));return;}
-        if(!app.hasModel(prefs.model())){pickModel();return;}
+        if(app.localMode()){if(!app.local.ready())return;}
+        else if(!app.hasModel(prefs.model())){pickModel();return;}
         if(!prefs.flag("captions",true)&&!prefs.flag("comments",true)&&!prefs.flag("chat",true)){
             Toast.makeText(host,text(R.string.lens_select_items),Toast.LENGTH_SHORT).show();return;
         }
@@ -510,6 +541,16 @@ final class AppSettings extends Dialog {
             show(chooseModel,consent&&!pending);show(models,consent&&!pending);
             show(stats,consent&&app.translator.calls.get()>0);
             show(effort,provider==ApiProvider.OPENAI&&consent&&LanguageRules.efforts(prefs.model()).length>1);
+        }
+        if(app.localMode()){
+            for(View view:new View[]{connect,other,cancel,retry,usage,resumeConsent,chooseModel,models,effort})show(view,false);
+            account.setText(text(R.string.local_lab_models));
+            boolean available=app.local.ready();
+            description.setText(text(available?R.string.local_lab_ready:app.local.isFailed()?R.string.local_lab_failed:R.string.local_lab_missing));
+            toggle.setEnabled(available||prefs.enabled());
+            toggle.setAlpha(toggle.isEnabled()?1f:.45f);
+            show(stats,app.translator.calls.get()>0);
+            localModels.refresh();
         }
     }
 

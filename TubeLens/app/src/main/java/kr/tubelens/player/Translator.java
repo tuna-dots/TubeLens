@@ -85,8 +85,9 @@ final class Translator {
         if(id<0||!ok.getAsBoolean()||!language.matches("[a-zA-Z0-9_-]{0,32}"))return;
         JSONArray incoming=in.optJSONArray("items");
         if(incoming==null||incoming.length()<1||incoming.length()>12)return;
-        final String model=app.prefs.model(),target=app.prefs.target(),style=app.prefs.style(),effort=app.prefs.reasoning();
-        final ApiProvider provider = app.provider();
+        final boolean local=app.localMode();
+        final String model=local?app.local.modelId():app.prefs.model(),target=app.prefs.target(),style=app.prefs.style(),effort=app.prefs.reasoning();
+        final ApiProvider provider = local?null:app.provider();
         final boolean responses = provider == null || provider == ApiProvider.OPENAI;
         final String identity=provider+"|"+model+"|"+target+"|"+style+"|"+effort;
         final boolean targetTrack=type.equals("captions")&&target.equals(LanguageRules.supported(language));
@@ -102,13 +103,14 @@ final class Translator {
             else{result.add("");unique.putIfAbsent(text,unique.size());}
         }
         if(unique.isEmpty()){answer.accept(response(id,revision,result,0,""));return;}
-        if(busy>=2){answer.accept(response(id,revision,result,800,"busy"));return;}
-        if(app.models.isEmpty()){
+        if(busy>=(local?1:2)){answer.accept(response(id,revision,result,800,"busy"));return;}
+        if(!local&&app.models.isEmpty()){
             app.refreshModels(false);
             answer.accept(response(id,revision,result,app.loading?2500:8000,"models"));return;
         }
-        if(!app.hasModel(model)){app.stop();app.error(app.getString(R.string.lens_choose_model));return;}
-        long wait=acquire();
+        if(!local&&!app.hasModel(model)){app.stop();app.error(app.getString(R.string.lens_choose_model));return;}
+        long wait=local?0:acquire();
+        if(local)calls.incrementAndGet();
         if(wait!=0){answer.accept(response(id,revision,result,wait,"limit"));return;}
         List<String> missing=new ArrayList<>(unique.keySet());
         if(++busy==1)activityChanged();
@@ -118,7 +120,10 @@ final class Translator {
             try{
                 if(!ok.getAsBoolean())return;
                 List<ResponseCodec.Item> translated;
-                try{
+                if(local){
+                    try{translated=app.local.translate(missing,target,type,style,ok);}
+                    catch(LinkageError e){throw new java.io.IOException("On-device runtime unavailable",e);}
+                }else try{
                     translated=request(provider,model,target,style,effort,missing,type,language,ok,responses&&!plain);
                 }catch(Net.ApiException e){
                     boolean format=e.status==400&&(e.param.equals("text")||e.param.startsWith("text.format"));
@@ -153,7 +158,11 @@ final class Translator {
                     for(int i=0;i<source.size();i++)if(result.get(i).isEmpty())result.set(i,source.get(i));
                     note="refused";
                 }else{delay=15000;note="error";}
-                app.main.post(()->{if(ok.getAsBoolean())app.failure(e);});
+                app.main.post(()->{
+                    if(!ok.getAsBoolean())return;
+                    if(local)app.local.failed();
+                    else app.failure(e);
+                });
             }finally{
                 synchronized(this){if(gen==generation&&--busy==0)activityChanged();}
             }

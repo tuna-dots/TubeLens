@@ -24,14 +24,14 @@ const TubeLensTranslate=(()=>{
     inflight.clear();waiting.clear();quietUntil=0;issue='';lastSocial=0;
   }
   function send(cat,lang,candidates){
-    if(!enabled()||!opts[cat]||inflight.size>=2||Date.now()<quietUntil)return;
+    if(!enabled()||!opts[cat]||inflight.size>=(opts.localModel?1:2)||Date.now()<quietUntil)return;
     const list=[],keys=[];
     let count=0;
     for(const text of candidates){
       if(!worth(text))continue;
       const k=key(cat,lang,text);
       if(cache.has(k)||waiting.has(k)||keys.includes(k))continue;
-      if(count+text.length>12000||list.length>=12)break;
+      if(count+text.length>12000||list.length>=(opts.localModel?1:12))break;
       list.push(text);keys.push(k);count+=text.length;
     }
     if(!list.length)return;
