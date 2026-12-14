@@ -3,7 +3,7 @@
     <string name="dist_api_choose">Scegli il fornitore API</string>
     <string name="dist_api_replace">Sostituisci la chiave API o cambia fornitore</string>
     <string name="dist_api_key">Chiave API personale</string>
-    <string name="dist_api_notice">La traduzione manuale invia a %1$s il titolo o la descrizione selezionati. La traduzione automatica può inviare i sottotitoli del creatore, i commenti visibili e la chat in diretta. Evita dati sensibili e dati personali dei minori. Se consenti i sottotitoli generati automaticamente, anche il loro testo può essere inviato per la traduzione.</string>
+    <string name="dist_api_notice">La traduzione manuale invia a %1$s il titolo o la descrizione selezionati. La traduzione automatica può inviare i sottotitoli del creatore, i commenti visibili e la chat in diretta. Se attivi la traduzione anticipata, possono essere inviati per la traduzione fino a 6 commenti subito sotto l’area visibile del pannello aperto. Le sezioni nascoste vengono ignorate e della chat in diretta si traducono solo i messaggi visibili. Evita dati sensibili e dati personali dei minori. Se consenti i sottotitoli generati automaticamente, anche il loro testo può essere inviato per la traduzione.</string>
     <string name="dist_api_consent">Continuando, acconsenti all’invio di questo testo a %1$s per la traduzione.</string>
     <string name="dist_api_cost">L’uso dell’API e gli eventuali costi sono a carico del tuo account API presso %1$s. Usa una chiave di tua proprietà.</string>
     <string name="dist_api_routing">OpenRouter inoltra il testo a un fornitore che esegue il modello scelto. Possono applicarsi le politiche sui dati di entrambi i servizi.</string>

@@ -31,6 +31,7 @@
         [...new Set(value.captionPriority.filter(code => LANGUAGES.has(code)))] : [],
       allowAutoCaptions: value?.allowAutoCaptions === true,
       comments: value?.comments === true,
+      commentAhead: value?.commentAhead === true,
       chat: value?.chat === true,
       dual: value?.dual !== false,
       displayOrder: value?.displayOrder === 'original-first' ? 'original-first' : 'translation-first',
@@ -138,6 +139,8 @@
     if (msg?.type !== 'commentStatus' || sender.id !== extension.runtime.id) return;
     reply({ok: true, ...stats, state: !mode('comments') ? 'off' : stats.state});
   });
+  let commentBatch = MAX_LINES;
+  const deferred = new Map();
   const requests = new Set();
   let light;
   function syncLight() {
@@ -215,17 +218,31 @@
       }
       if (saved !== generation || locationKey !== route || !mode(kind)) return false;
       if (response?.ok !== true || !Array.isArray(response.translations) || response.translations.length !== batch.length ||
-          response.translations.some(value => typeof value !== 'string' || value.length > MAX_TEXT * 2)) {
+          response.translations.some(value => typeof value !== 'string' || (kind === 'comments' && !value.trim()) || value.length > MAX_TEXT * 2)) {
         const retryAfterMs = response?.error === 'quota' && Number.isSafeInteger(response.retryAfterMs)
           ? response.retryAfterMs : 0;
         if (kind === 'comments') {
           stats.state = ['busy','quota','response','timeout','signed_out','invalid','disabled','consent','host','permission'].includes(response?.error) ? response.error : 'error';
         }
-        const wait = kind === 'comments' && response?.error === 'busy' ? 5000 : 30000;
+        // A malformed multi-row response should not block every subsequent
+        // comment. Split on a fresh scan so old or closed panels cannot retry.
+        if (kind === 'comments' && (response?.invalidRows === true || response?.ok === true)) {
+          if (batch.length > 1) commentBatch = Math.ceil(batch.length / 2);
+          else {
+            deferred.set(batch[0], Date.now() + 60000);
+            if (deferred.size > 64) deferred.delete(deferred.keys().next().value);
+          }
+          cooldown.set(kind, Date.now() + 650);
+          return false;
+        }
+        const wait = kind === 'comments' && response?.error === 'busy' ? 2000 : 30000;
         cooldown.set(kind, Date.now() + Math.max(wait, retryAfterMs));
         return response?.error === 'busy' || response?.error === 'quota' ? response.error : false;
       }
-      if (kind === 'comments') stats.state = 'ok';
+      if (kind === 'comments') {
+        stats.state = 'ok';
+        if (batch.length >= commentBatch) commentBatch = Math.min(MAX_LINES, commentBatch + 1);
+      }
       for (const [index, value] of batch.entries()) {
         cache.set(key(kind, value), response.translations[index].trim());
         if (cache.size > 1600) cache.delete(cache.keys().next().value);
@@ -329,6 +346,8 @@
   function clear(removeManual = true, keepTrack = false) {
     generation++;
     stats = newStats();
+    deferred.clear();
+    commentBatch = MAX_LINES;
     if (!keepTrack) track = null;
     captureWindow = 0;
     captures = 0;
@@ -440,6 +459,37 @@
       source.contains(document.elementFromPoint(x, y));
   }
 
+  const commentList = 'ytd-comments, ytm-comments, ytm-engagement-panel, ytm-engagement-panel-section-list-renderer, #comments';
+  const closedThread = '[hidden], [inert], [aria-hidden="true"], [visibility="ENGAGEMENT_PANEL_VISIBILITY_HIDDEN"], [visibility="ENGAGEMENT_PANEL_VISIBILITY_COLLAPSED"]';
+  function scrollport(node) {
+    for (let parent = node.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+      if (parent.scrollHeight > parent.clientHeight && /^(auto|scroll|overlay)$/.test(getComputedStyle(parent).overflowY)) return parent;
+    }
+    return document.documentElement;
+  }
+
+  function addUpcoming(rows, active, candidates) {
+    if (!active || candidates.size >= commentBatch) return;
+    const nearby = [];
+    for (const node of rows) {
+      const top = node.getBoundingClientRect().top;
+      if (top < active.bottom || top >= active.bottom + innerHeight) continue;
+      if (node.closest(commentList) !== active.list || node.closest(closedThread)) continue;
+      if (scrollport(node) !== active.port || !reader.visibleChat(node, active.port, true)) continue;
+      nearby.push({node, top});
+    }
+    let ahead = 0;
+    for (const {node} of nearby.sort((a, b) => a.top - b.top)) {
+      if (ahead >= 6 || candidates.size >= commentBatch) break;
+      const value = normalize(node.textContent);
+      if (!value || value.length > 1800 || reader.sensitiveSocialText(value)) continue;
+      // Cached rows consume the lookahead limit too. A stationary viewport
+      // must not progressively crawl the rest of the thread.
+      ahead++;
+      if (!cache.has(key('comments', value)) && !(deferred.get(value) > Date.now())) candidates.add(value);
+    }
+  }
+
   function scanSocial(kind) {
     const chat = kind === 'chat';
     for (const [source, entry] of mounted) {
@@ -458,8 +508,21 @@
       stats.visible = 0;
       stats.shown = 0;
     }
+    let active;
+    const lookAhead = !chat && current.commentAhead && !busy.has(kind) && !(cooldown.get(kind) > Date.now());
     for (const source of sources) {
-      if (mounted.has(source)) {
+      if (!chat && source.closest(closedThread)) continue;
+      const linked = mounted.get(source);
+      const probe = linked && !current.dual ? linked.node : source;
+      if (lookAhead && !active && visibleComment(probe)) {
+        const list = source.closest(commentList);
+        if (list) {
+          const port = scrollport(source);
+          const bottom = port === document.documentElement ? innerHeight : Math.min(innerHeight, port.getBoundingClientRect().bottom);
+          active = {list, port, bottom};
+        }
+      }
+      if (linked) {
         if (!chat) stats.shown++;
         continue;
       }
@@ -468,7 +531,7 @@
       const value = normalize(source.textContent);
       if (!value || value.length > 1800 || reader.sensitiveSocialText(value)) continue;
       if (!cache.has(key(kind, value))) {
-        if (candidates.size < MAX_LINES) candidates.add(value);
+        if (candidates.size < (chat ? MAX_LINES : commentBatch) && (chat || !(deferred.get(value) > Date.now()))) candidates.add(value);
         continue;
       }
       const translation = cache.get(key(kind, value));
@@ -484,6 +547,7 @@
       mounted.set(source, {node, kind, value, anchor});
       if (!chat) { stats.shown++; stats.visible--; }
     }
+    if (lookAhead) addUpcoming(sources, active, candidates);
     if (candidates.size) void translate(kind, [...candidates]);
   }
 

@@ -318,7 +318,7 @@ async function changeSettings(message){
     const patch=message.patch;
     if(!patch||typeof patch!=='object')return failure('invalid');
     const next={...settings};
-    for(const key of ['enabled','captions','comments','chat','dual','consent','allowAutoCaptions']){
+    for(const key of ['enabled','captions','comments','commentAhead','chat','dual','consent','allowAutoCaptions']){
       if(typeof patch[key]==='boolean')next[key]=patch[key];
     }
     for(const key of ['target','model']){

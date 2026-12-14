@@ -176,6 +176,16 @@ export async function receive(body,length){
   return parseTranslations(result,length);
 }
 function parseTranslations(result,length){
+  try{return parseRows(result,length);}
+  catch{
+    // Only a completed but unusable translation may be split into smaller
+    // batches. A network or provider failure must keep its normal backoff.
+    const error=new Failure('response');
+    error.invalidRows=true;
+    throw error;
+  }
+}
+function parseRows(result,length){
   requireValue(typeof result==='string'&&result.length<=100000,'response');
   // Some chat models wrap the requested JSON in a Markdown code block.
   const fenced=/^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i.exec(result.trim());
@@ -277,7 +287,7 @@ export class Engine{
   }
   async run(msg,openUrl){
     const {type}=msg;
-    if(type==='update')return releaseStatus(releaseRepo,'0.1.10',this.transport);
+    if(type==='update')return releaseStatus(releaseRepo,'0.1.11',this.transport);
     if(type==='cancel'){this.cancel();return {};}
     if(type==='logout'){
       const provider=msg.provider??this.#provider??'chatgpt';

@@ -243,12 +243,12 @@ test('stream parser rejects incomplete, refused, malformed and oversized results
     [{id: 0, text: 'first'}, {id: 1, text: ''}],
     [{id: 0, text: 'missing item'}],
   ];
-  for (const rows of malformedResults) await assert.rejects(receive(byteChunks(fixtureStream(rows)), 2), /response/);
+  for (const rows of malformedResults) await assert.rejects(receive(byteChunks(fixtureStream(rows)), 2), {message: 'response', invalidRows: true});
   for (const type of ['response.failed', 'response.incomplete', 'error', 'response.refusal.delta']) {
     await assert.rejects(receive(byteChunks(sse({type})), 1), /response/);
   }
   await assert.rejects(receive(byteChunks(output('{"translations":[]}')), 0), /response/);
-  await assert.rejects(receive(byteChunks(output('not-json') + complete), 1), SyntaxError);
+  await assert.rejects(receive(byteChunks(output('not-json') + complete), 1), {message: 'response', invalidRows: true});
   await assert.rejects(receive([Buffer.alloc(4 * 1024 * 1024 + 1)], 1), /response/);
 });
 

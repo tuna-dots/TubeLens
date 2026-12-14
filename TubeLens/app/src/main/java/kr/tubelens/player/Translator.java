@@ -154,11 +154,13 @@ final class Translator {
             }catch(TranslationCancelled ignored){return;}
             catch(Exception e){
                 if(!ok.getAsBoolean())return;
-                if(e instanceof Net.ApiException err&&err.refusal()){
+                if(!local&&type.equals("comments")&&e instanceof Net.ApiException formatError&&"translation_format".equals(formatError.code)){
+                    note="invalid_rows";
+                }else if(e instanceof Net.ApiException err&&err.refusal()){
                     for(int i=0;i<source.size();i++)if(result.get(i).isEmpty())result.set(i,source.get(i));
                     note="refused";
                 }else{delay=15000;note="error";}
-                app.main.post(()->{
+                if(!"invalid_rows".equals(note))app.main.post(()->{
                     if(!ok.getAsBoolean())return;
                     if(local)app.local.failed();
                     else app.failure(e);

@@ -33,6 +33,7 @@
     <string name="lens_caption_remove">移除%1$s</string>
     <string name="lens_caption_help">默认按输出语言、韩语、日语、英语和其他语言的顺序选择字幕。设置列表后，优先按列表顺序选择。创作者字幕优先，启用后可使用自动生成的字幕作为备选。如果选中的字幕语言与输出语言相同，则直接显示原始字幕。</string>
     <string name="lens_comments">评论和回复</string>
+    <string name="lens_comment_ahead">预先翻译屏幕下方最多 6 条评论</string>
     <string name="lens_live_chat">实时聊天</string>
     <string name="lens_translation">翻译设置</string>
     <string name="lens_dual">显示标题、说明、评论和聊天原文</string>
@@ -41,7 +42,7 @@
     <string name="lens_literal">贴近原文</string>
     <string name="lens_community">口语化的网络表达</string>
     <string name="lens_request_limit">每分钟最大请求数</string>
-    <string name="lens_batch_help">每次自动翻译请求最多处理 12 项，包括当前至之后一分钟的字幕、可见的评论及实时聊天。后台或锁屏播放时暂停发出新请求。</string>
+    <string name="lens_batch_help">每次自动翻译请求最多处理 12 项，包括当前至之后一分钟的字幕、可见的评论及实时聊天。启用评论预翻译后，打开的评论面板中紧接可见区域下方的评论也可翻译，最多 6 条。隐藏区域不参与翻译，实时聊天仅翻译可见消息。后台或锁屏播放时暂停发出新请求。</string>
     <string name="lens_about">关于</string>
     <string name="lens_privacy_title">隐私说明</string>
     <string name="lens_terms_title">服务使用说明</string>
@@ -100,7 +101,7 @@
     <string name="lens_effort_title">推理强度 · %1$s</string>
     <string name="lens_rpm_title">每分钟请求数 · %1$d</string>
     <string name="lens_model_title">模型 · %1$s</string>
-    <string name="lens_disclosure_content">为翻译成所选语言，TubeLens 会将原文、语言信息、所选模型和翻译选项直接发送至 OpenAI。点击翻译按钮时发送视频标题和说明。自动翻译发送选定的创作者字幕（当前至之后一分钟）、可见的评论和回复以及实时聊天。原文中的姓名、提及和链接也可能一同发送。 如果允许自动生成字幕，其文本也可能被发送用于翻译。\n\nChatGPT 登录在浏览器中的 OpenAI 网站完成。应用安装标识和认证所需信息会传给 OpenAI。账号邮箱、标识及认证令牌会加密保存在设备上。翻译会占用已连接 ChatGPT 套餐的用量或额度。\n\n请勿发送他人的敏感信息或儿童个人信息。如果可能出现此类信息，请关闭自动翻译。\n\n无需同意也可观看视频。可在设置中关闭自动翻译，或在隐私说明中撤回同意以同时停止标题及说明翻译。若要断开账号，请在账号管理中选择退出登录。</string>
+    <string name="lens_disclosure_content">为翻译成所选语言，TubeLens 会将原文、语言信息、所选模型和翻译选项直接发送至 OpenAI。点击翻译按钮时发送视频标题和说明。自动翻译发送选定的创作者字幕（当前至之后一分钟）、可见的评论和回复以及实时聊天。启用评论预翻译后，打开的评论面板中紧接可见区域下方的评论也可能发送用于翻译，最多 6 条。隐藏区域不参与翻译，实时聊天仅翻译可见消息。原文中的姓名、提及和链接也可能一同发送。 如果允许自动生成字幕，其文本也可能被发送用于翻译。\n\nChatGPT 登录在浏览器中的 OpenAI 网站完成。应用安装标识和认证所需信息会传给 OpenAI。账号邮箱、标识及认证令牌会加密保存在设备上。翻译会占用已连接 ChatGPT 套餐的用量或额度。\n\n请勿发送他人的敏感信息或儿童个人信息。如果可能出现此类信息，请关闭自动翻译。\n\n无需同意也可观看视频。可在设置中关闭自动翻译，或在隐私说明中撤回同意以同时停止标题及说明翻译。若要断开账号，请在账号管理中选择退出登录。</string>
     <string name="lens_privacy_details">应用运行期间，仅在内存中缓存原文和译文。有关 OpenAI 处理数据的详情，请参阅其隐私政策。撤回同意后不再发起新翻译请求，已发送的数据仍适用 OpenAI 的政策。\n\nYouTube 观看数据和登录由 YouTube 及 Google 处理。</string>
     <string name="lens_service_notice">TubeLens 是一款独立开发的应用，与 YouTube、Google 或 OpenAI 无关联，也没有得到其官方支持。\n\nYouTube 表示广告屏蔽违反其服务条款，继续使用可能导致播放受限。可在设置的广告部分关闭广告屏蔽。</string>
     <string name="lens_rate_limited">已达到用量或请求限制。请检查用量后重试。</string>

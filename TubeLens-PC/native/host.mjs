@@ -55,6 +55,7 @@ async function dispatch(m){
     send({id,ok:true,...result});
   }catch(e){
     send({id,ok:false,error:e instanceof Failure?e.message:m.type==='logout'?'revocation':m.type==='login'?'auth':'response',
+      ...(e instanceof Failure&&e.invalidRows===true?{invalidRows:true}:{}),
       ...(e instanceof Failure&&e.retryAfterMs?{retryAfterMs:e.retryAfterMs}:{})});
   }finally{running--;}
 }

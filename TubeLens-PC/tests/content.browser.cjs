@@ -141,13 +141,19 @@ test('settings localize in 17 languages and switching providers forgets consent 
     assert.ok(await page.locator('#getKey').isHidden());
     assert.equal(await page.locator('#key').inputValue(),'');
     assert.equal(await page.evaluate(()=>JSON.stringify(window.stored).includes('sk-')),false);
+    assert.equal(await page.isChecked('#commentAhead'),false);
     await page.check('#comments');
+    await page.check('#commentAhead');
+    await page.waitForFunction(()=>window.stored.settings.commentAhead===true);
     assert.equal(await page.isChecked('#enabled'),false);
     await page.focus('#enabled');await page.keyboard.press('Space');
     await page.waitForSelector('#autoStatus[data-state="on"]');
     await page.keyboard.press('Space');
     await page.waitForSelector('#autoStatus[data-state="off"]');
     assert.equal(await page.isChecked('#comments'),true);
+    assert.equal(await page.isChecked('#commentAhead'),true);
+    await page.uncheck('#commentAhead');
+    await page.waitForFunction(()=>window.stored.settings.commentAhead===false);
     await page.check('#enabled');await page.selectOption('#provider','chatgpt');
     await page.waitForFunction(()=>window.stored.settings.provider==='chatgpt');
     assert.deepEqual(await page.evaluate(()=>{const s=window.stored.settings;return [s.consent,s.enabled,s.model];}),[false,false,'']);
@@ -263,7 +269,7 @@ yt-live-chat-text-message-renderer { display: block; min-height: 90px; }
 <yt-live-chat-text-message-renderer><span id="message">Clipped fixture chat</span></yt-live-chat-text-message-renderer>
 </div>`;
 
-function mock(initial, pauseFirstComment = false) {
+function mock(initial, {pauseFirstComment = false, failFirstCommentBatch = false} = {}) {
   window.requests = [];
   window.connected = true;
   let value = initial;
@@ -290,8 +296,9 @@ function mock(initial, pauseFirstComment = false) {
       }},
       sendMessage: async message => {
         window.requests.push(message);
-        if (pauseFirstComment && message.kind === 'comments' && window.requests.filter(request => request.kind === 'comments').length === 1) {
-          await new Promise(resolve => { releaseAutomaticRequest = resolve; });
+        if (message.kind === 'comments' && window.requests.filter(request => request.kind === 'comments').length === 1) {
+          if (failFirstCommentBatch) return {ok: false, error: 'response', invalidRows: true};
+          if (pauseFirstComment) await new Promise(resolve => { releaseAutomaticRequest = resolve; });
         }
         if (message.kind === 'title' && releaseAutomaticRequest) {
           releaseAutomaticRequest();
@@ -348,7 +355,7 @@ test('TubeLens PC translates only eligible visible fixture content and cleans up
       }
       return route.abort();
     });
-    await context.addInitScript({content: `(${mock})(${JSON.stringify(settings)}, true);\n${extension('capture.js')}\n${extension('track.js')}\n${extension('content.js')}`});
+    await context.addInitScript({content: `(${mock})(${JSON.stringify(settings)}, {pauseFirstComment: true});\n${extension('capture.js')}\n${extension('track.js')}\n${extension('content.js')}`});
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -556,6 +563,139 @@ test('watch and Shorts translate comments when the document scrolls or a fixed p
       assert.deepEqual(await page.evaluate(() => window.diagnose()),
         {ok: true, found: 3, visible: 0, sent: 1, shown: 1, state: 'ok'});
     }
+  } finally {
+    await browser.close();
+  }
+});
+
+async function commentFixture(browser, body, overrides, options = {}) {
+  const context = await browser.newContext({locale: 'en-US', offline: true, viewport: {width: 900, height: 650}});
+  const initial = {...settings, captions: false, chat: false, ...overrides};
+  await context.addInitScript({content: `(${mock})(${JSON.stringify(initial)}, ${JSON.stringify(options)});\n${extension('track.js')}\n${extension('content.js')}`});
+  await context.route('**/*', route => new URL(route.request().url()).origin === origin
+    ? route.fulfill({contentType: 'text/html', body}) : route.abort());
+  return context;
+}
+
+const commentBatches = page => page.evaluate(() => window.requests
+  .filter(request => request.kind === 'comments').map(request => request.texts));
+
+const commentRow = (value, top, attributes = '') => `<ytd-comment-view-model style="top:${top}px" ${attributes}>
+  <span id="content-text">${value}</span></ytd-comment-view-model>`;
+const aheadValues = Array.from({length: 8}, (_, index) => `Upcoming fixture comment ${index + 1}`);
+
+function aheadFixture(shorts) {
+  const first = shorts ? 415 : 0;
+  // The final rows occur first in the DOM but are physically below the first six.
+  const rows = [7, 8, 1, 2, 3, 4, 5, 6].map(index =>
+    commentRow(aheadValues[index - 1], first + index * 36, index > 4 ? 'class="remove-for-range-check"' : '')).join('');
+  const contents = `${commentRow('Visible fixture comment', first)}${rows}
+    ${commentRow('Hidden fixture comment', first + 70, 'hidden')}
+    <div id="clip" style="top:${first + 75}px">${commentRow('Clipped fixture comment', 35)}</div>
+    ${commentRow('Beyond one viewport', first + (shorts ? 480 : 750))}`;
+  const comments = `<ytd-comments id="comments"><div id="comment-scroller">
+    <div class="comment-list">${contents}</div></div></ytd-comments>`;
+  return `<!doctype html><style>
+    html { overflow-y: ${shorts ? 'hidden' : 'scroll'}; }
+    body { margin: 0; position: relative; ${shorts ? 'height:0; overflow: hidden;' : 'padding-top: 1200px;'} }
+    ytd-comments, ytd-comment-view-model, ytd-engagement-panel-section-list-renderer { display: block; }
+    [hidden] { display: none !important; }
+    ytd-comment-view-model { position: absolute; left: 0; width: 240px; }
+    #comments { width: 260px; }
+    #comment-scroller { ${shorts ? 'height: 400px; overflow-y: auto;' : ''} }
+    .comment-list { position: relative; height: ${first + 1000}px; }
+    #clip { position: absolute; width: 240px; height: 10px; overflow: hidden; }
+    #open-panel { position: fixed; top: 100px; right: 100px; }
+    #closed-panel { position: fixed; top: 100px; left: 25px; visibility: hidden; }
+    #outside { position: ${shorts ? 'fixed' : 'absolute'}; top: ${shorts ? 680 : 1380}px; width: 240px; }
+  </style>${shorts ? `
+    <ytd-engagement-panel-section-list-renderer id="open-panel" target-id="engagement-panel-comments-section" visibility="ENGAGEMENT_PANEL_VISIBILITY_EXPANDED">
+      ${comments}
+    </ytd-engagement-panel-section-list-renderer>
+    <ytd-engagement-panel-section-list-renderer id="closed-panel" target-id="engagement-panel-comments-section" visibility="ENGAGEMENT_PANEL_VISIBILITY_HIDDEN">
+      <ytd-comments>${commentRow('Closed panel comment', 60)}</ytd-comments>
+    </ytd-engagement-panel-section-list-renderer>` : comments}
+    <div id="outside">${commentRow('Outside comments root', 0)}</div>`;
+}
+
+test('comment read-ahead sends six nearby rows only with opt-in and mounts them from cache after scrolling', {timeout: 25000}, async () => {
+  const browser = await chromium.launch({executablePath: process.env.TL_BROWSER, headless: true, args: ['--host-resolver-rules=MAP * ~NOTFOUND']});
+  try {
+    for (const {shorts, optedIn} of [
+      {shorts: false, optedIn: false},
+      {shorts: false, optedIn: true},
+      {shorts: true, optedIn: false},
+      {shorts: true, optedIn: true},
+    ]) {
+      const context = await commentFixture(browser, aheadFixture(shorts), optedIn ? {commentAhead: true} : {});
+      try {
+        const page = await context.newPage();
+        await page.goto(shorts ? `${origin}/shorts/fixture-video` : url);
+        await page.waitForFunction(() => window.diagnose?.().found > 0, null, {timeout: 3000});
+        assert.deepEqual(await commentBatches(page), []);
+
+        if (shorts) {
+          await page.locator('#comment-scroller').evaluate(node => { node.scrollTop = 40; });
+        } else {
+          await page.locator('ytd-comments#comments').evaluate(node => {
+            scrollTo(0, node.getBoundingClientRect().top + scrollY - innerHeight + 32);
+          });
+        }
+        await page.getByText('Translated Visible fixture comment', {exact: true}).waitFor({timeout: 3000});
+        const expected = ['Visible fixture comment', ...(optedIn ? aheadValues.slice(0, 6) : [])];
+        if (optedIn) {
+          await page.waitForFunction(count => window.requests.flatMap(request => request.texts).length >= count,
+            expected.length, {timeout: 3000});
+        }
+        const requested = (await commentBatches(page)).flat();
+        assert.equal(requested[0], 'Visible fixture comment');
+        assert.deepEqual(requested.sort(), expected.slice().sort());
+        assert.deepEqual(await page.locator('.tubelens-pc-result').allTextContents(), ['Translated Visible fixture comment']);
+
+        if (optedIn) {
+          // Leave fewer than six eligible rows to check the distance limit separately from the cap.
+          const remaining = await page.evaluate(() => {
+            const removed = document.querySelectorAll('.remove-for-range-check');
+            removed.forEach(node => node.remove());
+            return window.diagnose().found - removed.length;
+          });
+          await page.waitForFunction(count => window.diagnose().found === count, remaining, {timeout: 3000});
+          assert.deepEqual((await commentBatches(page)).flat().sort(), expected.slice().sort());
+          assert.deepEqual(await page.locator('.tubelens-pc-result').allTextContents(), ['Translated Visible fixture comment']);
+          await page.getByText(aheadValues[0], {exact: true}).evaluate((source, isShorts) => {
+            if (isShorts) source.closest('#comment-scroller').scrollTop += 36;
+            else scrollBy(0, 36);
+          }, shorts);
+          await page.getByText(`Translated ${aheadValues[0]}`, {exact: true}).waitFor({timeout: 3000});
+          assert.deepEqual((await commentBatches(page)).flat().sort(), expected.slice().sort());
+        }
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test('a malformed comment response recovers in smaller batches and still translates later visible comments', {timeout: 15000}, async () => {
+  const browser = await chromium.launch({executablePath: process.env.TL_BROWSER, headless: true, args: ['--host-resolver-rules=MAP * ~NOTFOUND']});
+  try {
+    const values = Array.from({length: 15}, (_, index) => `Recovery fixture comment ${index + 1}`);
+    const body = `<!doctype html><style>
+      ytd-comments, ytd-comment-view-model { display: block; }
+      ytd-comment-view-model { height: 36px; }
+    </style><ytd-comments id="comments">${values.map((value, index) => commentRow(value, index * 36)).join('')}</ytd-comments>`;
+    const context = await commentFixture(browser, body, {}, {failFirstCommentBatch: true});
+    const page = await context.newPage();
+    await page.goto(url);
+    await page.waitForFunction(count => document.querySelectorAll('.tubelens-pc-result').length === count, values.length, {timeout: 6000});
+    const [failed, firstRetry, ...later] = await commentBatches(page);
+    assert.ok(failed.length < values.length && failed.length > 1);
+    assert.ok(firstRetry.length < failed.length);
+    assert.ok(!failed.includes(values.at(-1)));
+    assert.deepEqual(new Set([...firstRetry, ...later.flat()]), new Set(values));
+    assert.deepEqual(await page.locator('.tubelens-pc-result').allTextContents(), values.map(value => `Translated ${value}`));
   } finally {
     await browser.close();
   }

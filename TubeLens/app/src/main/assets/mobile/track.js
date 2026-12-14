@@ -258,6 +258,49 @@ const TubeLensTrack = (() => {
     return !boundary;
   }
 
+  // The lookahead uses the real scroll pane and its visible aperture.
+  const hiddenComment='[hidden],[inert],[aria-hidden=true]';
+  function hiddenCommentStyle(style){
+    return style.display==='none'||style.visibility!=='visible'||style.opacity==='0'||style.contentVisibility==='hidden';
+  }
+  const scrolls=(node,style)=>/^(auto|scroll|overlay)$/.test(style.overflowY)&&node.scrollHeight>node.clientHeight;
+
+  function commentLookahead(root, visible){
+    const win=root.ownerDocument.defaultView;
+    let pane;
+    for(let node=visible.parentElement;node;node=node.parentElement){
+      if(scrolls(node,win.getComputedStyle(node))){pane=node;break;}
+      if(node===root)break;
+    }
+    if(!pane)return null;
+    const vp=win.visualViewport;
+    const left=vp?.offsetLeft??0,top=vp?.offsetTop??0;
+    const area={left,top,right:left+(vp?.width??win.innerWidth),bottom:top+(vp?.height??win.innerHeight)};
+    if(!intersect(area,clippingRect(pane)))return null;
+    for(let node=pane.parentElement;node&&root.contains(node);node=node.parentElement){
+      const style=win.getComputedStyle(node);
+      const x=CLIPPING_OVERFLOW.test(style.overflowX),y=CLIPPING_OVERFLOW.test(style.overflowY);
+      if((x||y)&&!intersect(area,clippingRect(node),x,y))return null;
+    }
+    const limit=area.bottom+(area.bottom-area.top);
+    return node=>{
+      if(!pane.contains(node)||node.closest(hiddenComment))return Infinity;
+      const rect=node.getBoundingClientRect();
+      if(!rect.width||!rect.height||rect.top<area.bottom||rect.top>=limit)return Infinity;
+      const next={...area,top:area.bottom,bottom:limit};
+      if(!intersect(next,rect))return Infinity;
+      for(let parent=node;parent!==pane;parent=parent.parentElement){
+        const style=win.getComputedStyle(parent);
+        if(hiddenCommentStyle(style)||scrolls(parent,style))return Infinity;
+        if(parent===node)continue;
+        // Inner clippers move with the row. Keep their clipping in force.
+        const x=CLIPPING_OVERFLOW.test(style.overflowX),y=CLIPPING_OVERFLOW.test(style.overflowY);
+        if((x||y)&&!intersect(next,clippingRect(parent),x,y))return Infinity;
+      }
+      return rect.top;
+    };
+  }
+
   // Skip whole social messages before batching. This is a limited heuristic.
   function sensitiveSocialText(value) {
     const text = value.normalize('NFKC').replace(/[\u200B-\u200D\u2060\uFEFF]/g, '');
@@ -266,7 +309,7 @@ const TubeLensTrack = (() => {
       /(?:sk-(?:proj-)?|github_pat_|gh[pousr]_)[a-zA-Z0-9_-]{16,}/.test(text);
   }
 
-  return { decodeTrack, videoId, nativeTrack, nativeRows, normalizeText, LIVE_CHAT_ROWS, visibleChat, sensitiveSocialText };
+  return { decodeTrack, videoId, nativeTrack, nativeRows, normalizeText, LIVE_CHAT_ROWS, visibleChat, sensitiveSocialText, commentLookahead };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = TubeLensTrack;

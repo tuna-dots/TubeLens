@@ -174,7 +174,7 @@ public class LensApplication extends Application {
                 .put("allowAutoCaptions",prefs.flag(Preferences.ALLOW_AUTO_CAPTIONS,false))
                 .put("originalFirst",prefs.flag(Preferences.ORIGINAL_FIRST,false))
                 .put("ads",prefs.flag("ads",true)).put("captions",allowed("captions"))
-                .put("comments",allowed("comments")).put("chat",allowed("chat"))
+                .put("comments",allowed("comments")).put("commentAhead",prefs.flag("commentAhead",false)).put("chat",allowed("chat"))
                 .put("dual",prefs.flag("dual",true)).put("on",prefs.enabled()&&(localMode()?local.ready():!auth.signingOut()&&hasConsent())).put("manual",manualReady());
         }catch(Exception impossible){throw new AssertionError(impossible);}
     }

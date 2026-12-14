@@ -178,7 +178,8 @@
     const inner=next.querySelector('.engagement-panel-container')||next;
     const root=document.documentElement;
     const mode=TubeLens.options.tablet&&innerWidth>=560?'side':'bottom';
-    const changed=next!==panel||stage!==reel||content!==inner||root.dataset.tlShorts!==mode;
+    const newDiscussion=next!==panel||content!==inner;
+    const changed=newDiscussion||stage!==reel||root.dataset.tlShorts!==mode;
     if(changed){
       const opening=!panel;
       if(panel&&panel!==next){panel.removeAttribute('data-tl-discussion');panel.removeAttribute('data-tl-continued');}
@@ -186,7 +187,7 @@
       panel=next;stage=reel;content=inner;
       attributes.disconnect();sizes.disconnect();
       root.dataset.tlShorts=mode;
-      panel.setAttribute('data-tl-discussion','');
+      if(newDiscussion)panel.setAttribute('data-tl-discussion',id);
       stage.setAttribute('data-tl-reel','');
       for(const el of new Set([panel,content,panel.querySelector('ytm-engagement-panel-section-list-renderer')].filter(Boolean))){
         attributes.observe(el,watchAttrs);

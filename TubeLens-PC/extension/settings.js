@@ -16,7 +16,7 @@ if(typeof ui.sponsorUrl==='string'&&/^https:\/\/github\.com\/sponsors\/[a-z0-9]+
  sponsor.hidden=false;
 }
 for(const [code,name] of Object.entries(targets))el('target').add(new Option(name,code));
-const checks=['enabled','captions','comments','chat','dual','consent','allowAutoCaptions'];
+const checks=['enabled','captions','comments','commentAhead','chat','dual','consent','allowAutoCaptions'];
 const providers=new Map([['chatgpt','OpenAI'],['api','OpenAI'],['anthropic','Anthropic'],
  ['gemini','Google'],['xai','xAI'],['openrouter','OpenRouter'],['local','Ollama']]);
 const apiKeyPages=new Map([
@@ -40,7 +40,7 @@ function readSettings(settings={}){
    (!settings.consentProvider&&!binding&&['chatgpt','api'].includes(provider)));
  return {provider,binding,consent,enabled:consent&&settings.enabled===true,
    model:consent&&typeof settings.model==='string'?settings.model:'',
-   captions:settings.captions!==false,comments:settings.comments===true,chat:settings.chat===true,dual:settings.dual!==false,
+   captions:settings.captions!==false,comments:settings.comments===true,commentAhead:settings.commentAhead===true,chat:settings.chat===true,dual:settings.dual!==false,
    displayOrder:settings.displayOrder==='original-first'?'original-first':'translation-first',
    target:Object.hasOwn(targets,settings.target)?settings.target:language,
    captionPriority:readCaptionPriority(settings.captionPriority),allowAutoCaptions:settings.allowAutoCaptions===true};
@@ -269,6 +269,7 @@ function render(){
  if(autoStatus.textContent!==autoLabel)autoStatus.textContent=autoLabel;
  autoStatus.dataset.state=autoState;
  el('autoConnect').hidden=available||state.enabled;
+ el('commentAhead').disabled=working||!state.comments;
  el('enabled').disabled=working||(!available&&!state.enabled);
  for(const k of ['target','dual','comments','captions','chat'])el(k).disabled=working;
 }
@@ -402,6 +403,11 @@ async function start(){
      state.dual=next.dual;
      state.displayOrder=next.displayOrder;
      state.captionPriority=next.captionPriority;
+     state.comments=next.comments;
+     state.commentAhead=next.commentAhead;
+     el('comments').checked=state.comments;
+     el('commentAhead').checked=state.commentAhead;
+     el('commentAhead').disabled=working||!state.comments;
      state.allowAutoCaptions=next.allowAutoCaptions;
      el('target').value=state.target;
      el('dual').checked=state.dual;

@@ -1,10 +1,10 @@
 'use strict';
 const TubeLensTranslate=(()=>{
-  const {normalizeText:clean,videoId,decodeTrack,nativeTrack,nativeRows,LIVE_CHAT_ROWS,visibleChat}=TubeLensTrack;
+  const {normalizeText:clean,videoId,decodeTrack,nativeTrack,nativeRows,LIVE_CHAT_ROWS,visibleChat,sensitiveSocialText,commentLookahead}=TubeLensTrack;
   const opts=TubeLens.options,cache=new Map(),inflight=new Map(),waiting=new Set();
   const localizedLabels={"en":{"on":"Translating…","limit":"Check your usage and rate limits.","error":"Check your connection, credentials and model permissions.","label":"Translation settings"},"ko":{"on":"번역 중…","limit":"사용량과 요청 한도를 확인하세요.","error":"연결 상태와 인증 정보, 모델 권한을 확인하세요.","label":"번역 설정"},"ja":{"on":"翻訳中…","limit":"使用量とリクエスト制限を確認してください。","error":"接続、認証情報、モデルの権限を確認してください。","label":"翻訳設定"},"zh-Hans":{"on":"翻译中…","limit":"请检查用量和请求限制。","error":"请检查连接、凭据和模型权限。","label":"翻译设置"},"zh-Hant":{"on":"翻譯中…","limit":"請檢查用量和請求限制。","error":"請檢查連線、憑證和模型權限。","label":"翻譯設定"},"es":{"on":"Traduciendo…","limit":"Revisa el consumo y los límites.","error":"Revisa la conexión, credenciales y permisos del modelo.","label":"Ajustes de traducción"},"pt":{"on":"Traduzindo…","limit":"Confira o uso e os limites.","error":"Confira a conexão, credenciais e permissões do modelo.","label":"Configurações de tradução"},"de":{"on":"Wird übersetzt…","limit":"Nutzung und Limits prüfen.","error":"Verbindung, Anmeldedaten und Modellrechte prüfen.","label":"Übersetzung"},"fr":{"on":"Traduction…","limit":"Vérifiez la consommation et les limites.","error":"Vérifiez la connexion, les identifiants et les droits du modèle.","label":"Réglages de traduction"},"ru":{"on":"Перевод…","limit":"Проверьте расход и лимиты.","error":"Проверьте подключение, учетные данные и доступ к модели.","label":"Настройки перевода"},"it":{"on":"Traduzione…","limit":"Controlla utilizzo e limiti.","error":"Verifica connessione, credenziali e autorizzazioni del modello.","label":"Impostazioni di traduzione"},"tr":{"on":"Çevriliyor…","limit":"Kullanımı ve sınırları kontrol edin.","error":"Bağlantıyı, kimlik bilgilerini ve model izinlerini kontrol edin.","label":"Çeviri ayarları"},"ar":{"on":"جارٍ الترجمة…","limit":"تحقق من الاستخدام والحدود.","error":"تحقق من الاتصال وبيانات الدخول وأذونات النموذج.","label":"إعدادات الترجمة"},"vi":{"on":"Đang dịch…","limit":"Kiểm tra mức dùng và giới hạn.","error":"Kiểm tra kết nối, thông tin xác thực và quyền dùng mô hình.","label":"Cài đặt dịch"},"id":{"on":"Menerjemahkan…","limit":"Periksa penggunaan dan batas.","error":"Periksa koneksi, kredensial dan izin model.","label":"Setelan terjemahan"},"hi":{"on":"अनुवाद जारी है…","limit":"उपयोग और सीमाएँ जाँचें।","error":"कनेक्शन, लॉगिन और मॉडल की अनुमतियाँ जाँचें।","label":"अनुवाद सेटिंग"},"th":{"on":"กำลังแปล…","limit":"ตรวจสอบการใช้งานและขีดจำกัด","error":"ตรวจสอบการเชื่อมต่อ ข้อมูลเข้าสู่ระบบ และสิทธิ์โมเดล","label":"การตั้งค่าการแปล"}};
-  const rowLinks=new Map();
-  let socialRoot=null;
+  const rowLinks=new Map(),retryCommentAt=new Map();
+  let socialRoot=null,visibleCommentsWaiting=false,commentBatch=12;
   let cc,layer,identity='',timeline=null,activeTrack='',lastDisplay='';
   let serial=0,lastSocial=0,quietUntil=0,issue='',lastReport=0,lastRowsReport=0,nextRows=0;
   let visible=true,reading=true,refreshAt=0,trackSince=0;
@@ -21,7 +21,7 @@ const TubeLensTranslate=(()=>{
   };
   function forget(){
     for(const batch of inflight.values())clearTimeout(batch.timeout);
-    inflight.clear();waiting.clear();quietUntil=0;issue='';lastSocial=0;
+    inflight.clear();waiting.clear();retryCommentAt.clear();commentBatch=12;quietUntil=0;issue='';lastSocial=0;
   }
   function send(cat,lang,candidates){
     if(!enabled()||!opts[cat]||inflight.size>=(opts.localModel?1:2)||Date.now()<quietUntil)return;
@@ -31,7 +31,7 @@ const TubeLensTranslate=(()=>{
       if(!worth(text))continue;
       const k=key(cat,lang,text);
       if(cache.has(k)||waiting.has(k)||keys.includes(k))continue;
-      if(count+text.length>12000||list.length>=(opts.localModel?1:12))break;
+      if(count+text.length>12000||list.length>=(opts.localModel?1:cat==='comments'?commentBatch:12))break;
       list.push(text);keys.push(k);count+=text.length;
     }
     if(!list.length)return;
@@ -49,15 +49,24 @@ const TubeLensTranslate=(()=>{
     const batch=inflight.get(msg.batch);
     if(!batch||msg.epoch!==opts.epoch)return;
     clearTimeout(batch.timeout);inflight.delete(msg.batch);
+    const split=batch.cat==='comments'&&msg.note==='invalid_rows';
+    if(split&&batch.keys.length>1)commentBatch=Math.ceil(batch.keys.length/2);
     let filled=0;
     for(const [i,k] of batch.keys.entries()){
       waiting.delete(k);
       const value=msg.items?.[i];
-      if(typeof value!=='string'||!value.length||value.length>16000)continue;
+      if(typeof value!=='string'||!value.length||value.length>16000){
+        // A partial result should leave room for the other comments to finish.
+        if(batch.cat==='comments'&&!msg.wait&&(!split||batch.keys.length===1)){
+          retryCommentAt.set(k,Date.now()+(split?60000:3000));
+        }
+        continue;
+      }
       cache.set(k,value);filled++;
     }
     while(cache.size>1400)cache.delete(cache.keys().next().value);
-    const note=msg.note||'';
+    if(batch.cat==='comments'&&filled===batch.keys.length&&filled>=commentBatch)commentBatch=Math.min(12,commentBatch+1);
+    const note=split?'':msg.note||'';
     if(msg.wait)quietUntil=Math.max(quietUntil,Date.now()+Math.min(65000,msg.wait));
     issue=note==='busy'?'':note;
     TubeLens.log('llm result '+batch.cat+' items='+filled+' state='+(note||'ok')+' wait='+msg.wait);
@@ -153,12 +162,12 @@ const TubeLensTranslate=(()=>{
     }else original();
     const ahead=rows.find(r=>worth(r.source)&&!get('captions',code,r.source)&&!waiting.has(key('captions',code,r.source)));
     const urgent=lines.some(s=>worth(s)&&!cache.has(key('captions',code,s))&&!waiting.has(key('captions',code,s)));
-    if(urgent||ahead&&ahead.start<=time+22){
-      send('captions',code,[...lines,...rows.map(r=>r.source)]);
-    }
+    const request=()=>send('captions',code,[...lines,...rows.map(r=>r.source)]);
+    if(urgent)request();
     if(now-lastReport>6500&&TubeLens.debug){
       TubeLens.log('llm caption lang='+code+' timeline='+ready+' window='+rows.length+' active='+lines.length+' cue='+visibleLines.length+' painted='+!!layer);
     }
+    if(!urgent&&ahead&&ahead.start<=time+22)return {request,soon:ahead.start<=time+3};
   }
 
   // Restore only nodes we own. YouTube reuses renderer elements while scrolling.
@@ -183,7 +192,7 @@ const TubeLensTranslate=(()=>{
     }
     state.styles.length=0;
   }
-  function restoreAll(){for(const node of rowLinks.keys())restore(node);socialRoot=null;}
+  function restoreAll(){for(const node of rowLinks.keys())restore(node);socialRoot=null;visibleCommentsWaiting=false;}
   function sourceText(node){
     if(!node||node.closest('textarea,input,[contenteditable=true],[contenteditable=""],[role=textbox],form'))return '';
     const copy=node.cloneNode(true);
@@ -243,7 +252,25 @@ const TubeLensTranslate=(()=>{
     comments:'ytd-comment-view-model #content-text,ytd-comment-renderer #content-text,ytm-comment-renderer :is(.comment-text,.YtmCommentRendererText),ytm-comment-view-model #content-text,ytm-comment-view-model .yt-core-attributed-string[role="text"]',
     chat:LIVE_CHAT_ROWS.split(',').map(r=>r+' #message').join(',')
   };
-  function social(now){
+  const hiddenDiscussion='[hidden],[inert],[aria-hidden=true]';
+  function rowView(node,linked){
+    const view=!opts.dual&&linked?.added.isConnected?linked.added:node;
+    if(!view.getClientRects().length&&view.ownerDocument.defaultView.getComputedStyle(view).display==='contents')
+      return view.firstElementChild||view.parentElement||view;
+    return view;
+  }
+  function commentRoot(){
+    const root=TubeLens.watch?document.querySelector('ytd-comments#comments'):
+      [...document.querySelectorAll('[data-tl-discussion]')].find(panel=>panel.dataset.tlDiscussion===identity);
+    if(!root||root.closest(hiddenDiscussion))return null;
+    for(let node=root;node;node=node.parentElement){
+      const style=getComputedStyle(node);
+      if(style.display==='none'||style.visibility!=='visible'||style.opacity==='0'||style.contentVisibility==='hidden')return null;
+    }
+    return root;
+  }
+  function social(now,allowAhead){
+    visibleCommentsWaiting=false;
     const reader=document.documentElement.dataset.tubelensReader;
     const kind=TubeLens.watch?reader:location.pathname.startsWith('/shorts/')?'comments':'';
     if(!opts[kind]||!['comments','chat'].includes(kind)){restoreAll();return;}
@@ -256,45 +283,75 @@ const TubeLensTranslate=(()=>{
         if(doc&&doc.location.origin===location.origin&&/^\/live_chat(?:_replay)?\/?$/.test(doc.location.pathname))root=doc;
         if(now-lastReport>6500&&TubeLens.debug)TubeLens.log('llm frame found='+!!frame+' access='+!!doc+' allowed='+!!root+' box='+TubeLens.rect(frame));
       }catch{}
-    }else root=TubeLens.watch?document.querySelector('ytd-comments#comments'):
-      document.querySelector('[data-tl-discussion]')||document.querySelector('ytm-engagement-panel-section-list-renderer,ytm-comments-entry-point-header-renderer')?.parentElement;
+    }else root=commentRoot();
     if(!root){restoreAll();return;}
     if(root!==socialRoot){restoreAll();socialRoot=root;}
     const nodes=Array.from(root.querySelectorAll(selectors[kind]));
     if(chat)nodes.reverse();
     const eligible=new Set(),items=[],distinct=chat?new Set():null;
     const check=now-lastRowsReport>5000&&TubeLens.debug;let inView=0,unclipped=0,read=0;
-    let count=0;
+    let count=0,visibleComment=null,visibleTop=Infinity;
     for(const node of nodes){
       // Bound DOM work even if a burst consists entirely of duplicate chat
       // rows. Repeated messages can share a translation and its request slot.
       if(chat?(count>=48||distinct.size>=28):count>=28)break;
       const linked=rowLinks.get(node);
       if(linked&&!linked.added.isConnected)restore(node);
-      let view=!opts.dual&&linked?.added.isConnected?linked.added:node;
-      if(!view.getClientRects().length&&view.ownerDocument.defaultView.getComputedStyle(view).display==='contents')view=view.firstElementChild||view.parentElement;
+      const view=rowView(node,linked);
       const rect=view.getBoundingClientRect();
       if(rect.bottom<=0||rect.top>=view.ownerDocument.defaultView.innerHeight||!rect.width||!rect.height)continue;
       inView++;
       if(!visibleChat(view,chat?undefined:root))continue;
       unclipped++;
       if(!chat&&TubeLens.watch&&rect.bottom<=root.getBoundingClientRect().top)continue;
-      if(chat&&rect.bottom<38)continue;
+      if(chat&&rect.bottom<38||!chat&&node.closest(hiddenDiscussion))continue;
+      if(!chat&&rect.top<visibleTop){visibleComment=view;visibleTop=rect.top;}
       const source=sourceText(node);
       if(source)read++;
       if(linked&&linked.source!==source)restore(node);
-      if(!source||!worth(source)||TubeLensTrack.sensitiveSocialText(source))continue;
+      if(!source||!worth(source)||sensitiveSocialText(source))continue;
       count++;eligible.add(node);
       const value=get(kind,'',source);
       if(value)attach(node,source,value,chat);
-      else if(!distinct?.has(source))items.push(source);
+      else if(!distinct?.has(source))items.push(chat?source:{source,top:rect.top});
       distinct?.add(source);
     }
     for(const [node,saved] of rowLinks){
       if(!node.isConnected||!root.contains(node)||!saved.added.isConnected||
           (!eligible.has(node)&&(rowLinks.size>48||sourceText(node)!==saved.source)))restore(node);
     }
-    if(now-lastSocial>=(chat?Math.min(5200,items.length>=8?1800:3900):700)&&items.length)send(kind,'',items);
+    if(chat){
+      if(now-lastSocial>=(items.length>=8?1800:3900)&&items.length)send(kind,'',items);
+    }else{
+      for(const [k,retryAt] of retryCommentAt)if(now>=retryAt)retryCommentAt.delete(k);
+      const available=source=>{
+        const k=key(kind,'',source);
+        return !waiting.has(k)&&!retryCommentAt.has(k);
+      };
+      const visibleItems=items.sort((a,b)=>a.top-b.top).map(item=>item.source).filter(available);
+      visibleCommentsWaiting=visibleItems.length>0;
+      if(now-lastSocial>=700&&inflight.size<(opts.localModel?1:2)&&now>=quietUntil){
+        const ahead=[];
+        if(opts.commentAhead===true&&allowAhead&&visibleComment&&(visibleItems.length||!inflight.size)){
+          const near=commentLookahead(root,visibleComment);
+          if(near){
+            const seen=new Set(visibleItems);
+            let nearby=0;
+            const nearbyRows=nodes.filter(node=>!eligible.has(node)&&!node.closest(hiddenDiscussion))
+              .map(node=>({node,top:near(rowView(node,rowLinks.get(node)))}))
+              .filter(row=>Number.isFinite(row.top)).sort((a,b)=>a.top-b.top);
+            for(const {node} of nearbyRows){
+              if(nearby>=6)break;
+              const source=sourceText(node);
+              if(!worth(source)||sensitiveSocialText(source)||seen.has(source))continue;
+              seen.add(source);nearby++;
+              if(!get(kind,'',source)&&available(source))ahead.push(source);
+            }
+          }
+        }
+        send(kind,'',[...visibleItems,...ahead]);
+      }
+    }
     if(check){
       lastRowsReport=now;
       TubeLens.log('llm '+kind+' nodes='+nodes.length+' inView='+inView+' shown='+rowLinks.size+' items='+read+'/'+unclipped+' eligible='+count+' box='+TubeLens.rect(nodes[0]));
@@ -321,8 +378,16 @@ const TubeLensTranslate=(()=>{
         if(timeline?.id!==id)timeline=null;
       }
       if(!id)return;
-      captions(now);
-      if(now>=nextRows){nextRows=now+450;social(now);status();}
+      const nextCaption=captions(now);
+      if(!opts.localModel)nextCaption?.request();
+      if(now>=nextRows){
+        nextRows=now+450;
+        social(now,!opts.localModel||!nextCaption?.soon);
+        status();
+      }
+      // A local model has one slot. Current cues still go first, but distant
+      // subtitle cues should leave a turn for comments the user is reading.
+      if(opts.localModel&&!visibleCommentsWaiting)nextCaption?.request();
       if(now-lastReport>6500)lastReport=now;
     }catch(e){if(now-lastReport>6500){TubeLens.log('llm error '+e.name+' '+e.lineNumber);lastReport=now;}}
   }
@@ -350,6 +415,9 @@ const TubeLensTranslate=(()=>{
     if(m.op==='config'||m.op==='show'||m.op==='reading')tick();
   });
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();});
+  document.addEventListener('scroll',event=>{
+    if(opts.comments&&socialRoot?.contains(event.target))nextRows=0;
+  },{capture:true,passive:true});
   document.addEventListener('seeking',original,true);
   document.addEventListener('seeked',tick,true);
   return {bind(controller){

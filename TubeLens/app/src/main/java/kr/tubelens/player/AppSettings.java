@@ -212,6 +212,7 @@ final class AppSettings extends Dialog {
         button(types,text(R.string.lens_caption_priority),false,this::selectCaptionPriority);
         label(types,text(R.string.lens_caption_help),14,muted);
         option(types,text(R.string.lens_comments),"comments");
+        option(types,text(R.string.lens_comment_ahead),"commentAhead",false);
         option(types,text(R.string.lens_live_chat),"chat");
 
         LinearLayout limits=section(options,text(R.string.lens_translation));

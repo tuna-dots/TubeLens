@@ -228,7 +228,7 @@ const TubeLensTrack = (() => {
     };
   }
 
-  function visibleChat(element, boundary) {
+  function visibleChat(element, boundary, ahead = false) {
     const row = element?.closest?.(LIVE_CHAT_ROWS) || element;
     const doc = row?.ownerDocument;
     const view = doc?.defaultView;
@@ -241,6 +241,15 @@ const TubeLensTrack = (() => {
     const width = viewport?.width ?? (doc.documentElement?.clientWidth || view.innerWidth);
     const height = viewport?.height ?? (doc.documentElement?.clientHeight || view.innerHeight);
     const area = { left, top, right: left + width, bottom: top + height };
+    if (ahead) {
+      // Only extend the active scrollport. A closed thread or a clipped
+      // nested container must never inherit the extra vertical range.
+      if (!boundary || !boundary.contains(row)) return false;
+      if (boundary !== doc.documentElement && !intersect(area, clippingRect(boundary))) return false;
+      const distance = area.bottom - area.top;
+      area.top = area.bottom;
+      area.bottom += distance;
+    }
     if (!intersect(area, row.getBoundingClientRect())) return false;
 
     const root = doc.documentElement;
@@ -257,6 +266,7 @@ const TubeLensTrack = (() => {
       // The viewport bounds root scrolling. The document's box moves as the page
       // scrolls, so using its client size here would clip visible content twice.
       // A viewport-fixed panel also escapes overflow clips on its ancestors.
+      if (ahead && node === boundary) return true;
       if (node !== row && node !== root && !fixedToViewport && !(node === doc.body && bodyScrollsViewport)) {
         const [overflowX, overflowY = overflowX] = (style.overflow || '').split(/\s+/);
         const clipX = CLIPPING_OVERFLOW.test(style.overflowX || overflowX);
