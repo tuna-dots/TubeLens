@@ -8,8 +8,8 @@ android {
         applicationId 'kr.tubelens.community'
         minSdk 30
         targetSdk 36
-        versionCode 36
-        versionName '0.1.26'
+        versionCode 37
+        versionName '0.1.27'
     }
     buildFeatures { buildConfig = true }
     packaging { jniLibs.useLegacyPackaging = true }

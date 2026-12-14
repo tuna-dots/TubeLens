@@ -86,44 +86,40 @@ test('watch transport uses adjacent videos, and consecutive taps seek with the s
 for(const [device,options] of [['phone',{}],['tablet',{width:1280,height:800,tablet:true}]]){
   test(device+' fullscreen rail follows the seek controls opened by a tap',async t=>{
     const page=await setup(t,options);
-    const rail=page.locator('#tubelens-rail');
-    const share=rail.getByRole('button',{name:'동영상 공유',exact:true});
-    const strike=page.locator('.tubelens-strike');
-    const full=value=>page.evaluate(value=>native({op:'full',value}),value);
+    const native=page.locator('#fixed-side-menu');
+    const custom=page.locator('#tubelens-rail');
+    const full=value=>page.evaluate(value=>window.native({op:'full',value}),value);
+    const tap=()=>page.touchscreen.tap(Math.round(page.viewportSize().width/2),85);
     const wait=open=>page.waitForFunction(open=>{
-      const rail=document.getElementById('tubelens-rail');
-      return rail.hasAttribute('data-visible')===open&&rail.inert===!open&&
-        getComputedStyle(rail).opacity===(open?'1':'0')&&
-        (open?rail.getBoundingClientRect().right<=innerWidth:rail.getBoundingClientRect().left>=innerWidth);
+      const rail=document.getElementById('fixed-side-menu'),button=rail.querySelector('button');
+      const b=button.getBoundingClientRect();
+      return getComputedStyle(rail).opacity===(open?'1':'0')&&
+        (open?button.contains(document.elementFromPoint(b.x+12,b.y+12)):b.left>=innerWidth)&&
+        !document.getElementById('tubelens-rail').getClientRects().length;
     },open);
-    const tap=async()=>strike.tap({position:{x:Math.round((await strike.boundingBox()).width/2),y:85}});
-
-    assert.equal(await rail.isVisible(),device==='tablet');
+    assert.equal(await custom.isVisible(),device==='tablet');
     await full(true);
+    // Model the original YouTube menu observed on the tablet, mounted after fullscreen.
+    await page.evaluate(()=>{
+      const rail=document.createElement('div');
+      rail.id='fixed-side-menu';
+      rail.style.cssText='position:fixed;right:0;top:56px;width:80px';
+      rail.innerHTML='<yt-side-rail-view-model class="ytSideRailViewModelHost"><div class="ytSideRailViewModelTablist"><button style="width:48px;height:48px">댓글</button></div></yt-side-rail-view-model>';
+      rail.querySelector('button').onclick=()=>window.clicked=true;
+      document.querySelector('ytd-watch-flexy').append(rail);
+    });
     await wait(false);
-    await tap();
-    await wait(true);
-    await share.tap();
-    assert.ok(await page.evaluate(()=>commands.some(m=>m.kind==='share')));
-    await rail.getByRole('button',{name:'댓글',exact:true}).tap();
+    await tap();await wait(true);
+    await native.locator('button').tap();
+    assert.equal(await page.evaluate(()=>window.clicked),true);
+    await tap();await wait(false);
+    await tap();await wait(true);
+    await page.evaluate(()=>window.native({op:'show',value:0}));
     await wait(false);
-    const commentBox=await page.locator('ytd-comments').boundingBox();
-    assert.ok(commentBox.x>0&&commentBox.y===51&&commentBox.height>200);
-    await page.evaluate(()=>native({op:'dismiss'}));
-    await wait(false);
-    await tap();
-    await wait(true);
-    await rail.getByRole('button',{name:'실시간 채팅',exact:true}).tap();
-    await wait(false);
-    const chatBox=await page.locator('ytd-live-chat-frame').boundingBox();
-    assert.ok(chatBox.x===commentBox.x&&chatBox.y===51&&chatBox.height===commentBox.height);
-    await page.evaluate(()=>native({op:'dismiss'}));
-    await tap();
-    await wait(true);
-    await tap();
-    await wait(false);
+    await page.evaluate(()=>window.native({op:'show',value:1}));
     await full(false);
-    assert.equal(await rail.isVisible(),device==='tablet');
+    assert.equal(await custom.isVisible(),device==='tablet');
+    assert.equal(await native.evaluate(el=>getComputedStyle(el).translate),'none');
   });
 }
 

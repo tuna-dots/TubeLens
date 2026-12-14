@@ -14,7 +14,6 @@ const TouchPlayer=(()=>{
     seek:'M20.7 13a8.8 8.8 0 1 1-4.5-7.6L20 8M20 2v6h-6',
     previous:'M5 5h1.6v14H5zM19 5 8.5 12 19 19Z',
     next:'M17.4 5H19v14h-1.6zM5 5l10.5 7L5 19Z',
-    related:'M3 5h18v14H3ZM10 9l5 3-5 3Z',
     speed:'M3 18a10 10 0 1 1 18 0H3Zm9-4 5-6',
     quality:'M3 4h18v14H3zM8 21h8M8 9v5m8-5v5M8 11.5h8',
     check:'M4 12l5 5L20 6',
@@ -208,14 +207,10 @@ const TouchPlayer=(()=>{
     const rail=mount('tubelens-rail');
     rail.setAttribute('role','group');rail.setAttribute('aria-label',tr('sidePanel'));
     const tabs={
-      related:localizedButton(rail,null,'recommendation',()=>{if(full)slideRelated(true)?.finish(true);else if(panel)dismiss();},'recommended'),
+      related:localizedButton(rail,null,'recommendation',()=>{if(panel)dismiss();},'recommended'),
       comments:localizedButton(rail,null,'comments',()=>openReader('comments'),'comments'),
       chat:localizedButton(rail,null,'liveChat',()=>openReader('chat'),'chat')
     };
-    for(const [which,tab] of Object.entries(tabs)){
-      const glyph=icon(which==='chat'?'live':which);
-      glyph.classList.add('tl-tab-icon');tab.prepend(glyph);
-    }
     tabs.chat.hidden=true;
     const railPrefs=localizedButton(rail,'translate','translation',()=>TubeLens.send('settings'));
     railPrefs.className='tubelens-translation';
@@ -231,8 +226,7 @@ const TouchPlayer=(()=>{
     let restoreTab='';
     updateTabs();
     function openReader(which,resume=false){
-      if(full)show(false);
-      if(panel===which)return;
+      if(full||panel===which)return;
       if(!panel)focusBefore=document.activeElement;
       panel=which;
       readerName.textContent=which==='comments'?tr('comments'):tr('liveChat');

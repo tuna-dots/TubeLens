@@ -55,16 +55,14 @@
   // Report only region changes, never per-move coordinates or DOM contents.
   function observeDragRegion(){
     const layer=document.getElementById('tubelens-controls'),seek=layer.querySelector('input[type=range]');
-    const sheet=document.getElementById('tubelens-sheet'),rail=document.getElementById('tubelens-rail');
+    const sheet=document.getElementById('tubelens-sheet');
     let previous='',queued=false;
     function syncRail(){
       const root=html();
       const open=fullscreen&&layer.hasAttribute('data-open')&&root.hasAttribute('data-tubelens-tapped')&&
         (!seek.hidden||layer.hasAttribute('data-live'))&&sheet.hidden&&!document.hidden&&
         !layer.hasAttribute('data-ad')&&!root.matches('[data-tubelens-mini],[data-tubelens-dragging],[data-tubelens-reader]');
-      rail.toggleAttribute('data-sliding',fullscreen&&(open||rail.hasAttribute('data-sliding')));
-      rail.toggleAttribute('data-visible',open);
-      rail.inert=fullscreen&&!open;
+      root.toggleAttribute('data-tl-native-actions',open);
     }
     function measure(){
       queued=false;
@@ -266,10 +264,6 @@
         break;
       case 'full':
         fullscreen=!!m.value;
-        if(!fullscreen){
-          const rail=document.getElementById('tubelens-rail');
-          if(rail)rail.inert=false;
-        }
         clearZoom();ui?.onFull(fullscreen);dimensions();resize();
         break;
       case 'play':v?.play().catch(()=>{});break;
