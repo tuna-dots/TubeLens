@@ -183,6 +183,7 @@ const TubeLensTranslate=(()=>{
   function sourceText(node){
     if(!node||node.closest('textarea,input,[contenteditable=true],[contenteditable=""],[role=textbox],form'))return '';
     const copy=node.cloneNode(true);
+    for(const attachment of copy.querySelectorAll('.tl-comment-gif'))attachment.remove();
     for(const img of copy.querySelectorAll('img[alt]'))img.replaceWith(img.alt);
     for(const skip of copy.querySelectorAll('button,[hidden],script,style,.tubelens-result'))skip.remove();
     return (copy.textContent||'').replace(/\u200b|\ufeff/g,'').replace(/[ \t]+/g,' ').trim().normalize('NFC');

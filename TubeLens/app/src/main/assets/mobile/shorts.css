@@ -10,6 +10,10 @@ html[data-tubelens-mode=feed][data-tubelens-shield] ytm-reel-player-overlay-rend
 }
 /* Only the open Shorts discussion participates. YouTube still owns the
    comment list, editor, replies, scrolling, drag-to-dismiss and history. */
+html[data-tl-shorts] [data-tl-discussion] .tl-comment-gif img{
+  display:block;width:auto;height:auto;max-width:min(100%,210px);max-height:180px;
+  margin-block:6px;object-fit:contain;border-radius:10px
+}
 html[data-tl-shorts] [data-tl-discussion]{
   position:fixed!important;inset:auto 0 0 auto!important;z-index:32!important;
   width:100vw!important;height:56dvh!important;min-width:0!important;min-height:0!important;

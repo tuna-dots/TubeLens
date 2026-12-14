@@ -8,6 +8,8 @@
 
 ### YouTube 이용
 
+쇼츠 댓글에 GIF 미지원 안내가 있으면 같은 댓글 목록의 페이지 정보와 클라이언트 버전으로 YouTube에 이미지 정보를 추가 요청합니다. 이 조회에는 로그인 쿠키나 인증 헤더를 포함하지 않습니다. 일치하는 이미지는 YouTube 이미지 서버에서 불러옵니다. GIF 데이터는 번역 서비스로 전송하지 않습니다.
+
 튜브렌즈는 내장 브라우저로 YouTube에 직접 접속합니다. Google과 YouTube는 페이지 열기, 검색, 재생 및 로그인 과정에서 검색어, 재생한 영상, 쿠키, IP 주소, 브라우저 정보 등을 받을 수 있습니다. 댓글이나 실시간 채팅을 작성하면 본문은 YouTube로 전송됩니다. 계정 정보와 인증 코드는 Google 로그인 화면에 입력하세요. YouTube의 로그인 상태 및 시청·검색 기록은 Google 계정 설정과 YouTube 정책을 따릅니다. [Google 개인정보처리방침](https://policies.google.com/privacy?hl=ko)
 
 ### 번역에 사용하는 데이터
@@ -40,6 +42,8 @@
 Effective date **2026-12-14**
 
 ### Using YouTube
+
+When YouTube marks a GIF as unsupported in Shorts comments, TubeLens requests image details from YouTube using the comment page identifier and client version. This lookup omits login cookies and authentication headers. TubeLens loads matching images from YouTube’s image server. It does not send GIF data to the translation provider.
 
 TubeLens connects directly to YouTube in its embedded browser. Google and YouTube can receive data such as searches, videos played, cookies, IP addresses and browser details. Comments and live chat you post go to YouTube. Enter your Google credentials on the Google sign-in page. Google account settings and YouTube policies govern your YouTube session and viewing and search history. [Google Privacy Policy](https://policies.google.com/privacy)
 
