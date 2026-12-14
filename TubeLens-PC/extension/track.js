@@ -243,16 +243,27 @@ const TubeLensTrack = (() => {
     const area = { left, top, right: left + width, bottom: top + height };
     if (!intersect(area, row.getBoundingClientRect())) return false;
 
+    const root = doc.documentElement;
+    const rootStyle = view.getComputedStyle(root);
+    const bodyScrollsViewport = doc.scrollingElement === doc.body ||
+      (rootStyle.overflowX === 'visible' && rootStyle.overflowY === 'visible');
+    let fixedToViewport = false;
     for (let node = row; node; node = node.parentElement || node.getRootNode?.().host) {
       const style = view.getComputedStyle(node);
-      if (node.hidden || style.display === 'none' || style.visibility === 'hidden' ||
+      // YouTube's custom text elements can shadow HTMLElement.hidden with
+      // a truthy member even when no HTML hidden attribute is present.
+      if (node.hasAttribute('hidden') || style.display === 'none' || style.visibility === 'hidden' ||
           style.visibility === 'collapse' || style.opacity === '0' || style.contentVisibility === 'hidden') return false;
-      if (node !== row) {
+      // The viewport bounds root scrolling. The document's box moves as the page
+      // scrolls, so using its client size here would clip visible content twice.
+      // A viewport-fixed panel also escapes overflow clips on its ancestors.
+      if (node !== row && node !== root && !fixedToViewport && !(node === doc.body && bodyScrollsViewport)) {
         const [overflowX, overflowY = overflowX] = (style.overflow || '').split(/\s+/);
         const clipX = CLIPPING_OVERFLOW.test(style.overflowX || overflowX);
         const clipY = CLIPPING_OVERFLOW.test(style.overflowY || overflowY);
         if ((clipX || clipY) && !intersect(area, clippingRect(node), clipX, clipY)) return false;
       }
+      if (style.position === 'fixed' && node.offsetParent === null) fixedToViewport = true;
       if (node === boundary) return true;
     }
     return !boundary;

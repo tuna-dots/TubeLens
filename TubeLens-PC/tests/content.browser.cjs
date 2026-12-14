@@ -263,7 +263,7 @@ yt-live-chat-text-message-renderer { display: block; min-height: 90px; }
 <yt-live-chat-text-message-renderer><span id="message">Clipped fixture chat</span></yt-live-chat-text-message-renderer>
 </div>`;
 
-function mock(initial) {
+function mock(initial, pauseFirstComment = false) {
   window.requests = [];
   window.connected = true;
   let value = initial;
@@ -280,9 +280,17 @@ function mock(initial) {
       onChanged: {addListener: listener => listeners.add(listener)},
     }},
     runtime: {value: {
+      id: 'fixture-id',
+      onMessage: {addListener: handler => {
+        window.diagnose = () => {
+          let result;
+          handler({type: 'commentStatus'}, {id: 'fixture-id'}, data => { result = data; });
+          return result;
+        };
+      }},
       sendMessage: async message => {
         window.requests.push(message);
-        if (message.kind === 'comments' && window.requests.filter(request => request.kind === 'comments').length === 1) {
+        if (pauseFirstComment && message.kind === 'comments' && window.requests.filter(request => request.kind === 'comments').length === 1) {
           await new Promise(resolve => { releaseAutomaticRequest = resolve; });
         }
         if (message.kind === 'title' && releaseAutomaticRequest) {
@@ -340,7 +348,7 @@ test('TubeLens PC translates only eligible visible fixture content and cleans up
       }
       return route.abort();
     });
-    await context.addInitScript({content: `(${mock})(${JSON.stringify(settings)});\n${extension('capture.js')}\n${extension('track.js')}\n${extension('content.js')}`});
+    await context.addInitScript({content: `(${mock})(${JSON.stringify(settings)}, true);\n${extension('capture.js')}\n${extension('track.js')}\n${extension('content.js')}`});
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -494,6 +502,60 @@ test('TubeLens PC translates only eligible visible fixture content and cleans up
     });
     await title.waitFor({state: 'detached'});
     assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('watch and Shorts translate comments when the document scrolls or a fixed panel escapes body overflow', {timeout: 15000}, async () => {
+  const browser = await chromium.launch({
+    executablePath: process.env.TL_BROWSER,
+    headless: true,
+    args: ['--host-resolver-rules=MAP * ~NOTFOUND'],
+  });
+  try {
+    const context = await browser.newContext({locale: 'en-US', offline: true, viewport: {width: 900, height: 650}});
+    await context.addInitScript(() => {
+      customElements.define('yt-attributed-string', class extends HTMLElement {
+        hidden() { return false; }
+      });
+    });
+    await context.addInitScript({content: `(${mock})(${JSON.stringify({...settings, captions: false, chat: false})});\n${extension('track.js')}\n${extension('content.js')}`});
+    await context.route('**/*', route => {
+      const target = new URL(route.request().url());
+      if (target.origin !== origin) return route.abort();
+      const shorts = target.pathname.startsWith('/shorts/');
+      return route.fulfill({contentType: 'text/html', body: `<!doctype html><style>
+        html { overflow-y: ${shorts ? 'hidden' : 'scroll'}; }
+        body { margin: 0; ${shorts ? 'height: 0; overflow: hidden;' : ''} }
+        ytd-comment-view-model { display: block; }
+        #comments { ${shorts ? 'position: fixed; top: 100px; right: 100px; width: 260px;' : 'margin-top: 1100px; min-height: 1000px;'} }
+        #clip { height: 20px; overflow: hidden; }
+        #clip ytd-comment-view-model { margin-top: 30px; }
+      </style><ytd-watch-metadata><h1>Fixture title</h1></ytd-watch-metadata>
+      <section id="comments">
+        <ytd-comment-view-model><yt-attributed-string id="content-text">Visible fixture comment</yt-attributed-string></ytd-comment-view-model>
+        <ytd-comment-view-model><yt-attributed-string hidden style="display:inline" id="content-text">Hidden fixture comment</yt-attributed-string></ytd-comment-view-model>
+        <div id="clip"><ytd-comment-view-model><span id="content-text">Clipped fixture comment</span></ytd-comment-view-model></div>
+      </section>`});
+    });
+    const page = await context.newPage();
+    for (const target of [url, `${origin}/shorts/fixture-video`]) {
+      await page.goto(target);
+      const comment = page.getByText('Visible fixture comment', {exact: true});
+      if (target === url) {
+        await page.getByRole('button', {name: 'Translate title', exact: true}).waitFor();
+        assert.deepEqual(await page.evaluate(() => window.requests), []);
+        await comment.evaluate(node => node.scrollIntoView({block: 'center'}));
+        assert.equal(await page.evaluate(() => scrollY > innerHeight), true);
+      } else {
+        assert.equal(await page.evaluate(() => document.body.clientHeight), 0);
+      }
+      await page.getByText('Translated Visible fixture comment', {exact: true}).waitFor({timeout: 3000});
+      assert.deepEqual(await page.evaluate(() => window.requests.flatMap(request => request.texts)), ['Visible fixture comment']);
+      assert.deepEqual(await page.evaluate(() => window.diagnose()),
+        {ok: true, found: 3, visible: 0, sent: 1, shown: 1, state: 'ok'});
+    }
   } finally {
     await browser.close();
   }

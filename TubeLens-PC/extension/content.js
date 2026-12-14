@@ -131,6 +131,13 @@
   let captureOn = false;
   let selectedTrack = null;
   let pendingTick = false;
+  // Counts for this route only. Never expose comment text, URLs or credentials.
+  const newStats = () => ({found: 0, visible: 0, sent: 0, shown: 0, state: 'idle'});
+  let stats = newStats();
+  if (isTop) extension.runtime.onMessage?.addListener((msg, sender, reply) => {
+    if (msg?.type !== 'commentStatus' || sender.id !== extension.runtime.id) return;
+    reply({ok: true, ...stats, state: !mode('comments') ? 'off' : stats.state});
+  });
   const requests = new Set();
   let light;
   function syncLight() {
@@ -189,6 +196,10 @@
     try {
       const request = {type: 'translate', kind, texts: batch, target: current.target,
         provider:current.provider,binding:current.binding};
+      if (kind === 'comments') {
+        stats.sent += batch.length;
+        stats.state = 'pending';
+      }
       let response = await requestTranslation(request);
       // Only busy means the helper refused the job before contacting the provider.
       // Never repeat an uncertain, rate-limited or signed-out request.
@@ -207,15 +218,21 @@
           response.translations.some(value => typeof value !== 'string' || value.length > MAX_TEXT * 2)) {
         const retryAfterMs = response?.error === 'quota' && Number.isSafeInteger(response.retryAfterMs)
           ? response.retryAfterMs : 0;
-        cooldown.set(kind, Date.now() + Math.max(30000, retryAfterMs));
+        if (kind === 'comments') {
+          stats.state = ['busy','quota','response','timeout','signed_out','invalid','disabled','consent','host','permission'].includes(response?.error) ? response.error : 'error';
+        }
+        const wait = kind === 'comments' && response?.error === 'busy' ? 5000 : 30000;
+        cooldown.set(kind, Date.now() + Math.max(wait, retryAfterMs));
         return response?.error === 'busy' || response?.error === 'quota' ? response.error : false;
       }
+      if (kind === 'comments') stats.state = 'ok';
       for (const [index, value] of batch.entries()) {
         cache.set(key(kind, value), response.translations[index].trim());
         if (cache.size > 1600) cache.delete(cache.keys().next().value);
       }
       return true;
     } catch {
+      if (saved === generation && kind === 'comments') stats.state = 'connection';
       if (saved === generation) cooldown.set(kind, Date.now() + 30000);
       return false;
     } finally {
@@ -311,6 +328,7 @@
 
   function clear(removeManual = true, keepTrack = false) {
     generation++;
+    stats = newStats();
     if (!keepTrack) track = null;
     captureWindow = 0;
     captures = 0;
@@ -334,23 +352,7 @@
   }
 
   function visible(node) {
-    if (!node.getClientRects().length) return false;
-    const body = document.body;
-    // With root overflow visible, the viewport takes over body scrolling. YouTube's
-    // zero-height body is then not a clip. Keep every clip inside the app.
-    if (body && body.clientHeight === 0 && getComputedStyle(document.documentElement).overflow === 'visible') {
-      for (const root of [document.documentElement, body]) {
-        const style = getComputedStyle(root);
-        if (root.hidden || style.display === 'none' || style.visibility !== 'visible' ||
-            style.opacity === '0' || style.contentVisibility === 'hidden') return false;
-      }
-      let boundary = node;
-      while (boundary && boundary.parentElement !== body) {
-        boundary = boundary.parentElement || boundary.getRootNode()?.host;
-      }
-      if (boundary) return reader.visibleChat(node, boundary);
-    }
-    return reader.visibleChat(node);
+    return node.getClientRects().length > 0 && reader.visibleChat(node);
   }
 
   function readSource(node, kind) {
@@ -425,6 +427,19 @@
     }
   }
 
+  function visibleComment(source) {
+    if (visible(source)) return true;
+    // Absolute panels may escape a zero-height overflow ancestor. Ask the
+    // browser to confirm that a point hits the text, never an obscuring layer.
+    if (!source.checkVisibility?.({opacityProperty: true, visibilityProperty: true}) ||
+        source.closest('[hidden]')) return false;
+    const rect = source.getBoundingClientRect();
+    const x = (Math.max(0, rect.left) + Math.min(innerWidth, rect.right)) / 2;
+    const y = (Math.max(0, rect.top) + Math.min(innerHeight, rect.bottom)) / 2;
+    return rect.width > 0 && rect.height > 0 && x >= 0 && x < innerWidth && y >= 0 && y < innerHeight &&
+      source.contains(document.elementFromPoint(x, y));
+  }
+
   function scanSocial(kind) {
     const chat = kind === 'chat';
     for (const [source, entry] of mounted) {
@@ -437,8 +452,19 @@
     }
     if (!mode(kind)) return;
     const candidates = new Set();
-    for (const source of document.querySelectorAll(selectors[kind])) {
-      if (mounted.has(source) || source.closest('.tubelens-pc-result') || !visible(chat ? source.closest(chatRows) || source : source)) continue;
+    const sources = document.querySelectorAll(selectors[kind]);
+    if (!chat) {
+      stats.found = sources.length;
+      stats.visible = 0;
+      stats.shown = 0;
+    }
+    for (const source of sources) {
+      if (mounted.has(source)) {
+        if (!chat) stats.shown++;
+        continue;
+      }
+      if (source.closest('.tubelens-pc-result') || !(chat ? visible(source.closest(chatRows) || source) : visibleComment(source))) continue;
+      if (!chat) stats.visible++;
       const value = normalize(source.textContent);
       if (!value || value.length > 1800 || reader.sensitiveSocialText(value)) continue;
       if (!cache.has(key(kind, value))) {
@@ -456,6 +482,7 @@
         arrangeResult(source, node, anchor, source);
       }
       mounted.set(source, {node, kind, value, anchor});
+      if (!chat) { stats.shown++; stats.visible--; }
     }
     if (candidates.size) void translate(kind, [...candidates]);
   }

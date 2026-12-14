@@ -377,7 +377,19 @@ async function changeUpdatePreference(id,preference){
  else updateState={...updateState,enabled:result.enabled};
  renderUpdate();
 }
+async function commentReport(){
+ const data=await extApi.runtime.sendMessage({type:'commentStatus'}).catch(()=>null);
+ const report=el('commentReport');
+ const ko=language==='ko';
+ report.textContent=data?.ok?
+  (ko?'댓글 · 발견 '+data.found+' · 미번역 노출 '+data.visible+' · 요청 '+data.sent+' · 표시 '+data.shown:
+   ui.comments+' · DOM '+data.found+' · visible untranslated '+data.visible+' · sent '+data.sent+' · shown '+data.shown)+' · '+data.state:
+  (ko?'영상 탭을 새로고침하고 댓글을 연 뒤 그 탭에서 튜브렌즈 아이콘을 눌러 주세요.':'Reload the video, open comments and click the TubeLens icon in that tab.');
+ report.hidden=false;
+}
 async function start(){
+ el('commentCheck').textContent=language==='ko'?'댓글 진단':ui.comments+' · Diagnostics';
+ el('commentCheck').onclick=commentReport;
  const {settings={}}=await extApi.storage.local.get('settings');
  state=readSettings(settings);
  extApi.storage.onChanged?.addListener((changes,area)=>{

@@ -80,7 +80,8 @@ function browserFixture({releaseRepo, windows = false, stored = {}} = {}) {
         if (nextSettings) setSettings(nextSettings);
       },
     }, onChanged},
-    tabs: {create: ({url}) => { tabs.push(url); }},
+    tabs: {create: ({url}) => { tabs.push(url); },
+      sendMessage: async (tab, m, options) => ({ok: true, tab, type: m.type, frame: options.frameId})},
   };
   const releaseSetting = /^const releaseRepo\s*=.*;$/m;
   if (releaseRepo !== undefined) assert.match(source, releaseSetting);
@@ -89,7 +90,7 @@ function browserFixture({releaseRepo, windows = false, stored = {}} = {}) {
   vm.runInNewContext(script, {chrome, URL, crypto:globalThis.crypto, navigator:{userAgent:windows?'Windows NT':'Linux'}, setTimeout, clearTimeout}, {filename: 'extension/background.js'});
   return {
     requests, tabs, connections, badges, setSettings,
-    readSettings: () => structuredClone(settings), click: () => onClick.emit(),
+    readSettings: () => structuredClone(settings), click: tab => onClick.emit(tab),
     startup: async () => Promise.all(onStartup.emit()),
     installed: async reason => Promise.all(onInstalled.emit({reason})),
     setHandler: callback => { handle = callback; },
@@ -732,4 +733,15 @@ test('native API credentials survive helper exit and a separate local session un
   assert.deepEqual(await last.reply(1),{id:1,ok:false,error:'signed_out'});
   last.child.stdin.end();
   await last.exit;
+});
+
+test('comment diagnostics only query the clicked non-private tab from settings', async () => {
+  const browser = browserFixture({releaseRepo: ''});
+  const msg = {type: 'commentStatus'};
+  browser.click({id: 17});
+  assert.equal((await browser.message(msg, pageSender)).ok, false);
+  assert.deepEqual(await browser.message(msg, settingsSender), {ok: true, tab: 17, type: 'commentStatus', frame: 0});
+  browser.click({id: 18, incognito: true});
+  assert.equal((await browser.message(msg, settingsSender)).ok, false);
+  assert.equal(browser.requests.length, 0);
 });

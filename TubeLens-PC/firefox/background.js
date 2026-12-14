@@ -15,7 +15,12 @@ const hasConsent=settings=>settings.consent===true&&
 const matchesBinding=(message,settings)=>bindingOf(message)===bindingOf(settings)&&
   (message.provider===providerOf(settings)||(message.provider===undefined&&!bindingOf(settings)));
 let settingsWrite=Promise.resolve();
-extApi.action.onClicked.addListener(()=>extApi.runtime.openOptionsPage());
+// A diagnostic can only reach the tab where the user opened TubeLens.
+let sourceTab;
+extApi.action.onClicked.addListener(tab=>{
+  sourceTab=tab&&!tab.incognito&&Number.isInteger(tab.id)?tab.id:undefined;
+  return extApi.runtime.openOptionsPage();
+});
 const failure=error=>({ok:false,error});
 const releaseRepo="tuna-dots/TubeLens";
 const releasePage=releaseRepo?'https://github.com/'+releaseRepo+'/releases':null;
@@ -345,6 +350,11 @@ async function changeSettings(message){
 async function dispatch(m,s){
   if(s.id!==extApi.runtime.id||!m||typeof m.type!=='string')return failure('invalid');
   const panel=s.url===extApi.runtime.getURL('settings.html')&&!s.tab?.incognito;
+  if(m.type==='commentStatus'){
+    if(!panel||sourceTab===undefined)return failure('invalid');
+    try{return await extApi.tabs.sendMessage(sourceTab,{type:'commentStatus'},{frameId:0});}
+    catch{return failure('unavailable');}
+  }
   if(updateTypes.has(m.type))return panel?dispatchUpdate(m):failure('invalid');
   if(panel&&['logout','switchProvider','saveSettings'].includes(m.type)){
     const operation=settingsWrite.then(()=>changeSettings(m));
