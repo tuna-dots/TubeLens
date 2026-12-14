@@ -4,15 +4,21 @@
 
 ## 한국어
 
-시행일 **2026-12-14** · TubeLens Desktop 0.1.4
+시행일 **2026-12-14** · TubeLens Desktop 0.1.5
 
 ### YouTube 이용과 번역
 
 - 브라우저가 YouTube 로그인, 페이지 로드와 재생을 처리합니다. Google과 YouTube는 검색, 재생, 댓글 작성 등 서비스 이용에 수반되는 정보를 받을 수 있습니다. 확장은 지원되는 YouTube 영상 페이지와 채팅에서 번역에 필요한 콘텐츠를 읽습니다. [Google 개인정보처리방침](https://policies.google.com/privacy?hl=ko)
 - 전송에 동의하고 영상 제목이나 설명 옆의 **번역**을 누르면 해당 문구를 보냅니다. 자동 번역은 처음에 꺼져 있습니다. 자동 생성 자막은 별도로 허용한 경우에만 번역 대상에 포함합니다. 출력 언어와 같은 자막은 전송하지 않습니다. 자동 번역을 켠 항목에서는 자막의 현재 구간과 앞으로 최대 약 35초, 화면에 보이는 댓글·답글 또는 실시간 채팅 본문을 보낼 수 있습니다.
 - 흔한 이메일 주소, 전화번호, API 키 패턴이 감지된 댓글·채팅 메시지는 자동 번역에서 제외됩니다. 다른 형식의 연락처, 이름, 링크나 그 밖의 개인정보는 원문에 포함되어 전송될 수 있습니다. 민감한 정보나 아동의 개인정보가 들어간 문구는 번역하지 말고, 그런 내용이 나타날 수 있는 영상에서는 자동 번역을 끄세요.
-- 확장은 텍스트, 번역 지침, 대상 언어와 선택한 모델을 로컬 연결 프로그램에 전달합니다. 연결 프로그램은 동의한 서비스의 HTTPS 주소로 요청을 보냅니다. YouTube 쿠키, 로그인 정보, 자막 요청 헤더, 시청 기록과 영상·음성은 번역 요청에서 제외합니다.
-- 연결 프로그램은 모델 조회와 번역을 인증할 때 ChatGPT 접근 토큰 또는 선택한 공급자의 API 키를 사용합니다. OpenAI 번역은 `store: false`로 요청합니다. 서비스는 IP 주소 등 접속 정보를 받을 수 있으며 처리와 보존에는 해당 정책과 계정 설정이 적용됩니다. OpenRouter를 선택하면 OpenRouter가 선택한 모델을 호스팅하는 서비스에 번역 텍스트를 전달합니다. [OpenAI](https://openai.com/ko-KR/policies/kr-privacy-policy/) · [Anthropic](https://www.anthropic.com/legal/privacy) · [Gemini API](https://ai.google.dev/gemini-api/terms) · [xAI](https://x.ai/legal/privacy-policy) · [OpenRouter](https://openrouter.ai/privacy)
+- 확장은 텍스트, 번역 지침, 대상 언어와 선택한 모델을 로컬 연결 프로그램에 전달합니다. YouTube 쿠키, 로그인 정보, 자막 요청 헤더, 시청 기록과 영상·음성은 번역 요청에서 제외합니다.
+- ChatGPT나 개인 API 키로 클라우드 번역을 선택하면 연결 프로그램이 동의한 서비스의 HTTPS 주소로 요청을 보냅니다. 모델 조회와 번역은 ChatGPT 접근 토큰 또는 선택한 공급자의 API 키로 인증합니다. OpenAI 번역은 `store: false`로 요청합니다. 서비스는 IP 주소 등 접속 정보를 받을 수 있으며 처리와 보존에는 해당 정책과 계정 설정이 적용됩니다. OpenRouter를 선택하면 OpenRouter가 선택한 모델을 호스팅하는 서비스에 번역 텍스트를 전달합니다. [OpenAI](https://openai.com/ko-KR/policies/kr-privacy-policy/) · [Anthropic](https://www.anthropic.com/legal/privacy) · [Gemini API](https://ai.google.dev/gemini-api/terms) · [xAI](https://x.ai/legal/privacy-policy) · [OpenRouter](https://openrouter.ai/privacy)
+
+### Ollama 로컬 번역
+
+- Ollama를 선택하면 연결 프로그램이 RAM과 가용 RAM, 감지 가능한 VRAM, 모델 저장 위치의 여유 공간, 프로세서 코어 수, 운영체제와 통합 메모리 여부를 확인합니다. 설치된 로컬 모델 목록도 조회합니다. 이 정보는 기기 내에서 모델을 표시하고 추천하는 데 사용하며 기기 식별자는 수집하지 않습니다.
+- 로컬 번역 전용 동의에 체크하면 연결 프로그램이 이 기기의 Ollama 루프백 주소 `127.0.0.1:11434`에 번역 요청을 보냅니다. TubeLens는 번역에 로컬 실행을 지정하는 `:local`을 사용하며 Ollama 클라우드 모델로 전환하지 않습니다. 이 기능은 `:local`을 지원하는 Ollama 버전이 필요합니다. [Ollama 로컬 FAQ](https://docs.ollama.com/faq)
+- 모델 설치를 요청하면 Ollama가 인터넷에서 모델 파일을 내려받습니다. 다운로드 서버에는 선택한 모델과 IP 주소 등 일반 접속 정보가 전달될 수 있습니다. 모델 다운로드 요청에는 번역 원문과 번역문이 포함되지 않습니다.
 
 ### 연결 및 로컬 저장소
 
@@ -26,6 +32,7 @@
 
 - **연결 해제 및 동의 철회**를 선택하면 추가 전송을 중지하고 이 브라우저의 자동 번역과 모델 선택을 초기화합니다. 서비스 전환도 이 브라우저의 기존 연결과 동의를 해제합니다. Windows에서는 해당 프로필에 저장된 로컬 연결을 삭제합니다. 갱신 토큰을 가져올 수 있으면 OpenAI에 원격 폐기를 요청합니다. 원격 폐기를 확인할 수 없으면 ChatGPT 설정에서 TubeLens 연결을 확인하세요. 이미 보낸 요청은 처리될 수 있습니다. [ChatGPT 사용량 설정](https://chatgpt.com/settings/usage)
 - **API 키 삭제**는 기기의 복사본을 지우고 동의를 철회합니다. 키 자체를 폐기하려면 발급한 공급자의 계정에서 삭제하세요. TubeLens를 제거하려면 설정에서 연결을 먼저 해제한 뒤 확장과 연결 프로그램을 제거하세요. Windows에서 확장만 제거하면 참조할 프로필이 없는 암호화된 세션 파일이 남을 수 있습니다. 공유 호스트의 마지막 등록을 제거하면 남은 세션 파일이 삭제됩니다. 두 등록 파일은 연결 해제나 제거 후에도 남으므로, 같은 OS 사용자에서 더 이상 TubeLens를 사용하지 않을 때 직접 삭제할 수 있습니다. [설치 및 제거](PC.md#제거)
+- TubeLens에서 로컬 번역 동의를 철회하거나 TubeLens를 제거해도 Ollama에 설치된 모델은 남습니다.
 
 ### 업데이트와 문의
 
@@ -35,15 +42,21 @@
 
 ## English
 
-Effective date **2026-12-14** · TubeLens Desktop 0.1.4
+Effective date **2026-12-14** · TubeLens Desktop 0.1.5
 
 ### Using YouTube and translation
 
 - Your browser handles YouTube sign-in, page loads and playback. Google and YouTube can receive information from searches, playback, comments and other use of their services. The extension reads content for translation on supported video and chat pages. [Google Privacy Policy](https://policies.google.com/privacy)
 - After you consent, choosing **Translate** beside a video title or description sends that text. Automatic translation starts off. Auto-generated captions are eligible only if you allow them. Captions in the target language are not sent. When you enable translation for a category, TubeLens can send captions from the current position and up to about 35 seconds ahead, visible comments and replies, or live chat message text.
 - Automatic translation skips comment and chat messages when it detects common email address, phone number or API key patterns. Other contact formats, names, links and personal information in the source text can still be sent. Avoid translating sensitive information or children's personal information. Turn off automatic translation where that material could appear.
-- The extension passes text, translation instructions, the target language and the selected model to the local helper. The helper sends it over HTTPS to the service you consented to use. Translation requests exclude YouTube cookies, sign-in details, caption request headers, watch history and video or audio.
-- The helper authenticates model listing and translation requests with a ChatGPT access token or the selected provider’s API key. OpenAI translation requests specify `store: false`. Services can receive connection data such as your IP address. Each service’s policies and your account settings govern processing and retention. If you select OpenRouter, it sends translation text to a service that hosts the selected model. [OpenAI](https://openai.com/policies/row-privacy-policy/) · [Anthropic](https://www.anthropic.com/legal/privacy) · [Gemini API](https://ai.google.dev/gemini-api/terms) · [xAI](https://x.ai/legal/privacy-policy) · [OpenRouter](https://openrouter.ai/privacy)
+- The extension passes text, translation instructions, the target language and the selected model to the local helper. Translation requests exclude YouTube cookies, sign-in details, caption request headers, watch history and video or audio.
+- If you choose cloud translation with ChatGPT or a personal API key, the helper sends requests over HTTPS to the service you consented to use. The helper authenticates model listing and translation requests with a ChatGPT access token or the selected provider’s API key. OpenAI translation requests specify `store: false`. Services can receive connection data such as your IP address. Each service’s policies and your account settings govern processing and retention. If you select OpenRouter, it sends translation text to a service that hosts the selected model. [OpenAI](https://openai.com/policies/row-privacy-policy/) · [Anthropic](https://www.anthropic.com/legal/privacy) · [Gemini API](https://ai.google.dev/gemini-api/terms) · [xAI](https://x.ai/legal/privacy-policy) · [OpenRouter](https://openrouter.ai/privacy)
+
+### Local translation with Ollama
+
+- When you choose **On this computer · Ollama**, the helper checks total and available RAM, detectable VRAM, free space at the model storage location, processor core count, operating system and unified memory availability. It also lists locally installed models. This information stays on the device and helps TubeLens list and recommend models. The helper does not collect device identifiers in this check.
+- After you consent to local translation, the helper sends translation requests to Ollama on this device at the loopback address `127.0.0.1:11434`. TubeLens uses the `:local` suffix to require local execution and does not fall back to Ollama cloud models. This requires an Ollama version that supports `:local`. [Ollama local FAQ](https://docs.ollama.com/faq)
+- When you request a model installation, Ollama downloads the model files from the internet. The download server can receive the selected model and ordinary connection information such as your IP address. Model download requests exclude translation source text and output.
 
 ### Connections and local storage
 
@@ -57,6 +70,7 @@ Effective date **2026-12-14** · TubeLens Desktop 0.1.4
 
 - Select **Disconnect & withdraw consent** to stop new sends and reset automatic translation and model selection in that browser. Switching services also clears that browser's existing connection and consent. On Windows, this deletes the saved local connection for that profile. If the helper can obtain a refresh token, it requests revocation from OpenAI. If revocation cannot be confirmed, check the TubeLens connection in ChatGPT settings. Requests already sent can still complete. [ChatGPT usage settings](https://chatgpt.com/settings/usage)
 - Select **Delete API key** to clear the local copy and withdraw consent. Revoke the key with its issuer to invalidate it. To uninstall TubeLens, disconnect in settings before removing the extension and helper. Removing only the extension on Windows can leave an encrypted session file without a matching profile. Removing the last registration for a shared host deletes any remaining session files. The two registration files survive disconnection and uninstallation. You can delete them when that OS user no longer uses TubeLens. [Install and uninstall](PC.md#uninstall)
+- Withdrawing local translation consent or uninstalling TubeLens leaves the installed models in Ollama.
 
 ### Updates and contact
 
