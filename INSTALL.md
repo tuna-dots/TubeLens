@@ -1,6 +1,6 @@
-# 튜브렌즈 커뮤니티 설치와 업데이트
+# TubeLens 설치와 업데이트
 
-Android 11 이상, ARM64 스마트폰·태블릿용입니다. 앱 이름은 튜브렌즈 커뮤니티, 패키지 이름은 `kr.tubelens.community`입니다. 개인용 패키지와 별도로 설치됩니다. 계정과 환경설정은 옮겨지지 않습니다.
+Android 11 이상, ARM64 스마트폰·태블릿용입니다. 앱 이름은 TubeLens, 패키지 이름은 `kr.tubelens.community`입니다. 개인용 패키지와 별도로 설치됩니다. 계정과 환경설정은 옮겨지지 않습니다.
 
 ## 설치하기 전에
 
@@ -16,15 +16,15 @@ YouTube 로그인은 앱 안에서 진행됩니다. 2단계 인증을 위해 다
 
 ## 서명 확인
 
-커뮤니티판 서명 인증서 SHA-256
+TubeLens 서명 인증서 SHA-256
 
 `05c510eeacb60c71c943a4a8553292c4bc94b3e65c7d95a086f6b25cc0ba64a0`
 
 Windows PowerShell에서 파일 해시와 서명을 확인하는 예입니다. 두 번째 명령에는 Android SDK Build Tools의 apksigner가 필요합니다.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\TubeLens-0.1.34-arm64-v8a.apk
-apksigner verify --print-certs .\TubeLens-0.1.34-arm64-v8a.apk
+Get-FileHash -Algorithm SHA256 -LiteralPath .\TubeLens-0.1.36-arm64-v8a.apk
+apksigner verify --print-certs .\TubeLens-0.1.36-arm64-v8a.apk
 ```
 
 ## 설치와 사용
@@ -46,7 +46,7 @@ apksigner verify --print-certs .\TubeLens-0.1.34-arm64-v8a.apk
 
 ## 업데이트 설정
 
-0.1.20 이하 버전은 다운로드 페이지에서 0.1.34 APK를 받아 기존 앱 위에 한 번 직접 설치합니다.
+0.1.20 이하 버전은 다운로드 페이지에서 0.1.36 APK를 받아 기존 앱 위에 한 번 직접 설치합니다.
 
 **설정 → 앱 정보 → 앱을 열 때 새 버전과 변경 내역 확인**은 기본으로 켜져 있습니다. 새 버전의 변경 내역은 앱 언어로 한 번만 표시합니다. 사용자가 꺼 둔 설정은 유지됩니다. 설치 파일의 자동 다운로드는 별도 설정입니다.
 
