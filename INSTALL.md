@@ -23,8 +23,8 @@ TubeLens 서명 인증서 SHA-256
 Windows PowerShell에서 파일 해시와 서명을 확인하는 예입니다. 두 번째 명령에는 Android SDK Build Tools의 apksigner가 필요합니다.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\TubeLens-0.1.42-arm64-v8a.apk
-apksigner verify --print-certs .\TubeLens-0.1.42-arm64-v8a.apk
+Get-FileHash -Algorithm SHA256 -LiteralPath .\TubeLens-0.1.43-arm64-v8a.apk
+apksigner verify --print-certs .\TubeLens-0.1.43-arm64-v8a.apk
 ```
 
 ## 설치와 사용
@@ -39,6 +39,10 @@ apksigner verify --print-certs .\TubeLens-0.1.42-arm64-v8a.apk
 처음에는 기기 언어를 따라가고 지원하지 않는 언어는 영어로 표시합니다. 설정에서 번역 대상 언어 17개 중 하나를 선택할 수 있습니다. **API 제공업체 선택**에서 OpenAI API, Anthropic Claude, Google Gemini Developer API, xAI Grok, OpenRouter, DeepSeek, Qwen (International), Kimi, GLM, MiniMax, Groq 중 하나를 고르거나 신뢰하는 OpenAI 호환 서비스의 HTTPS 기본 주소를 입력합니다. 모델 목록을 제공하지 않는 서비스에서는 모델 ID를 직접 입력하세요. 제공업체의 전송 및 과금 안내에 동의하고 본인 키를 입력한 뒤 번역 모델을 선택하세요. API 사용량과 요금은 제공업체의 API 계정에 반영됩니다. OpenRouter는 선택한 모델을 운영하는 제공업체에 번역할 텍스트를 전달합니다.
 
 키는 제공업체와 API 기본 주소의 조합별로 Android Keystore가 보호하는 앱 전용 암호화 파일에 보관합니다. 선택한 연결에 보내는 모델 조회와 번역 요청을 인증할 때 사용합니다. 키를 교체하거나 연결을 전환하면 모델 선택과 기존 전송 동의를 초기화하고 자동 번역을 끕니다. 전환 전 연결의 키는 기기에 남습니다. **저장된 API 키 삭제**에서 비활성 연결의 키를 다시 연결하거나 서버에 요청하지 않고 지울 수 있습니다. 활성 연결의 키는 **API 키 삭제** 또는 **개인정보 안내 → 동의 철회**에서 지웁니다. 키 자체를 폐기하려면 발급한 제공업체에서 삭제하세요. [개인정보 처리 안내](PRIVACY.md)
+
+## Gemini 연결 문제 해결
+
+기존에 Transcribe를 선택했다면 텍스트 생성 모델을 선택하고 연결을 시험하세요. 연결 시험은 선택한 서비스로 예문을 전송하며 비용이 발생할 수 있습니다. 자동 번역이 중지된 경우 시험에 성공한 뒤 다시 켜세요. 설정에 표시되는 요청 수는 이번 앱 실행 중의 번역과 시험 요청이며, 토큰 수는 사용량을 제공한 응답만 합산합니다.
 
 ## 번역 프롬프트
 
@@ -56,7 +60,7 @@ apksigner verify --print-certs .\TubeLens-0.1.42-arm64-v8a.apk
 
 ## 업데이트 설정
 
-0.1.20 이하 버전은 다운로드 페이지에서 0.1.42 APK를 받아 기존 앱 위에 한 번 직접 설치합니다.
+0.1.20 이하 버전은 다운로드 페이지에서 0.1.43 APK를 받아 기존 앱 위에 한 번 직접 설치합니다.
 
 **설정 → 앱 정보 → 앱을 열 때 새 버전과 변경 내역 확인**은 기본으로 켜져 있습니다. 새 버전의 변경 내역은 앱 언어로 한 번만 표시합니다. 사용자가 꺼 둔 설정은 유지됩니다. 설치 파일의 자동 다운로드는 별도 설정입니다.
 
