@@ -23,6 +23,7 @@ class ModelGateway {
     ModelGateway(LensApplication app){this.app=app;}
 
     List<Model> models(ApiProvider provider, BooleanSupplier valid) throws Exception {
+        ApiEndpoint endpoint = endpoint(provider);
         if (provider == null) {
             JSONObject result = apiJson(null, null, "", null, valid);
             JSONArray entries = result.getJSONArray("models");
@@ -38,10 +39,12 @@ class ModelGateway {
         LinkedHashMap<String, Model> available = new LinkedHashMap<>();
         String cursor = "";
         for (int page = 0; page < 20; page++) {
-            JSONObject result = apiJson(provider, null, cursor, null, valid);
+            JSONObject result = apiJson(endpoint, null, cursor, null, valid);
             JSONArray entries = ProviderProtocol.entries(provider, result);
             for (int i = 0; i < entries.length(); i++) {
-                Model model = ProviderProtocol.model(provider, entries.getJSONObject(i));
+                JSONObject entry = entries.optJSONObject(i);
+                if (entry == null) continue;
+                Model model = ProviderProtocol.model(provider, entry);
                 if (model != null) available.putIfAbsent(model.slug(), model);
             }
             String next = ProviderProtocol.nextPage(provider, result);
@@ -55,13 +58,14 @@ class ModelGateway {
         return complete(provider, body, valid,null);
     }
     String complete(ApiProvider provider, JSONObject body, BooleanSupplier valid, ResponseCodec.PartialRows partial) throws Exception {
+        ApiEndpoint endpoint = endpoint(provider);
         if (provider != null && provider != ApiProvider.OPENAI) {
-            JSONObject response = apiJson(provider, body.getString("model"), "",
+            JSONObject response = apiJson(endpoint, body.getString("model"), "",
                 ProviderProtocol.request(provider, body).toString(), valid);
             return ProviderProtocol.output(provider, response);
         }
         String payload = body.toString();
-        HttpURLConnection connection = connection(provider, body.getString("model"), "", payload, valid);
+        HttpURLConnection connection = connection(endpoint, body.getString("model"), "", payload, valid);
         try {
             send(connection, payload, valid);
             try (InputStreamReader reader = new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8)) {
@@ -70,9 +74,15 @@ class ModelGateway {
         } finally { close(connection); }
     }
 
-    private JSONObject apiJson(ApiProvider provider, String model, String cursor,
+    private ApiEndpoint endpoint(ApiProvider provider) throws Exception {
+        ApiEndpoint endpoint = app.credentials.apiEndpoint();
+        if (provider != (endpoint == null ? null : endpoint.provider())) throw new TranslationCancelled();
+        return endpoint;
+    }
+
+    private JSONObject apiJson(ApiEndpoint endpoint, String model, String cursor,
                                String body, BooleanSupplier valid) throws Exception {
-        HttpURLConnection connection = connection(provider, model, cursor, body, valid);
+        HttpURLConnection connection = connection(endpoint, model, cursor, body, valid);
         try {
             send(connection, body, valid);
             try (InputStream stream = connection.getInputStream()) {
@@ -81,15 +91,15 @@ class ModelGateway {
         } finally { close(connection); }
     }
 
-    private HttpURLConnection connection(ApiProvider provider, String model, String cursor,
+    private HttpURLConnection connection(ApiEndpoint endpoint, String model, String cursor,
                                          String body, BooleanSupplier valid) throws Exception {
-        if (!valid.getAsBoolean() || !app.hasConsent(provider)) throw new TranslationCancelled();
-        String token = provider == null ? app.auth.token() : app.credentials.apiKey(provider);
-        if (!valid.getAsBoolean() || !app.hasConsent(provider)) throw new TranslationCancelled();
-        HttpURLConnection connection = provider == null
+        if (!valid.getAsBoolean() || !app.hasEndpointConsent(endpoint)) throw new TranslationCancelled();
+        String token = endpoint == null ? app.auth.token() : app.credentials.apiKey(endpoint);
+        if (!valid.getAsBoolean() || !app.hasEndpointConsent(endpoint)) throw new TranslationCancelled();
+        HttpURLConnection connection = endpoint == null
             ? Net.open(API + (body == null ? "models" : "responses"), token, null, null)
-            : Net.apiConnection(provider, model, cursor, token, body);
-        if (provider == null && body != null) {
+            : Net.apiConnection(endpoint, model, cursor, token, body);
+        if (endpoint == null && body != null) {
             connection.setRequestMethod("POST");
             connection.setDoOutput(true);
             connection.setRequestProperty("Content-Type", "application/json");

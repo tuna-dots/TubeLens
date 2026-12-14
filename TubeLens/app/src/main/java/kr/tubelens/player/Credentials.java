@@ -7,6 +7,7 @@ import android.util.AtomicFile;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
+import java.util.List;
 import java.util.UUID;
 import javax.crypto.*;
 import javax.crypto.spec.GCMParameterSpec;
@@ -35,26 +36,23 @@ public final class Credentials {
         FileOutputStream stream=null;try{stream=file.startWrite();stream.write(cipher.getIV());stream.write(ciphertext);file.finishWrite(stream);}catch(Exception e){if(stream!=null)file.failWrite(stream);throw e;}
     }
     public synchronized JSONArray accounts() throws Exception{return new JSONArray(state().getJSONArray("accounts").toString());}
-    synchronized ApiProvider apiProvider() throws Exception {
-        JSONObject data = state();
-        if (data.optString("apiKey").isEmpty()) return null;
-        // Prior Android versions only stored OpenAI keys.
-        return ApiProvider.valueOf(data.optString("apiProvider", ApiProvider.OPENAI.name()));
+    synchronized ApiEndpoint apiEndpoint() throws Exception {
+        return ApiCredentials.active(state());
     }
-    synchronized String apiKey(ApiProvider expected) throws Exception {
-        if (expected == null || expected != apiProvider()) throw new TranslationCancelled();
-        return state().getString("apiKey");
+    synchronized List<ApiEndpoint> savedApiEndpoints() throws Exception {
+        return ApiCredentials.saved(state());
     }
-    synchronized void setApiKey(ApiProvider provider, String next) throws Exception {
-        JSONObject data = state();
-        Object oldKey = data.opt("apiKey"), oldProvider = data.opt("apiProvider");
-        data.put("apiKey", next);
-        data.put("apiProvider", next == null ? null : provider.name());
+    synchronized String apiKey(ApiEndpoint expected) throws Exception {
+        if (expected == null || !expected.equals(apiEndpoint())) throw new TranslationCancelled();
+        return ApiCredentials.key(state(), expected);
+    }
+    synchronized void setApiConnection(ApiEndpoint endpoint, String key, boolean erase) throws Exception {
+        JSONObject old = state();
+        value = ApiCredentials.change(old, endpoint, key, erase);
         try {
             save();
         } catch (Exception e) {
-            data.put("apiKey", oldKey);
-            data.put("apiProvider", oldProvider);
+            value = old;
             throw e;
         }
     }

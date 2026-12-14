@@ -8,13 +8,13 @@ On Android ARM64, open **Settings → Translation connection → Switch to on-de
 
 On desktop, choose **Ollama** to translate on your own computer. TubeLens can suggest a model based on your hardware and download it through a running [Ollama installation](https://ollama.com/download). [Local setup](TubeLens-PC/README.md#english)
 
-For cloud translation, sign in with ChatGPT or choose an API service and enter your own key. The API options are **OpenAI, Anthropic Claude, Google Gemini Developer API, xAI Grok and OpenRouter**. Select an available text model and a target language. You can try the Translate button on a single title before enabling automatic translation.
+For cloud translation, sign in with ChatGPT or choose an API service and enter your own key. The API options are **OpenAI, Anthropic Claude, Google Gemini Developer API, xAI Grok, OpenRouter, DeepSeek, Qwen, Kimi, GLM, MiniMax and Groq**. For another OpenAI-compatible Chat Completions service, specify its HTTPS base URL and use a dedicated key. Select an available text model and a target language. You can try the Translate button on a single title before enabling automatic translation.
 
 In cloud mode, selected text goes to your chosen service. OpenRouter can forward it to a provider hosting the selected model. Check the model price and data policy before enabling automatic translation, especially for busy live chats. ChatGPT plan limits or separate API charges may apply. Sponsorship is optional and does not buy usage.
 
 | Platform | Installation and limits | Privacy |
 | --- | --- | --- |
-| Android 11+ · ARM64 | [Community APK](TubeLens/INSTALL.md) · [Build from source](TubeLens/README.md) | [Android](TubeLens/PRIVACY.md#english) |
+| Android 11+ · ARM64 | [TubeLens APK](TubeLens/INSTALL.md) · [Build from source](TubeLens/README.md) | [Android](TubeLens/PRIVACY.md#english) |
 | Chrome · Windows x64 | [Browser extension and local helper](TubeLens-PC/README.md#english) · manual extension installation | [Desktop](TubeLens-PC/PRIVACY.md#english) |
 | Safari | [Xcode development sources](TubeLens-Apple/README.md) · iOS, iPadOS and macOS builds unverified | [Safari](TubeLens-Apple/PRIVACY.md#english) |
 
@@ -24,7 +24,7 @@ The Android player includes optional ad filtering and background playback. [YouT
 
 Choose a matching platform and version in [Releases](https://github.com/tuna-dots/TubeLens/releases). Check the SHA-256 digest against the file published with that release. For Android also verify the signing certificate against a trusted copy. Other desktop browsers, Windows ARM64, macOS and Linux are experimental. Safari is provided as development source only. Automatic updates are optional on Android and supported desktop installations. Versions before Android 0.1.21 or Desktop 0.1.3 require a manual upgrade. Android may require confirmation and desktop browsers may require a restart. See the platform guides for setup.
 
-For Windows, Linux and macOS helper packages, use Python 3.12+ on Windows with the .NET Framework C# compiler. Run `python make_installer.py TubeLens-PC-0.1.14.zip packages --download` with the desktop source ZIP. This fetches pinned Node.js archives and verifies their digests. Use a populated offline cache to omit `--download`.
+For Windows, Linux and macOS helper packages, use Python 3.12+ on Windows with the .NET Framework C# compiler. Run `python make_installer.py TubeLens-PC-0.1.17.zip packages --download` with the desktop source ZIP. This fetches pinned Node.js archives and verifies their digests. Use a populated offline cache to omit `--download`.
 
 ## 한국어
 

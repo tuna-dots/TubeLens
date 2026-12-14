@@ -36,9 +36,10 @@ public final class Net {
         if(body!=null){c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type",type);try(OutputStream os=c.getOutputStream()){os.write(body.getBytes(StandardCharsets.UTF_8));}catch(Exception error){c.disconnect();throw error;}}
         return c;
     }
-    static HttpURLConnection apiConnection(ApiProvider provider, String model, String cursor,
+    static HttpURLConnection apiConnection(ApiEndpoint endpoint, String model, String cursor,
                                            String key, String body) throws Exception {
-        String url = body == null ? provider.modelUrl(cursor) : provider.inferenceUrl(model);
+        ApiProvider provider = endpoint.provider();
+        String url = endpoint.base() + (body == null ? provider.modelPath(cursor) : provider.inferencePath(model));
         HttpURLConnection connection = (HttpURLConnection) URI.create(url).toURL().openConnection();
         connection.setInstanceFollowRedirects(false);
         connection.setConnectTimeout(15000);

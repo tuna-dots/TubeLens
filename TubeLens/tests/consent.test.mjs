@@ -16,13 +16,13 @@ test('consent is required before browser login, token access and model requests'
   const ui=read('AppSettings.java');
   assert.ok(ui.includes('.setNegativeButton(text(R.string.lens_decline),null)'));
   assert.match(ui,/requestConsent\(text\(R\.string\.lens_agree_connect\)[\s\S]*?app\.auth\.login\(accountId\)/);
-  assert.match(ui,/private void withdrawConsent\(\)\{\s*if\(DistributionSettings.change\(this,null,null\)\)/);
+  assert.match(ui,/private void withdrawConsent\(\)\{\s*if\(DistributionSettings.change\(this,null,null,true\)\)/);
 });
 test('translation permissions, local isolation and integrity, offline sign-out and quota handling', {skip:!process.env.JAVA_HOME},()=>{
   const scratch=mkdtempSync(join(tmpdir(),'tubelens-consent-'));
   try{
     const files=['TranslationConsent.java','TranslationCancelled.java','LensApplication.java',
-      'AuthManager.java','LoginCompletion.java','Net.java','ApiProvider.java','ProviderProtocol.java',
+      'AuthManager.java','LoginCompletion.java','Net.java','ApiProvider.java','ApiEndpoint.java','ApiCredentials.java','ProviderProtocol.java',
       'ModelGateway.java','ResponseCodec.java','Translator.java','LanguageRules.java','LocalModels.java'];
     for(const file of files)copyFileSync(new URL(file,java),join(scratch,file));
     for(const fixture of ['ProviderChecks.java','LocalModelChecks.java']){
@@ -109,6 +109,8 @@ public class JSONObject extends java.util.HashMap<String,Object>{
  public JSONObject optJSONObject(String k){Object v=get(k);return v instanceof JSONObject o?o:null;}
  public JSONObject getJSONObject(String k){return (JSONObject)get(k);}
  public boolean optBoolean(String k){return Boolean.TRUE.equals(get(k));}
+ public boolean optBoolean(String k,boolean fallback){return containsKey(k)?optBoolean(k):fallback;}
+ public java.util.Iterator<String> keys(){return keySet().iterator();}
 }`,
 'org/json/JSONException.java':'package org.json; public class JSONException extends RuntimeException {}',
 'org/json/JSONArray.java':`package org.json;
@@ -119,6 +121,7 @@ public class JSONArray extends java.util.ArrayList<Object>{
  public int length(){return size();}
  public JSONArray put(Object o){add(o);return this;}
  public JSONObject getJSONObject(int i){return (JSONObject)get(i);}
+ public JSONObject optJSONObject(int i){return opt(i) instanceof JSONObject o?o:null;}
  public String getString(int i){return (String)get(i);}
  public String optString(int i){return (String)get(i);}
  public Object opt(int i){return i>=0&&i<size()?get(i):null;}
@@ -205,13 +208,14 @@ public class Check {
    assert l.switchLocal(true)&&!l.hasConsent()&&!l.prefs.enabled();
    assert l.switchLocal(false)&&l.credentials.active==original&&l.hasConsent();
    for(ApiProvider p:ApiProvider.values()){
-    l.credentials.setApiKey(p,"fake-only");
-    TranslationConsent.setAccepted(l.prefs,p);
+    ApiEndpoint endpoint=p==ApiProvider.CUSTOM?new ApiEndpoint(p,"https://models.example/v1"):ApiEndpoint.preset(p);
+    l.credentials.setApiConnection(endpoint,ProviderChecks.credential(p),false);
+    TranslationConsent.setAccepted(l.prefs,endpoint);
     l.prefs.setEnabled(true);
     assert l.switchLocal(true)&&!l.prefs.enabled()&&!l.hasConsent();
     expectConfig(l,false,false);
-    assert l.switchLocal(false)&&l.hasConsent(p);
-    assert l.credentials.provider==p&&l.credentials.key.equals("fake-only");
+    assert l.switchLocal(false)&&l.hasEndpointConsent(endpoint);
+    assert l.credentials.apiEndpoint().equals(endpoint)&&l.credentials.apiKey(endpoint).equals(ProviderChecks.credential(p));
     assert l.prefs.model().equals("cloud-fixture")&&!l.prefs.enabled();
     expectConfig(l,false,true);
    }
@@ -255,7 +259,7 @@ public class Check {
    assert !custom.optBoolean("captions");
   }finally{l.io.shutdownNow();}
  }
- static void errors(){
+ static void errors() throws Exception{
   LensApplication l=new LensApplication(); l.onCreate();
   try {
    TranslationConsent.setAccepted(l.prefs,null);
@@ -274,15 +278,15 @@ public class Check {
    l.failure(new Net.ApiException("invalid_grant",400,""));
    assert !l.quota;
    assert l.lastError.equals(l.getString(R.string.lens_retry_sign_in));
-   l.credentials.provider=ApiProvider.OPENAI;
-   TranslationConsent.setAccepted(l.prefs,ApiProvider.OPENAI);
+   l.credentials.setApiConnection(ApiEndpoint.preset(ApiProvider.OPENAI),ProviderChecks.credential(ApiProvider.OPENAI),false);
+   TranslationConsent.setAccepted(l.prefs,ApiEndpoint.preset(ApiProvider.OPENAI));
    l.credentials.active=null;
    assert l.manualReady();
    l.failure(new Net.ApiException("incorrect_api_key",401,""));
    assert l.lastError.equals(l.getString(R.string.lens_api_auth_failed));
    l.prefs.clearTranslationConnection();
    l.prefs.putText("model","");
-   l.credentials.provider=null;
+   l.credentials.setApiConnection(null,null,true);
    l.resetTranslations();
    assert l.models.isEmpty() && !l.quota;
    expectConfig(l,false,false);
@@ -341,7 +345,8 @@ public class Check {
 }
 class R {static class string {
  static final int lens_rate_limited=1,lens_api_auth_failed=2,lens_retry_sign_in=3,lens_connection_failed=4,
-  dist_no_models=5,lens_choose_model=6,lens_translating=7,lens_translated=8;
+  dist_no_models=5,lens_choose_model=6,lens_translating=7,lens_translated=8,
+  compat_models_unavailable=9,compat_test_wait=10,compat_test_passed=11,compat_test_failed=12;
 }}
 class BuildConfig {static final String APPLICATION_ID="test";static boolean LOCAL_MODELS;}
 class LocalTranslator {
@@ -384,11 +389,14 @@ class Credentials {
  volatile JSONObject active=new JSONObject().put("access_token","access-fixture")
   .put("scope","chatgpt.tokens.use.direct").put("expires",Long.MAX_VALUE)
   .put("refresh_token","refresh-fixture").put("client_id","client-fixture");
- ApiProvider provider; String key;
+ JSONObject apiState=new JSONObject();
  Credentials(LensApplication a){}
- ApiProvider apiProvider(){return provider;}
- String apiKey(ApiProvider expected)throws TranslationCancelled{if(provider!=expected)throw new TranslationCancelled(); return key;}
- void setApiKey(ApiProvider next,String value){provider=value==null?null:next;key=value;}
+ ApiEndpoint apiEndpoint(){return ApiCredentials.active(apiState);}
+ String apiKey(ApiEndpoint expected)throws TranslationCancelled{
+  if(!expected.equals(apiEndpoint()))throw new TranslationCancelled();
+  return ApiCredentials.key(apiState,expected);
+ }
+ void setApiConnection(ApiEndpoint next,String key,boolean erase)throws Exception{apiState=ApiCredentials.change(apiState,next,key,erase);}
  JSONObject active(){return active;}
  JSONObject account(String id){return active;}
  void clearTokens(String id){assert id.equals("account-fixture");active=null;}

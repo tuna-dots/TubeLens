@@ -26,6 +26,15 @@ const apiKeyPages=new Map([
  ['xai','https://console.x.ai/team/default/api-keys'],
  ['openrouter','https://openrouter.ai/settings/keys'],
 ]);
+for(const [id,[name,,keys]] of compatibleServices){
+ providers.set(id,name);
+ if(keys)apiKeyPages.set(id,keys);
+}
+const report=message=>{
+ el('apiReport').textContent=message||'';
+ el('apiReport').hidden=!message;
+};
+const testNotice=(base,model)=>ui.compat_test_notice.replace('%1$s',base).replace('%2$s',model);
 const show=key=>{el('status').textContent=key==='signed_out'?'':ui[key]||ui.failed;};
 let state,connected=false,attempt=0,working=false,switching=false;
 const scope=()=>({provider:state.provider,binding:state.binding});
@@ -38,7 +47,7 @@ function readSettings(settings={}){
  const binding=Number.isSafeInteger(settings.binding)?settings.binding:0;
  const consent=settings.consent===true&&(settings.consentProvider===provider||
    (!settings.consentProvider&&!binding&&['chatgpt','api'].includes(provider)));
- return {provider,binding,consent,rpm:Number.isInteger(settings.rpm)&&settings.rpm>=1&&settings.rpm<=60?settings.rpm:12,enabled:consent&&settings.enabled===true,
+ return {provider,binding,consent,baseUrl:provider==='custom'&&consent?customBase(settings.baseUrl):'',rpm:Number.isInteger(settings.rpm)&&settings.rpm>=1&&settings.rpm<=60?settings.rpm:12,enabled:consent&&settings.enabled===true,
    model:consent&&typeof settings.model==='string'?settings.model:'',
    captions:settings.captions!==false,comments:settings.comments===true,commentAhead:settings.commentAhead===true,chat:settings.chat===true,dual:settings.dual!==false,
    displayOrder:settings.displayOrder==='original-first'?'original-first':'translation-first',
@@ -226,7 +235,23 @@ async function localRequest(type='localInfo',slug){
 }
 function render(){
  const local=state.provider==='local',api=!local&&state.provider!=='chatgpt';
- const recipient=providers.get(state.provider);
+ const service=compatibleServices.get(state.provider),custom=state.provider==='custom';
+ const base=service?.[1]||state.baseUrl||customBase(el('baseUrl').value);
+ const destination=custom?base||ui.compat_custom:providers.get(state.provider);
+ const recipient=destination;
+ el('compatibleEndpoint').hidden=!service;
+ if(!custom||state.consent)el('baseUrl').value=service?.[1]||state.baseUrl||'';
+ el('baseUrl').disabled=!custom||state.consent||working;
+ el('baseWarning').hidden=!custom;
+ el('endpointIssue').hidden=!custom||!!base||!el('baseUrl').value;
+ const manual=el('manualModel').value.trim();
+ el('manualPanel').hidden=!service||connected;
+ el('manualModel').disabled=working||connected;
+ el('manualHelp').textContent=manual?(compatibleModel(manual)?testNotice(base,manual):ui.compat_model_invalid):ui.modelsAuto;
+ el('apiProbe').hidden=!service||!connected;
+ el('testCost').textContent=state.model?testNotice(base,state.model):'';
+ el('apiTest').disabled=working||!connected||!state.model;
+ el('useKey').textContent=service&&manual?ui.compat_test:ui.connect;
  const available=state.consent&&connected&&!!state.model;
  for(const k of checks)el(k).checked=state[k]===true;
  el('provider').value=state.provider;
@@ -260,10 +285,10 @@ function render(){
  link.hidden=!keyPage;
  el('key').disabled=working||!api||connected;
  el('login').disabled=api||local||!state.consent||working||connected;
- el('useKey').disabled=!api||!state.consent||working||connected||!el('key').value.trim();
+ el('useKey').disabled=!!(service&&manual&&!compatibleModel(manual))||!api||!state.consent||working||connected||!el('key').value.trim();
  el('logout').disabled=!state.consent||local&&working;
  el('logout').textContent=local?ui.localDisconnect:api?ui.erase:ui.logout;
- el('consent').disabled=working;
+ el('consent').disabled=working||custom&&!base;
  el('reload').disabled=working||!local&&(!state.consent||!connected);
  el('model').disabled=!connected||working;
  const autoStatus=el('autoStatus');
@@ -280,24 +305,34 @@ async function request(type,choice){
  if(type==='models'&&state.provider==='local')return localRequest();
  if(type==='switchProvider'||type==='logout')resetLocal();
  const msg={type,...scope()};
+ report('');
+ if(state.provider==='custom'&&(type==='apiConnect'||type==='apiTest'))msg.baseUrl=state.baseUrl;
  if(type==='apiConnect'){
    if(state.provider==='chatgpt'||!state.consent)return;
    msg.key=el('key').value.trim();
+   if(compatibleServices.has(state.provider)&&el('manualModel').value.trim())msg.model=el('manualModel').value.trim();
  }
  if(type==='switchProvider')msg.choice=choice;
  const n=++attempt;
  const transition=type==='logout'||type==='switchProvider';
  switching=transition;
+ if(transition){el('baseUrl').value='';el('manualModel').value='';}
  el('key').value='';
  working=true;
  render();
  if(type==='login'||type==='apiConnect')el('status').textContent='…';
+ if(type==='apiTest'||msg.model)report(ui.compat_test_wait);
  const operation=extApi.runtime.sendMessage(msg);
  delete msg.key;
  const result=await operation.catch(()=>({error:'host'}));
  if(n!==attempt)return;
  working=switching=false;
  if(!transition&&!sameScope(msg)){render();return;}
+ if(type==='apiTest'){
+   const sample=result.translations?.[0];
+   report(result.ok&&typeof sample==='string'&&sample.trim()?ui.compat_test_passed+' '+sample.slice(0,300):ui.compat_test_failed);
+   render();return;
+ }
  if(transition){
    if(result.settings){
      const next=readSettings(result.settings);
@@ -317,7 +352,10 @@ async function request(type,choice){
    connected=true;
    const legacy=['chatgpt','api'].includes(state.provider);
    el('model').replaceChildren(new Option('—',''),...result.models.map(m=>new Option(m.name,m.slug)));
-   const model=result.models.some(m=>m.slug===state.model)?state.model:legacy?result.models[0].slug:'';
+   const preferred=msg.model||state.model;
+   const model=result.models.some(m=>m.slug===preferred)?preferred:legacy?result.models[0].slug:'';
+   if(msg.model)report(ui.compat_test_passed);
+   el('manualModel').value='';
    if(model!==state.model){
      await save({model}).catch(()=>{});
      if(n!==attempt||!sameScope(msg))return;
@@ -327,6 +365,9 @@ async function request(type,choice){
  }else{
    connected=false;
    if(state.provider!=='chatgpt'&&state.enabled){state.enabled=false;await save({enabled:false});}
+   if(compatibleServices.has(state.provider)&&type==='apiConnect'){
+     report(result.error==='models_unavailable'?ui.compat_models_unavailable:ui[result.error]||ui.compat_test_failed);
+   }
    show(type==='apiConnect'&&result.error==='signed_out'?'failed':result.error);
  }
  render();
@@ -381,6 +422,15 @@ async function changeUpdatePreference(id,preference){
  else updateState={...updateState,enabled:result.enabled};
  renderUpdate();
 }
+async function captionReport(){
+ const data=await extApi.runtime.sendMessage({type:'captionStatus'}).catch(()=>null);
+ const report=el('commentReport');
+ const ko=language==='ko';
+ report.textContent=data?.ok?
+  [ui.captions,data.source,(ko?'구간 ':'CC ')+data.rows,(ko?'요청 ':'→ ')+data.sent,(ko?'표시 ':'✓ ')+data.shown,data.state].join(' · '):
+  (ko?'영상 탭을 새로고침하고 그 탭에서 튜브렌즈 아이콘을 눌러 주세요.':'Reload the video and click the TubeLens icon in that tab.');
+ report.hidden=false;
+}
 async function commentReport(){
  const data=await extApi.runtime.sendMessage({type:'commentStatus'}).catch(()=>null);
  const report=el('commentReport');
@@ -395,6 +445,9 @@ async function start(){
  for(let n=1;n<=60;n++)el('rpm').add(new Option(String(n),String(n)));
  el('commentCheck').textContent=language==='ko'?'댓글 진단':ui.comments+' · Diagnostics';
  el('commentCheck').onclick=commentReport;
+ el('captionCheck').textContent=language==='ko'?'자막 진단':ui.captions+' · Diagnostics';
+ el('captionCheck').onclick=captionReport;
+ if(globalThis.TubeLensUpdateNotes)el('releaseHistory').append(globalThis.TubeLensUpdateNotes.render(document,language));
  const {settings={}}=await extApi.storage.local.get('settings');
  state=readSettings(settings);
  extApi.storage.onChanged?.addListener((changes,area)=>{
@@ -425,6 +478,8 @@ async function start(){
    }
    resetLocal();
    state=next;
+   el('baseUrl').value=el('manualModel').value='';
+   report('');
    el('key').value='';
    el('model').replaceChildren();
    connected=false;
@@ -443,8 +498,13 @@ async function start(){
    if(k==='consent'&&!el(k).checked){await request('logout');return;}
    const value=checks.includes(k)?el(k).checked:k==='rpm'?Number(el(k).value):el(k).value;
    const before=scope();
-   const result=await save(k==='consent'?{consent:true,target:state.target}:{[k]:value}).catch(()=>({error:'host'}));
+   if(k==='model'||k==='target'||k==='consent')report('');
+   const base=k==='consent'&&state.provider==='custom'?customBase(el('baseUrl').value):'';
+   if(k==='consent'&&state.provider==='custom'&&!base){render();return;}
+   if(k==='consent'){el('baseUrl').disabled=true;el('consent').disabled=true;}
+   const result=await save(k==='consent'?{consent:true,target:state.target,...(base?{baseUrl:base}:{})}:{[k]:value}).catch(()=>({error:'host'}));
    if(result.ok&&sameScope(before)){
+     if(base)state.baseUrl=base;
      state[k]=value;
      if(k==='consent'&&state.provider==='local')return localRequest();
    }
@@ -456,6 +516,9 @@ async function start(){
  el('captionAdd').onclick=addCaptionLanguage;
  el('captionReset').onclick=()=>saveCaptionPriority([],el('captionReset'),()=>el('captionLanguage'));
  el('key').oninput=render;
+ el('baseUrl').oninput=()=>{el('key').value='';report('');render();};
+ el('manualModel').oninput=()=>{report('');render();};
+ el('apiTest').onclick=()=>request('apiTest');
  for(const [id,type] of [['login','login'],['logout','logout'],['reload','models'],['useKey','apiConnect']])
    el(id).onclick=()=>request(type);
  el('daily').onchange=()=>changeUpdatePreference('daily','daily');

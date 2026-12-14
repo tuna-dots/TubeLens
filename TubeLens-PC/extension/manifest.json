@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "TubeLens · YouTube Translator",
-  "version": "0.1.14",
-  "version_name": "0.1.14",
+  "version": "0.1.17",
+  "version_name": "0.1.17",
   "description": "Translate YouTube captions, titles, descriptions, comments and live chat using ChatGPT or your own API key.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA6bn85RwlAqj1rym0TDMA27jvnotaBxGY+pfDzZ3s9KjszVECMDNYKB1xG2vEGDLQe8UDxym/rxFWUBvZv7YSW5j1mB7jMs/e6yKrKZ+iNF8zC3rqfwVueW1tR7Na/WEW7DfDOtOobiw3rPhEqxecC1qbLS2lS+KAenxG4yHaxLkXVU48elI56Y3GsU/s+5IWTstjmx/n/AGtPRcWZ8vRcl7a+0ULZFhfsDVbdSe91J7wdYgVL4Q5OfpX2rOw1DoUbnHnfC2/5d5Ww88AThxm4f/6+HIisnm7gQ2lKVclkeWSaRYDsmxKs+HdQbFZYDeUorzrVgxr8OWQx0WKxfDK+wIDAQAB",
   "permissions": [
@@ -54,6 +54,7 @@
       "world": "ISOLATED",
       "js": [
         "track.js",
+        "update-notes.js",
         "content.js"
       ],
       "css": [

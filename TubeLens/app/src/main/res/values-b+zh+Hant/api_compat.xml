@@ -1,0 +1,18 @@
+<resources>
+    <string name="compat_custom">自訂 OpenAI 相容 API</string>
+    <string name="compat_base">HTTPS API 基礎 URL</string>
+    <string name="compat_base_invalid">請輸入類似 https://example.com/v1 的 HTTPS API 基礎 URL。請省略憑證、查詢參數和個別 API 路徑。</string>
+    <string name="compat_destination">API 傳送目的地：%1$s</string>
+    <string name="compat_endpoint_warning">API 金鑰和待翻譯文字會傳送到此 URL。請使用可信任的端點，且勿在 URL 中加入憑證。</string>
+    <string name="compat_model_edit">手動輸入模型 ID</string>
+    <string name="compat_model_id">模型 ID</string>
+    <string name="compat_model_invalid">請依照服務供應商提供的內容輸入模型 ID。</string>
+    <string name="compat_models_unavailable">無法載入模型清單。如果此 API 未提供清單，請手動輸入模型 ID。</string>
+    <string name="compat_test">測試連線與翻譯</string>
+    <string name="compat_test_wait">正在測試翻譯…</string>
+    <string name="compat_test_passed">模型傳回了有效的測試譯文。</string>
+    <string name="compat_test_failed">測試翻譯失敗。請檢查 API URL、金鑰、模型 ID 和帳戶存取權限。</string>
+    <string name="compat_test_notice">將一個例句傳送至 %1$s，由 %2$s 翻譯。可能產生 API 使用費用。</string>
+    <string name="compat_use_chatgpt">切換至 ChatGPT</string>
+    <string name="compat_use_saved">使用已儲存的 API 連線</string>
+</resources>

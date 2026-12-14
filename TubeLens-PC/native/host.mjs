@@ -36,7 +36,7 @@ async function dispatch(m){
     const provider=m.provider??'chatgpt';
     if(process.platform==='win32'&&m.profile!==undefined){
       const api=isApiService(provider);
-      const operations=api?['apiConnect','models','logout']:['login','models','logout'];
+      const operations=api?['apiConnect','apiTest','models','logout']:['login','models','logout'];
       if(!isSessionProfile(m.profile)||!(api||provider==='chatgpt')||!operations.includes(m.type)||
           (boundProfile&&boundProfile!==m.profile))throw new Failure('invalid');
       if(!boundProfile){

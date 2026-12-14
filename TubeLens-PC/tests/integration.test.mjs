@@ -11,7 +11,7 @@ import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 import vm from 'node:vm';
 
-const source = await readFile(new URL('../extension/background.js', import.meta.url), 'utf8');
+const source = (await Promise.all(['compatible.js','background.js'].map(file=>readFile(new URL('../extension/'+file,import.meta.url),'utf8')))).join('\n');
 const manifest = JSON.parse(await readFile(new URL('../extension/manifest.json', import.meta.url), 'utf8'));
 const nativeEntry = fileURLToPath(new URL('../native/host.mjs', import.meta.url));
 const nativeAuth = new URL('../native/auth.mjs', import.meta.url).href;
@@ -45,9 +45,9 @@ function browserFixture({releaseRepo, windows = false, stored = {}} = {}) {
     if (type === 'translate') answer({id, ok: true, translations: message.texts.map(text => `Translated ${text}`)});
     else answer({id, ok: true});
   };
-  const setSettings = next => {
+  const setSettings = (next, replace=false) => {
     const oldValue = settings;
-    settings = {...oldValue, ...next};
+    settings = replace?{...next}:{...oldValue, ...next};
     onChanged.emit({settings: {oldValue, newValue: settings}}, 'local');
   };
   const chrome = {
@@ -77,7 +77,7 @@ function browserFixture({releaseRepo, windows = false, stored = {}} = {}) {
       get: async () => ({...stored, settings: {...settings}}),
       set: async ({settings: nextSettings, ...values}) => {
         Object.assign(stored, values);
-        if (nextSettings) setSettings(nextSettings);
+        if (nextSettings) setSettings(nextSettings,true);
       },
     }, onChanged},
     tabs: {create: ({url}) => { tabs.push(url); },
@@ -753,12 +753,12 @@ test('native API credentials survive helper exit and a separate local session un
   await last.exit;
 });
 
-test('comment diagnostics only query the clicked non-private tab from settings', async () => {
+for (const type of ['commentStatus','captionStatus']) test(type + ' only queries the clicked non-private tab from settings', async () => {
   const browser = browserFixture({releaseRepo: ''});
-  const msg = {type: 'commentStatus'};
+  const msg = {type};
   browser.click({id: 17});
   assert.equal((await browser.message(msg, pageSender)).ok, false);
-  assert.deepEqual(await browser.message(msg, settingsSender), {ok: true, tab: 17, type: 'commentStatus', frame: 0});
+  assert.deepEqual(await browser.message(msg, settingsSender), {ok: true, tab: 17, type, frame: 0});
   browser.click({id: 18, incognito: true});
   assert.equal((await browser.message(msg, settingsSender)).ok, false);
   assert.equal(browser.requests.length, 0);
@@ -784,4 +784,46 @@ test('the worker binds row previews to the requesting document and uses the save
   const sender={...pageSender,tab:{...pageSender.tab,id:7},documentId:'fixture-document'};
   assert.equal((await browser.message({...translation,rpm:60,stream},sender)).ok,true);
   assert.deepEqual(frames,[[7,{type:'translationRow',stream,index:0,text:'early'},{documentId:sender.documentId}]]);
+});
+
+test('a custom endpoint is fixed at consent, cannot take page keys or URLs, and restores only its own profile',async()=>{
+  const stored={},b=browserFixture({windows:true,stored}),panel=m=>b.message(m,settingsSender);
+  const custom={binding:1,provider:'custom'},baseUrl='https://service.example.org/v1';
+  await panel({type:'switchProvider',choice:'custom',binding:0,provider:'chatgpt'});
+  const grant=url=>panel({type:'saveSettings',...custom,patch:{consent:true,baseUrl:url,model:'test/model',target:'ko'}});
+  for(const invalid of ['http://example.org','https://user:pass@example.org','https://127.0.0.1/v1',
+      baseUrl+'?key=test',baseUrl+'/../other',baseUrl+'/chat/completions'])assert.equal((await grant(invalid)).ok,false);
+  assert.ok((await grant(baseUrl+'/')).ok);
+  assert.equal((await grant('https://second.example.org')).ok,false);
+  const key='fake-credential-only';
+  const connect={type:'apiConnect',...custom,key,model:'test/model',baseUrl};
+  assert.equal((await panel({...connect,baseUrl:'https://second.example.org'})).ok,false);
+  assert.ok((await panel(connect)).ok);
+  const handle=stored.sessionProfile;
+  const probe={type:'apiTest',...custom,baseUrl,texts:['not allowed'],key:'not allowed'};
+  assert.equal((await b.message(probe)).ok,false);
+  assert.ok((await panel(probe)).ok);
+  assert.equal(b.requests.at(-1).key,undefined);
+  assert.equal(b.requests.at(-1).texts,undefined);
+  await b.message({...translation,...custom,kind:'title',baseUrl:'https://other.example.org'});
+  assert.equal(b.requests.at(-1).baseUrl,baseUrl);
+  assert.equal(b.requests.at(-1).type,'translate');
+  assert.ok((await panel({type:'switchProvider',choice:'deepseek',...custom})).ok);
+  assert.equal(stored.sessionProfile,null);
+  assert.equal(b.readSettings().baseUrl,undefined);
+  const scope={provider:'deepseek',binding:2};
+  await panel({type:'saveSettings',...scope,patch:{consent:true}});
+  await panel({type:'apiConnect',...scope,key:'key-of-second-service',baseUrl});
+  assert.notEqual(stored.sessionProfile,handle);
+  assert.equal(b.requests.at(-1).baseUrl,undefined);
+  const next=await panel({type:'switchProvider',choice:'custom',...scope});
+  assert.equal(next.settings.baseUrl,baseUrl);
+  assert.equal(next.settings.enabled,false);
+  assert.equal(stored.sessionProfile,handle);
+  assert.ok(!JSON.stringify(stored).includes(key));
+  assert.equal((await panel(probe)).error,'disabled');
+  await panel({type:'logout',provider:'custom',binding:3});
+  assert.equal(b.requests.at(-1).baseUrl,baseUrl);
+  assert.equal(stored.sessionProfile,null);
+  assert.ok(!stored.connections.custom);
 });

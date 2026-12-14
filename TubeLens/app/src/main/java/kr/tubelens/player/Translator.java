@@ -102,9 +102,10 @@ final class Translator {
         if(incoming==null||incoming.length()<1||incoming.length()>12)return;
         final boolean local=app.localMode();
         final String model=local?app.local.modelId():app.prefs.model(),target=app.prefs.target(),style=app.prefs.style(),effort=app.prefs.reasoning();
-        final ApiProvider provider = local?null:app.provider();
+        final ApiEndpoint endpoint = local?null:app.endpoint();
+        final ApiProvider provider = endpoint==null?null:endpoint.provider();
         final boolean responses = provider == null || provider == ApiProvider.OPENAI;
-        final String identity=provider+"|"+model+"|"+target+"|"+style+"|"+effort;
+        final String identity=endpoint+"|"+model+"|"+target+"|"+style+"|"+effort;
         final boolean targetTrack=type.equals("captions")&&target.equals(LanguageRules.supported(language));
         List<String> source=new ArrayList<>(),result=new ArrayList<>();
         Map<String,Integer> unique=new LinkedHashMap<>();
@@ -119,7 +120,7 @@ final class Translator {
         }
         if(unique.isEmpty()){answer.accept(response(id,revision,result,0,""));return;}
         if(busy>=(local?1:2)){answer.accept(response(id,revision,result,800,"busy"));return;}
-        if(!local&&app.models.isEmpty()){
+        if(!local&&app.models.isEmpty()&&(provider==null||!provider.compatible)){
             app.refreshModels(false);
             answer.accept(response(id,revision,result,app.loading?2500:8000,"models"));return;
         }
@@ -201,6 +202,13 @@ final class Translator {
             JSONObject out=response(id,revision,result,delay,note);
             app.main.post(()->{if(ok.getAsBoolean())answer.accept(out);});
         });
+    }
+    void test(ApiProvider provider,String model,String target,String style,BooleanSupplier valid) throws Exception{
+        String sample=target.equals("en")?"Le train part bientôt.":"The train leaves soon.";
+        ResponseCodec.Item translated=request(provider,model,target,style,"default",List.of(sample),
+            "captions","",valid,false,null).get(0);
+        if(sample.equals(validatedValue(sample,target,translated)))
+            throw new Net.ApiException("target_language",0,"");
     }
     private List<ResponseCodec.Item> request(ApiProvider provider,String model,String target,String style,String effort,List<String> lines,
                                             String type,String language,BooleanSupplier ok,boolean structured,

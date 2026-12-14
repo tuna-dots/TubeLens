@@ -9,18 +9,32 @@ import org.json.JSONObject;
 
 /** Full gateway requests against an in-process HTTPS handler. */
 final class ProviderChecks {
-    private static final Map<ApiProvider,String> MODELS = Map.of(
-        ApiProvider.OPENAI, "gpt-5-mini",
-        ApiProvider.ANTHROPIC, "claude-sonnet-5-5",
-        ApiProvider.GEMINI, "gemini-3.8-flash",
-        ApiProvider.XAI, "grok-4.3-latest",
-        ApiProvider.OPENROUTER, "google/gemma-4-31b-it");
-    private static final Map<ApiProvider,String> ENDPOINTS = Map.of(
-        ApiProvider.OPENAI, "https://api.openai.com/v1/",
-        ApiProvider.ANTHROPIC, "https://api.anthropic.com/v1/",
-        ApiProvider.GEMINI, "https://generativelanguage.googleapis.com/v1beta/",
-        ApiProvider.XAI, "https://api.x.ai/v1/",
-        ApiProvider.OPENROUTER, "https://openrouter.ai/api/v1/");
+    private static final Map<ApiProvider,String> MODELS = Map.ofEntries(
+        Map.entry(ApiProvider.OPENAI, "gpt-5-mini"),
+        Map.entry(ApiProvider.ANTHROPIC, "claude-sonnet-5-5"),
+        Map.entry(ApiProvider.GEMINI, "gemini-3.8-flash"),
+        Map.entry(ApiProvider.XAI, "grok-4.3-latest"),
+        Map.entry(ApiProvider.OPENROUTER, "google/gemma-4-31b-it"),
+        Map.entry(ApiProvider.DEEPSEEK, "deepseek-flash"),
+        Map.entry(ApiProvider.QWEN, "qwen-plus"),
+        Map.entry(ApiProvider.KIMI, "kimi-k3.1-pro"),
+        Map.entry(ApiProvider.GLM, "glm-5.4"),
+        Map.entry(ApiProvider.MINIMAX, "MiniMax-M4"),
+        Map.entry(ApiProvider.GROQ, "openai/gpt-oss-20b"),
+        Map.entry(ApiProvider.CUSTOM, "namespace/model:free"));
+    private static final Map<ApiProvider,String> ENDPOINTS = Map.ofEntries(
+        Map.entry(ApiProvider.OPENAI, "https://api.openai.com/v1/"),
+        Map.entry(ApiProvider.ANTHROPIC, "https://api.anthropic.com/v1/"),
+        Map.entry(ApiProvider.GEMINI, "https://generativelanguage.googleapis.com/v1beta/"),
+        Map.entry(ApiProvider.XAI, "https://api.x.ai/v1/"),
+        Map.entry(ApiProvider.OPENROUTER, "https://openrouter.ai/api/v1/"),
+        Map.entry(ApiProvider.DEEPSEEK, "https://api.deepseek.com/"),
+        Map.entry(ApiProvider.QWEN, "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/"),
+        Map.entry(ApiProvider.KIMI, "https://api.moonshot.ai/v1/"),
+        Map.entry(ApiProvider.GLM, "https://api.z.ai/api/paas/v4/"),
+        Map.entry(ApiProvider.MINIMAX, "https://api.minimax.io/v1/"),
+        Map.entry(ApiProvider.GROQ, "https://api.groq.com/openai/v1/"),
+        Map.entry(ApiProvider.CUSTOM, "https://example.com:8443/team/v1/"));
     private static final Map<ApiProvider,String> KEY_PAGES = Map.of(
         ApiProvider.OPENAI, "https://platform.openai.com/api-keys",
         ApiProvider.ANTHROPIC, "https://platform.claude.com/keys/api-keys",
@@ -32,29 +46,35 @@ final class ProviderChecks {
         ApiProvider.GEMINI, "models", ApiProvider.XAI, "language-models",
         ApiProvider.OPENROUTER, "models?input_modalities=text&output_modalities=text");
     private static ApiProvider provider;
+    private static String customBase=ENDPOINTS.get(ApiProvider.CUSTOM);
+    private static String customCredential="synthetic-key-first";
+    private static boolean probe;
     private static int opened;
-    private static int status = 200;
+    private static volatile int status = 200;
 
     static void run() throws Exception {
         LensApplication app = new LensApplication();
         app.onCreate();
         try {
             app.prefs.putFlag(TranslationConsent.LEGACY_KEY, true);
-            app.credentials.provider = ApiProvider.OPENAI;
-            assert app.hasConsent(ApiProvider.OPENAI) && !app.chatGptConsent();
+            app.credentials.apiState.put("apiKey","legacy-openai-key");
+            assert app.hasEndpointConsent(ApiEndpoint.preset(ApiProvider.OPENAI)) && !app.chatGptConsent();
             for (ApiProvider selected : ApiProvider.values()) {
-                URI keyPage = URI.create(selected.keyPageUrl);
-                assert KEY_PAGES.get(selected).equals(keyPage.toString());
-                assert "https".equals(keyPage.getScheme()) && keyPage.getRawUserInfo() == null &&
-                    keyPage.getRawQuery() == null && keyPage.getRawFragment() == null;
+                if(selected!=ApiProvider.CUSTOM){
+                    URI keyPage = URI.create(selected.keyPageUrl);
+                    assert KEY_PAGES.getOrDefault(selected, selected.keyPageUrl).equals(keyPage.toString());
+                    assert "https".equals(keyPage.getScheme()) && keyPage.getRawUserInfo() == null &&
+                        keyPage.getRawQuery() == null && keyPage.getRawFragment() == null;
+                }
                 ApiProvider previous = provider;
                 provider = selected;
                 int epoch = app.revision.get();
                 app.prefs.setEnabled(true);
                 app.prefs.putText("model","old");
-                app.changeConnection(selected, credential(selected));
+                ApiEndpoint endpoint=selected==ApiProvider.CUSTOM?new ApiEndpoint(selected, customBase):ApiEndpoint.preset(selected);
+                app.changeConnection(endpoint, credential(selected), false);
                 assert app.revision.get() != epoch && !app.prefs.enabled() && app.prefs.model().isEmpty();
-                assert !app.chatGptConsent() && app.hasConsent(provider);
+                assert !app.chatGptConsent() && app.hasEndpointConsent(endpoint);
                 int before = opened;
                 if (previous != null) {
                     try { app.api.models(previous, () -> true); throw new AssertionError("Wrong provider accepted"); }
@@ -78,8 +98,9 @@ final class ProviderChecks {
                 assert opened == before + 1;
                 status = 200;
             }
-            app.changeConnection(null,null);
-            assert app.credentials.apiProvider()==null && !app.hasConsent() && !app.manualReady();
+            customProfiles(app);
+            app.changeConnection(null,null,true);
+            assert app.credentials.apiEndpoint()==null && !app.hasConsent() && !app.manualReady();
             expectRefusal(ApiProvider.ANTHROPIC, new JSONObject().put("stop_reason","refusal"));
             expectRefusal(ApiProvider.GEMINI, new JSONObject()
                 .put("promptFeedback",new JSONObject().put("blockReason","SAFETY")));
@@ -96,6 +117,69 @@ final class ProviderChecks {
         }
     }
 
+    private static void customProfiles(LensApplication app) throws Exception {
+        for(String invalid:List.of("http://example.com/v1", "https://example.com:0/v1", "https://example.com:/v1",
+            "https://user:key@example.com/v1", "https://example.com/%2e%2e/v1", "https://example.com/v1?token=a",
+            "https://example.com/v1#foo", "https://example.com/../v1", "https://example.com/v1/./models",
+            "https://example.com/v1/CHAT/Completions", "https://example.com/v1/Models", "https://example.com/v1\n",
+            "https://example.com\\@different.example/v1", "https://127.0.0.1", "https://[::1]", "https://localhost",
+            "https://server.local", "https://server.lan", "https://server.internal", "https://server.localhost",
+            "https://server.home", "https://server.onion")){
+            try {new ApiEndpoint(ApiProvider.CUSTOM,invalid);throw new AssertionError("Accepted invalid URL");}
+            catch(IllegalArgumentException expected){}
+        }
+        ApiEndpoint first=new ApiEndpoint(ApiProvider.CUSTOM,customBase);
+        ApiEndpoint next=new ApiEndpoint(ApiProvider.CUSTOM,"HTTPS://EXAMPLE.COM:8443/another/v1");
+        assert next.base().equals("https://example.com:8443/another/v1/");
+        assert new ApiEndpoint(ApiProvider.CUSTOM,"https://EXAMPLE.COM:443").base().equals("https://example.com/");
+        assert !first.equals(next);
+
+        JSONObject signIn=app.credentials.active();
+        app.credentials.setApiConnection(next,"synthetic-key-second",false);
+        assert !app.hasEndpointConsent(first) && !app.hasEndpointConsent(next);
+        int before=opened;
+        try {app.api.models(ApiProvider.CUSTOM,()->true);throw new AssertionError("Old consent reused");}
+        catch(TranslationCancelled expected){}
+        try {app.credentials.apiKey(first);throw new AssertionError("Old key reused");}
+        catch(TranslationCancelled expected){}
+        assert opened==before;
+
+        customBase=next.base();
+        customCredential="synthetic-key-second";
+        app.changeConnection(next,null,false);
+        assert signIn==app.credentials.active();
+        String model=MODELS.get(provider);
+        app.prefs.putText("model",model);
+        app.prefs.setEnabled(true);
+        status=404;
+        app.refreshModels(true);
+        await(()->!app.loading);
+        assert app.models.isEmpty() && app.hasModel(model) && app.manualReady() && app.prefs.enabled();
+        status=200;
+        probe=true;
+        app.testTranslation(next);
+        await(()->!app.testing&&!app.status.equals(app.getString(R.string.compat_test_wait)));
+        assert app.status.equals(app.getString(R.string.compat_test_passed)) : app.status;
+        probe=false;
+
+        app.credentials.apiState=new JSONObject(app.credentials.apiState.toString());
+        assert app.credentials.apiKey(next).equals("synthetic-key-second");
+        app.changeConnection(null,null,true);
+        assert ApiCredentials.key(app.credentials.apiState,next).isEmpty();
+        customBase=first.base();
+        customCredential="synthetic-key-first";
+        app.changeConnection(first,null,false);
+        assert app.credentials.apiKey(first).equals(customCredential);
+        assert ApiCredentials.key(app.credentials.apiState,ApiEndpoint.preset(ApiProvider.DEEPSEEK))
+            .equals(credential(ApiProvider.DEEPSEEK));
+    }
+
+    private static void await(java.util.function.BooleanSupplier complete) throws InterruptedException {
+        long end=System.nanoTime()+5_000_000_000L;
+        while(!complete.getAsBoolean()&&System.nanoTime()<end)Thread.sleep(10);
+        assert complete.getAsBoolean();
+    }
+
     private static void expectRefusal(ApiProvider provider,JSONObject response) throws Exception {
         try { ProviderProtocol.output(provider,response); throw new AssertionError("Refusal accepted"); }
         catch (Net.ApiException expected) { assert expected.refusal(); }
@@ -103,15 +187,15 @@ final class ProviderChecks {
 
     static HttpURLConnection connect(URL url) {
         String address = url.toString();
-        String base = ENDPOINTS.get(provider);
-        String catalog = base + CATALOG.get(provider);
+        String base = provider==ApiProvider.CUSTOM?customBase:ENDPOINTS.get(provider);
+        String catalog = base + CATALOG.getOrDefault(provider,"models");
         boolean models = address.equals(catalog) ||
             provider == ApiProvider.ANTHROPIC && address.equals(catalog+"?after_id=next%2Fpage");
         String inference = switch (provider) {
             case OPENAI -> "responses";
             case ANTHROPIC -> "messages";
             case GEMINI -> "models/"+MODELS.get(provider)+":generateContent";
-            case XAI, OPENROUTER -> "chat/completions";
+            default -> "chat/completions";
         };
         assert models || address.equals(base + inference) : address;
         opened++;
@@ -139,6 +223,9 @@ final class ProviderChecks {
             public InputStream getInputStream(){
                 String response = models ? modelResponse(address.contains("after_id")).toString() : translation();
                 return new ByteArrayInputStream(response.getBytes(StandardCharsets.UTF_8));
+            }
+            public String getHeaderField(String name){
+                return name.equalsIgnoreCase("Location")?"https://redirect.example/leak":null;
             }
             public void connect(){}
             public boolean usingProxy(){return false;}
@@ -184,12 +271,19 @@ final class ProviderChecks {
                 assert body.getJSONArray("contents").getJSONObject(0).getJSONArray("parts").getJSONObject(0)
                     .getString("text").equals("source-only");
             }
-            case XAI, OPENROUTER -> {
+            default -> {
                 JSONArray messages = body.getJSONArray("messages");
                 assert messages.getJSONObject(0).getString("role").equals("system");
-                assert messages.getJSONObject(1).getString("content").equals("source-only");
+                String input=messages.getJSONObject(1).getString("content");
+                if(probe)
+                    assert new JSONObject(input).getJSONArray("items").getJSONObject(0)
+                        .getString("text").equals("The train leaves soon.");
+                else assert input.equals("source-only");
                 if (provider == ApiProvider.OPENROUTER)
                     assert Boolean.FALSE.equals(body.getJSONObject("provider").opt("allow_fallbacks"));
+                if (provider == ApiProvider.DEEPSEEK)
+                    assert body.getJSONObject("thinking").optString("type").equals("disabled");
+                else assert !body.has("thinking");
             }
         }
         assert !body.containsKey("apiKey");
@@ -197,7 +291,8 @@ final class ProviderChecks {
     }
 
     private static String translation() {
-        String text = "fixture output";
+        String text = probe?new JSONObject().put("translations",array(new JSONObject().put("id",0)
+            .put("source_language","en").put("text","Tren yakında kalkıyor."))).toString():"fixture output";
         return switch (provider) {
             case OPENAI -> "data: "+new JSONObject().put("type","response.output_text.delta").put("delta",text)
                 +"\n\ndata: "+new JSONObject().put("type","response.completed")+"\n\n";
@@ -207,7 +302,7 @@ final class ProviderChecks {
             case GEMINI -> new JSONObject().put("candidates",array(new JSONObject().put("finishReason","STOP")
                 .put("content",new JSONObject().put("parts",array(new JSONObject().put("thought",true)
                     .put("text","hidden"),new JSONObject().put("text",text)))))).toString();
-            case XAI, OPENROUTER -> chatReply("stop",text).toString();
+            default -> chatReply("stop",text).toString();
         };
     }
 
@@ -226,7 +321,14 @@ final class ProviderChecks {
         return out;
     }
 
-    private static String credential(ApiProvider provider) {
-        return "mock-credential-"+provider.name();
+    static String credential(ApiProvider provider) {
+        return switch(provider){
+            case OPENAI -> "sk-fixture-openai-key";
+            case ANTHROPIC -> "sk-ant-fixture-anthropic-key";
+            case OPENROUTER -> "sk-or-fixture-openrouter-key";
+            case XAI -> "xai-fixture-xai-key";
+            case CUSTOM -> customCredential;
+            default -> "mock-credential-"+provider.name();
+        };
     }
 }

@@ -1,0 +1,18 @@
+<resources>
+    <string name="compat_custom">Eigene OpenAI-kompatible API</string>
+    <string name="compat_base">HTTPS-Basis-URL der API</string>
+    <string name="compat_base_invalid">Gib eine HTTPS-Basis-URL wie https://example.com/v1 ein. Lass Zugangsdaten, Abfrageparameter und den abschließenden API-Pfad weg.</string>
+    <string name="compat_destination">API-Ziel: %1$s</string>
+    <string name="compat_endpoint_warning">Dein API-Schlüssel und der zu übersetzende Text werden an diese URL gesendet. Verwende einen vertrauenswürdigen Endpunkt und gib keine Zugangsdaten in der URL an.</string>
+    <string name="compat_model_edit">Modell-ID manuell eingeben</string>
+    <string name="compat_model_id">Modell-ID</string>
+    <string name="compat_model_invalid">Gib die Modell-ID genau so ein, wie der Anbieter sie angibt.</string>
+    <string name="compat_models_unavailable">Die Modellliste konnte nicht geladen werden. Wenn diese API keine Modelle auflistet, gib eine Modell-ID manuell ein.</string>
+    <string name="compat_test">Verbindung und Übersetzung testen</string>
+    <string name="compat_test_wait">Übersetzung wird getestet…</string>
+    <string name="compat_test_passed">Das Modell hat eine gültige Testübersetzung zurückgegeben.</string>
+    <string name="compat_test_failed">Die Testübersetzung ist fehlgeschlagen. Prüfe die API-URL, den Schlüssel, die Modell-ID und die Zugriffsrechte deines Kontos.</string>
+    <string name="compat_test_notice">Sende einen Beispielsatz an %1$s, um ihn mit %2$s zu übersetzen. Dabei können API-Kosten anfallen.</string>
+    <string name="compat_use_chatgpt">Zu ChatGPT wechseln</string>
+    <string name="compat_use_saved">Gespeicherte API-Verbindung verwenden</string>
+</resources>

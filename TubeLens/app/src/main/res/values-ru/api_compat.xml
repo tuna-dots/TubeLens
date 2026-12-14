@@ -1,0 +1,18 @@
+<resources>
+    <string name="compat_custom">Свой API, совместимый с OpenAI</string>
+    <string name="compat_base">Базовый HTTPS-адрес API</string>
+    <string name="compat_base_invalid">Введите базовый HTTPS-адрес API, например https://example.com/v1. Не включайте данные для входа, параметры запроса и конечный путь API.</string>
+    <string name="compat_destination">Адрес назначения API: %1$s</string>
+    <string name="compat_endpoint_warning">Ключ API и текст для перевода будут отправлены на этот адрес. Используйте доверенный сервис и не указывайте данные для входа в URL.</string>
+    <string name="compat_model_edit">Ввести ID модели вручную</string>
+    <string name="compat_model_id">ID модели</string>
+    <string name="compat_model_invalid">Введите ID модели точно так, как его указывает поставщик.</string>
+    <string name="compat_models_unavailable">Не удалось загрузить список моделей. Введите ID модели вручную, если этот API не предоставляет список.</string>
+    <string name="compat_test">Проверить подключение и перевод</string>
+    <string name="compat_test_wait">Проверка перевода…</string>
+    <string name="compat_test_passed">Модель вернула действительный пробный перевод.</string>
+    <string name="compat_test_failed">Не удалось выполнить пробный перевод. Проверьте адрес и ключ API, ID модели и права доступа к аккаунту.</string>
+    <string name="compat_test_notice">Отправьте одно предложение на %1$s для перевода с помощью %2$s. За использование API может взиматься плата.</string>
+    <string name="compat_use_chatgpt">Переключиться на ChatGPT</string>
+    <string name="compat_use_saved">Использовать сохранённое подключение к API</string>
+</resources>

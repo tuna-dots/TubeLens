@@ -157,8 +157,14 @@
   // Counts for this route only. Never expose comment text, URLs or credentials.
   const newStats = () => ({found: 0, visible: 0, sent: 0, shown: 0, state: 'idle'});
   let stats = newStats();
+  const newCCStats = () => ({source:'idle',rows:0,sent:0,shown:0,state:'idle'});
+  let ccStats = newCCStats();
   extension.runtime.onMessage?.addListener((msg, sender, reply) => {
     if (sender.id !== extension.runtime.id) return;
+    if (isTop && msg?.type === 'captionStatus') {
+      reply({ok:true,...ccStats,source:mode('captions') ? ccStats.source : 'off'});
+      return;
+    }
     if (msg?.type === 'translationRow') {
       if (!sender.tab) streams.get(msg.stream)?.(msg.index, msg.text);
       reply({ok: true});
@@ -266,6 +272,10 @@
     try {
       const request = {type: 'translate', kind, texts: batch, target: current.target, ...(stream ? {stream} : {}),
         provider:current.provider,binding:current.binding};
+      if (kind === 'captions') {
+        ccStats.sent += batch.length;
+        ccStats.state = 'pending';
+      }
       if (kind === 'comments') {
         stats.sent += batch.length;
         stats.state = 'pending';
@@ -288,6 +298,9 @@
           response.translations.some(value => typeof value !== 'string' || (kind === 'comments' && !value.trim()) || value.length > MAX_TEXT * 2)) {
         const retryAfterMs = ['busy','quota'].includes(response?.error) && Number.isSafeInteger(response.retryAfterMs)
           ? response.retryAfterMs : 0;
+        if (kind === 'captions') {
+          ccStats.state = ['busy','quota','response','timeout','signed_out','invalid','disabled','consent','host','permission'].includes(response?.error) ? response.error : 'error';
+        }
         if (kind === 'comments') {
           stats.state = ['busy','quota','response','timeout','signed_out','invalid','disabled','consent','host','permission'].includes(response?.error) ? response.error : 'error';
         }
@@ -313,6 +326,7 @@
         commentRetryUntil = 0;
         if (batch.length >= commentBatch) commentBatch = Math.min(MAX_LINES, commentBatch + 1);
       }
+      if (kind === 'captions') ccStats.state = 'ok';
       for (const [index, value] of batch.entries()) {
         const translated = response.translations[index].trim();
         // If a model copied an obviously foreign sentence, give it one
@@ -328,6 +342,7 @@
       return true;
     } catch {
       if (saved === generation && kind === 'comments') stats.state = 'connection';
+      if (saved === generation && kind === 'captions') ccStats.state = 'connection';
       if (saved === generation) cooldown.set(kind, Date.now() + 30000);
       return false;
     } finally {
@@ -428,6 +443,7 @@
     started.clear();
     generation++;
     stats = newStats();
+    ccStats = newCCStats();
     deferred.clear();
     echoed.clear();
     commentWork = false;
@@ -553,11 +569,106 @@
     return parts;
   }
 
-  function commentText(node) {
-    if (!node.querySelector('button,[role="button"],[hidden],.tubelens-pc-result,.kbt-output')) return normalize(node.textContent);
+  const commentExpander = 'ytd-expander, ytd-text-inline-expander, ytm-expandable-text, ytm-expandable-text-renderer, yt-expandable-text';
+  const commentControls = 'button, [role="button"], #more, #less, #expand-button, #collapse-button, #ellipsis, .tubelens-pc-result, .kbt-output';
+  const commentFull = '#expanded, #expanded-content, [slot="expanded"]';
+  const commentContinuation = '#continuation, [slot="continuation"]';
+  const commentPrefix = text => text.replace(/[.…\s]+$/u, '');
+
+  function commentBody(node, includeContinuation) {
+    const excluded = commentControls + ', [hidden], [aria-hidden="true"]';
+    if (!node.querySelector(excluded)) return normalize(node.textContent);
     const copy = node.cloneNode(true);
-    copy.querySelectorAll('button,[role="button"],[hidden],.tubelens-pc-result,.kbt-output').forEach(n => n.remove());
+    for (const child of copy.querySelectorAll(excluded)) {
+      if (includeContinuation && !child.matches(commentControls) && child.closest(commentContinuation)) continue;
+      child.remove();
+    }
     return normalize(copy.textContent);
+  }
+
+  function commentText(source) {
+    const body = commentBody(source, true);
+    const anchor = source.closest(commentExpander);
+    const prefix = commentPrefix(commentBody(source, false));
+    if (!anchor || !prefix) return body;
+    let full = body;
+    for (const candidate of anchor.querySelectorAll(commentFull + ', ' + commentContinuation)) {
+      if (candidate.contains(source)) continue;
+      const loaded = commentBody(candidate, true);
+      const separateContinuation = candidate.matches(commentContinuation) && !source.contains(candidate);
+      const combined = separateContinuation && !loaded.startsWith(prefix) ? prefix + ' ' + loaded : loaded;
+      if (combined.startsWith(prefix) && combined.length > full.length) full = combined;
+    }
+    return full;
+  }
+
+  function commentPreview(source, anchor, value) {
+    const expander = source.closest(commentExpander);
+    const toggle = expander?.querySelector('button[aria-expanded], [role="button"][aria-expanded]');
+    const explicit = expander?.getAttribute('aria-expanded') ?? toggle?.getAttribute('aria-expanded');
+    const expanded = explicit === 'true' || expander?.matches('[is-expanded]:not([is-expanded="false"]), [expanded]:not([expanded="false"])');
+    if (expanded) return null;
+
+    let lines = 0;
+    let lineHeight = 0;
+    const start = source.getBoundingClientRect().top;
+    for (let element = source; element; element = element === anchor ? null : element.parentElement) {
+      const style = getComputedStyle(element);
+      if (!lineHeight) lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2;
+      const clamp = parseInt(style.webkitLineClamp, 10);
+      const overflow = element.clientHeight > 0 && element.scrollHeight > element.clientHeight + 1;
+      if (clamp > 0 && overflow) lines = clamp;
+      if (lineHeight && overflow && /^(clip|hidden)$/.test(style.overflowY)) {
+        const edge = element.getBoundingClientRect().top + element.clientTop + element.clientHeight;
+        const clipped = Math.max(1, Math.floor((edge - start + 1) / lineHeight));
+        lines = lines ? Math.min(lines, clipped) : clipped;
+      }
+    }
+
+    const visibleBody = commentBody(source, false);
+    const prefix = commentPrefix(visibleBody);
+    const partial = visibleBody !== value && prefix.length && prefix.length < value.length && value.startsWith(prefix);
+    const fullVisible = partial && [...anchor.querySelectorAll(commentFull)].some(body =>
+      !body.contains(source) && body.checkVisibility?.({visibilityProperty: true}) &&
+      commentBody(body, true) === value && body.getBoundingClientRect().bottom <= anchor.getBoundingClientRect().bottom + 1);
+    if (explicit !== 'false' && fullVisible) return null;
+    const collapsed = explicit === 'false' || expander?.matches('[collapsed]:not([collapsed="false"]), [is-expanded="false"], [expanded="false"]');
+    if (!lines && !partial && !collapsed) return null;
+    return {lines: lines || 3, prefix: partial ? prefix : value};
+  }
+
+  function arrangeComment(source, entry) {
+    const {node, anchor, value, translation} = entry;
+    arrangeResult(source, node, anchor);
+    const preview = commentPreview(source, anchor, value);
+    const lines = preview ? String(preview.lines) : '';
+    if (node.style.getPropertyValue('--tubelens-pc-comment-lines') !== lines) {
+      if (lines) node.style.setProperty('--tubelens-pc-comment-lines', lines);
+      else node.style.removeProperty('--tubelens-pc-comment-lines');
+      node.classList.toggle('tubelens-pc-comment-preview', !!preview);
+    }
+    const prefix = preview?.prefix || value;
+    if (entry.prefix === prefix) return;
+    entry.prefix = prefix;
+    let text = translation;
+    if (prefix !== value) {
+      // The full translation remains cached. Approximate the visible prefix
+      // where YouTube stores the remainder separately, then apply its line cap.
+      const graphemes = new Intl.Segmenter(current.target);
+      const length = string => Array.from(graphemes.segment(string)).length;
+      const translated = Array.from(graphemes.segment(translation));
+      const estimate = Math.max(1, Math.round(translated.length * length(prefix) / length(value)));
+      const end = translated[estimate]?.index ?? translation.length;
+      const words = new Intl.Segmenter(current.target, {granularity: 'word'});
+      let boundary = 0;
+      for (const {segment, index, isWordLike} of words.segment(translation)) {
+        if (index + segment.length > end) break;
+        if (isWordLike) boundary = index + segment.length;
+      }
+      text = translation.slice(0, boundary || end).trimEnd() + '…';
+    }
+    const textNode = node.firstElementChild;
+    if (textNode.textContent !== text) textNode.textContent = text;
   }
 
   function visibleComment(source) {
@@ -569,7 +680,7 @@
     const rect = source.getBoundingClientRect();
     // For line-clamped text the center of the full box can be many
     // screens below the visible preview. Hit-test only inside its clip.
-    const clip = source.closest('ytd-expander,ytd-text-inline-expander')?.getBoundingClientRect();
+    const clip = source.closest(commentExpander)?.getBoundingClientRect();
     const left = Math.max(0, rect.left, clip?.width ? clip.left : 0);
     const right = Math.min(innerWidth, rect.right, clip?.width ? clip.right : innerWidth);
     const top = Math.max(0, rect.top, clip?.height ? clip.top : 0);
@@ -635,8 +746,11 @@
     let active;
     const lookAhead = !chat && current.commentAhead && !busy.has(kind) && !(cooldown.get(kind) > Date.now());
     for (const source of sources) {
-      if (!chat && source.closest(closedThread)) continue;
       const linked = mounted.get(source);
+      if (!chat && source.closest(closedThread)) {
+        if (linked) arrangeComment(source, linked);
+        continue;
+      }
       const probe = linked && !current.dual ? linked.node : source;
       if (lookAhead && !active && (visibleComment(probe) || (linked && visibleComment(linked.node)))) {
         const list = source.closest(commentList);
@@ -647,7 +761,10 @@
         }
       }
       if (linked) {
-        if (!chat) stats.shown++;
+        if (!chat) {
+          arrangeComment(source, linked);
+          stats.shown++;
+        }
         continue;
       }
       if (source.closest('.tubelens-pc-result') || !(chat ? visible(source.closest(chatRows) || source) : visibleComment(source))) continue;
@@ -666,14 +783,15 @@
       const translation = parts.map(part => cache.get(key(kind, part))).join(' ');
       if (!translation || translation === value) continue;
       const node = chat ? makeText('span', 'tubelens-pc-result tubelens-pc-chat-result', translation) : resultBlock(translation);
-      const anchor = chat ? source : source.closest('ytd-expander,ytd-text-inline-expander') || source;
+      const anchor = chat ? source : source.closest(commentExpander) || source;
+      const entry = {node, kind, value, anchor, translation};
       if (chat) {
         node.lang = current.target;
         arrangeChat(source, node);
       } else {
-        arrangeResult(source, node, anchor);
+        arrangeComment(source, entry);
       }
-      mounted.set(source, {node, kind, value, anchor});
+      mounted.set(source, entry);
       if (!chat) { stats.shown++; stats.visible--; }
     }
     if (lookAhead) addUpcoming(sources, active, candidates);
@@ -690,16 +808,69 @@
     }
   }
 
+  // Restored tabs and cached CC tracks can have cues without a fresh timedtext
+  // response. Use only the actual current source, never a requested language
+  // that the player hasn't selected yet. Keep timed text ahead of live DOM cues.
+  function playerCues(player, video, now) {
+    if (!selectedTrack?.confirmed || !selectedTrack.lang) return [];
+    const native = reader.nativeTrack(video);
+    if (native && sameLanguage(native.language, selectedTrack.lang)) {
+      const rows = [];
+      const cues = native.cues;
+      for (let i = 0; i < cues.length && rows.length < MAX_LINES; i++) {
+        const cue = cues[i];
+        if (cue.startTime > now + 60) break;
+        if (cue.endTime <= now || cue.endTime - cue.startTime > 120) continue;
+        const value = normalize(cue.text);
+        if (value && value.length <= 1000) rows.push({start:cue.startTime, end:cue.endTime, value});
+      }
+      if (rows.length) return rows;
+    }
+    // CC overlays may be marked aria-hidden to avoid speaking the captions
+    // twice. Only take drawn caption segments from the confirmed player.
+    const pieces = [...player.querySelectorAll('.ytp-caption-window-container .ytp-caption-segment, .caption-window .ytp-caption-segment, ytm-caption-window-renderer .ytp-caption-segment')]
+      .filter(el => !el.closest('[hidden], [contenteditable="true"]') && el.getClientRects().length &&
+        (player === markedPlayer || getComputedStyle(el).visibility === 'visible'))
+      .map(el => el.textContent);
+    const value = normalize(pieces.join(' '));
+    return value && value.length <= 1000 ? [{start:now, end:now + .5, value}] : [];
+  }
+
   function paintCaptions() {
-    if (!mode('captions') || !track || (track.auto && !current.allowAutoCaptions) ||
-        language(track.lang) === current.target) return removeOverlay();
+    const source = track || selectedTrack;
+    ccStats.source = !mode('captions') ? 'off' : !source ? 'no-track' : !source.lang ? 'no-source' :
+      source.auto && !current.allowAutoCaptions ? 'asr-off' : language(source.lang) === current.target ? 'same' : 'player';
+    if (ccStats.source !== 'player') return removeOverlay();
     const players = document.querySelectorAll('#movie_player, #shorts-player, .html5-video-player, ytm-player');
-    const player = [...players].find(node => node.querySelector('video') && visible(node) && !node.closest('[hidden]'));
+    const player = [...players].find(node => {
+      const v = node.querySelector('video');
+      if (!v || v.closest('[hidden], [inert], ytd-reel-video-renderer[aria-hidden="true"]')) return false;
+      if (visible(node)) return true;
+      // A Chromium variant can position a full-size player outside a
+      // zero-height ancestor. Verify a hit on its visible playback surface.
+      const r = v.getBoundingClientRect();
+      const x = (Math.max(0,r.left)+Math.min(innerWidth,r.right))/2;
+      const y = (Math.max(0,r.top)+Math.min(innerHeight,r.bottom))/2;
+      return r.width > 0 && r.height > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom &&
+        getComputedStyle(v).visibility === 'visible' && node.contains(document.elementFromPoint(x,y));
+    });
     const video = player?.querySelector('video');
     if (!video || !Number.isFinite(video.currentTime) || player.matches('.ad-showing,.ad-interrupting')) return removeOverlay();
-    if (player.querySelector('.ytp-subtitles-button[aria-pressed="false"]')) return removeOverlay();
+    if (player.querySelector('.ytp-subtitles-button[aria-pressed="false"]')) {
+      ccStats.source = 'cc-off';
+      return removeOverlay();
+    }
     const now = video.currentTime;
-    const windowRows = track.rows.filter(row => row.end >= now && row.start <= now + 60);
+    const windowRows = track ? track.rows.filter(row => row.end >= now && row.start <= now + 60) : [];
+    ccStats.source = track ? 'timed' : source.confirmed ? 'waiting' : 'selecting';
+    if (!windowRows.some(row => row.start <= now && now < row.end) && selectedTrack?.confirmed) {
+      const fallback = playerCues(player, video, now);
+      if (fallback.length) {
+        ccStats.source = 'player-cc';
+        windowRows.unshift(...fallback);
+      }
+    }
+    ccStats.rows = windowRows.length;
     const missing = windowRows.filter(row => !cache.has(key('captions', row.value))).map(row => row.value);
     if (missing.length) void translate('captions', missing);
     const captions = windowRows.filter(row => row.start <= now && row.end > now);
@@ -712,6 +883,7 @@
     removeOverlay();
     overlay = resultBlock(combined);
     overlay.classList.add('tubelens-pc-caption');
+    ccStats.shown++;
     overlay.dataset.translation = combined;
     overlay.dataset.original = original;
     player.append(overlay);
@@ -893,17 +1065,26 @@
   }
 
   document.addEventListener('tubelens-pc-caption-ready', () => updateCapture(captureOn, true));
-  const matchesSelected = item => item.lang.toLowerCase() === selectedTrack.lang && item.auto === selectedTrack.auto;
+  function sameLanguage(a, b) {
+    if (!a || !b) return false;
+    if (a.toLowerCase() === b.toLowerCase()) return true;
+    // A regional track may be requested by its base code. Do not merge
+    // two explicit variants such as pt-PT and pt-BR, or Hans and Hant.
+    return (!a.includes('-') || !b.includes('-')) && !!language(a) && language(a) === language(b);
+  }
+  const matchesSelected = item => sameLanguage(item.lang, selectedTrack.lang) && item.auto === selectedTrack.auto;
   document.addEventListener('tubelens-pc-caption-selected', event => {
     if (!captureOn) return;
     try {
       const value = JSON.parse(event.detail);
       if (value.id !== page(new URL(location.href)).id || typeof value.lang !== 'string') return;
-      selectedTrack = {lang: value.lang.toLowerCase(), auto: value.auto === true};
-      if (track && !matchesSelected(track)) {
+      if (value.lang && !/^[a-z]{2,3}(?:-[a-z0-9]{1,8}){0,3}$/i.test(value.lang)) return;
+      selectedTrack = {lang: value.lang.toLowerCase(), auto: value.auto === true, confirmed: value.confirmed === true};
+      if (!track || !matchesSelected(track)) {
         track = null;
         removeOverlay();
       }
+      schedule();
       if (track || language(value.lang) === current.target) {
         queueMicrotask(() => document.dispatchEvent(new CustomEvent('tubelens-pc-caption-loaded')));
       }
@@ -939,10 +1120,10 @@
     if (JSON.stringify({...next, dual: current.dual, displayOrder: current.displayOrder}) === JSON.stringify(current)) {
       if (next.dual === current.dual && next.displayOrder === current.displayOrder) return;
       current = next;
-      for (const [source, {node, kind, anchor}] of mounted) {
+      for (const [source, entry] of mounted) {
         if (!source.isConnected) continue;
-        if (kind === 'chat') arrangeChat(source, node);
-        else arrangeResult(source, node, anchor);
+        if (entry.kind === 'chat') arrangeChat(source, entry.node);
+        else arrangeComment(source, entry);
       }
       for (const [source, entry] of manual) {
         if (source.isConnected && entry.result?.classList.contains('tubelens-pc-result')) arrangeManual(source, entry);
@@ -955,6 +1136,31 @@
     tick();
   };
   let settingsUpdated = false;
+  const updateNotes = globalThis.TubeLensUpdateNotes;
+  if (updateNotes && isTop && !page(new URL(location.href)).chat) {
+    let checkingNotes;
+    let showedNotes = false;
+    function checkNotes() {
+      if (checkingNotes || showedNotes || document.hidden || !document.body || document.fullscreenElement) return;
+      checkingNotes = extension.runtime.sendMessage({type: 'updateNotesClaim'}).then(result => {
+        if (result?.version !== updateNotes.version) return;
+        const notice = updateNotes.render(document, clientLanguage(videoLabels), {dismiss: () => notice.remove()});
+        notice.classList.add('tubelens-pc-update-toast');
+        document.body.append(notice);
+        showedNotes = true;
+      }).catch(() => {}).finally(() => { checkingNotes = undefined; });
+    }
+    document.addEventListener('DOMContentLoaded', checkNotes, {once: true});
+    document.addEventListener('visibilitychange', checkNotes);
+    document.addEventListener('fullscreenchange', checkNotes);
+    window.addEventListener('pageshow', checkNotes);
+    extension.storage.onChanged.addListener((changes, area) => {
+      if (area !== 'local' || changes.updateNotesState?.newValue?.pending !== updateNotes.version) return;
+      if (checkingNotes) void checkingNotes.then(checkNotes);
+      else checkNotes();
+    });
+    checkNotes();
+  }
   extension.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && Object.hasOwn(changes, 'settings')) {
       settingsUpdated = true;
@@ -976,14 +1182,16 @@
     for (const record of records) {
       const parent = record.target.nodeType === 1 ? record.target : record.target.parentElement;
       if (!parent || parent.closest('.tubelens-pc-result')) continue;
-      if (parent.closest(selector) || [...record.addedNodes].some(node => node.nodeType === 1 &&
+      if (parent.closest(selector) || (isTop && parent.closest(commentExpander)?.querySelector(selector)) ||
+          [...record.addedNodes].some(node => node.nodeType === 1 &&
           !node.matches('.tubelens-pc-result') && (node.matches(selector) || node.querySelector(selector)))) {
         scheduleRows();
         return;
       }
     }
   });
-  observeRows.observe(document, {subtree:true,childList:true,characterData:true});
+  observeRows.observe(document, {subtree:true,childList:true,characterData:true,attributes:true,
+    attributeFilter:['aria-expanded','expanded','is-expanded','collapsed','hidden']});
   setInterval(tick, 450);
   tick();
 })();

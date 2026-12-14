@@ -1,0 +1,18 @@
+<resources>
+    <string name="compat_custom">واجهة API مخصصة متوافقة مع OpenAI</string>
+    <string name="compat_base">عنوان URL الأساسي لواجهة HTTPS API</string>
+    <string name="compat_base_invalid">أدخل عنوان URL أساسيًا لواجهة HTTPS API، مثل https://example.com/v1. احذف بيانات الاعتماد ومَعلمات الاستعلام ومسار API النهائي.</string>
+    <string name="compat_destination">وجهة API: %1$s</string>
+    <string name="compat_endpoint_warning">سيُرسل مفتاح API والنص المراد ترجمته إلى هذا العنوان. استخدم نقطة نهاية موثوقة ولا تضع بيانات الاعتماد في العنوان.</string>
+    <string name="compat_model_edit">إدخال معرّف النموذج يدويًا</string>
+    <string name="compat_model_id">معرّف النموذج</string>
+    <string name="compat_model_invalid">أدخل معرّف النموذج كما يعرضه المزوّد بالضبط.</string>
+    <string name="compat_models_unavailable">تعذّر تحميل قائمة النماذج. أدخل معرّف النموذج يدويًا إذا كانت واجهة API هذه لا تعرض قائمة بالنماذج.</string>
+    <string name="compat_test">اختبار الاتصال والترجمة</string>
+    <string name="compat_test_wait">جارٍ اختبار الترجمة…</string>
+    <string name="compat_test_passed">أعاد النموذج ترجمة اختبارية صالحة.</string>
+    <string name="compat_test_failed">فشلت الترجمة الاختبارية. تحقّق من عنوان API والمفتاح ومعرّف النموذج وصلاحيات الحساب.</string>
+    <string name="compat_test_notice">إرسال جملة نموذجية واحدة إلى %1$s لترجمتها باستخدام %2$s. قد تُفرض رسوم على استخدام API.</string>
+    <string name="compat_use_chatgpt">التبديل إلى ChatGPT</string>
+    <string name="compat_use_saved">استخدام اتصال API المحفوظ</string>
+</resources>

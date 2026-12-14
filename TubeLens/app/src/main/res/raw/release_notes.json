@@ -1,141 +1,90 @@
 {
-  "tag": "android-v0.1.36",
+  "tag": "android-v0.1.37",
   "notes": {
     "ko": [
-      "설정을 네 탭으로 나눴습니다. 재생 옵션을 바꿔도 메뉴가 열린 채로 유지됩니다.",
-      "영상 화면을 길게 누르면 2배속으로 재생됩니다. 자막 버튼 옆 자물쇠로 터치를 잠글 수 있습니다.",
-      "취침 타이머를 설정하면 지정한 시간이 지난 뒤 재생이 멈춥니다.",
-      "자동 스크롤을 켜면 재생이 끝날 때 다음 쇼츠로 넘어갑니다.",
-      "설정에서 켜면 Android 홈 화면으로 이동해도 화면 속 화면(PIP)으로 계속 재생됩니다.",
-      "전체화면에서 두 손가락을 모으거나 벌려 영상 크기를 조절할 수 있습니다."
+      "DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq 또는 OpenAI 호환 HTTPS 서비스에 연결하세요.",
+      "모델 목록을 자동으로 불러오거나 모델 ID를 입력해 예문 번역을 테스트하세요. API 요금이 부과될 수 있습니다.",
+      "연결을 전환하면 자동 번역이 꺼집니다. 저장된 연결로 돌아갈 수 있습니다."
     ],
     "en": [
-      "Settings now has four tabs. The playback menu stays open when you change an option.",
-      "Hold the video for 2× speed. Tap the lock next to CC to prevent accidental touches.",
-      "Set a sleep timer to pause playback after a chosen duration.",
-      "Turn on auto-scroll to advance to the next Short when playback ends.",
-      "Enable picture-in-picture to keep watching when you go to the Android Home screen.",
-      "Pinch with two fingers to zoom in or out in full screen."
+      "Connect DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq or your own OpenAI-compatible HTTPS service.",
+      "Load models automatically or enter a model ID and test a sample translation. API charges may apply.",
+      "Switching turns off automatic translation. You can return to a saved connection."
     ],
     "ja": [
-      "設定を4つのタブに分けました。再生設定を変更してもメニューが開いたままになります。",
-      "動画を長押しすると2倍速で再生されます。字幕ボタンの隣の鍵でタッチ操作をロックできます。",
-      "スリープタイマーを設定すると、指定した時間が経過した時点で再生が一時停止します。",
-      "自動スクロールをオンにすると、再生終了時に次のショート動画に進みます。",
-      "ピクチャー イン ピクチャーを有効にすると、Android のホーム画面に戻っても視聴を続けられます。",
-      "全画面では2本指のピンチ操作で動画を拡大・縮小できます。"
+      "DeepSeek、Qwen、Kimi、GLM、MiniMax、Groq、または任意のOpenAI互換HTTPSサービスに接続できます。",
+      "モデル一覧を自動取得するか、モデルIDを入力して例文の翻訳をテストできます。API料金が発生する場合があります。",
+      "接続を切り替えると自動翻訳がオフになります。保存した接続に戻すことができます。"
     ],
     "zh-Hans": [
-      "设置分为四个标签页。更改播放选项后，菜单会保持打开。",
-      "长按视频可用 2 倍速播放。点按字幕按钮旁的锁可防止误触。",
-      "设置睡眠定时器，时间一到就暂停播放。",
-      "开启自动滚动后，播放结束时会自动切换到下一条 Shorts。",
-      "启用画中画后，返回 Android 主屏幕也能继续观看。",
-      "在全屏模式下，用双指开合可缩放视频。"
+      "连接 DeepSeek、Qwen、Kimi、GLM、MiniMax、Groq 或自己的 OpenAI 兼容 HTTPS 服务。",
+      "自动加载模型列表，或输入模型 ID 测试例句翻译。可能产生 API 费用。",
+      "切换连接会关闭自动翻译。你可以切回已保存的连接。"
     ],
     "zh-Hant": [
-      "設定分成四個分頁。變更播放選項後，選單會保持開啟。",
-      "長按影片即可以 2 倍速播放。輕觸字幕按鈕旁的鎖頭可防止誤觸。",
-      "設定睡眠計時器，時間一到就會暫停播放。",
-      "開啟自動捲動後，播放結束時會自動切換到下一部 Shorts 影片。",
-      "啟用子母畫面後，返回 Android 主畫面也能繼續觀看。",
-      "在全螢幕模式下，兩指開合即可縮放影片。"
+      "連接 DeepSeek、Qwen、Kimi、GLM、MiniMax、Groq 或自己的 OpenAI 相容 HTTPS 服務。",
+      "自動載入模型清單，或輸入模型 ID 測試例句翻譯。可能產生 API 費用。",
+      "切換連線會關閉自動翻譯。你可以切回已儲存的連線。"
     ],
     "es": [
-      "Los ajustes se organizan en cuatro pestañas. El menú de reproducción sigue abierto al cambiar una opción.",
-      "Mantén pulsado el vídeo para reproducirlo a 2×. Toca el candado junto a CC para bloquear los controles.",
-      "Configura el temporizador de apagado para pausar la reproducción cuando se cumpla el tiempo elegido.",
-      "Activa el desplazamiento automático para pasar al siguiente Short cuando termine la reproducción.",
-      "Activa el modo Imagen en imagen para seguir viendo el video al volver a la pantalla de inicio de Android.",
-      "Junta o separa dos dedos para ajustar el zoom en pantalla completa."
+      "Conecta DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq o tu propio servicio HTTPS compatible con OpenAI.",
+      "Carga los modelos automáticamente o introduce un ID de modelo y prueba la traducción de una frase. Podrían aplicarse cargos por el uso de la API.",
+      "Al cambiar de conexión, se desactiva la traducción automática. Puedes volver a una conexión guardada."
     ],
     "pt": [
-      "As configurações agora têm quatro abas. O menu de reprodução continua aberto ao mudar uma opção.",
-      "Mantenha o vídeo pressionado para assistir a 2×. Toque no cadeado ao lado de CC para bloquear os controles.",
-      "Configure um timer para dormir e pausar a reprodução após o tempo escolhido.",
-      "Ative a rolagem automática para ir ao próximo Short no fim da reprodução.",
-      "Ative o picture-in-picture para continuar assistindo ao voltar à tela inicial do Android.",
-      "Use o gesto de pinça com dois dedos para ajustar o zoom em tela cheia."
+      "Conecte o DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq ou seu próprio serviço HTTPS compatível com a OpenAI.",
+      "Carregue os modelos automaticamente ou insira o ID do modelo e teste a tradução de uma frase. O uso da API pode gerar cobranças.",
+      "Ao trocar de conexão, a tradução automática é desativada. Você pode voltar a uma conexão salva."
     ],
     "de": [
-      "Die Einstellungen haben jetzt vier Tabs. Das Wiedergabemenü bleibt bei Änderungen geöffnet.",
-      "Halte das Video für doppelte Geschwindigkeit gedrückt. Tippe auf das Schloss neben CC, um Berührungen zu sperren.",
-      "Mit dem Sleep-Timer pausiert die Wiedergabe nach der gewählten Zeit.",
-      "Aktiviere automatisches Scrollen, um am Ende der Wiedergabe zum nächsten Short zu wechseln.",
-      "Aktiviere Bild-in-Bild, um auf dem Android-Startbildschirm weiterzuschauen.",
-      "Passe im Vollbild den Zoom mit zwei Fingern an."
+      "Verbinde DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq oder einen eigenen OpenAI-kompatiblen HTTPS-Dienst.",
+      "Lade Modelle automatisch oder gib eine Modell-ID ein und teste eine Beispielübersetzung. Dabei können API-Kosten anfallen.",
+      "Beim Wechsel der Verbindung wird die automatische Übersetzung ausgeschaltet. Du kannst zu einer gespeicherten Verbindung zurückkehren."
     ],
     "fr": [
-      "Les réglages sont répartis sur quatre onglets. Le menu de lecture reste ouvert quand vous modifiez une option.",
-      "Maintenez le doigt sur la vidéo pour la lire à 2×. Touchez le cadenas à côté de CC pour verrouiller les commandes.",
-      "Réglez le minuteur de mise en veille pour mettre la lecture en pause après la durée choisie.",
-      "Activez le défilement automatique pour passer au Short suivant à la fin de la lecture.",
-      "Activez le mode Picture-in-picture pour continuer à regarder la vidéo sur l’écran d’accueil Android.",
-      "Pincez ou écartez deux doigts pour ajuster le zoom en plein écran."
+      "Connectez DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq ou votre propre service HTTPS compatible avec OpenAI.",
+      "Chargez automatiquement les modèles ou saisissez un identifiant de modèle pour tester la traduction d’une phrase. Des frais d’utilisation de l’API peuvent s’appliquer.",
+      "Le changement de connexion désactive la traduction automatique. Vous pouvez rétablir une connexion enregistrée."
     ],
     "ru": [
-      "Настройки разделены на четыре вкладки. Меню воспроизведения остаётся открытым при изменении параметров.",
-      "Удерживайте палец на видео для скорости 2×. Нажмите на замок рядом с кнопкой субтитров, чтобы заблокировать касания.",
-      "Таймер сна приостанавливает воспроизведение через заданное время.",
-      "Включите автопрокрутку, чтобы переходить к следующему ролику Shorts по окончании воспроизведения.",
-      "Включите режим «Картинка в картинке», чтобы продолжить просмотр на главном экране Android.",
-      "В полноэкранном режиме сводите или разводите два пальца, чтобы изменить масштаб."
+      "Подключите DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq или свой HTTPS-сервис, совместимый с OpenAI.",
+      "Загрузите модели автоматически или укажите ID модели и проверьте перевод примера. За использование API может взиматься плата.",
+      "При смене подключения автоматический перевод отключается. Можно вернуться к сохранённому подключению."
     ],
     "it": [
-      "Le impostazioni sono divise in quattro schede. Il menu di riproduzione resta aperto quando cambi un’opzione.",
-      "Tieni premuto sul video per riprodurlo a 2×. Tocca il lucchetto accanto a CC per bloccare i comandi.",
-      "Imposta un timer di spegnimento per mettere in pausa la riproduzione dopo il tempo scelto.",
-      "Attiva lo scorrimento automatico per passare allo Short successivo quando termina la riproduzione.",
-      "Attiva il picture-in-picture per continuare a guardare il video nella schermata Home di Android.",
-      "Avvicina o allontana due dita per regolare lo zoom a schermo intero."
+      "Connetti DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq o il tuo servizio HTTPS compatibile con OpenAI.",
+      "Carica i modelli automaticamente oppure inserisci l’ID di un modello e prova a tradurre una frase di esempio. Potrebbero essere addebitati costi per l’API.",
+      "Quando cambi connessione, la traduzione automatica si disattiva. Puoi tornare a una connessione salvata."
     ],
     "tr": [
-      "Ayarlar dört sekmeye ayrıldı. Bir seçeneği değiştirdiğinizde oynatma menüsü açık kalır.",
-      "2× hız için videoya basılı tutun. Dokunmayı kilitlemek için altyazı düğmesinin yanındaki kilide dokunun.",
-      "Uyku zamanlayıcısı, seçtiğiniz süre dolunca oynatmayı duraklatır.",
-      "Oynatma bitince sonraki Shorts videosuna geçmek için otomatik kaydırmayı açın.",
-      "Android ana ekranına döndüğünüzde izlemeye devam etmek için resim içinde resim modunu açın.",
-      "Tam ekranda iki parmağınızı açıp kapatarak yakınlaştırma düzeyini ayarlayın."
+      "DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq veya kendi OpenAI uyumlu HTTPS hizmetinizi bağlayın.",
+      "Modelleri otomatik yükleyin veya model kimliğini girip örnek bir çeviriyi deneyin. API ücreti alınabilir.",
+      "Bağlantıyı değiştirince otomatik çeviri kapanır. Kayıtlı bir bağlantıya dönebilirsiniz."
     ],
     "ar": [
-      "توزعت الإعدادات على أربع علامات تبويب. تظل قائمة التشغيل مفتوحة عند تغيير أحد الخيارات.",
-      "اضغط مطولًا على الفيديو لمضاعفة السرعة. اضغط على القفل بجوار زر الترجمة لمنع اللمسات العرضية.",
-      "اضبط مؤقّت النوم لإيقاف التشغيل مؤقتًا بعد المدة التي تختارها.",
-      "فعّل التمرير التلقائي للانتقال إلى فيديو Shorts التالي عند انتهاء التشغيل.",
-      "فعّل وضع صورة داخل صورة لمواصلة المشاهدة عند الانتقال إلى شاشة Android الرئيسية.",
-      "قرّب إصبعين أو باعد بينهما لتغيير مستوى التكبير في وضع ملء الشاشة."
+      "اربط DeepSeek أو Qwen أو Kimi أو GLM أو MiniMax أو Groq أو خدمة HTTPS خاصة بك ومتوافقة مع OpenAI.",
+      "حمّل النماذج تلقائيًا أو أدخل معرّف نموذج واختبر ترجمة جملة نموذجية. قد تُفرض رسوم على استخدام API.",
+      "يؤدي تبديل الاتصال إلى إيقاف الترجمة التلقائية. يمكنك الرجوع إلى اتصال محفوظ."
     ],
     "vi": [
-      "Phần cài đặt có bốn thẻ. Trình đơn phát vẫn mở khi bạn thay đổi một tùy chọn.",
-      "Nhấn giữ video để phát ở tốc độ 2×. Nhấn vào ổ khóa bên cạnh nút phụ đề để khóa thao tác chạm.",
-      "Đặt hẹn giờ ngủ để tạm dừng phát sau khoảng thời gian đã chọn.",
-      "Bật tự động cuộn để chuyển sang video Shorts tiếp theo khi phát xong.",
-      "Bật chế độ hình trong hình để tiếp tục xem khi trở về màn hình chính Android.",
-      "Chụm hoặc tách hai ngón tay để thu phóng video ở chế độ toàn màn hình."
+      "Kết nối DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq hoặc dịch vụ HTTPS tương thích với OpenAI của bạn.",
+      "Tự động tải mô hình hoặc nhập mã mô hình và thử dịch một câu mẫu. Có thể phát sinh phí API.",
+      "Việc đổi kết nối sẽ tắt dịch tự động. Bạn có thể quay lại một kết nối đã lưu."
     ],
     "id": [
-      "Setelan kini terbagi dalam empat tab. Menu pemutaran tetap terbuka saat Anda mengubah opsi.",
-      "Tekan lama video untuk memutar dengan kecepatan 2×. Ketuk gembok di samping CC untuk mengunci sentuhan.",
-      "Setel timer tidur untuk menjeda pemutaran setelah durasi yang dipilih.",
-      "Aktifkan gulir otomatis untuk beralih ke Short berikutnya setelah video selesai diputar.",
-      "Aktifkan picture-in-picture agar dapat terus menonton saat kembali ke layar utama Android.",
-      "Cubit atau rentangkan dua jari untuk menyesuaikan zoom dalam mode layar penuh."
+      "Hubungkan DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq, atau layanan HTTPS Anda sendiri yang kompatibel dengan OpenAI.",
+      "Muat model secara otomatis atau masukkan ID model dan uji terjemahan sebuah contoh kalimat. Biaya API mungkin berlaku.",
+      "Mengganti koneksi akan menonaktifkan terjemahan otomatis. Anda dapat kembali ke koneksi yang tersimpan."
     ],
     "hi": [
-      "सेटिंग अब चार टैब में बँटी हैं। विकल्प बदलने पर भी प्लेबैक मेन्यू खुला रहता है।",
-      "2× गति के लिए वीडियो को दबाकर रखें। टच लॉक करने के लिए CC के पास बने ताले पर टैप करें।",
-      "चुनी हुई अवधि के बाद वीडियो रोकने के लिए स्लीप टाइमर लगाएँ।",
-      "वीडियो खत्म होने पर अगले Short पर जाने के लिए अपने आप स्क्रोल करना चालू करें।",
-      "Android की होम स्क्रीन पर भी वीडियो देखने के लिए पिक्चर-इन-पिक्चर चालू करें।",
-      "फ़ुल स्क्रीन में ज़ूम बदलने के लिए दो उंगलियों को पास लाएँ या फैलाएँ।"
+      "DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq या अपनी OpenAI-संगत HTTPS सेवा को कनेक्ट करें।",
+      "मॉडल अपने आप लोड करें या मॉडल आईडी डालकर किसी उदाहरण का अनुवाद जाँचें। API शुल्क लग सकता है।",
+      "कनेक्शन बदलने पर अपने आप होने वाला अनुवाद बंद हो जाता है। आप सहेजे गए कनेक्शन पर लौट सकते हैं।"
     ],
     "th": [
-      "แบ่งการตั้งค่าออกเป็น 4 แท็บ เมนูการเล่นจะยังเปิดอยู่เมื่อเปลี่ยนตัวเลือก",
-      "แตะวิดีโอค้างไว้เพื่อเล่นที่ความเร็ว 2 เท่า แตะรูปแม่กุญแจข้างปุ่มคำบรรยายเพื่อล็อกการสัมผัส",
-      "ตั้งเวลาปิดเพื่อหยุดเล่นชั่วคราวเมื่อครบเวลาที่เลือก",
-      "เปิดการเลื่อนอัตโนมัติเพื่อไปยัง Short ถัดไปเมื่อเล่นจบ",
-      "เปิดการแสดงภาพซ้อนภาพเพื่อดูวิดีโอต่อเมื่อกลับไปที่หน้าจอหลักของ Android",
-      "จีบหรือกางสองนิ้วเพื่อปรับการซูมในโหมดเต็มหน้าจอ"
+      "เชื่อมต่อ DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq หรือบริการ HTTPS ของคุณที่เข้ากันได้กับ OpenAI",
+      "โหลดโมเดลโดยอัตโนมัติ หรือป้อนรหัสโมเดลแล้วทดสอบแปลประโยคตัวอย่าง อาจมีค่าบริการ API",
+      "เมื่อเปลี่ยนการเชื่อมต่อ การแปลอัตโนมัติจะปิดลง คุณสามารถกลับไปใช้การเชื่อมต่อที่บันทึกไว้ได้"
     ]
   }
 }

@@ -9,6 +9,7 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -27,7 +28,7 @@ public class LensApplication extends Application {
     LocalTranslator local;
     volatile Runnable observer;
     volatile String status="",lastError="";
-    volatile boolean loading,quota;
+    volatile boolean loading,quota,testing;
     volatile List<ModelGateway.Model> models=List.of();
     private final AtomicInteger catalogVersion=new AtomicInteger();
     private volatile long loadedAt;
@@ -68,7 +69,11 @@ public class LensApplication extends Application {
         }else error("ChatGPT 요금제 사용 권한이 필요합니다. 다시 로그인해 권한을 확인하세요.");
     }
     ApiProvider provider() {
-        try { return credentials.apiProvider(); }
+        ApiEndpoint endpoint = endpoint();
+        return endpoint == null ? null : endpoint.provider();
+    }
+    ApiEndpoint endpoint() {
+        try { return credentials.apiEndpoint(); }
         catch (Exception e) { return null; }
     }
     boolean keyMode(){return provider()!=null;}
@@ -88,16 +93,16 @@ public class LensApplication extends Application {
         }finally{switchingConnection=false;changed();}
         return true;
     }
-    boolean hasConsent(ApiProvider expected) {
+    boolean hasEndpointConsent(ApiEndpoint expected) {
         if (localMode() || switchingConnection) return false;
         try {
-            return credentials.apiProvider() == expected && TranslationConsent.accepted(prefs, expected);
+            return Objects.equals(credentials.apiEndpoint(), expected) && TranslationConsent.accepted(prefs, expected);
         } catch (Exception e) { return false; }
     }
-    boolean chatGptConsent(){return hasConsent(null);}
-    boolean hasConsent(){return hasConsent(provider());}
+    boolean chatGptConsent(){return hasEndpointConsent(null);}
+    boolean hasConsent(){return hasEndpointConsent(endpoint());}
 
-    void changeConnection(ApiProvider provider, String key) throws Exception {
+    void changeConnection(ApiEndpoint endpoint, String key, boolean erase) throws Exception {
         switchingConnection = true;
         try {
             auth.cancel();
@@ -106,8 +111,8 @@ public class LensApplication extends Application {
             translator.resetConnection();
             lastError = status = "";
             if (!cleared) throw new java.io.IOException("Could not save translation settings");
-            if (provider != null || credentials.apiProvider() != null) credentials.setApiKey(provider, key);
-            if (key != null) TranslationConsent.setAccepted(prefs, provider);
+            if (endpoint != null || credentials.apiEndpoint() != null) credentials.setApiConnection(endpoint, key, erase);
+            if (endpoint != null) TranslationConsent.setAccepted(prefs, endpoint);
         } finally {
             switchingConnection = false;
             changed();
@@ -115,11 +120,13 @@ public class LensApplication extends Application {
     }
 
     void refreshModels(boolean force){
-        ApiProvider provider = provider();
-        if(!hasConsent(provider)||auth.signingOut())return;
+        ApiEndpoint endpoint = endpoint();
+        ApiProvider provider = endpoint == null ? null : endpoint.provider();
+        boolean compatible = provider != null && provider.compatible;
+        if(!hasEndpointConsent(endpoint)||auth.signingOut())return;
         if(loading||(!force&&!models.isEmpty()&&SystemClock.elapsedRealtime()-loadedAt<300000))return;
         int generation=catalogVersion.incrementAndGet();
-        BooleanSupplier valid=()->generation==catalogVersion.get()&&hasConsent(provider)&&!auth.signingOut();
+        BooleanSupplier valid=()->generation==catalogVersion.get()&&hasEndpointConsent(endpoint)&&!auth.signingOut();
         loading=true;changed();
         io.execute(()->{
             try{
@@ -130,18 +137,53 @@ public class LensApplication extends Application {
                     if(!valid.getAsBoolean())return;
                     models=new ArrayList<>(catalog);
                     loadedAt=SystemClock.elapsedRealtime();
-                    if(catalog.isEmpty()){stop();error(getString(R.string.dist_no_models));}
+                    if(compatible){
+                        if(catalog.isEmpty())message(getString(R.string.compat_models_unavailable));
+                        else if(status.equals(getString(R.string.compat_models_unavailable)))message("");
+                    }else if(catalog.isEmpty()){stop();error(getString(R.string.dist_no_models));}
                     else if(!prefs.model().isEmpty()&&!hasModel(prefs.model())){
                         stop();prefs.putText("model","");error(getString(R.string.lens_choose_model));
                     }else{lastError="";quota=false;changed();}
                 });
-            }catch(Exception e){main.post(()->{if(valid.getAsBoolean())failure(e);});}
+            }catch(Exception e){main.post(()->{
+                if(!valid.getAsBoolean())return;
+                if(compatible)message(getString(e instanceof Net.ApiException apiError && apiError.status==401
+                    ?R.string.lens_api_auth_failed:R.string.compat_models_unavailable));
+                else failure(e);
+            });}
             finally{main.post(()->{if(generation==catalogVersion.get()){loading=false;changed();}});}
         });
     }
     boolean hasModel(String slug){
+        ApiProvider provider = provider();
+        if(provider!=null&&provider.compatible&&prefs.model().equals(slug)&&provider.acceptsModel(slug))return true;
         for(ModelGateway.Model m:models)if(m.slug().equals(slug))return true;
         return false;
+    }
+    void testTranslation(ApiEndpoint endpoint){
+        if(testing||endpoint==null||!endpoint.provider().compatible||!hasEndpointConsent(endpoint)||auth.signingOut())return;
+        String model=prefs.model(),target=prefs.target(),style=prefs.style();
+        if(!endpoint.provider().acceptsModel(model))return;
+        int generation=revision.get();
+        BooleanSupplier valid=()->generation==revision.get()&&hasEndpointConsent(endpoint)&&!auth.signingOut();
+        testing=true;
+        lastError="";
+        message(getString(R.string.compat_test_wait));
+        io.execute(()->{
+            boolean success;
+            try {
+                if(!valid.getAsBoolean())return;
+                translator.test(endpoint.provider(),model,target,style,valid);
+                success=true;
+            } catch(Exception e){success=false;}
+            boolean passed=success;
+            main.post(()->{
+                if(!valid.getAsBoolean())return;
+                testing=false;
+                if(passed)message(getString(R.string.compat_test_passed));
+                else error(getString(R.string.compat_test_failed));
+            });
+        });
     }
     void resetTranslations(){
         catalogVersion.incrementAndGet();loading=false;models=List.of();quota=false;
@@ -149,6 +191,8 @@ public class LensApplication extends Application {
     }
     void invalidate(boolean clear){
         revision.incrementAndGet();
+        if(testing&&status.equals(getString(R.string.compat_test_wait)))status="";
+        testing=false;
         translator.cancel(clear);changed();
     }
     void stop(){

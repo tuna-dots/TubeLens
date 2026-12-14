@@ -1,0 +1,18 @@
+<resources>
+    <string name="compat_custom">사용자 지정 OpenAI 호환 API</string>
+    <string name="compat_base">HTTPS API 기본 URL</string>
+    <string name="compat_base_invalid">https://example.com/v1 같은 HTTPS API 기본 URL을 입력해 주세요. 인증 정보, 쿼리 매개변수, 마지막 API 경로는 빼 주세요.</string>
+    <string name="compat_destination">API 전송 대상: %1$s</string>
+    <string name="compat_endpoint_warning">이 URL로 API 키와 번역할 텍스트를 보냅니다. 신뢰하는 주소를 사용하고 URL에 인증 정보를 넣지 마세요.</string>
+    <string name="compat_model_edit">모델 ID 직접 입력</string>
+    <string name="compat_model_id">모델 ID</string>
+    <string name="compat_model_invalid">공급자가 안내한 모델 ID를 그대로 입력해 주세요.</string>
+    <string name="compat_models_unavailable">모델 목록을 불러오지 못했습니다. 이 API가 목록을 제공하지 않으면 모델 ID를 직접 입력해 주세요.</string>
+    <string name="compat_test">연결 및 번역 테스트</string>
+    <string name="compat_test_wait">번역 테스트 중…</string>
+    <string name="compat_test_passed">모델에서 유효한 테스트 번역을 받았습니다.</string>
+    <string name="compat_test_failed">번역 테스트에 실패했습니다. API 주소, 키, 모델 ID, 계정 권한을 확인해 주세요.</string>
+    <string name="compat_test_notice">예문 한 문장을 %1$s에 보내 %2$s 모델로 번역합니다. API 사용 요금이 부과될 수 있습니다.</string>
+    <string name="compat_use_chatgpt">ChatGPT로 전환</string>
+    <string name="compat_use_saved">저장된 API 연결 사용</string>
+</resources>

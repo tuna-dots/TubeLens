@@ -1,0 +1,18 @@
+<resources>
+    <string name="compat_custom">API tùy chỉnh tương thích với OpenAI</string>
+    <string name="compat_base">URL cơ sở HTTPS của API</string>
+    <string name="compat_base_invalid">Nhập URL cơ sở HTTPS như https://example.com/v1. Bỏ thông tin xác thực, tham số truy vấn và đường dẫn API cuối cùng.</string>
+    <string name="compat_destination">Đích gửi API: %1$s</string>
+    <string name="compat_endpoint_warning">Khóa API và văn bản cần dịch sẽ được gửi đến URL này. Hãy dùng điểm cuối đáng tin cậy và không đưa thông tin xác thực vào URL.</string>
+    <string name="compat_model_edit">Nhập mã mô hình theo cách thủ công</string>
+    <string name="compat_model_id">Mã mô hình</string>
+    <string name="compat_model_invalid">Nhập mã mô hình đúng như nhà cung cấp hiển thị.</string>
+    <string name="compat_models_unavailable">Không thể tải danh sách mô hình. Hãy nhập mã mô hình nếu API này không cung cấp danh sách.</string>
+    <string name="compat_test">Kiểm tra kết nối và bản dịch</string>
+    <string name="compat_test_wait">Đang thử dịch…</string>
+    <string name="compat_test_passed">Mô hình đã trả về bản dịch thử hợp lệ.</string>
+    <string name="compat_test_failed">Không thể dịch thử. Hãy kiểm tra URL API, khóa, mã mô hình và quyền truy cập của tài khoản.</string>
+    <string name="compat_test_notice">Gửi một câu mẫu đến %1$s để dịch bằng %2$s. Có thể phát sinh phí sử dụng API.</string>
+    <string name="compat_use_chatgpt">Chuyển sang ChatGPT</string>
+    <string name="compat_use_saved">Dùng kết nối API đã lưu</string>
+</resources>

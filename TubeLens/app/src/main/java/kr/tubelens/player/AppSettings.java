@@ -30,6 +30,7 @@ final class AppSettings extends Dialog {
     private TextView account,description,status,stats;
     private TextView wifiValue,mobileValue;
     private Button connect,resumeConsent,other,cancel,retry,usage,models,chooseModel,toggle,target,displayOrder,style,rpm,effort;
+    private Button manualModel,testModel;
     private enum Tab {
         PLAYBACK(R.string.lens_tab_playback), CONNECTION(R.string.dist_connection),
         TRANSLATION(R.string.lens_translation), ABOUT(R.string.lens_about);
@@ -340,6 +341,8 @@ final class AppSettings extends Dialog {
         });
         chooseModel=button(identity,text(R.string.lens_choose_model),false,this::pickModel);
         models=button(identity,text(R.string.lens_refresh_models),false,()->app.refreshModels(true));
+        manualModel=button(identity,text(R.string.compat_model_edit),false,this::editModel);
+        testModel=button(identity,text(R.string.compat_test),false,this::testModel);
         usage=button(identity,text(R.string.lens_manage_usage),false,this::manage);
         status=label(identity,"",14,muted);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         stats=label(identity,"",13,muted);
@@ -541,23 +544,25 @@ final class AppSettings extends Dialog {
                 .setPositiveButton(R.string.lens_close,null).show();
             return;
         }
-        ApiProvider provider = app.provider();
+        ApiEndpoint endpoint = app.endpoint();
+        ApiProvider provider = endpoint==null?null:endpoint.provider();
         String disclosure = provider == null
             ? text(R.string.lens_disclosure_content)+"\n\n"+text(R.string.lens_privacy_details)
-            : DistributionSettings.disclosure(this,provider)+"\n\n"+text(R.string.dist_api_privacy);
+            : DistributionSettings.disclosure(this,endpoint)+"\n\n"+text(R.string.dist_api_privacy);
         String policy = provider == null ? (prefs.uiLanguage().equals("ko")
             ? "https://openai.com/ko-KR/policies/kr-privacy-policy/" : "https://openai.com/policies/privacy-policy/")
             : provider.privacyUrl;
         AlertDialog.Builder details=dialog().setTitle(text(R.string.lens_privacy_title))
-            .setMessage(disclosure).setPositiveButton(text(R.string.lens_close),null)
-            .setNeutralButton(text(provider==null?R.string.lens_openai_policy:R.string.dist_api_policy),(d,i)->openWeb(policy));
-        if(app.hasConsent(provider))details.setNegativeButton(text(R.string.lens_withdraw),(d,i)->{
-            if(app.provider()==provider)withdrawConsent();
+            .setMessage(disclosure).setPositiveButton(text(R.string.lens_close),null);
+        if(!policy.isEmpty())details.setNeutralButton(text(provider==null?R.string.lens_openai_policy:R.string.dist_api_policy),
+            (d,i)->openWeb(policy));
+        if(app.hasEndpointConsent(endpoint))details.setNegativeButton(text(R.string.lens_withdraw),(d,i)->{
+            if(java.util.Objects.equals(endpoint,app.endpoint()))withdrawConsent();
         });
         details.show();
     }
     private void withdrawConsent(){
-        if(DistributionSettings.change(this,null,null))app.message(text(R.string.lens_withdrawn));
+        if(DistributionSettings.change(this,null,null,true))app.message(text(R.string.lens_withdrawn));
         update();
     }
     private void serviceNotice(){
@@ -606,18 +611,53 @@ final class AppSettings extends Dialog {
     private String label(JSONObject a){String email=a.optString("email");return email.isEmpty()?a.optString("label",text(R.string.lens_linked_account)):email;}
     private void pickModel(){
         List<ModelGateway.Model> choices=app.models;
-        ApiProvider provider=app.provider();
-        if(choices.isEmpty()){app.refreshModels(true);return;}
+        ApiEndpoint endpoint=app.endpoint();
+        if(choices.isEmpty()){
+            if(endpoint!=null&&endpoint.provider().compatible)editModel();
+            else app.refreshModels(true);
+            return;
+        }
         String[] items=new String[choices.size()];int selected=-1;
         for(int i=0;i<items.length;i++){
             ModelGateway.Model m=choices.get(i);items[i]=m.label();
             if(m.slug().equals(prefs.model()))selected=i;
         }
         choose(text(app.keyMode()?R.string.lens_choose_model:R.string.lens_chatgpt_models),items,selected,i->{
-            if(provider!=app.provider()||choices!=app.models||!app.hasConsent(provider))return;
-            prefs.putText("model",choices.get(i).slug());prefs.putText("reasoning","default");
-            app.lastError="";app.invalidate(true);app.message(prefs.enabled()?text(R.string.lens_translating):text(R.string.lens_model_selected));
+            if(choices!=app.models||!app.hasEndpointConsent(endpoint))return;
+            selectModel(choices.get(i).slug());
         });
+    }
+    private void selectModel(String model){
+        prefs.putText("model",model);prefs.putText("reasoning","default");
+        app.lastError="";app.invalidate(true);
+        app.message(text(prefs.enabled()?R.string.lens_translating:R.string.lens_model_selected));
+    }
+    private void editModel(){
+        ApiEndpoint endpoint=app.endpoint();
+        if(endpoint==null||!endpoint.provider().compatible||!app.hasEndpointConsent(endpoint))return;
+        android.widget.EditText input=new android.widget.EditText(host);
+        input.setSingleLine(true);
+        input.setHint(R.string.compat_model_id);
+        input.setText(prefs.model());
+        AlertDialog editor=dialog().setTitle(R.string.compat_model_edit).setView(input)
+            .setNegativeButton(R.string.lens_cancel,null).setPositiveButton(R.string.lens_done,null).show();
+        editor.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            if(!app.hasEndpointConsent(endpoint)){editor.dismiss();return;}
+            String model=input.getText().toString().trim();
+            if(!endpoint.provider().acceptsModel(model)){input.setError(text(R.string.compat_model_invalid));return;}
+            editor.dismiss();
+            selectModel(model);
+        });
+    }
+    private void testModel(){
+        ApiEndpoint endpoint=app.endpoint();
+        String model=prefs.model();
+        if(endpoint==null||!endpoint.provider().compatible||!app.hasEndpointConsent(endpoint)
+            ||!endpoint.provider().acceptsModel(model))return;
+        dialog().setTitle(R.string.compat_test).setMessage(text(R.string.compat_test_notice,endpoint.base(),model))
+            .setNegativeButton(R.string.lens_cancel,null).setPositiveButton(R.string.compat_test,(d,i)->{
+                if(model.equals(prefs.model()))app.testTranslation(endpoint);
+            }).show();
     }
     private void toggle(){
         if(prefs.enabled()){app.stop();app.message(text(R.string.lens_automatic_stopped));return;}
@@ -639,10 +679,11 @@ final class AppSettings extends Dialog {
         JSONObject a=null;boolean saved=false;
         try{a=app.credentials.active();saved=app.credentials.accounts().length()>0;}
         catch(Exception e){status.setText(text(R.string.lens_credentials_unavailable));}
-        ApiProvider provider=app.provider();
-        boolean consent=!signingOut&&app.hasConsent(provider),keyMode=provider!=null;
+        ApiEndpoint endpoint=app.endpoint();
+        ApiProvider provider=endpoint==null?null:endpoint.provider();
+        boolean consent=!signingOut&&app.hasEndpointConsent(endpoint),keyMode=endpoint!=null;
         boolean linked=a!=null&&a.has("access_token"),ready=consent&&LensApplication.usable(a);
-        String uid=consent&&keyMode?provider.name():consent&&linked?a.optString("id"):"";
+        String uid=consent&&keyMode?endpoint.scope():consent&&linked?a.optString("id"):"";
         if(!uid.equals(activeId)){activeId=uid;if(ready||(consent&&keyMode))app.refreshModels(false);}
         account.setText(pending?text(R.string.lens_signing_in):linked?label(a):text(R.string.lens_translate_chatgpt));
         String privacy=text(R.string.lens_privacy_summary);
@@ -657,6 +698,11 @@ final class AppSettings extends Dialog {
         show(chooseModel,ready&&!pending);show(models,ready&&!pending);
         models.setEnabled(!app.loading);models.setText(app.loading?text(R.string.lens_loading_models):text(R.string.lens_refresh_models));
         String current=prefs.model();
+        boolean compatible=consent&&keyMode&&provider.compatible;
+        show(manualModel,compatible&&!pending);
+        show(testModel,compatible&&!pending);
+        testModel.setText(text(app.testing?R.string.compat_test_wait:R.string.compat_test));
+        testModel.setEnabled(compatible&&!app.testing&&provider.acceptsModel(current));
         for(ModelGateway.Model m:app.models)if(m.slug().equals(current)){current=m.label();break;}
         chooseModel.setText(current.isEmpty()?text(R.string.lens_choose_model):text(R.string.lens_model_title,current));
         toggle.setText(prefs.enabled()?text(R.string.lens_automatic_off):text(R.string.lens_automatic_on));
@@ -679,11 +725,13 @@ final class AppSettings extends Dialog {
         show(effort,ready&&LanguageRules.efforts(prefs.model()).length>1);
         effort.setText(text(R.string.lens_effort_title,effortName(prefs.reasoning())));
         if(keyMode){
-            account.setText(provider.label);description.setText(DistributionSettings.cost(this,provider));
+            account.setText(DistributionSettings.label(this,provider));
+            description.setText(text(R.string.compat_destination,endpoint.base())+"\n"+DistributionSettings.cost(this,provider));
             for(View view:new View[]{connect,other,cancel,retry,usage})show(view,false);
-            resumeConsent.setOnClickListener(v->DistributionSettings.resume(this,provider));
+            resumeConsent.setOnClickListener(v->DistributionSettings.resume(this,endpoint));
             show(resumeConsent,!consent&&!pending&&!signingOut);
-            show(chooseModel,consent&&!pending);show(models,consent&&!pending);
+            show(chooseModel,consent&&!pending&&(!compatible||!app.models.isEmpty()||!current.isEmpty()));
+            show(models,consent&&!pending);
             show(stats,consent&&app.translator.calls.get()>0);
             show(effort,provider==ApiProvider.OPENAI&&consent&&LanguageRules.efforts(prefs.model()).length>1);
         }

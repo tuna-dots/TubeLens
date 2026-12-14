@@ -5,13 +5,28 @@
 <header><img src="icons/96.png" width="44" height="44" alt=""><h1>TubeLens</h1><small id="version"></small></header>
 <div role="status" id="status"></div>
 <section><h2 id="providerLabel" data-key="provider"></h2>
-<select id="provider" aria-labelledby="providerLabel" aria-describedby="switchHint" disabled><option value="chatgpt">ChatGPT</option><option value="local" data-key="localProvider"></option><option value="api">OpenAI API</option><option value="anthropic">Anthropic Claude API</option><option value="gemini">Google Gemini Developer API</option><option value="xai">xAI Grok API</option><option value="openrouter">OpenRouter API</option></select>
+<select id="provider" aria-labelledby="providerLabel" aria-describedby="switchHint" disabled><option value="chatgpt">ChatGPT</option><option value="local" data-key="localProvider"></option><option value="api">OpenAI API</option><option value="anthropic">Anthropic Claude API</option><option value="gemini">Google Gemini Developer API</option><option value="xai">xAI Grok API</option><option value="openrouter">OpenRouter API</option>
+<option value="deepseek">DeepSeek API</option><option value="qwen">Qwen · Singapore</option>
+<option value="kimi">Kimi API</option><option value="glm">Z.ai GLM API</option>
+<option value="minimax">MiniMax API</option><option value="groq">Groq API</option>
+<option value="custom" data-key="compat_custom"></option></select>
 <p id="switchHint" data-key="switchHint"></p>
+<div id="compatibleEndpoint" hidden>
+<label for="baseUrl" data-key="compat_base"></label>
+<input id="baseUrl" type="url" autocomplete="off" maxlength="512" spellcheck="false" dir="ltr" placeholder="https://example.com/v1">
+<p id="baseWarning" data-key="compat_endpoint_warning"></p>
+<p id="endpointIssue" role="alert" data-key="compat_base_invalid" hidden></p>
+</div>
 <p id="notice" data-key="notice"></p>
 <div id="api" hidden><p id="cost" data-key="cost"></p><p id="routing" data-key="routerPrivacy" hidden></p><p id="keyStorage"></p>
 <label id="keyLabel" for="key" data-key="apiKey"></label>
-<input type="password" id="key" aria-labelledby="keyLabel" maxlength="520" dir="ltr" autocomplete="off" spellcheck="false" autocapitalize="off">
-<a id="getKey" data-key="getKey" target="_blank" rel="noopener noreferrer" hidden></a></div>
+<input type="password" id="key" aria-labelledby="keyLabel" maxlength="1024" dir="ltr" autocomplete="off" spellcheck="false" autocapitalize="off">
+<a id="getKey" data-key="getKey" target="_blank" rel="noopener noreferrer" hidden></a>
+<div id="manualPanel" hidden>
+<label for="manualModel" data-key="compat_model_edit"></label>
+<input id="manualModel" type="text" autocomplete="off" spellcheck="false" maxlength="256" dir="ltr">
+<p id="manualHelp"></p>
+</div></div>
 <label><input type="checkbox" id="consent"><span id="consentText" data-key="consent"></span></label>
 <div id="localPanel" hidden>
 <p id="localIssue" role="status"></p>
@@ -26,6 +41,9 @@
 <div class="buttons"><button id="login" data-key="signIn" disabled></button><button id="useKey" data-key="connect" hidden disabled></button><button class="secondary" id="logout" data-key="logout"></button><button class="secondary" id="reload" data-key="refresh"></button></div>
 <p id="remember" data-key="remember" hidden></p>
 <label for="model" data-key="model"></label><select id="model" disabled></select>
+<div id="apiProbe" hidden><p id="testCost"></p>
+<button type="button" class="secondary" id="apiTest" data-key="compat_test" disabled></button></div>
+<p role="status" id="apiReport" hidden></p>
 </section>
 <section><h2 data-key="options"></h2>
 <div class="automatic">
@@ -42,6 +60,7 @@
 <label><input id="commentAhead" type="checkbox"><span data-key="commentAhead"></span></label>
 <div id="cloudRate"><label for="rpm" data-key="rpm"></label><select id="rpm"></select></div>
 <button type="button" class="secondary" id="commentCheck"></button>
+<button type="button" class="secondary" id="captionCheck"></button>
 <p id="commentReport" role="status" hidden></p>
 <label for="target" data-key="target"></label><select id="target" aria-describedby="captionSameLanguage"></select>
 <p id="captionSameLanguage" data-key="captionSameLanguage"></p>
@@ -66,7 +85,7 @@
 <option value="original-first" data-key="originalFirst"></option>
 </select>
 <p data-key="cc"></p></section>
-<section id="updates"><h2 data-key="updatesTitle"></h2>
+<div id="releaseHistory"></div><section id="updates"><h2 data-key="updatesTitle"></h2>
 <label><input type="checkbox" id="autoInstall" aria-describedby="updateHint" disabled><span data-key="autoInstall"></span></label>
 <p id="updateHint" data-key="updateHint"></p>
 <label><input type="checkbox" id="daily" disabled><span data-key="daily"></span></label>
@@ -76,4 +95,4 @@
 <p id="updateStatus" role="status" aria-atomic="true"></p>
 <p id="updateLastChecked" hidden></p></section>
 <footer><p data-key="help"></p><a id="sponsor" target="_blank" rel="noreferrer noopener" hidden></a></footer>
-</main><script src="locales.js"></script><script src="settings.js"></script></html>
+</main><script src="locales.js"></script><script src="compatible.js"></script><script src="update-notes.js"></script><script src="settings.js"></script></html>

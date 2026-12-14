@@ -1,4 +1,4 @@
-# TubeLens Desktop 0.1.14
+# TubeLens Desktop 0.1.17
 
 쇼츠 하단 진행바를 클릭하거나 드래그해 재생 위치를 바꿀 수 있습니다. 진행바에 키보드 초점을 두면 좌우 방향키로 5초씩 이동할 수 있습니다. 번역 연결은 필요하지 않습니다.
 
@@ -48,7 +48,7 @@ Windows에서는 Chrome, Brave, Vivaldi, Opera, 웨일이 Chrome 호스트 등�
 
 ### 소스 ZIP으로 수동 설치
 
-`TubeLens-PC-0.1.14.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
+`TubeLens-PC-0.1.17.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
 
 ### ChatGPT 연결
 
@@ -69,7 +69,7 @@ Windows에서는 같은 브라우저 프로필과 Windows 계정에서 전송 �
 원문을 함께 표시할 때 제목·설명·댓글·실시간 채팅의 표시 순서를 선택할 수 있습니다. 기본값은 번역 먼저입니다. 원문 먼저를 선택하면 번역문이 작은 회색 글씨로 아래에 표시됩니다. 자막은 기존 방식을 유지합니다.
 
 - `www.youtube.com`과 `m.youtube.com`의 시청 페이지에서 **번역** 버튼으로 제목과 설명을 번역할 수 있습니다. 번역 언어는 17개입니다.
-- 자동 번역은 처음에 꺼져 있습니다. 설정에서 켠 뒤 자막, 댓글, 실시간 채팅 중 필요한 항목을 선택합니다. YouTube에서 자막을 켜고 **자막 원문 언어 우선순위**에서 원하는 언어를 순서대로 추가하세요. 기본 순서는 한국어 → 일본어 → 영어 → 기타 언어입니다. **자동 생성 자막 허용**을 켜면 제작자 자막이 없을 때 자동 생성 자막을 사용합니다. YouTube 자동 번역 트랙은 제외하며 번역 대상과 같은 언어의 자막은 전송하지 않습니다.
+- 자동 번역은 처음에 꺼져 있습니다. 설정에서 켠 뒤 자막, 댓글, 실시간 채팅 중 필요한 항목을 선택합니다. 자막 자동 번역을 켜면 사용 가능한 자막을 자동으로 켭니다. 직접 끄면 현재 영상에서 다시 켜지지 않습니다. **자막 원문 언어 우선순위**에서 원하는 언어를 순서대로 추가하세요. 기본 순서는 한국어 → 일본어 → 영어 → 기타 언어입니다. **자동 생성 자막 허용**을 켜면 제작자 자막이 없을 때 자동 생성 자막을 사용합니다. YouTube 자동 번역 트랙은 제외하며 번역 대상과 같은 언어의 자막은 전송하지 않습니다.
 - 자동 댓글 번역은 열린 댓글창의 화면에 보이는 댓글·답글을 대상으로 합니다. **스크롤하기 전에 아래 댓글 최대 6개 미리 번역**을 켜면 화면 바로 아래에서 이미 불러온 댓글도 최대 6개까지 번역합니다. 이 옵션의 기본값은 꺼짐입니다. 숨겨졌거나 열지 않은 영역은 제외하며 실시간 채팅은 화면에 보이는 메시지만 번역합니다.
 - 데스크톱판은 광고 차단을 지원하지 않습니다. Chrome 시크릿 창과 Edge InPrivate 창에서는 번역을 사용할 수 없습니다. YouTube가 페이지 구조나 자막 형식을 바꾸면 일부 기능이 동작하지 않을 수 있습니다. 모델 답변이나 계정 한도에 따라 번역이 늦거나 실패할 수 있습니다.
 - 이 버전은 OS 사용자당 ChatGPT 등록 하나를 재사용합니다. 여러 계정이나 워크스페이스를 관리하는 화면은 제공하지 않습니다.
@@ -137,7 +137,7 @@ On Windows, Chrome, Brave, Vivaldi, Opera, and Whale share the Chrome host regis
 
 ### Manual installation from source ZIP
 
-`TubeLens-PC-0.1.14.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
+`TubeLens-PC-0.1.17.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
 
 ### Connect ChatGPT
 
@@ -158,7 +158,7 @@ The helper connects to Ollama only at this computer's loopback address, `127.0.0
 When both languages are visible, choose which text appears first in titles, descriptions, comments and live chat. Translations appear first by default. Choose **Original first** to show the translation underneath in smaller gray text. Caption display stays the same.
 
 - Use the **Translate** buttons to translate titles and descriptions on supported watch pages on `www.youtube.com` and `m.youtube.com`. There are 17 target languages.
-- Automatic translation starts off. Turn it on and select captions, comments, live chat, or a combination. Turn on CC in YouTube. You can set your source language order independently of the translation target. The default order is Korean, Japanese, English, then other available languages. Enable auto-generated captions to use them when no creator tracks are available. TubeLens excludes YouTube auto-translations and leaves captions in the target language untouched without sending them for translation.
+- Automatic translation starts off. Turn it on and select captions, comments, live chat, or a combination. With automatic caption translation enabled, TubeLens turns on eligible captions in your preferred order. Turning CC off keeps it off for that video. You can set your source language order independently of the translation target. The default order is Korean, Japanese, English, then other available languages. Enable auto-generated captions to use them when no creator tracks are available. TubeLens excludes YouTube auto-translations and leaves captions in the target language untouched without sending them for translation.
 - Automatic comment translation covers visible comments and replies in the open comments pane. With **Pretranslate up to 6 comments below the screen** enabled, it can also translate up to 6 already-loaded comments just below the visible area. The option is off by default. Hidden or unopened sections are skipped. Live chat translation is limited to visible messages.
 - The desktop edition handles translation. It has no ad blocker. Translation is unavailable in incognito and InPrivate windows. YouTube layout or caption format changes can break individual features, and model responses or account limits can delay or prevent translation.
 - This version reuses one ChatGPT registration per OS user. It has no account or workspace manager.
@@ -182,19 +182,29 @@ TubeLens Desktop source is licensed under the GNU General Public License v3.0 on
 
 ## 개인 API 키 · Personal API keys
 
-설정에서 **OpenAI API**, **Anthropic Claude API**, **Google Gemini Developer API**, **xAI Grok API**, **OpenRouter API** 중 하나를 선택합니다. 전송 대상과 공급자의 사용 요금을 확인하고 동의한 뒤 본인 키를 입력해 연결합니다. 모델 목록에서 텍스트 번역 모델을 선택하세요. API 사용량은 해당 공급자가 청구하거나 한도에 반영합니다. OpenRouter는 선택한 모델을 호스팅하는 서비스에 번역 텍스트를 전달합니다. [개인정보 처리 안내](PRIVACY.md)
+설정에서 **OpenAI API**, **Anthropic Claude API**, **Google Gemini Developer API**, **xAI Grok API**, **OpenRouter API**, DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq 또는 사용자 지정 OpenAI 호환 API 중 하나를 선택합니다. 전송 대상과 공급자의 사용 요금을 확인하고 동의한 뒤 본인 키를 입력해 연결합니다. 모델 목록에서 텍스트 번역 모델을 선택하세요. API 사용량은 해당 공급자가 청구하거나 한도에 반영합니다. OpenRouter는 선택한 모델을 호스팅하는 서비스에 번역 텍스트를 전달합니다. [개인정보 처리 안내](PRIVACY.md)
 
 Windows에서는 연결 프로그램이 개인 API 키를 현재 Windows 계정의 DPAPI로 보호해 저장합니다. 같은 브라우저 프로필에서 연결을 다시 사용할 때 키를 다시 입력할 필요가 없습니다. macOS와 Linux에서는 연결 프로그램이 종료되면 키를 다시 입력합니다. **API 키 삭제**로 기기에 저장된 키를 지우고 전송 동의를 철회할 수 있습니다. 키 자체를 폐기하려면 발급한 공급자의 계정에서 삭제합니다.
 
-In settings, choose **OpenAI API**, **Anthropic Claude API**, **Google Gemini Developer API**, **xAI Grok API**, or **OpenRouter API**. Review who will receive your text and how they bill, consent to transmission, and connect with your own API key. Choose a text model from the model list. API usage counts toward the selected provider’s billing or quota. OpenRouter sends translation text to a service that hosts the selected model. [Privacy notice](PRIVACY.md)
+In settings, choose **OpenAI API**, **Anthropic Claude API**, **Google Gemini Developer API**, **xAI Grok API**, **OpenRouter API**, DeepSeek, Qwen, Kimi, GLM, MiniMax, Groq, or a custom OpenAI-compatible API. Review who will receive your text and how they bill, consent to transmission, and connect with your own API key. Choose a text model from the model list. API usage counts toward the selected provider’s billing or quota. OpenRouter sends translation text to a service that hosts the selected model. [Privacy notice](PRIVACY.md)
 
 On Windows, the helper saves the API key using DPAPI protection tied to your Windows account, so you can reuse the connection in the same browser profile. On macOS and Linux, enter the key again after the helper exits. Select **Delete API key** to clear the local copy and withdraw consent. Revoke the key with its issuer to invalidate it.
 
-ChatGPT나 개인 API를 쓰다가 로컬 번역으로 전환하면 기존 클라우드 연결과 동의, 모델 선택이 보관됩니다. 같은 클라우드 서비스를 다시 선택하면 보관한 연결을 복원합니다. macOS와 Linux에서 인증 정보는 연결 프로그램이 실행 중일 때만 유지됩니다. 다른 클라우드 서비스를 선택하면 이전 연결과 동의는 해제됩니다. 번역 방식이 바뀔 때마다 자동 번역은 꺼집니다.
+ChatGPT나 개인 API를 쓰다가 로컬 번역으로 전환하면 기존 클라우드 연결과 동의, 모델 선택이 보관됩니다. 같은 클라우드 서비스를 다시 선택하면 보관한 연결을 복원합니다. macOS와 Linux에서 인증 정보는 연결 프로그램이 실행 중일 때만 유지됩니다. 다른 클라우드로 전환해도 연결별로 보관합니다. 연결을 지우려면 해당 서비스에서 로그아웃하거나 키를 삭제하세요. 번역 방식이 바뀔 때마다 자동 번역은 꺼집니다.
 
-Switching from ChatGPT or a personal API to local translation keeps the previous cloud connection, consent, and model selection. Select the same cloud service to restore the connection. On macOS and Linux, credentials are available while the helper is still running. Choosing a different cloud service disconnects the previous one and clears its consent. Automatic translation turns off each time you switch services.
+Switching from ChatGPT or a personal API to local translation keeps the previous cloud connection, consent, and model selection. Select the same cloud service to restore the connection. On macOS and Linux, credentials are available while the helper is still running. Switching cloud services also keeps separate connections. To remove one, select that service and sign out or delete its key. Automatic translation turns off each time you switch services.
+
+### 호환 API · Compatible APIs
+
+신뢰하는 서비스의 API 기본 주소(예: https://example.com/v1)를 입력합니다. 키, 쿼리와 마지막 경로는 제외하세요. 모델 ID를 비우면 목록을 조회합니다. 직접 입력하면 연결 시 예문을 전송하므로 요금이 발생할 수 있습니다. 저장된 사용자 지정 주소를 바꾸려면 기존 키를 삭제하고 새 주소와 키로 다시 동의합니다.
+
+Enter a trusted HTTPS API base URL such as https://example.com/v1 without credentials, query strings or the final route. The service must accept Bearer keys and Chat Completions requests. Leave the model ID blank to discover models. A manual ID triggers a sample translation on connection and may incur charges. To change a saved custom URL, delete its key and authorize the new destination.
 
 ## 업데이트 · Updates
+
+업데이트를 적용한 뒤 처음 여는 YouTube 탭에서 변경 내역을 한 번 안내합니다. 설정의 업데이트 항목 위에서도 다시 볼 수 있습니다.
+
+After an upgrade, the first eligible YouTube tab shows a one-time summary. Read it again above the update controls in settings.
 
 0.1.4부터 Chromium 계열 브라우저에서 설치 프로그램이 표시한 확장 폴더(`~/.tubelens-desktop/<브라우저 등록 폴더>/current/extension`)를 로드하면 TubeLens 설정에서 업데이트를 설치할 수 있습니다. 이전에 압축을 푼 폴더에서 확장을 로드했다면 최신 설치 프로그램을 실행하고 화면에 표시된 새 폴더를 한 번 로드합니다. Firefox 임시 부가 기능과 소스에서 직접 로드한 확장은 **릴리스 다운로드**에서 새 버전을 받아 수동으로 설치합니다.
 

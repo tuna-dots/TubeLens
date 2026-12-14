@@ -6,18 +6,19 @@ final class TranslationConsent {
 
     private TranslationConsent() {}
 
-    static boolean accepted(Preferences prefs, ApiProvider provider) {
+    static boolean accepted(Preferences prefs, ApiEndpoint endpoint) {
         String scope = prefs.text(SCOPE_KEY, "");
-        if (!scope.isEmpty()) return scope.equals(scope(provider));
+        if (!scope.isEmpty()) return scope.equals(scope(endpoint));
         // The legacy setting only covered the installed ChatGPT or OpenAI API mode.
-        return (provider == null || provider == ApiProvider.OPENAI) && prefs.flag(LEGACY_KEY, false);
+        return (endpoint == null || endpoint.provider() == ApiProvider.OPENAI) && prefs.flag(LEGACY_KEY, false);
     }
 
-    static void setAccepted(Preferences prefs, ApiProvider provider) {
-        prefs.putText(SCOPE_KEY, scope(provider));
+    static void setAccepted(Preferences prefs, ApiEndpoint endpoint) {
+        prefs.putText(SCOPE_KEY, scope(endpoint));
     }
 
-    private static String scope(ApiProvider provider) {
-        return provider == null ? "CHATGPT" : provider.name();
+    private static String scope(ApiEndpoint endpoint) {
+        if (endpoint == null) return "CHATGPT";
+        return endpoint.provider() == ApiProvider.CUSTOM ? endpoint.scope() : endpoint.provider().name();
     }
 }

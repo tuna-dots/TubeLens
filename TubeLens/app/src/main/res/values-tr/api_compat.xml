@@ -1,0 +1,18 @@
+<resources>
+    <string name="compat_custom">Özel OpenAI uyumlu API</string>
+    <string name="compat_base">HTTPS API temel URL’si</string>
+    <string name="compat_base_invalid">https://example.com/v1 gibi bir HTTPS API temel URL’si girin. Kimlik bilgilerini, sorgu parametrelerini ve API’nin son yolunu eklemeyin.</string>
+    <string name="compat_destination">API hedefi: %1$s</string>
+    <string name="compat_endpoint_warning">API anahtarınız ve çevrilecek metin bu URL’ye gönderilir. Güvendiğiniz bir uç nokta kullanın ve URL’ye kimlik bilgileri eklemeyin.</string>
+    <string name="compat_model_edit">Model kimliğini elle girin</string>
+    <string name="compat_model_id">Model kimliği</string>
+    <string name="compat_model_invalid">Model kimliğini sağlayıcının gösterdiği biçimde girin.</string>
+    <string name="compat_models_unavailable">Model listesi yüklenemedi. Bu API modelleri listelemiyorsa model kimliğini elle girin.</string>
+    <string name="compat_test">Bağlantıyı ve çeviriyi test et</string>
+    <string name="compat_test_wait">Çeviri test ediliyor…</string>
+    <string name="compat_test_passed">Model geçerli bir deneme çevirisi döndürdü.</string>
+    <string name="compat_test_failed">Deneme çevirisi başarısız oldu. API URL’sini, anahtarı, model kimliğini ve hesap erişimini kontrol edin.</string>
+    <string name="compat_test_notice">Bir örnek cümleyi %2$s ile çevirmek üzere %1$s hedefine gönderin. API kullanım ücreti alınabilir.</string>
+    <string name="compat_use_chatgpt">ChatGPT’ye geç</string>
+    <string name="compat_use_saved">Kayıtlı API bağlantısını kullan</string>
+</resources>

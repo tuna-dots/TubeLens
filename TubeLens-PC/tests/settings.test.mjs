@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import vm from 'node:vm';
 
-const [html, locales, script] = await Promise.all(['settings.html', 'locales.js', 'settings.js'].map(
+const [html, locales, compatible, script] = await Promise.all(['settings.html', 'locales.js', 'compatible.js', 'settings.js'].map(
   file => readFile(new URL('../extension/' + file, import.meta.url), 'utf8')));
 const strings = vm.runInNewContext(locales + '\nclientStrings');
 const modelList = {ok: true, models: [{name: 'Fixture', slug: 'fixture'}]};
@@ -80,10 +80,10 @@ async function panel({settings, language = 'en', userAgent = '', respond} = {}) 
     }},
   };
   const context = {
-    chrome, document, navigator: {languages: [language], userAgent},
+    chrome, URL, document, navigator: {languages: [language], userAgent},
     Option: class { constructor(text, value) { Object.assign(this, {text, value}); } },
   };
-  vm.runInNewContext(locales + '\n' + script, context);
+  vm.runInNewContext(locales + '\n' + compatible + '\n' + script, context);
   await new Promise(resolve => setImmediate(resolve));
   const element = id => document.getElementById(id);
   return {
@@ -354,4 +354,27 @@ test('manual updates keep a pinned download link and offer no automatic install'
   assert.equal(element('newVersion').hidden,false);
   assert.equal(element('updateStatus').textContent,strings.en.updateManual+' · 0.2.0');
   assert.equal(element('apply').hidden,true);
+});
+
+test('custom HTTPS server is locked after consent, tests require a model and do not enable auto translation',async()=>{
+ const base='https://api.example.org/v1';
+ const {element,change,click,messages}=await panel({language:'ko',respond:m=>m.type==='apiTest'?{ok:true,translations:['안녕']}:undefined});
+ await change('provider','value','custom');
+ assert.equal(element('consent').disabled,true);
+ element('baseUrl').value=base;
+ element('baseUrl').oninput();
+ await change('consent','checked',true);
+ assert.equal(element('baseUrl').disabled,true);
+ assert.match(element('consentText').textContent,/api.example.org/);
+ element('manualModel').value='fixture';
+ element('key').value='sample-key';
+ await click('useKey');
+ assert.equal(element('key').value,'');
+ assert.equal(messages.find(m=>m.type==='apiConnect').baseUrl,base);
+ assert.equal(element('model').value,'fixture');
+ await click('apiTest');
+ assert.match(element('apiReport').textContent,/안녕/);
+ assert.equal(element('enabled').checked,false);
+ await click('logout');
+ assert.equal(element('baseUrl').disabled,false);
 });

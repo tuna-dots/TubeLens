@@ -36,6 +36,12 @@ final class ProviderProtocol {
             if (architecture == null || !contains(architecture.optJSONArray("input_modalities"), "text") ||
                 !contains(architecture.optJSONArray("output_modalities"), "text")) return null;
             name = item.optString("name", id);
+        } else if (provider.compatible) {
+            JSONArray inputs = item.optJSONArray("input_modalities");
+            JSONArray outputs = item.optJSONArray("output_modalities");
+            if (!item.optBoolean("active", true)
+                || (inputs != null && !contains(inputs, "text"))
+                || (outputs != null && !contains(outputs, "text"))) return null;
         }
         return provider.acceptsModel(id) ? new ModelGateway.Model(id, name) : null;
     }
@@ -62,14 +68,15 @@ final class ProviderProtocol {
                 .put("system", instructions).put("messages", new JSONArray().put(message("user", source)));
             case GEMINI -> new JSONObject().put("systemInstruction", parts(instructions))
                 .put("contents", new JSONArray().put(parts(source).put("role", "user")));
-            case XAI, OPENROUTER -> {
+            default -> {
                 JSONObject chat = new JSONObject().put("model", model).put("stream", false)
                     .put("messages", new JSONArray().put(message("system", instructions)).put(message("user", source)));
                 if (provider == ApiProvider.OPENROUTER)
                     chat.put("provider", new JSONObject().put("allow_fallbacks", false));
+                if (provider == ApiProvider.DEEPSEEK)
+                    chat.put("thinking", new JSONObject().put("type", "disabled"));
                 yield chat;
             }
-            default -> throw new IllegalArgumentException();
         };
     }
 
@@ -82,7 +89,9 @@ final class ProviderProtocol {
     }
 
     static String output(ApiProvider provider, JSONObject response) throws Exception {
-        if (response.has("error")) throw new Net.ApiException("response_failed", 0, "");
+        JSONObject providerStatus = response.optJSONObject("base_resp");
+        if (response.has("error") || (providerStatus != null && providerStatus.optInt("status_code", 0) != 0))
+            throw new Net.ApiException("response_failed", 0, "");
         String output = switch (provider) {
             case ANTHROPIC -> {
                 finish(response.optString("stop_reason"), "end_turn");
@@ -96,16 +105,21 @@ final class ProviderProtocol {
                 finish(candidate.optString("finishReason"), "STOP");
                 yield textParts(candidate.getJSONObject("content").getJSONArray("parts"), false);
             }
-            case XAI, OPENROUTER -> {
+            default -> {
                 JSONObject choice = response.getJSONArray("choices").getJSONObject(0);
                 JSONObject message = choice.getJSONObject("message");
                 if (choice.has("error")) throw new Net.ApiException("response_failed", 0, "");
                 if (message.opt("refusal") instanceof String refusal && !refusal.isEmpty())
                     throw new Net.ApiException("model_refused", 0, "");
-                finish(choice.optString("finish_reason"), "stop");
-                yield message.opt("content") instanceof String text ? text : "";
+                String reason = choice.optString("finish_reason");
+                if (!provider.compatible || !reason.isEmpty()) finish(reason, "stop");
+                String content = message.opt("content") instanceof String text ? text : "";
+                if (provider.compatible && content.trim().startsWith("<think>")) {
+                    int end = content.indexOf("</think>");
+                    if (end >= 0) content = content.substring(end + "</think>".length());
+                }
+                yield content;
             }
-            default -> throw new IllegalArgumentException();
         };
         if (output.trim().isEmpty() || output.length() > 120000)
             throw new Net.ApiException("translation_format", 0, "");

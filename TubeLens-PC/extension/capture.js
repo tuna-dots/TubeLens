@@ -8,7 +8,9 @@
   const maximum = 2 * 1024 * 1024;
   let active = false;
   let generation = 0;
-  let priority = [], allowAuto = false, selection = '', applied = '', attempts = 0, timer, lastTrack = '';
+  let priority = [], allowAuto = false, wanted = '', applied = false, attempts = 0, timer;
+  let activeId = '', activationUsed = false, activatingUntil = 0;
+  let lastTrack = '', announcedKey = '', loadedKey = '';
   let blockedPlayer, reloadTimer;
   function blockAuto(player) {
     if (blockedPlayer === player) return;
@@ -133,62 +135,146 @@
     } catch {}
   }
 
-  // Let YouTube fetch its own tracks. Never turn CC on or continually undo a manual switch.
+  const eligible = item => item && (!item.auto || allowAuto);
+  const key = item => item ? JSON.stringify([item.lang.toLowerCase(), item.auto]) : '';
+  const ad = player => player.matches('.ad-showing,.ad-interrupting');
+  const ccButton = player => player.querySelector('.ytp-subtitles-button[aria-pressed]');
+  function subtitlesOn(player) {
+    const on = player.isSubtitlesOn?.();
+    if (typeof on === 'boolean') return on;
+    const pressed = ccButton(player)?.getAttribute('aria-pressed');
+    return pressed === 'true' ? true : pressed === 'false' ? false : null;
+  }
+  function playable(player, id) {
+    return player.isConnected && !ad(player) &&
+      !player.closest('[hidden],[inert],[aria-hidden="true"]') &&
+      player.getPlayerResponse?.()?.videoDetails?.videoId === id;
+  }
+  function prepare(id) {
+    if (activeId === id) return;
+    activeId = id;
+    activationUsed = false;
+    activatingUntil = 0;
+    wanted = lastTrack = announcedKey = loadedKey = '';
+    applied = false;
+    attempts = 0;
+    clearTimeout(reloadTimer);
+    blockAuto(null);
+  }
+  function announce(player, id, item, confirmed) {
+    const detail = JSON.stringify({id, lang: item?.lang || '', auto: !!item?.auto, confirmed});
+    if (lastTrack === detail) return;
+    clearTimeout(reloadTimer);
+    lastTrack = detail;
+    announcedKey = key(item);
+    document.dispatchEvent(new CustomEvent('tubelens-pc-caption-selected', {detail}));
+    if (!confirmed || !announcedKey || loadedKey === announcedKey) return;
+    reloadTimer = setTimeout(() => {
+      try {
+        if (!active || document.hidden || videoId() !== id || lastTrack !== detail ||
+            !playable(player, id) || subtitlesOn(player) !== true || loadedKey === announcedKey) return;
+        const current = describe(player.getOption('captions','track'));
+        if (eligible(current) && key(current) === announcedKey) player.setOption?.('captions','reload',true);
+      } catch {}
+    }, 1800);
+  }
+  function activate(player) {
+    const button = ccButton(player);
+    const click = button?.getAttribute('aria-pressed') === 'false' && !button.disabled &&
+      button.getAttribute('aria-disabled') !== 'true' ? () => button.click() : null;
+    if (typeof player.toggleSubtitles === 'function') return () => {
+      try { player.toggleSubtitles(); }
+      catch { if (subtitlesOn(player) === false) click?.(); }
+    };
+    if (click) return click;
+    if (typeof player.loadModule === 'function') return () => player.loadModule('captions');
+  }
+  function select(player, source) {
+    const info = {languageCode: source.lang};
+    for (const field of ['vssId','vss_id','kind','id','name','displayName','languageName']) {
+      if (['string','number'].includes(typeof source.t[field])) info[field] = source.t[field];
+    }
+    player.setOption('captions','track',info);
+  }
+
+  // Turn captions on once after an eligible source becomes available. Keep later
+  // CC and source changes made by the viewer until the video or preference changes.
   function choose() {
     if (!active || document.hidden) return;
     try {
       const id = videoId();
+      prepare(id);
       if (!id) return;
       for (const player of document.querySelectorAll('#movie_player,#shorts-player,.html5-video-player')) {
-        if (player.matches('.ad-showing,.ad-interrupting')) continue;
-        const response = player.getPlayerResponse?.();
-        if (response?.videoDetails?.videoId !== id || !player.getOption) continue;
-        if (!(player.isSubtitlesOn?.() ?? player.querySelector('.ytp-subtitles-button[aria-pressed="true"]'))) {
+        if (!playable(player, id) || !player.getOption || !player.getClientRects().length ||
+            getComputedStyle(player).visibility !== 'visible') continue;
+        let on = subtitlesOn(player);
+        if (on === null) continue;
+        const response = player.getPlayerResponse();
+        const listed = response.captions?.playerCaptionsTracklistRenderer?.captionTracks;
+        const tracks = listed?.length ? listed : player.getOption('captions','tracklist');
+        const candidates = Array.from(tracks || [], describe).filter(eligible).sort((a,b) => a.rank - b.rank);
+        const best = candidates[0];
+        if (!on) {
           blockAuto(null);
-          return;
+          const enable = !activationUsed && best && activate(player);
+          if (!enable) {
+            if (Date.now() >= activatingUntil) {
+              loadedKey = '';
+              announce(player, id, null, false);
+            }
+            return;
+          }
+          activationUsed = true;
+          activatingUntil = Date.now() + 1800;
+          announce(player, id, best, false);
+          if (!active || document.hidden || videoId() !== id || !playable(player, id)) return;
+          if (subtitlesOn(player) === false) enable();
+          on = subtitlesOn(player);
+          if (!on) return;
         }
+        activationUsed = true;
+        activatingUntil = 0;
         const current = describe(player.getOption('captions','track'));
         blockAuto(current?.auto && !allowAuto ? player : null);
-        const available = player.getOption('captions','tracklist');
-        const listed = response.captions?.playerCaptionsTracklistRenderer?.captionTracks;
-        const tracks = listed?.length ? listed : available;
-        if (!tracks?.length) return;
-        const best = Array.from(tracks, describe).filter(item => item && (!item.auto || allowAuto))
-          .sort((a,b) => a.rank - b.rank)[0];
-        const desired = best ? JSON.stringify([id,best.lang,best.auto]) : '';
-        if (selection !== desired) { selection = desired; applied = ''; attempts = 0; }
-        if (best && current?.lang === best.lang && current.auto === best.auto) applied = desired;
-        const change = best && applied !== desired && attempts < 3 && player.setOption;
-        // During a track-list change the player may still report the previous language.
-        const next = !best || change || !current ? best : current;
-        const detail = JSON.stringify({id, lang: next?.lang || '', auto: !!next?.auto});
-        if (lastTrack !== detail) {
-          clearTimeout(reloadTimer);
-          lastTrack = detail;
-          document.dispatchEvent(new CustomEvent('tubelens-pc-caption-selected', {detail}));
-          // CC can be on before the extension starts or ASR is allowed.
-          if (!change && next && (!next.auto || allowAuto)) {
-            reloadTimer = setTimeout(() => {
-              if (active && !document.hidden && videoId() === id && player.isSubtitlesOn?.()) {
-                try { player.setOption?.('captions','reload',true); } catch {}
-              }
-            }, 1800);
-          }
-        }
-        if (change) {
+        const desired = key(best);
+        if (wanted !== desired) { wanted = desired; applied = false; attempts = 0; }
+        if (wanted && key(current) === wanted) applied = true;
+        if (best && !applied && attempts < 3 && player.setOption) {
+          announce(player, id, best, false);
           attempts++;
-          const info = {languageCode: best.lang};
-          for (const field of ['vssId','vss_id','kind','id','name','displayName','languageName']) {
-            if (['string','number'].includes(typeof best.t[field])) info[field] = best.t[field];
+          if (!active || document.hidden || videoId() !== id || !playable(player, id) || subtitlesOn(player) !== true) return;
+          select(player, best);
+          const selected = describe(player.getOption('captions','track'));
+          if (eligible(selected) && key(selected) === wanted && subtitlesOn(player) === true) {
+            applied = true;
+            announce(player, id, selected, true);
           }
-          player.setOption('captions','track',info);
+        } else {
+          const selected = eligible(current) && candidates.some(item => key(item) === key(current)) ? current : null;
+          announce(player, id, selected, !!selected);
         }
         return;
       }
     } catch {}
   }
 
-  document.addEventListener('tubelens-pc-caption-loaded', () => clearTimeout(reloadTimer));
+  document.addEventListener('click', event => {
+    if (!active || !event.isTrusted) return;
+    const button = event.target.closest?.('.ytp-subtitles-button[aria-pressed="true"]');
+    const player = button?.closest('#movie_player,#shorts-player,.html5-video-player');
+    const id = videoId();
+    if (!id || !player || !playable(player, id)) return;
+    prepare(id);
+    activationUsed = true;
+    activatingUntil = 0;
+    clearTimeout(reloadTimer);
+  }, true);
+
+  document.addEventListener('tubelens-pc-caption-loaded', () => {
+    loadedKey = announcedKey;
+    clearTimeout(reloadTimer);
+  });
   document.addEventListener('tubelens-pc-caption-config', event => {
     let detail;
     try { detail = event.detail; } catch { return; }
@@ -198,9 +284,18 @@
     if (config && !Array.isArray(config.priority)) return;
     generation++;
     active = !!config;
-    allowAuto = config?.auto === true;
-    priority = config?.priority.length ? config.priority : ['ko','ja','en'];
-    selection = applied = lastTrack = '';
+    if (config) {
+      const nextPriority = config.priority.length ? config.priority : ['ko','ja','en'];
+      const nextAuto = config.auto === true;
+      if (JSON.stringify(nextPriority) !== JSON.stringify(priority) || allowAuto !== nextAuto) {
+        wanted = '';
+        applied = false;
+        attempts = 0;
+      }
+      priority = nextPriority;
+      allowAuto = nextAuto;
+    }
+    lastTrack = announcedKey = loadedKey = '';
     clearInterval(timer);
     clearTimeout(reloadTimer);
     blockAuto(null);
