@@ -4,6 +4,8 @@
 
 ## 한국어
 
+**계정 보호** — 이 앱의 번역 기능은 동일한 인증 정보에 대해 보호 상태를 공유합니다. 최근 오류 한 건을 7일간 표시합니다. 기기에 오류 시각·분류, 모델, 인증 방식, 임의의 요청 ID, 재시도 횟수와 중단 상태를 기록합니다. 원문·음성·키·토큰은 보호 기록에 보관하지 않습니다. 이미 거절된 요청은 기기별 비밀값으로 만든 지문으로 최대 30일간 재전송을 방지합니다. 설정에서 진단 기록을 지워도 중단 상태와 재전송 방지는 유지됩니다. 다른 기기와 동기화하지 않습니다.
+
 시행일 **2026-12-15**
 
 API 번역과 연결 시험의 요청 횟수 및 제공자가 응답에 포함한 토큰 수를 앱 세션의 메모리에 집계합니다. 이 통계에는 API 키와 번역 원문을 저장하지 않습니다. 시험은 선택한 서비스에 예문을 보내며 비용이 발생할 수 있습니다.
@@ -50,6 +52,8 @@ API 번역과 연결 시험의 요청 횟수 및 제공자가 응답에 포함�
 개인정보 처리 및 열람·정정·삭제 문의는 **anonsteamer139@gmail.com**로 보내세요. [보안 제보 안내](SECURITY.md)
 
 ## English
+
+**Account protection** — Translation features within this app share protection for the same credential. The app displays the most recent error for seven days. Local records include the time, error category, model, authentication method, random request ID, retry count and hold status. Protection records exclude source text, audio, keys and tokens. Locally keyed fingerprints prevent resending rejected inputs for up to 30 days. Clearing diagnostic history in settings preserves holds and duplicate protection. No cross-device sync.
 
 Effective date **2026-12-15**
 

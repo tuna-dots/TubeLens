@@ -4,7 +4,13 @@
 
 ## 한국어
 
-시행일 **2026-12-15** · TubeLens Desktop 0.1.22
+**계정 보호** — 이 PC의 같은 사용자로 실행하는 도우미와 음성 비교판은 동일한 제공업체·인증 정보에 대해 보호 상태를 공유합니다. 최근 7일간 오류 기록을 인증 정보별로 최대 40건 유지합니다. 기기에 오류 시각·분류, 모델, 인증 방식, 임의의 요청 ID, 재시도 횟수와 중단 상태를 기록합니다. 원문·음성·키·토큰은 보호 기록에 보관하지 않습니다. 이미 거절된 요청은 기기별 비밀값으로 만든 지문으로 최대 30일간 재전송을 방지합니다. 설정에서 진단 기록을 지워도 중단 상태와 재전송 방지는 유지됩니다. 다른 기기와 동기화하지 않습니다.
+
+동영상 지연을 켜고 TL 음성 인식을 사용하면 영상과 소리를 브라우저 메모리에 잠시 보관합니다. 지연용 영상은 외부에 전송하거나 파일로 저장하지 않습니다. 채팅 동기화에는 재생 시점과 메시지 도착 시점을 사용합니다. 선택한 음성 인식 및 번역 서비스에는 아래와 같이 데이터가 전송될 수 있습니다.
+
+**선택형 음성 인식** — 플레이어에서 TL을 누르고 해당 영상에 동의하면 영상의 오디오 트랙을 짧게 나눠 처리합니다. 마이크나 다른 탭의 소리는 입력으로 쓰지 않습니다. 로컬 Whisper를 선택하면 음성은 이 PC에서 처리하며 OpenAI API를 선택하면 오디오 조각이 해당 API로 전송됩니다. 인식 결과는 별도로 선택한 자막 번역 제공자에게 보냅니다. 두 과정에서 각각 사용량이 발생할 수 있습니다. 원본 소리와 받아쓰기는 파일로 남기지 않습니다. 중지해도 이미 제출한 요청은 회수할 수 없습니다.
+
+시행일 **2026-12-16** · TubeLens Desktop 0.1.26
 
 API 번역과 연결 시험의 요청 횟수 및 제공자가 응답에 포함한 토큰 수를 브라우저의 로컬 저장소에 집계합니다. 이 통계에는 API 키와 번역 원문을 저장하지 않습니다. 시험은 선택한 서비스에 예문을 보내며 비용이 발생할 수 있습니다.
 
@@ -15,7 +21,7 @@ API 번역과 연결 시험의 요청 횟수 및 제공자가 응답에 포함�
 - 번역 프롬프트는 기기에 저장됩니다. 클라우드 번역을 선택하면 저장한 지침도 번역 요청과 함께 해당 서비스로 전송됩니다. 연결을 바꿔도 유지되므로 비밀 정보나 개인정보를 입력하지 마세요. 설정에서 지침을 삭제할 수 있습니다.
 - 초안 번역은 댓글·답글·실시간 채팅 입력란의 **번역** 창에서 언어를 고르고 **번역**을 눌렀을 때만 요청합니다. 현재 초안과 번역에 필요한 설정을 연결 프로그램에 전달합니다. 클라우드 모드에서는 동의한 서비스로 전송되고, Ollama 모드에서는 이 기기에서 처리됩니다. TubeLens는 사용자를 대신해 게시하지 않습니다.
 - 흔한 이메일 주소, 전화번호, API 키 패턴이 감지된 댓글·채팅 메시지는 자동 번역에서 제외됩니다. 다른 형식의 연락처, 이름, 링크나 그 밖의 개인정보는 원문에 포함되어 전송될 수 있습니다. 민감한 정보나 아동의 개인정보가 들어간 문구는 번역하지 말고, 그런 내용이 나타날 수 있는 영상에서는 자동 번역을 끄세요.
-- 확장은 텍스트, 번역 지침, 대상 언어와 선택한 모델을 로컬 연결 프로그램에 전달합니다. YouTube 쿠키, 로그인 정보, 자막 요청 헤더, 시청 기록과 영상·음성은 번역 요청에서 제외합니다.
+- 확장은 텍스트, 번역 지침, 대상 언어와 선택한 모델을 로컬 연결 프로그램에 전달합니다. YouTube 쿠키, 로그인 정보, 자막 요청 헤더, 시청 기록과 영상·음성은 텍스트 번역 요청에서 제외합니다.
 - ChatGPT나 개인 API 키로 클라우드 번역을 선택하면 연결 프로그램이 동의한 서비스의 HTTPS 주소로 요청을 보냅니다. 모델 조회와 번역은 ChatGPT 접근 토큰 또는 선택한 공급자의 API 키로 인증합니다. OpenAI 번역은 `store: false`로 요청합니다. 서비스는 IP 주소 등 접속 정보를 받을 수 있으며 처리와 보존에는 해당 정책과 계정 설정이 적용됩니다. OpenRouter를 선택하면 OpenRouter가 선택한 모델을 호스팅하는 서비스에 번역 텍스트를 전달합니다. [OpenAI](https://openai.com/ko-KR/policies/kr-privacy-policy/) · [Anthropic](https://www.anthropic.com/legal/privacy) · [Gemini API](https://ai.google.dev/gemini-api/terms) · [xAI](https://x.ai/legal/privacy-policy) · [OpenRouter](https://openrouter.ai/privacy)
 
 ### Ollama 로컬 번역
@@ -36,7 +42,7 @@ API 번역과 연결 시험의 요청 횟수 및 제공자가 응답에 포함�
 
 - 로컬 번역으로 전환하면 이전 클라우드 연결과 동의, 모델 선택을 보관합니다. 해당 클라우드 서비스를 다시 선택하면 보관한 연결을 복원합니다. macOS와 Linux에서 인증 정보는 연결 프로그램이 실행 중일 때만 유지됩니다. 다른 클라우드로 전환해도 연결별로 보관합니다. 연결을 지우려면 해당 서비스에서 로그아웃하거나 키를 삭제하세요. 번역 방식을 바꿀 때마다 자동 번역은 꺼집니다.
 - **연결 해제 및 동의 철회**를 선택하면 추가 전송을 중지하고 자동 번역과 모델 선택을 초기화합니다. Windows에서는 해당 프로필에 저장된 ChatGPT 연결도 삭제합니다. 갱신 토큰을 가져올 수 있으면 OpenAI에 원격 폐기를 요청합니다. 원격 폐기를 확인할 수 없으면 ChatGPT 설정에서 TubeLens 연결을 확인하세요. 이미 보낸 요청은 처리될 수 있습니다. [ChatGPT 사용량 설정](https://chatgpt.com/settings/usage)
-- **API 키 삭제**는 기기의 복사본을 지우고 동의를 철회합니다. 키 자체를 폐기하려면 발급한 공급자의 계정에서 삭제하세요. TubeLens를 제거하려면 연결했던 클라우드 서비스를 선택해 연결을 해제한 뒤 확장과 연결 프로그램을 제거하세요. Windows에서 확장만 제거하면 암호화된 인증 정보 파일이 남을 수 있습니다. 공유 호스트의 마지막 등록을 제거하면 남은 인증 정보 파일이 삭제됩니다. 두 ChatGPT 등록 파일은 연결 해제나 제거 후에도 남으므로, 같은 OS 사용자에서 더 이상 TubeLens를 사용하지 않을 때 직접 삭제할 수 있습니다. [설치 및 제거](PC.md?v=0.1.22#제거)
+- **API 키 삭제**는 기기의 복사본을 지우고 동의를 철회합니다. 키 자체를 폐기하려면 발급한 공급자의 계정에서 삭제하세요. TubeLens를 제거하려면 연결했던 클라우드 서비스를 선택해 연결을 해제한 뒤 확장과 연결 프로그램을 제거하세요. Windows에서 확장만 제거하면 암호화된 인증 정보 파일이 남을 수 있습니다. 공유 호스트의 마지막 등록을 제거하면 남은 인증 정보 파일이 삭제됩니다. 두 ChatGPT 등록 파일은 연결 해제나 제거 후에도 남으므로, 같은 OS 사용자에서 더 이상 TubeLens를 사용하지 않을 때 직접 삭제할 수 있습니다. [설치 및 제거](PC.md?v=0.1.26#제거)
 - TubeLens에서 로컬 번역 동의를 철회하거나 TubeLens를 제거해도 Ollama에 설치된 모델은 남습니다.
 
 ### 업데이트와 문의
@@ -47,7 +53,13 @@ API 번역과 연결 시험의 요청 횟수 및 제공자가 응답에 포함�
 
 ## English
 
-Effective date **2026-12-15** · TubeLens Desktop 0.1.22
+**Account protection** — The helper and local voice lab share protection for the same provider and credential under this OS user. Each protected identity retains up to 40 error events from the last seven days. Local records include the time, error category, model, authentication method, random request ID, retry count and hold status. Protection records exclude source text, audio, keys and tokens. Locally keyed fingerprints prevent resending rejected inputs for up to 30 days. Clearing diagnostic history in settings preserves holds and duplicate protection. No cross-device sync.
+
+With video delay enabled, TL speech recognition temporarily buffers audio and video in browser memory. TubeLens does not upload the buffered video or save it as a file. Chat synchronization uses playback and message arrival times. The selected speech and translation providers may still receive data as described below.
+
+**Optional speech recognition** — Press TL and confirm for the current video to process short audio chunks from its media track. The extension does not access the microphone or other tabs. Local Whisper processes audio on this PC. Selecting OpenAI API sends the audio chunks to OpenAI. The assigned caption provider receives the transcript. Both stages can incur usage charges. TubeLens does not save audio or transcripts to disk. Stopping cannot recall a submitted request.
+
+Effective date **2026-12-16** · TubeLens Desktop 0.1.26
 
 TubeLens counts API translation and sample requests and records token counts supplied by the provider in local browser storage. These counters contain no API keys or source text. A connection test sends a sample to your selected provider and may incur charges.
 
@@ -58,7 +70,7 @@ TubeLens counts API translation and sample requests and records token counts sup
 - The translation prompt is stored on this device. Cloud translations send it with the text to your selected provider. It stays in effect when you change providers. Keep secrets and personal details out of the prompt. You can clear it in Settings.
 - Draft translation runs only when you choose a language and select **Translate** in the comment, reply, or live chat draft dialog. TubeLens passes the current draft and translation settings to the local helper. In cloud mode, the helper sends the request to the service you consented to use. In Ollama mode, it is processed on this computer. TubeLens does not post on your behalf.
 - Automatic translation skips comment and chat messages when it detects common email address, phone number or API key patterns. Other contact formats, names, links and personal information in the source text can still be sent. Avoid translating sensitive information or children's personal information. Turn off automatic translation where that material could appear.
-- The extension passes text, translation instructions, the target language and the selected model to the local helper. Translation requests exclude YouTube cookies, sign-in details, caption request headers, watch history and video or audio.
+- The extension passes text, translation instructions, the target language and the selected model to the local helper. Text translation requests exclude YouTube cookies, sign-in details, caption request headers, watch history and video or audio.
 - If you choose cloud translation with ChatGPT or a personal API key, the helper sends requests over HTTPS to the service you consented to use. The helper authenticates model listing and translation requests with a ChatGPT access token or the selected provider’s API key. OpenAI translation requests specify `store: false`. Services can receive connection data such as your IP address. Each service’s policies and your account settings govern processing and retention. If you select OpenRouter, it sends translation text to a service that hosts the selected model. [OpenAI](https://openai.com/policies/row-privacy-policy/) · [Anthropic](https://www.anthropic.com/legal/privacy) · [Gemini API](https://ai.google.dev/gemini-api/terms) · [xAI](https://x.ai/legal/privacy-policy) · [OpenRouter](https://openrouter.ai/privacy)
 
 ### Local translation with Ollama
@@ -79,7 +91,7 @@ TubeLens counts API translation and sample requests and records token counts sup
 
 - Switching to local translation keeps the previous cloud connection, consent and model selection. Select that cloud service again to restore the connection. On macOS and Linux, credentials are available while the helper is still running. Switching cloud services also keeps separate connections. To remove one, select that service and sign out or delete its key. Automatic translation turns off each time you switch services.
 - Select **Disconnect and withdraw consent** to stop new sends and reset automatic translation and model selection. On Windows, this also deletes the saved ChatGPT connection for that profile. If the helper can obtain a refresh token, it requests revocation from OpenAI. If revocation cannot be confirmed, check the TubeLens connection in ChatGPT settings. Requests already sent can still complete. [ChatGPT usage settings](https://chatgpt.com/settings/usage)
-- Select **Delete API key** to clear the local copy and withdraw consent. Revoke the key with its issuer to invalidate it. To uninstall TubeLens, select the cloud service you connected to and disconnect before removing the extension and helper. Removing only the extension on Windows can leave encrypted credential files behind. Removing the last registration for a shared host deletes any remaining credential files. The two ChatGPT registration files survive disconnection and uninstallation. You can delete them when that OS user no longer uses TubeLens. [Install and uninstall](PC.md?v=0.1.22#uninstall)
+- Select **Delete API key** to clear the local copy and withdraw consent. Revoke the key with its issuer to invalidate it. To uninstall TubeLens, select the cloud service you connected to and disconnect before removing the extension and helper. Removing only the extension on Windows can leave encrypted credential files behind. Removing the last registration for a shared host deletes any remaining credential files. The two ChatGPT registration files survive disconnection and uninstallation. You can delete them when that OS user no longer uses TubeLens. [Install and uninstall](PC.md?v=0.1.26#uninstall)
 - Withdrawing local translation consent or uninstalling TubeLens leaves the installed models in Ollama.
 
 ### Updates and contact
