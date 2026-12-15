@@ -127,4 +127,21 @@
     <string name="lens_prompt_saved">Instruksi terjemahan disimpan.</string>
     <string name="lens_app_language">Bahasa aplikasi</string>
     <string name="lens_system_language">Bawaan sistem</string>
+    <string name="lens_protection_title">Perlindungan akun</string>
+    <string name="lens_protection_normal">Normal</string>
+    <string name="lens_protection_caution">Waspada</string>
+    <string name="lens_protection_paused">Dijeda oleh TubeLens</string>
+    <string name="lens_protection_emergency">Perlindungan darurat</string>
+    <string name="lens_protection_safety">Filter keamanan konten memblokir permintaan ini</string>
+    <string name="lens_protection_policy">Kebijakan penyedia memblokir permintaan ini</string>
+    <string name="lens_protection_warning">Penyedia mengirim peringatan akun</string>
+    <string name="lens_protection_suspended">Penyedia melaporkan penangguhan akun</string>
+    <string name="lens_protection_review">Periksa permintaan dan panduan penyedia sebelum melanjutkan.</string>
+    <string name="lens_protection_resume">Sudah diperiksa · Lanjutkan</string>
+    <string name="lens_protection_clear">Hapus catatan diagnostik</string>
+    <string name="lens_protection_unavailable">Status perlindungan akun tidak tersedia.</string>
+    <string name="lens_protection_quota">Kuota penggunaan habis</string>
+    <string name="lens_protection_network">Kesalahan sambungan jaringan</string>
+    <string name="lens_protection_server">Layanan tidak tersedia untuk sementara</string>
+    <string name="lens_protection_response">Layanan memberi respons terjemahan yang tidak terduga</string>
 </resources>

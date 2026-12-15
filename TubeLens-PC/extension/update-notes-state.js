@@ -3,7 +3,7 @@
 
 globalThis.TubeLensUpdateNotesState = (() => {
   const key = 'updateNotesState';
-  const release = '0.1.22';
+  const release = '0.1.26';
   const legacyKeys = ['updateCache', 'settings', 'sessionProfile', 'autoUpdateEnabled', 'daily', 'lastCheck'];
   const versionPattern = /^\d{1,9}\.\d{1,9}\.\d{1,9}$/;
 
@@ -23,7 +23,7 @@ globalThis.TubeLensUpdateNotesState = (() => {
       const state = data[key] ?? {};
       const installedUpdate = details?.reason === 'update' && earlier(details.previousVersion, version);
       // Unpacked reloads and browser restarts can omit the previous version.
-      // Only the first release with notices needs this pre-marker fallback.
+      // Profiles from before release notices may still need this fallback.
       const legacyProfile = !state.version && (earlier(data.updateCache?.version, version) ||
         Object.keys(data.settings ?? {}).length > 0 || !!data.sessionProfile ||
         data.autoUpdateEnabled === true || data.daily === true || data.lastCheck > 0);

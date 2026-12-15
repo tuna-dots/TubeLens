@@ -183,6 +183,21 @@ body:has(.html5-video-player.ytp-fullscreen, ytd-watch-flexy[fullscreen]) .tubel
   display: none !important;
 }
 
+[data-tubelens-pc-chat-held] { display: none !important; }
+.tubelens-speech-toggle {
+  position: absolute; z-index: 47; right: 14px; top: clamp(12px, 10%, 56px);
+  display: inline-flex; align-items: center; pointer-events: auto; white-space: nowrap;
+  cursor: pointer; color: white; background: rgb(20 20 20 / 76%); border: 1px solid #ffffff66;
+  box-sizing: border-box; font: 700 13px/1 system-ui,sans-serif; border-radius: 9px;
+  width: auto; height: 34px; padding: 0 11px; touch-action: manipulation; transition: opacity .16s;
+}
+.ytp-autohide > .tubelens-speech-toggle:not(:focus-visible):not(:hover) {
+  opacity: 0; pointer-events: none;
+}
+.tubelens-speech-toggle:hover,.tubelens-speech-toggle:focus-visible { border-color:white; }
+.tubelens-speech-toggle[aria-pressed="true"] { background: #ba174d; border-color: #ff93b6; }
+.tubelens-speech-active :is(.ytp-caption-window-container, ytm-caption-window-renderer) { visibility:hidden !important; }
+.tubelens-speech-caption { pointer-events:none; overflow-wrap:anywhere; }
 .tubelens-pc-caption {
   position: absolute;
   z-index: 40;

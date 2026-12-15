@@ -1,10 +1,16 @@
-# TubeLens Desktop 0.1.22
+# TubeLens Desktop 0.1.26
 
 쇼츠 하단 진행바를 클릭하거나 드래그해 재생 위치를 바꿀 수 있습니다. 진행바에 키보드 초점을 두면 좌우 방향키로 5초씩 이동할 수 있습니다. 번역 연결은 필요하지 않습니다.
 
 [한국어](#한국어) · [English](#english)
 
 ## 한국어
+
+**자막과 재생 시간** — 시간 정보가 있는 자막은 이어진 문장을 함께 번역한 뒤 원래 표시 시간과 번역문의 단어 경계에 맞춰 나눕니다. 영상에서 현재 자막만 제공하는 경우에는 다음 문장을 미리 알 수 없습니다.
+
+**번역에 맞춰 동영상 지연**과 **동영상에 맞춰 채팅 지연**은 기본적으로 꺼져 있습니다. 일반 영상은 시작하거나 탐색할 때 다음 12초의 자막을 최대 12초 동안 한 번 기다립니다. 재생 중에는 최대 60초 앞까지 계속 번역하며, 응답이 늦어도 자막 때문에 영상을 다시 멈추지 않습니다. TL 음성 인식은 재생 중인 영상과 소리를 기기에서 임시로 처리해 보통 10~18초 뒤에 표시합니다. 처리 속도가 느리면 지난 자막을 건너뜁니다. 지연 중 탐색하면 TL을 다시 눌러야 합니다. 재인코딩으로 화질이 낮아지거나 기기 부하가 늘 수 있습니다. 채팅 지연을 켜면 TL이 지연한 영상 시점에 맞춰 같은 사이트의 새 채팅을 표시합니다.
+
+**자막이 없는 영상** — 역할별 모델에서 음성 인식과 자막 번역을 선택하고 적용합니다. 고품질은 연결된 GPT-6.3 Astra를 우선합니다. 영상 위에 마우스를 올려 오른쪽 위의 **TL · 음성 번역**을 누르고 전송 대상을 확인합니다. 다시 누르거나 다른 탭으로 이동하면 중지됩니다. **제작자 자막 우선**은 기본으로 켜져 있어 제작자 자막을 감지하면 음성 인식을 건너뛰거나 중지합니다. YouTube 자동 생성 자막은 제외합니다. Windows 시험판에서 로컬 Whisper는 별도로 준비된 모델과 실행기가 필요합니다. 클라우드 음성 인식에는 별도의 OpenAI API 키가 필요하며 ChatGPT 로그인은 텍스트에만 사용할 수 있습니다. 모델 접근 권한과 요금은 계정마다 다릅니다. 재생한 음성을 처리하므로 지연이 있으며, 느린 처리 중에는 오래된 대기 구간이 생략될 수 있습니다. 보호된 영상이나 브라우저가 오디오 트랙을 제공하지 않는 경우에는 이용할 수 없습니다.
 
 Gemini 설정에서 이전 모델이 사라졌다면 텍스트 생성 모델을 직접 선택하세요. 자동 번역을 켜기 전에 짧은 예문으로 연결을 시험할 수 있습니다. 테스트에도 API 사용료가 발생할 수 있습니다. 잘못된 요청으로 자동 번역이 중지되면 모델과 키를 확인하고 연결을 다시 시험하세요. 요청 횟수와 토큰 수는 이 기기에서 확인한 값입니다. 제공자가 사용량을 반환하지 않은 경우 실제 토큰 합계와 다를 수 있습니다.
 
@@ -32,7 +38,7 @@ Windows에서 자동 번역을 시작할 때 명령창이 보이면 0.1.6 이상
    이 설치 프로그램은 별도 배포 서명을 하지 않았습니다. 운영체제나 조직 정책에서 실행을 제한할 수 있습니다. 신뢰하는 출처에서 받은 압축 파일만 사용합니다. [번들 런타임 지원 환경](https://github.com/nodejs/node/blob/v24.24.0/BUILDING.md#platform-list)
 
 3. 설치 화면에서 사용할 브라우저를 고르고 **등록 또는 업데이트**를 선택합니다. 필요하면 먼저 브라우저를 완전히 종료합니다. 등록은 현재 OS 사용자 기준이며 관리자 권한이나 `sudo`가 필요 없습니다. 연결 프로그램과 런타임은 `~/.tubelens-desktop/` 하위에 복사됩니다.
-4. 브라우저에서 설치 화면에 표시된 확장 관리 주소를 엽니다. 기존 TubeLens 확장이 있으면 끄거나 제거합니다. **개발자 모드**를 켜고 **압축해제된 확장 프로그램 로드**에서 설치 화면에 표시된 사용자 `extension` 폴더를 선택합니다. Firefox 140 이상에서는 **임시 부가 기능 로드**에서 압축을 푼 폴더의 `firefox/manifest.json`을 선택합니다. Firefox를 쓰는 동안에는 압축을 푼 폴더를 보관하고, 브라우저를 재시작할 때마다 부가 기능을 다시 로드합니다. [Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) · [Edge](https://learn.microsoft.com/microsoft-edge/extensions-chromium/getting-started/extension-sideloading) · [Firefox](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Your_first_WebExtension#installing) · [Vivaldi](https://help.vivaldi.com/desktop/appearance-customization/extensions/) · [웨일](https://developers.whale.naver.com/tutorials/debugging/)
+4. 브라우저에서 설치 화면에 표시된 확장 관리 주소를 엽니다. 기존 관리형 확장은 제거하지 말고 새로고침한 뒤 YouTube 탭도 새로고침합니다. 처음 설치할 때는 다음과 같이 진행합니다. **개발자 모드**를 켜고 **압축해제된 확장 프로그램 로드**에서 설치 화면에 표시된 사용자 `extension` 폴더를 선택합니다. Firefox 140 이상에서는 **임시 부가 기능 로드**에서 압축을 푼 폴더의 `firefox/manifest.json`을 선택합니다. Firefox를 쓰는 동안에는 압축을 푼 폴더를 보관하고, 브라우저를 재시작할 때마다 부가 기능을 다시 로드합니다. [Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) · [Edge](https://learn.microsoft.com/microsoft-edge/extensions-chromium/getting-started/extension-sideloading) · [Firefox](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Your_first_WebExtension#installing) · [Vivaldi](https://help.vivaldi.com/desktop/appearance-customization/extensions/) · [웨일](https://developers.whale.naver.com/tutorials/debugging/)
 
 ### 브라우저 등록 경로
 
@@ -50,7 +56,7 @@ Windows에서는 Chrome, Brave, Vivaldi, Opera, 웨일이 Chrome 호스트 등�
 
 ### 소스 ZIP으로 수동 설치
 
-`TubeLens-PC-0.1.22.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
+`TubeLens-PC-0.1.26.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
 
 ### ChatGPT 연결
 
@@ -105,6 +111,12 @@ TubeLens Desktop 소스에는 GNU General Public License v3.0 only(`GPL-3.0-only
 
 ## English
 
+**Subtitle timing** — TubeLens groups adjacent timed cues into sentences and divides the translation at word boundaries according to the original durations. Only visible text can be translated when the player provides no future cues.
+
+**Video delay** and **chat delay** default to off. At the start of a timed video or after seeking, video delay waits once for the next 12 seconds of subtitles, for up to 12 seconds. It continues translating up to 60 seconds ahead without stopping playback for late subtitles. With TL speech recognition, TubeLens buffers a local copy of audio and video, typically for 10–18 seconds, and skips expired results. Press TL again after seeking. Re-encoding can reduce image quality and increase device load. Optional chat delay displays new same-origin chat messages as delayed TL playback reaches their arrival time.
+
+**Videos without captions** — Assign speech recognition and a caption translation model under role settings. Apply the plan, move your pointer over the video, press **TL · Voice translation** at the top right and confirm the destinations. Press TL again or leave the tab to stop. **Prefer creator captions** is on by default. It skips or stops recognition when creator captions are detected. YouTube auto-generated captions do not trigger this preference. This Windows preview needs a separately configured offline Whisper worker or an OpenAI API key for audio. ChatGPT sign-in is for text only. Account access and billing vary. Captions lag playback during recognition and translation. Slow models can skip older queued chunks. Protected media and inaccessible audio tracks are unsupported.
+
 If your Gemini selection is missing, choose a text generation model. Test the connection with a short sample before enabling automatic translation. The test may incur API charges. If invalid requests pause translation, check the model and key and test again. Local request counts and reported token totals may differ from your bill, especially when a provider omits usage details.
 
 TubeLens starts with up to three comments or chat messages. ChatGPT and the OpenAI API can display individual translations as they finish. Captions are prepared up to 60 seconds ahead. Within the same tab, recent comments and captions from up to three previous videos can be reused from memory. Reloading the page or disconnecting the translation service clears these results.
@@ -133,7 +145,7 @@ The primary desktop target is Chrome on Windows x64. Other browsers and platform
    This installer has no independent distribution signature. Your operating system or organization may restrict its launch. Use an archive from a source you trust. [Bundled runtime platform requirements](https://github.com/nodejs/node/blob/v24.24.0/BUILDING.md#platform-list)
 
 3. Select the browser and choose **Register or update**. Close the browser first if needed. This registers the Native Messaging helper for your OS user. Administrator privileges and `sudo` are unnecessary. The installer copies the helper and runtime under `~/.tubelens-desktop/`.
-4. Open the extensions page shown in the installer. Disable or remove an earlier TubeLens extension if present. Enable **Developer mode**, choose **Load unpacked**, and select the per-user `extension` folder shown by the installer. In Firefox 140 or later, choose **Load Temporary Add-on** and select `firefox/manifest.json` from the extracted archive. Keep the extracted files and load the add-on again each time Firefox restarts. [Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) · [Edge](https://learn.microsoft.com/microsoft-edge/extensions-chromium/getting-started/extension-sideloading) · [Firefox](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Your_first_WebExtension#installing) · [Vivaldi](https://help.vivaldi.com/desktop/appearance-customization/extensions/) · [Whale](https://developers.whale.naver.com/tutorials/debugging/)
+4. Open the extensions page shown in the installer. For a managed upgrade, keep the existing extension, reload it, and refresh open YouTube tabs. For first-time setup, follow the remaining steps. Enable **Developer mode**, choose **Load unpacked**, and select the per-user `extension` folder shown by the installer. In Firefox 140 or later, choose **Load Temporary Add-on** and select `firefox/manifest.json` from the extracted archive. Keep the extracted files and load the add-on again each time Firefox restarts. [Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) · [Edge](https://learn.microsoft.com/microsoft-edge/extensions-chromium/getting-started/extension-sideloading) · [Firefox](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Your_first_WebExtension#installing) · [Vivaldi](https://help.vivaldi.com/desktop/appearance-customization/extensions/) · [Whale](https://developers.whale.naver.com/tutorials/debugging/)
 
 ### Browser registration paths
 
@@ -151,7 +163,7 @@ On Windows, Chrome, Brave, Vivaldi, Opera, and Whale share the Chrome host regis
 
 ### Manual installation from source ZIP
 
-`TubeLens-PC-0.1.22.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
+`TubeLens-PC-0.1.26.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
 
 ### Connect ChatGPT
 

@@ -127,4 +127,21 @@
     <string name="lens_prompt_saved">Инструкции для перевода сохранены.</string>
     <string name="lens_app_language">Язык приложения</string>
     <string name="lens_system_language">Язык системы</string>
+    <string name="lens_protection_title">Защита аккаунта</string>
+    <string name="lens_protection_normal">В норме</string>
+    <string name="lens_protection_caution">Внимание</string>
+    <string name="lens_protection_paused">Приостановлено TubeLens</string>
+    <string name="lens_protection_emergency">Экстренная защита</string>
+    <string name="lens_protection_safety">Фильтр безопасности заблокировал запрос</string>
+    <string name="lens_protection_policy">Запрос заблокирован правилами сервиса</string>
+    <string name="lens_protection_warning">Сервис прислал предупреждение об аккаунте</string>
+    <string name="lens_protection_suspended">Сервис сообщил о приостановке аккаунта</string>
+    <string name="lens_protection_review">Перед возобновлением проверьте запрос и рекомендации сервиса.</string>
+    <string name="lens_protection_resume">Проверено · Возобновить</string>
+    <string name="lens_protection_clear">Удалить журнал диагностики</string>
+    <string name="lens_protection_unavailable">Состояние защиты аккаунта недоступно.</string>
+    <string name="lens_protection_quota">Лимит использования исчерпан</string>
+    <string name="lens_protection_network">Ошибка сетевого подключения</string>
+    <string name="lens_protection_server">Сервис временно недоступен</string>
+    <string name="lens_protection_response">Сервис вернул неожиданный ответ на запрос перевода</string>
 </resources>

@@ -74,7 +74,7 @@ test('release notes match the extension manifest and render in every supported l
     assert.equal(section.lang, locale);
     assert.equal(section.dir, locale === 'ar' ? 'rtl' : 'ltr');
     assert.equal(heading.children[0].textContent, `TubeLens ${version}`);
-    assert.equal(list.children.length, 4);
+    assert.equal(list.children.length, 5);
     const lines = list.children.map(item => {
       assert.equal(item.tag, 'li');
       assert.ok(item.textContent.trim());

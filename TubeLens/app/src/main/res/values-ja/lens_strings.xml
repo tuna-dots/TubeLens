@@ -127,4 +127,21 @@
     <string name="lens_prompt_saved">翻訳プロンプトを保存しました。</string>
     <string name="lens_app_language">アプリの言語</string>
     <string name="lens_system_language">システムの既定</string>
+    <string name="lens_protection_title">アカウント保護</string>
+    <string name="lens_protection_normal">正常</string>
+    <string name="lens_protection_caution">注意</string>
+    <string name="lens_protection_paused">TubeLens による一時停止</string>
+    <string name="lens_protection_emergency">緊急保護</string>
+    <string name="lens_protection_safety">コンテンツの安全フィルターがリクエストを遮断しました</string>
+    <string name="lens_protection_policy">提供元のポリシーでリクエストが遮断されました</string>
+    <string name="lens_protection_warning">提供元からアカウント警告が届きました</string>
+    <string name="lens_protection_suspended">提供元からアカウント停止の通知が届きました</string>
+    <string name="lens_protection_review">再開する前にリクエストと提供元の案内を確認してください。</string>
+    <string name="lens_protection_resume">確認しました · 再開</string>
+    <string name="lens_protection_clear">診断履歴を削除</string>
+    <string name="lens_protection_unavailable">アカウント保護の状態を確認できません。</string>
+    <string name="lens_protection_quota">利用上限に達しました</string>
+    <string name="lens_protection_network">ネットワーク接続エラー</string>
+    <string name="lens_protection_server">サービスを一時的に利用できません</string>
+    <string name="lens_protection_response">提供元から予期しない翻訳応答が返されました</string>
 </resources>

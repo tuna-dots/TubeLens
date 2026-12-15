@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 'use strict';
-if(typeof importScripts==='function')importScripts('compatible.js','update-notes-state.js');
+if(typeof importScripts==='function')importScripts('compatible.js','update-notes-state.js','recommend.js','role-router.js');
 const parked=new Map(),cancelledUsage=new Map();
 const extApi=globalThis.browser??globalThis.chrome;
 const host='kr.tubelens.translate', pending=new Map();
@@ -204,27 +204,26 @@ extApi.runtime.onInstalled?.addListener(details=>{
   const {reason}=details;
   if(reason==='install'||reason==='update')return checkAtStartup();
 });
-function connection(){
-  if(port)return port;
+function connection(secondary){
+  if(secondary?parked.has(secondary):port)return secondary?parked.get(secondary):port;
   const p=extApi.runtime.connectNative(host);
   p.onDisconnect.addListener(()=>{
     void extApi.runtime.lastError;
     for(const [name,held] of parked)if(held===p)parked.delete(name);
     for(const [id,job] of cancelledUsage)if(job.port===p)cancelledUsage.delete(id);
-    if(port!==p)return;
-    port=null;
-    readyProfile=restoring=undefined;
-    for(const [id,w] of pending){w.finish(failure('host'));}
+    if(port===p){port=null;readyProfile=restoring=undefined;}
+    for(const w of pending.values())if(w.port===p)w.finish(failure('host'));
   });
   p.onMessage.addListener(m=>{
+    if(m.level&&!m.ok&&m.error!=='protected_duplicate'&&!m.error?.startsWith('protection_'))
+      void extApi.storage.local.set({protectionChanged:Date.now()}).catch(()=>{});
     const cancelled=cancelledUsage.get(m.id);
     if(cancelled?.port===p&&m.progress!==true){
       cancelledUsage.delete(m.id);
       if(hasUsageCount(m))void withSettingsWrite(()=>recordUsage(cancelled.provider,m)).catch(()=>{});
     }
-    if(port!==p)return;
     const w=pending.get(m.id);
-    if(!w)return;
+    if(!w||w.port!==p)return;
     if(m.progress===true){
       if(w.type==='translate')w.progress?.(m);
       return;
@@ -235,11 +234,17 @@ function connection(){
       }
       return;
     }
+    if(['models','login','apiConnect','localInfo'].includes(w.type)){
+      if(m.ok&&Array.isArray(m.models))portModels.set(p,m.models.map(row=>row.slug));
+      else if(!m.ok&&['signed_out','key_rejected','permission'].includes(m.error))portModels.delete(p);
+    }
     w.finish(m);
   });
+  if(secondary){parked.set(secondary,p);return p;}
   return port=p;
 }
-function request(type,data={},progress,job){
+const portModels=new WeakMap();
+function request(type,data={},progress,job,selectedPort){
   if(pending.size>=10&&!['cancel','logout'].includes(type))return Promise.resolve(failure('busy'));
   return new Promise(resolve=>{
     const id=++serial;
@@ -247,8 +252,11 @@ function request(type,data={},progress,job){
     const finish=answer=>{pending.delete(id);clearTimeout(timer);resolve(answer);};
     const timer=setTimeout(()=>finish(failure('timeout')),type==='login'?710000:
       data.provider==='local'&&type==='translate'?315000:70000);
-    pending.set(id,{type,provider:data.provider,finish,progress,opened:new Set()});
-    try{connection().postMessage({type,id,...data});}catch{finish(failure('host'));}
+    try{
+      const route=selectedPort||connection();
+      pending.set(id,{type,port:route,provider:data.provider,finish,progress,opened:new Set()});
+      route.postMessage({type,id,...data});
+    }catch{finish(failure('host'));}
   });
 }
 const windows=()=>/\bWindows NT\b/i.test(globalThis.navigator?.userAgent||'');
@@ -350,42 +358,46 @@ function nextAutoFailure(current,reply,recovery){
   if(reply.ok&&reply.translations?.length)return undefined;
   return previous;
 }
-function startModelRequest(settings,type,data,progress,job,recovery=false){
+function startModelRequest(settings,type,data,progress,job,recovery=false,selectedPort){
   const order=++accessSequence,revision=credentialRevision,startedSession=session;
   const {model}=data;
   const scope={provider:providerOf(settings),binding:bindingOf(settings)};
-  const result=request(type,data,progress,job).then(async reply=>{
+  const result=request(type,data,progress,job,selectedPort).then(async reply=>{
     const denied=reply.error==='permission';
     const recovered=recovery&&reply.ok&&reply.translations?.length;
     const paid=paidProvider(scope.provider);
     const countUsage=paid&&hasUsageCount(reply);
-    const trackFailure=paid&&(reply.requestFailed===true||['bad_request','paused','unsupported_model'].includes(reply.error)||
+    const trackFailure=paid&&(!reply.level||['bad_request','paused','unsupported_model'].includes(reply.error))&&(reply.requestFailed===true||['bad_request','paused','unsupported_model'].includes(reply.error)||
       reply.ok&&reply.translations?.length);
     if(scope.provider==='local'||!denied&&!recovered&&!countUsage&&!trackFailure)return reply;
     await withSettingsWrite(async()=>{
       if(countUsage)await recordUsage(scope.provider,reply);
-      const {settings:current={}}=await extApi.storage.local.get('settings');
-      if(!matchesBinding(scope,current)||!hasConsent(current)||job?.cancelled||
-         revision!==credentialRevision||order<(modelAccessOrder.get(model)||0))return;
+      const {settings:active={},connections={}}=await extApi.storage.local.get(['settings','connections']);
+      const secondary=providerOf(active)!==scope.provider;
+      const current=secondary?connections[scope.provider]:active;
+      const orderKey=JSON.stringify([scope.provider,model]);
+      if(!current||bindingOf(active)!==scope.binding||!current.consent||job?.cancelled||
+         revision!==credentialRevision||order<(modelAccessOrder.get(orderKey)||0))return;
       const next={...current};
       let changed=false;
       if(denied||recovered){
-        modelAccessOrder.set(model,order);
+        modelAccessOrder.set(orderKey,order);
         const blocked=blockedModels(current);
         if(blocked.includes(model)!==denied){
           next.blockedModels=denied?[...blocked,model]:blocked.filter(slug=>slug!==model);
           changed=true;
         }
       }
-      if(trackFailure&&startedSession===session&&model===current.model){
-        const autoFailure=nextAutoFailure(current,reply,recovery);
-        if(autoFailure!==autoFailureOf(current)){
+      if(trackFailure&&startedSession===session&&(model===current.model||selectedPort)){
+        const scopeSettings={...current,model};
+        const autoFailure=nextAutoFailure(scopeSettings,reply,recovery);
+        if(autoFailure!==autoFailureOf(scopeSettings)){
           next.autoFailures={...current.autoFailures,[model]:autoFailure};
           if(!autoFailure)delete next.autoFailures[model];
           changed=true;
         }
       }
-      if(changed)await extApi.storage.local.set({settings:next});
+      if(changed)await extApi.storage.local.set(secondary?{connections:{...connections,[scope.provider]:next}}:{settings:next});
     });
     return reply;
   });
@@ -443,6 +455,10 @@ async function logout(settings,profile,nextProvider){
   delete next.blockedModels;
   delete next.baseUrl;
   delete next.autoFailures;
+  if(next.rolePlan&&Object.values(next.rolePlan.roles).some(row=>row.provider===previousProvider)){
+    next.rolePlan={...next.rolePlan,revoked:[...new Set([...(next.rolePlan.revoked||[]),previousProvider])]};
+    next.roleRevision=(next.roleRevision||0)+1;
+  }
   const answer=port||profile?await request('logout',{...nativeScope(previousProvider,profile),...destination(settings)}):{ok:true};
   closeSession();
   if(!answer.ok&&profile&&previousProvider!=='chatgpt'){
@@ -462,7 +478,7 @@ async function changeSettings(message){
     if(!patch||typeof patch!=='object')return failure('invalid');
     if(Object.hasOwn(message,'expectedModel')&&message.expectedModel!==(settings.model||''))return failure('sample_changed');
     const next={...settings};
-    for(const key of ['enabled','captions','comments','commentAhead','chat','dual','consent','allowAutoCaptions']){
+    for(const key of ['enabled','captions','comments','commentAhead','chat','dual','consent','allowAutoCaptions','preferCreatorCaptions','delayVideo','delayChat']){
       if(typeof patch[key]==='boolean')next[key]=patch[key];
     }
     for(const key of ['target','model']){
@@ -516,10 +532,10 @@ const jobs=new Map();
 function cancelTranslation(id){
   const current=pending.get(id);
   if(current?.type!=='translate')return;
-  try{port?.postMessage({type:'cancelTranslation',id:++serial,requestId:id});}catch{}
+  try{current.port?.postMessage({type:'cancelTranslation',id:++serial,requestId:id});}catch{}
   // A native cancellation can still report an already submitted POST.
-  if(port&&paidProvider(current.provider)){
-    cancelledUsage.set(id,{port,provider:current.provider});
+  if(current.port&&paidProvider(current.provider)){
+    cancelledUsage.set(id,{port:current.port,provider:current.provider});
     if(cancelledUsage.size>128)cancelledUsage.delete(cancelledUsage.keys().next().value);
   }
   current.finish(failure('disabled'));
@@ -543,9 +559,87 @@ async function routeMessage(m,s){
   jobs.set(key,job);
   try{return await dispatch(m,s,job);}finally{jobs.delete(key);}
 }
+// Only one foreground video may stream. Never accept a destination, key,
+// transcript or model from YouTube. Stop and discard stale results on navigation.
+let voice;
+function stopVoice(v=voice){
+  if(!v||v!==voice)return;
+  voice=undefined;
+  clearTimeout(v.timer);
+  for(const job of v.jobs){job.cancelled=true;cancelTranslation(job.nativeId);}
+  for(const wait of pending.values())if(wait.port===v.port)wait.finish(failure('disabled'));
+  parked.delete('speech-stream');
+  try{v.port.disconnect();}catch{}
+}
+function keepVoice(v){
+  clearTimeout(v.timer);
+  v.timer=setTimeout(()=>stopVoice(v),90000);
+}
+async function speechMessage(m,s,current,profile,watch){
+  if(!Number.isInteger(s.tab?.id)||!/^[-a-f0-9]{36}$/.test(m.token||''))return failure('invalid');
+  const owner=JSON.stringify([s.tab.id,s.documentId,m.token]);
+  if(m.type==='speechStop'){
+    if(voice?.owner===owner)stopVoice();
+    return {ok:true};
+  }
+  const plan=current.rolePlan,choice=plan?.roles?.speech;
+  if(!choice||plan.revoked?.includes(choice.provider)||!hasConsent(current)||signingOut||signingIn||
+     !matchesBinding(m,current)||m.roleRevision!==current.roleRevision||watch!==m.videoId||
+     !languages.has(current.target)||!plan.roles.caption)return failure('disabled');
+  const api=choice.provider==='api';
+  if(!(api&&['gpt-6.3-astra','gpt-transcribe'].includes(choice.model)||
+       choice.provider==='local'&&choice.model==='faster-whisper-small'))return failure('invalid');
+  const revision=session;
+  if(m.type==='speechStart'){
+    if(s.tab.active===false||m.consent!==true)return failure('consent');
+    const {connections={}}=await extApi.storage.local.get('connections');
+    const credential=api&&roleSlot(current,profile,connections,'api')?.profile;
+    if(api&&(!windows()||!credential))return failure('signed_out');
+    const caption=await resolveRole(current,profile,'captions');
+    if(!caption?.port||revision!==session)return failure(caption?.error||'disabled');
+    stopVoice();
+    voice={owner,watch,revision,port:connection('speech-stream'),jobs:new Set(),credential,
+      count:0,started:Date.now(),recognizing:false};
+    keepVoice(voice);
+    return {ok:true};
+  }
+  const v=voice;
+  if(!v||v.owner!==owner||v.watch!==watch||v.revision!==session||s.tab.active===false)return failure('disabled');
+  if(typeof m.audio!=='string'||m.audio.length<21334||m.audio.length>384000)return failure('invalid');
+  if(v.recognizing||v.jobs.size>=2)return failure('busy');
+  if(api&&++v.count>Math.ceil((Date.now()-v.started)/4000)+2)return failure('rate');
+  const job={cancelled:false,speech:true};
+  v.jobs.add(job);
+  keepVoice(v);
+  try{
+    v.recognizing=true;
+    const rec=await request('speech',{provider:choice.provider,model:choice.model,audio:m.audio,
+      effort:plan.mode==='quality'?'high':'low',...(api?{profile:v.credential}:{})},null,null,v.port);
+    v.recognizing=false;
+    if(api&&rec.ok)void withSettingsWrite(()=>recordUsage('api',{requestCount:1})).catch(()=>{});
+    if(v!==voice||revision!==session)return failure('disabled');
+    if(!rec.ok)return {...failure(rec.error||'response'),level:rec.level,provider:choice.provider};
+    if(!rec.text?.trim())return {ok:true,translations:[]};
+    const result=await dispatch({type:'translate',kind:'captions',texts:[rec.text],target:current.target,
+      provider:providerOf(current),binding:bindingOf(current),roleRevision:current.roleRevision},s,job);
+    return v===voice&&!job.cancelled?result:failure('disabled');
+  }finally{v.jobs.delete(job);}
+}
 async function dispatch(m,s,job){
   if(s.id!==extApi.runtime.id||!m||typeof m.type!=='string')return failure('invalid');
   const panel=s.url===extApi.runtime.getURL('settings.html')&&!s.tab?.incognito;
+  if(['protectionStatus','protectionResume','protectionClear'].includes(m.type)){
+    if(!panel)return failure('invalid');
+    const resume=m.type==='protectionResume';
+    if(resume&&!/^[a-f0-9]{64}$/.test(m.scope))return failure('invalid');
+    const reply=await request(m.type,resume?{scope:m.scope}:{});
+    if(reply.ok&&resume){
+      const tabs=await extApi.tabs.query({}).catch(()=>[]);
+      for(const tab of tabs)if(!tab.incognito&&Number.isInteger(tab.id))
+        void extApi.tabs.sendMessage(tab.id,{type:'protectionReset'}).catch(()=>{});
+    }
+    return reply;
+  }
   if(m.type==='updateNotesClaim'){
     if(!panel&&(s.frameId!==0||s.tab?.incognito||!/^https:\/\/(?:www|m)\.youtube\.com\//i.test(s.url||'')))return failure('invalid');
     return {ok:true,version:await updateNotes?.claim()};
@@ -567,6 +661,7 @@ async function dispatch(m,s,job){
   if(!providers.has(provider))return failure('invalid');
   if(panel){
     if(!matchesBinding(m,settings))return failure('disabled');
+    if(['roleInfo','roleSave','roleImport'].includes(m.type))return rolePanel(m,settings,profile);
     if(provider==='local'){
       if(['localInfo','localStatus','localCancel'].includes(m.type))return request(m.type,{provider});
       if(m.type!=='localInstall'||typeof m.slug!=='string'||m.slug.length>64)return failure('invalid');
@@ -619,6 +714,10 @@ async function dispatch(m,s,job){
   const watch=url.pathname==='/watch'?url.searchParams.get('v'):url.pathname.match(/^\/(?:live|shorts)\/([\w-]+)(?:\/|$)/)?.[1];
   const video=s.frameId===0&&/^[\w-]{1,32}$/.test(watch||'');
   const liveChat=/^\/live_chat\/?$/.test(url.pathname);
+  if(['speechStart','speechChunk','speechStop'].includes(m.type)){
+    if(!video&&!(m.type==='speechStop'&&s.frameId===0))return failure('invalid');
+    return speechMessage(m,s,settings,profile,watch);
+  }
   if(m.type==='openDraftSettings'){
     if(!video&&!liveChat)return failure('invalid');
     await extApi.runtime.openOptionsPage();
@@ -632,20 +731,22 @@ async function dispatch(m,s,job){
      m.texts.some(t=>typeof t!=='string'||!t.trim()||t.length>6000)||m.texts.join('').length>6000)return failure('invalid');
   if(draft&&(m.texts.length!==1||!languages.has(m.target)))return failure('invalid');
   const matchesTarget=value=>draft||value.target===m.target;
-  if(!matchesBinding(m,settings)||!hasConsent(settings)||!settings.model||!matchesTarget(settings))return failure('consent');
+  if(!matchesBinding(m,settings)||!hasConsent(settings)||(!settings.model&&!settings.rolePlan)||!matchesTarget(settings))return failure('consent');
+  if((m.roleRevision??0)!==(settings.roleRevision??0))return failure('disabled');
   const recovery=['title','description'].includes(m.kind);
-  const manual=recovery||draft;
+  const manual=recovery||draft||job?.speech===true;
   if(!manual&&(!['captions','comments','chat'].includes(m.kind)||settings.enabled!==true||settings[m.kind]!==true))return failure('disabled');
-  if(!recovery&&blockedModels(settings).includes(settings.model))return failure('permission');
-  if(!recovery&&autoStop(settings))return failure(autoStop(settings));
-  if(profile&&provider!=='local'&&readyProfile!==profile){
+  const routed=!!settings.rolePlan;
+  if(!routed&&!recovery&&blockedModels(settings).includes(settings.model))return failure('permission');
+  if(!routed&&!recovery&&autoStop(settings))return failure(autoStop(settings));
+  if(!routed&&profile&&provider!=='local'&&readyProfile!==profile){
     if(signingIn)return failure('signed_out');
     const restored=await loadModels(profile,provider,settings);
     if(before!==session||signingOut)return failure('disabled');
     if(!restored.ok||!port||readyProfile!==profile)return failure(restored.error||'signed_out');
   }
   if(job?.cancelled)return failure('disabled');
-  if(!port&&provider!=='local')return failure('signed_out');
+  if(!routed&&!port&&provider!=='local')return failure('signed_out');
   // Route previews only to the document that initiated this request.
   const progress=!manual&&Number.isInteger(s.tab?.id)&&Number.isInteger(s.frameId)&&
     typeof m.stream==='string'&&/^[a-f0-9-]{36}$/.test(m.stream)?async ({index,text})=>{
@@ -656,11 +757,14 @@ async function dispatch(m,s,job){
         await extApi.tabs.sendMessage(s.tab.id,{type:'translationRow',stream:m.stream,index,text},destination);
       }catch{} // The final reply still works if a frame closed or does not support previews.
     }:null;
+  const selected=routed?await resolveRole(settings,profile,m.kind):null;
+  if(routed&&!selected?.port)return failure(selected?.error||'signed_out');
   const started=await withSettingsWrite(async()=>{
     const {settings:current={}}=await extApi.storage.local.get('settings');
     if(job?.cancelled||signingOut||before!==session||!matchesBinding(m,current)||!hasConsent(current)||
-       current.model!==settings.model||!matchesTarget(current)||
+       current.model!==settings.model||current.roleRevision!==settings.roleRevision||!matchesTarget(current)||
        !manual&&(current.enabled!==true||current[m.kind]!==true))return failure('disabled');
+    if(routed)return sendRole(current,selected,m,progress,job,recovery);
     if(!recovery&&blockedModels(current).includes(current.model))return failure('permission');
     if(!recovery&&autoStop(current))return failure(autoStop(current));
     if(provider!=='local'&&(!port||signingIn))return failure('signed_out');
@@ -671,6 +775,7 @@ async function dispatch(m,s,job){
       ...(Number.isInteger(current.rpm)?{rpm:current.rpm}:{}),...(provider==='chatgpt'?{}:{provider})},progress,job,recovery);
   });
   const reply=await (started.result??started);
+  if(before===session&&!reply.ok&&reply.level)return {...reply,provider:selected?.provider??provider};
   return before===session?reply:failure('disabled');
 }
 extApi.runtime.onMessage.addListener((msg,sender,reply)=>{
@@ -678,10 +783,12 @@ extApi.runtime.onMessage.addListener((msg,sender,reply)=>{
 });
 extApi.storage.onChanged.addListener((changes,area)=>{
   if(area==='local'&&changes.settings){
-    const translationSettings=({displayOrder,dual,rpm,blockedModels,autoFailures,translationPrompt,...rest})=>JSON.stringify(rest);
+    const translationSettings=({displayOrder,dual,rpm,blockedModels,autoFailures,translationPrompt,delayChat,...rest})=>JSON.stringify(rest);
     const {oldValue,newValue}=changes.settings;
     if(translationSettings(oldValue??{})===translationSettings(newValue??{}))return;
+    stopVoice();
     session++;
     if(port)void request('cancel');
+    for(const id of pending.keys())cancelTranslation(id);
   }
 });

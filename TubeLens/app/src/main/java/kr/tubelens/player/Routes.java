@@ -107,6 +107,17 @@ final class Routes {
         }
         return ID.matcher(id).matches()?id:null;
     }
+    static String sharedVideoId(String uri,String text) {
+        return id(uri==null||uri.trim().isEmpty()?shared(text):parse(uri),true);
+    }
+    // Rebuild the link from the active feed, never forward arbitrary page text or tracking parameters.
+    static String shortsShareUrl(String address,String requestedId) {
+        URI current=parse(address);
+        if(current==null||!"m.youtube.com".equalsIgnoreCase(current.getHost())
+            ||!current.getRawPath().startsWith("/shorts/"))return null;
+        String id=id(current,true);
+        return id!=null&&id.equals(requestedId)?"https://www.youtube.com/shorts/"+id:null;
+    }
     static String watch(URI uri) {
         String id=id(uri,false);
         if(id==null)return null;

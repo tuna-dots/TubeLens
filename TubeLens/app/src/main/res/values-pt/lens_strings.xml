@@ -127,4 +127,21 @@
     <string name="lens_prompt_saved">Instruções de tradução salvas.</string>
     <string name="lens_app_language">Idioma do app</string>
     <string name="lens_system_language">Padrão do sistema</string>
+    <string name="lens_protection_title">Proteção da conta</string>
+    <string name="lens_protection_normal">Normal</string>
+    <string name="lens_protection_caution">Atenção</string>
+    <string name="lens_protection_paused">Pausada pelo TubeLens</string>
+    <string name="lens_protection_emergency">Proteção de emergência</string>
+    <string name="lens_protection_safety">O filtro de segurança bloqueou esta solicitação</string>
+    <string name="lens_protection_policy">A política do provedor bloqueou esta solicitação</string>
+    <string name="lens_protection_warning">O provedor enviou um aviso sobre a conta</string>
+    <string name="lens_protection_suspended">O provedor informou que a conta foi suspensa</string>
+    <string name="lens_protection_review">Confira a solicitação e as orientações do provedor antes de retomar.</string>
+    <string name="lens_protection_resume">Já conferi · Retomar</string>
+    <string name="lens_protection_clear">Apagar registros de diagnóstico</string>
+    <string name="lens_protection_unavailable">O status de proteção da conta está indisponível.</string>
+    <string name="lens_protection_quota">Limite de uso esgotado</string>
+    <string name="lens_protection_network">Erro de conexão de rede</string>
+    <string name="lens_protection_server">Serviço temporariamente indisponível</string>
+    <string name="lens_protection_response">O serviço retornou uma resposta de tradução inesperada</string>
 </resources>

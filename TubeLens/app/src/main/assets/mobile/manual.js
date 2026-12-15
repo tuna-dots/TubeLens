@@ -143,20 +143,25 @@
     }
     s.began=Date.now();state(s,'busy');request(s);
   }
+  function failureLabel(note,wait){
+    const message=typeof tubeLensProtectionLabel==='function'&&tubeLensProtectionLabel(opts.uiLanguage,note);
+    if(message)return message;
+    if(note==='refused')return labels().refused;
+    if(note==='rate'||note==='limit')return labels().retryIn.replace('%s',Math.max(1,Math.ceil((wait||5000)/1000)));
+    return labels().retry;
+  }
   function receive(m){
     const s=pending.get(m.batch);
     if(!s||m.epoch!==opts.epoch)return;
     end(s);
     if(!active()||!valid(s)||s.original!==source(s)){restore(s);return;}
     TubeLens.log('manual response '+s.category+' state='+(m.note||'ok'));
-    if(m.note==='refused'){failure(s,labels().refused);return;}
-    if(m.note==='limit'){failure(s,labels().retryIn.replace('%s',Math.max(1,Math.ceil(m.wait/1000))));return;}
     if((m.note==='models'||m.note==='busy')&&Date.now()-s.began<10000){
       s.timer=setTimeout(()=>request(s),Math.min(1800,Math.max(500,m.wait||700)));return;
     }
     const value=m.items?.[0];
     if(m.note||typeof value!=='string'||!value.trim()||value.length>16000){
-      failure(s,labels().retry);return;
+      failure(s,failureLabel(m.note,m.wait));return;
     }
     render(s,value.trim());
   }
@@ -257,6 +262,7 @@
       context:draftContext(),maxLength:opts.localModel?360:6000
     }),
     configure:()=>TubeLens.send('settings'),
+    errorLabel:failureLabel,
     translate:async(text,target)=>{
       if(!opts.manual||!text.trim()||text.length>(opts.localModel?360:6000))throw new Error(labels().retry);
       const batch=++serial,context=draftContext();
@@ -269,12 +275,13 @@
   });
   TubeLens.on(m=>{
     if(m.op==='manualResult'){
+      if(m.epoch===opts.epoch&&typeof TubeLensTranslate!=='undefined')TubeLensTranslate.observeProtection(m.note);
       const draft=drafts.get(m.batch);
       if(draft){
         const value=m.items?.[0];
         if(m.epoch!==opts.epoch||draft.context!==draftContext()||m.note||
           typeof value!=='string'||!value.trim()||value.length>16000)
-          finishDraft(m.batch,null,new Error(labels().retry));
+          finishDraft(m.batch,null,Object.assign(new Error(m.note||'response'),{retryAfterMs:m.wait}));
         else finishDraft(m.batch,value);
       }else receive(m);
       return;

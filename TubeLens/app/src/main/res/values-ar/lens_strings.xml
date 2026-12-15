@@ -127,4 +127,21 @@
     <string name="lens_prompt_saved">تم حفظ تعليمات الترجمة.</string>
     <string name="lens_app_language">لغة التطبيق</string>
     <string name="lens_system_language">لغة النظام الافتراضية</string>
+    <string name="lens_protection_title">حماية الحساب</string>
+    <string name="lens_protection_normal">طبيعي</string>
+    <string name="lens_protection_caution">تنبيه</string>
+    <string name="lens_protection_paused">أوقف TubeLens الترجمة مؤقتًا</string>
+    <string name="lens_protection_emergency">حماية طارئة</string>
+    <string name="lens_protection_safety">حظر فلتر أمان المحتوى هذا الطلب</string>
+    <string name="lens_protection_policy">حظرت سياسة المزوّد هذا الطلب</string>
+    <string name="lens_protection_warning">أرسل المزوّد تحذيرًا بشأن الحساب</string>
+    <string name="lens_protection_suspended">أبلغ المزوّد بتعليق الحساب</string>
+    <string name="lens_protection_review">راجع الطلب وإرشادات المزوّد قبل الاستئناف.</string>
+    <string name="lens_protection_resume">راجعت الإرشادات · استئناف</string>
+    <string name="lens_protection_clear">حذف سجلات التشخيص</string>
+    <string name="lens_protection_unavailable">حالة حماية الحساب غير متاحة.</string>
+    <string name="lens_protection_quota">نفد حد الاستخدام</string>
+    <string name="lens_protection_network">خطأ في الاتصال بالشبكة</string>
+    <string name="lens_protection_server">الخدمة غير متاحة مؤقتًا</string>
+    <string name="lens_protection_response">أعادت الخدمة استجابة ترجمة غير متوقعة</string>
 </resources>

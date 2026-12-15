@@ -268,6 +268,16 @@ final class BrowserPane extends FrameLayout {
                 return null;
             }
         });
+        // Shorts uses Web Share on the mobile feed, separate from the watch player.
+        if(!watch)web.setPromptDelegate(new GeckoSession.PromptDelegate(){
+            @Override public GeckoResult<PromptResponse> onSharePrompt(GeckoSession session,SharePrompt prompt){
+                if(disposed||session!=web||login.active())return GeckoResult.fromValue(prompt.dismiss());
+                String id=Routes.sharedVideoId(prompt.uri,prompt.text);
+                if(id==null)return GeckoResult.fromValue(prompt.dismiss());
+                boolean opened=host.shareShort(BrowserPane.this,id);
+                return GeckoResult.fromValue(prompt.confirm(opened?SharePrompt.Result.SUCCESS:SharePrompt.Result.ABORT));
+            }
+        });
         web.setContentDelegate(new GeckoSession.ContentDelegate(){
             @Override public void onFirstContentfulPaint(GeckoSession s){
                 if(disposed)return;

@@ -402,6 +402,21 @@ public final class MainActivity extends Activity {
         // Use the current media time, not the last sampled position while asleep.
         player.send("jump",seconds);
     }
+    private boolean shareLink(String link){
+        if(link==null||closing||!visible||settings!=null||!hasWindowFocus())return false;
+        try{
+            startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND)
+                .setType("text/plain").putExtra(Intent.EXTRA_TEXT,link),getString(R.string.system_sharevideo)));
+            return true;
+        }catch(ActivityNotFoundException|SecurityException e){
+            Toast.makeText(this,getString(R.string.system_sharevideo)+" · "+getString(R.string.system_again),Toast.LENGTH_SHORT).show();
+            return false;
+        }
+    }
+    boolean shareShort(BrowserPane from,String requestedId){
+        if(from==null||from!=feed||(player!=null&&!minimized))return false;
+        return shareLink(Routes.shortsShareUrl(from.address,requestedId));
+    }
     void message(BrowserPane from,JSONObject msg){
         if(closing || (from!=player&&from!=feed))return;
         String kind=msg.optString("kind");
@@ -485,8 +500,7 @@ public final class MainActivity extends Activity {
             case "full": requestScreen(msg.optBoolean("on"));break;
             case "share":
                 String id=Routes.id(Routes.parse(player.address),false);
-                if(id!=null&&visible)startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND)
-                    .setType("text/plain").putExtra(Intent.EXTRA_TEXT,"https://youtu.be/"+id),getString(R.string.system_sharevideo)));
+                if(id!=null&&!minimized)shareLink("https://youtu.be/"+id);
                 break;
         }
     }

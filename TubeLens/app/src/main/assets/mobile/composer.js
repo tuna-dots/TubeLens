@@ -2,7 +2,7 @@
 // Android uses in-panel language buttons instead of a browser select prompt.
 // Runs in the isolated content world. Drafts never enter the automatic reader.
 'use strict';
-function tubeLensDraftComposer({android=false, config, translate, configure}) {
+function tubeLensDraftComposer({android=false, config, translate, configure, errorLabel}) {
   const draftStrings = {
     "en": [
       "Translate",
@@ -561,7 +561,9 @@ function tubeLensDraftComposer({android=false, config, translate, configure}) {
               status.textContent = tooLong+' ('+value.length+' / '+editor.maxLength+')';
             }
             actions.append(copyButton,apply);
-          } catch { if (ui === state) status.textContent = failed; }
+          } catch (error) {
+            if (ui === state) status.textContent = errorLabel?.(error?.message,error?.retryAfterMs) || failed;
+          }
           finally {run.disabled = select.disabled = false;move();}
         },'primary');
         controls.append(select,run);
@@ -617,4 +619,46 @@ function tubeLensDraftComposer({android=false, config, translate, configure}) {
     document.addEventListener('load',e=>{if(e.target.matches?.(chatFrame))connect(e.target);},true);
     document.querySelectorAll(chatFrame).forEach(connect);
   }
+}
+
+
+function tubeLensProtectionLabel(lang,note){
+  const groups=[['refused'],['safety','policy'],['paused'],['emergency'],['protection_unavailable'],
+    ['quota_exhausted'],['signed_out'],['blocked'],['caution']];
+  const messages={
+    en:[
+      'The AI model declined this item. It will not be retried automatically.',
+      'The AI provider blocked this content. Further sends of this item have stopped.',
+      'Automatic translation is paused. Review account protection in settings before resuming.',
+      'The provider reported a policy or account restriction. Requests for this account have stopped. Check the provider’s official guidance.',
+      'Account protection is unavailable. Check translation settings.',
+      'The account’s usage allowance is exhausted. Check usage with the provider.',
+      'Check your sign-in or API key in translation settings.',
+      'This item was previously skipped and will not be resent automatically.',
+      'Several translation requests were declined. Review the account and translation settings.',
+    ],
+    ko:[
+      'AI 모델이 번역을 거부했어요. 이 항목은 자동으로 다시 시도하지 않아요.',
+      'AI 제공업체가 콘텐츠를 차단했어요. 이 항목의 추가 전송을 중단했어요.',
+      '자동 번역을 일시 중단했어요. 재개하기 전에 설정에서 계정 보호 상태를 확인해 주세요.',
+      '제공업체가 정책 또는 계정 관련 제한을 알렸어요. 이 계정의 요청을 중단했어요. 제공업체의 공식 안내를 확인해 주세요.',
+      '계정 보호 기능을 사용할 수 없어요. 번역 설정을 확인해 주세요.',
+      '계정 사용량 한도에 도달했어요. 제공업체에서 사용량을 확인해 주세요.',
+      '번역 설정에서 로그인 상태나 API 키를 확인해 주세요.',
+      '이전에 건너뛴 항목이에요. 자동으로 다시 보내지 않아요.',
+      '여러 번역 요청이 거부됐어요. 계정 상태와 번역 설정을 확인해 주세요.',
+    ],
+    ja:[
+      'AIモデルが翻訳を拒否しました。この項目は自動で再試行されません。',
+      'AIプロバイダーがコンテンツをブロックしました。この項目の追加送信を停止しました。',
+      '自動翻訳を一時停止しました。再開する前に設定でアカウント保護を確認してください。',
+      'プロバイダーからポリシーまたはアカウントの制限が通知されました。このアカウントのリクエストを停止しました。公式案内を確認してください。',
+      'アカウント保護を利用できません。翻訳設定を確認してください。',
+      'アカウントの使用量上限に達しました。プロバイダーで使用量を確認してください。',
+      '翻訳設定でログイン状態またはAPIキーを確認してください。',
+      '以前にスキップされた項目です。自動で再送信されません。',
+      '複数の翻訳が拒否されました。アカウントと翻訳設定を確認してください。',
+    ],
+  };
+  return (messages[lang]||messages.en)[groups.findIndex(codes=>codes.includes(note))];
 }

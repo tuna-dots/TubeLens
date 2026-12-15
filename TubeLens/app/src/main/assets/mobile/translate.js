@@ -4,6 +4,39 @@ const TubeLensTranslate=(()=>{
   const opts=TubeLens.options,cache=new Map(),inflight=new Map(),waiting=new Set();
   const localizedLabels={"en":{"on":"Translating…","limit":"Check your usage and rate limits.","error":"Check your connection, credentials and model permissions.","label":"Translation settings"},"ko":{"on":"번역 중…","limit":"사용량과 요청 한도를 확인하세요.","error":"연결 상태와 인증 정보, 모델 권한을 확인하세요.","label":"번역 설정"},"ja":{"on":"翻訳中…","limit":"使用量とリクエスト制限を確認してください。","error":"接続、認証情報、モデルの権限を確認してください。","label":"翻訳設定"},"zh-Hans":{"on":"翻译中…","limit":"请检查用量和请求限制。","error":"请检查连接、凭据和模型权限。","label":"翻译设置"},"zh-Hant":{"on":"翻譯中…","limit":"請檢查用量和請求限制。","error":"請檢查連線、憑證和模型權限。","label":"翻譯設定"},"es":{"on":"Traduciendo…","limit":"Revisa el consumo y los límites.","error":"Revisa la conexión, credenciales y permisos del modelo.","label":"Ajustes de traducción"},"pt":{"on":"Traduzindo…","limit":"Confira o uso e os limites.","error":"Confira a conexão, credenciais e permissões do modelo.","label":"Configurações de tradução"},"de":{"on":"Wird übersetzt…","limit":"Nutzung und Limits prüfen.","error":"Verbindung, Anmeldedaten und Modellrechte prüfen.","label":"Übersetzung"},"fr":{"on":"Traduction…","limit":"Vérifiez la consommation et les limites.","error":"Vérifiez la connexion, les identifiants et les droits du modèle.","label":"Réglages de traduction"},"ru":{"on":"Перевод…","limit":"Проверьте расход и лимиты.","error":"Проверьте подключение, учетные данные и доступ к модели.","label":"Настройки перевода"},"it":{"on":"Traduzione…","limit":"Controlla utilizzo e limiti.","error":"Verifica connessione, credenziali e autorizzazioni del modello.","label":"Impostazioni di traduzione"},"tr":{"on":"Çevriliyor…","limit":"Kullanımı ve sınırları kontrol edin.","error":"Bağlantıyı, kimlik bilgilerini ve model izinlerini kontrol edin.","label":"Çeviri ayarları"},"ar":{"on":"جارٍ الترجمة…","limit":"تحقق من الاستخدام والحدود.","error":"تحقق من الاتصال وبيانات الدخول وأذونات النموذج.","label":"إعدادات الترجمة"},"vi":{"on":"Đang dịch…","limit":"Kiểm tra mức dùng và giới hạn.","error":"Kiểm tra kết nối, thông tin xác thực và quyền dùng mô hình.","label":"Cài đặt dịch"},"id":{"on":"Menerjemahkan…","limit":"Periksa penggunaan dan batas.","error":"Periksa koneksi, kredensial dan izin model.","label":"Setelan terjemahan"},"hi":{"on":"अनुवाद जारी है…","limit":"उपयोग और सीमाएँ जाँचें।","error":"कनेक्शन, लॉगिन और मॉडल की अनुमतियाँ जाँचें।","label":"अनुवाद सेटिंग"},"th":{"on":"กำลังแปล…","limit":"ตรวจสอบการใช้งานและขีดจำกัด","error":"ตรวจสอบการเชื่อมต่อ ข้อมูลเข้าสู่ระบบ และสิทธิ์โมเดล","label":"การตั้งค่าการแปล"}};
   const rowLinks=new Map(),retryCommentAt=new Map();
+  const failed=new Set(),attempts=new Map();
+  const holds=new Set(['paused','emergency','quota_exhausted','signed_out','protection_unavailable']);
+  const temporary=new Set(['busy','models','limit','network','server','rate']);
+  const salt=crypto.getRandomValues(new Uint32Array(2));
+  let hold='',failureNote='',remoteCooldown=0;
+  function fingerprint(k){
+    let a=salt[0],b=salt[1];
+    for(let i=0;i<k.length;i++){
+      const c=k.charCodeAt(i);
+      a=Math.imul(a^c,16777619);
+      b=Math.imul(b^c,2246822519);
+    }
+    return [k.length,a,b].join(':');
+  }
+  const suppressed=k=>!opts.localModel&&failed.has(fingerprint(k));
+  const available=k=>!cache.has(k)&&!waiting.has(k)&&!suppressed(k);
+  function forgetItems(keys){
+    if(!opts.localModel)for(const k of keys)if(!cache.has(k))failed.add(fingerprint(k));
+  }
+  function retryDelay(keys,note,wait){
+    if(opts.localModel||!['network','server','rate'].includes(note))return wait;
+    const limit=note==='rate'?1:2;
+    let delay=note==='rate'?Math.max(5000,wait):wait;
+    for(const k of keys){
+      if(cache.has(k))continue;
+      const id=fingerprint(k);
+      const count=(attempts.get(id)||0)+1;
+      attempts.set(id,count);
+      if(count>limit)failed.add(id);
+      else if(note!=='rate')delay=Math.max(delay,1000*2**(count-1));
+    }
+    return delay;
+  }
   let socialRoot=null,visibleCommentsWaiting=false,commentBatch=12;
   let firstSocial=true,starterBatch=0,starterReady=false,rowsTimer=0,rowsDue=0;
   let navigating=false;
@@ -79,13 +112,13 @@ const TubeLensTranslate=(()=>{
     return state?.video===video&&state.enabled&&state.revision===revision;
   }
   function send(cat,lang,candidates,limit=12,root=null){
-    if(!enabled()||!opts[cat]||inflight.size>=(opts.localModel?1:2)||Date.now()<quietUntil)return;
+    if(!enabled()||hold||!opts[cat]||inflight.size>=(opts.localModel?1:2)||Date.now()<Math.max(quietUntil,remoteCooldown))return;
     const list=[],keys=[];
     let count=0;
     for(const text of candidates){
       if(!worth(text))continue;
       const k=key(cat,lang,text);
-      if(cache.has(k)||waiting.has(k)||keys.includes(k))continue;
+      if(!available(k)||keys.includes(k))continue;
       if(count+text.length>12000||list.length>=Math.min(limit,opts.localModel?1:cat==='comments'?commentBatch:12))break;
       list.push(text);keys.push(k);count+=text.length;
     }
@@ -95,6 +128,7 @@ const TubeLensTranslate=(()=>{
     inflight.set(batch,{keys,cat,root,video,track,timeout:setTimeout(()=>{
       for(const k of keys)waiting.delete(k);
       inflight.delete(batch);
+      forgetItems(keys);
       if(!enabled()||pathId()!==video)return;
       if(cat==='captions'&&!currentCaption(video,track)){tick();return;}
       quietUntil=Date.now()+4500;issue='error';
@@ -111,6 +145,16 @@ const TubeLensTranslate=(()=>{
     while(cache.size>1400)cache.delete(cache.keys().next().value);
     return true;
   }
+  function observeProtection(note){
+    if(opts.localModel)return;
+    if(holds.has(note)){
+      hold=note;
+      commentPending(false);
+    }else if(['refused','safety','policy','blocked','caution','response','invalid_rows'].includes(note)){
+      failureNote=note;
+    }else return;
+    status();
+  }
   function receive(msg){
     const batch=inflight.get(msg.batch);
     if(!batch||msg.epoch!==opts.epoch)return;
@@ -119,7 +163,7 @@ const TubeLensTranslate=(()=>{
         batch.root===resolveSocialRoot(batch.cat,false));
     if(msg.op==='resultPartial'){
       const k=Number.isInteger(msg.index)&&batch.keys[msg.index];
-      if(current&&k&&remember(k,msg.value)){
+      if(!hold&&current&&k&&remember(k,msg.value)){
         if(msg.batch===starterBatch)starterReady=true;
         if(batch.cat==='captions')tick();else scheduleRows(0);
       }
@@ -127,26 +171,42 @@ const TubeLensTranslate=(()=>{
     }
     clearTimeout(batch.timeout);inflight.delete(msg.batch);
     for(const k of batch.keys)waiting.delete(k);
-    if(!current){if(batch.cat==='captions')tick();else scheduleRows();return;}
-    const split=batch.cat==='comments'&&msg.note==='invalid_rows';
+    const split=opts.localModel&&batch.cat==='comments'&&msg.note==='invalid_rows';
+    const note=split?'':msg.note||'';
+    const wait=Number.isSafeInteger(msg.wait)&&msg.wait>0?msg.wait:0;
+    observeProtection(note);
+    if(!current){
+      if(note&&!temporary.has(note))forgetItems(batch.keys);
+      if(batch.cat==='captions')tick();else scheduleRows();
+      return;
+    }
     if(split&&batch.keys.length>1)commentBatch=Math.ceil(batch.keys.length/2);
     let filled=0;
     for(const [i,k] of batch.keys.entries()){
-      if(remember(k,msg.items?.[i])||cache.has(k))filled++;
-      else if(batch.cat==='comments'&&!msg.wait&&(!split||batch.keys.length===1)){
+      const value=msg.items?.[i];
+      const original=k.split('\n').slice(3).join('\n');
+      const echoedFailure=!opts.localModel&&note&&value===original;
+      if((!hold&&!echoedFailure&&remember(k,value))||cache.has(k)){
+        filled++;
+        if(!opts.localModel)attempts.delete(fingerprint(k));
+      }else if(opts.localModel&&batch.cat==='comments'&&!wait&&(!split||batch.keys.length===1)){
         retryCommentAt.set(k,Date.now()+(split?60000:3000));
       }
     }
-    if(msg.batch===starterBatch&&filled&&!msg.wait)starterReady=true;
+    if(!temporary.has(note)&&!holds.has(note))forgetItems(batch.keys);
+    if(msg.batch===starterBatch&&filled&&!wait)starterReady=true;
     if(batch.cat==='comments'&&filled===batch.keys.length&&filled>=commentBatch)commentBatch=Math.min(12,commentBatch+1);
-    const note=split?'':msg.note||'';
     if(batch.cat==='comments'){
       if(note==='busy')commentBusySince||=Date.now();
       else commentBusySince=0;
     }
-    if(msg.wait)quietUntil=Math.max(quietUntil,Date.now()+Math.min(65000,msg.wait));
+    const delay=retryDelay(batch.keys,note,wait);
+    if(delay){
+      if(!opts.localModel&&['network','server','rate','limit'].includes(note))remoteCooldown=Math.max(remoteCooldown,Date.now()+delay);
+      else quietUntil=Math.max(quietUntil,Date.now()+Math.min(65000,delay));
+    }
     issue=note==='busy'?'':note;
-    TubeLens.log('llm result '+batch.cat+' items='+filled+' state='+(note||'ok')+' wait='+msg.wait);
+    TubeLens.log('llm result '+batch.cat+' items='+filled+' state='+(note||'ok')+' wait='+delay);
     nextRows=0;
     tick();
   }
@@ -247,8 +307,8 @@ const TubeLensTranslate=(()=>{
       const results=lines.map(s=>worth(s)?get('captions',code,s):s);
       if(results.every(Boolean))paint(lines,results);else original();
     }else original();
-    const ahead=rows.find(r=>worth(r.source)&&!get('captions',code,r.source)&&!waiting.has(key('captions',code,r.source)));
-    const urgent=lines.some(s=>worth(s)&&!cache.has(key('captions',code,s))&&!waiting.has(key('captions',code,s)));
+    const ahead=rows.find(r=>worth(r.source)&&available(key('captions',code,r.source)));
+    const urgent=lines.some(s=>worth(s)&&available(key('captions',code,s)));
     const request=()=>send('captions',code,[...lines,...rows.map(r=>r.source)]);
     if(urgent)request();
     if(now-lastReport>6500&&TubeLens.debug){
@@ -505,9 +565,9 @@ const TubeLensTranslate=(()=>{
     if(inflight.size>=(opts.localModel?1:2))return false;
     // The first completed row lets the rest of the first screen use a free slot.
     // Subsequent batches keep their original pacing.
-    const due=Math.max(quietUntil,starterReady?0:lastSocial+interval);
+    const due=Math.max(quietUntil,remoteCooldown,starterReady?0:lastSocial+interval);
     if(now>=due)return true;
-    scheduleRows(due-now);
+    scheduleRows(Math.min(65000,due-now));
     return false;
   }
   function sendSocial(kind,root,interval,visibleItems,ahead=[]){
@@ -557,7 +617,7 @@ const TubeLensTranslate=(()=>{
       count++;eligible.add(node);anchors.add(anchor);
       const value=get(kind,'',source);
       if(value)attach(node,source,value,chat);
-      else if(!distinct?.has(source))items.push(chat?source:{source,top:rect.top});
+      else if(!suppressed(key(kind,'',source))&&!distinct?.has(source))items.push(chat?source:{source,top:rect.top});
       distinct?.add(source);
     }
     for(const [node,saved] of rowLinks){
@@ -567,23 +627,24 @@ const TubeLensTranslate=(()=>{
     if(chat){
       pendingSince=0;
       commentPending(false,now);
-      const visibleItems=items.filter(source=>!waiting.has(key(kind,'',source)));
+      const visibleItems=items.filter(source=>available(key(kind,'',source)));
       const interval=items.length>=8?1800:3900;
       if(visibleItems.length&&socialReady(now,interval))sendSocial(kind,root,interval,visibleItems);
     }else{
       for(const [k,retryAt] of retryCommentAt)if(now>=retryAt)retryCommentAt.delete(k);
-      const available=source=>{
+      const ready=source=>{
         const k=key(kind,'',source);
-        return !waiting.has(k)&&!retryCommentAt.has(k);
+        return available(k)&&!retryCommentAt.has(k);
       };
-      const visibleItems=[...new Set(items.sort((a,b)=>a.top-b.top).map(item=>item.source).filter(available))];
+      const visibleItems=[...new Set(items.sort((a,b)=>a.top-b.top).map(item=>item.source).filter(ready))];
       visibleCommentsWaiting=visibleItems.length>0;
-      const canRetry=now>=quietUntil||(!issue&&quietUntil-now<=commentRetryWindow);
+      const until=Math.max(quietUntil,remoteCooldown);
+      const canRetry=now>=until||(!issue&&until-now<=commentRetryWindow);
       const keys=items.map(({source})=>key(kind,'',source));
       const working=keys.some(k=>waiting.has(k));
-      const pending=working||keys.some(k=>{
+      const pending=!hold&&(working||keys.some(k=>{
         return canRetry&&(retryCommentAt.get(k)||0)-now<=3000;
-      });
+      }));
       pendingSince=pending?pendingSince||now:0;
       const shortBusy=!commentBusySince||now-commentBusySince<commentRetryWindow;
       commentPending(shortBusy&&pending&&(working||now-pendingSince<commentRetryWindow),now);
@@ -603,7 +664,7 @@ const TubeLensTranslate=(()=>{
               const source=sourceText(node,false);
               if(!worth(source)||sensitiveSocialText(source)||seen.has(source))continue;
               seen.add(source);nearby++;
-              if(!get(kind,'',source)&&available(source))ahead.push(source);
+              if(ready(source))ahead.push(source);
             }
           }
         }
@@ -617,12 +678,23 @@ const TubeLensTranslate=(()=>{
   }
   function status(){
     for(const button of document.querySelectorAll('.tubelens-translation,#tubelens-home-config')){
-      const flag=opts.on?(issue==='limit'?'limit':issue==='error'?'error':'on'):'off';
-      if(button.dataset.tubelensState!==flag||button.dataset.tubelensLocale!==(opts.uiLanguage||'ko')){
+      const reason=opts.on?(hold||failureNote||issue):'';
+      const limit=['limit','rate','quota_exhausted'].includes(reason);
+      const error=opts.localModel?reason==='error':reason&&!temporary.has(reason);
+      const flag=opts.on?(limit?'limit':error?'error':'on'):'off';
+      if(button.dataset.tubelensState!==flag||button.dataset.tubelensLocale!==(opts.uiLanguage||'ko')||
+          button.dataset.tubelensIssue!==reason){
         button.dataset.tubelensLocale=opts.uiLanguage||'ko';
         button.dataset.tubelensState=flag;
+        button.dataset.tubelensIssue=reason;
         const ui=localizedLabels[opts.uiLanguage||'ko']||localizedLabels.en;
-        button.setAttribute('aria-label','TubeLens · '+ui.label+(ui[flag]?' · '+ui[flag]:''));
+        const message=typeof tubeLensProtectionLabel==='function'?tubeLensProtectionLabel(opts.uiLanguage,reason):'';
+        const label=message||ui[flag];
+        button.setAttribute('aria-label','TubeLens · '+ui.label+(label?' · '+label:''));
+        if(message){button.title=message;button.dataset.tubelensProtectionTitle='';}
+        else if('tubelensProtectionTitle' in button.dataset){
+          button.removeAttribute('title');delete button.dataset.tubelensProtectionTitle;
+        }
       }
     }
   }
@@ -670,6 +742,7 @@ const TubeLensTranslate=(()=>{
     }
     if(m.op==='uiLanguage'){status();return;}
     if(m.op==='config'){
+      hold='';failureNote='';remoteCooldown=0;
       forget();cache.clear();original();restoreAll();status();
       if(!opts.captions||timeline?.auto&&opts.allowAutoCaptions!==true)timeline=null;
       cc?.update?.();
@@ -705,7 +778,7 @@ const TubeLensTranslate=(()=>{
   },{capture:true,passive:true});
   document.addEventListener('seeking',original,true);
   document.addEventListener('seeked',tick,true);
-  return {bind(controller){
+  return {observeProtection,bind(controller){
     cc=controller;
     cc.onSelection?.(state=>document.dispatchEvent(new CustomEvent('tubelens-caption-select',{
       detail:JSON.stringify([state.video,state.revision,state.selected,state.tracks.map(cc.key)])

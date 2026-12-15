@@ -12,7 +12,7 @@ import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 import vm from 'node:vm';
 
-const source = (await Promise.all(['compatible.js','background.js'].map(file=>readFile(new URL('../extension/'+file,import.meta.url),'utf8')))).join('\n');
+const source = (await Promise.all(['compatible.js','recommend.js','role-router.js','background.js'].map(file=>readFile(new URL('../extension/'+file,import.meta.url),'utf8')))).join('\n');
 const manifest = JSON.parse(await readFile(new URL('../extension/manifest.json', import.meta.url), 'utf8'));
 const nativeEntry = fileURLToPath(new URL('../native/host.mjs', import.meta.url));
 const nativeAuth = new URL('../native/auth.mjs', import.meta.url).href;
@@ -25,12 +25,161 @@ const settingsSender = {id: extensionId, url: `${origin}settings.html`};
 const baseSettings = {consent: true, enabled: true, captions: true, comments: true, chat: true, model: 'fixture-model', target: 'ko'};
 const translation = {type: 'translate', kind: 'comments', texts: ['fixture'], target: 'ko'};
 
+test('role assignments are panel-only, scoped to a connection and routed concurrently without fallback',async()=>{
+  const profile=crypto.randomUUID();
+  const stored={connections:{
+    api:{consent:true,provider:'api',profile,model:'gpt-6.3-astra'},
+    local:{consent:true,provider:'local',model:'qwen3:4b'},
+    gemini:{consent:false,provider:'gemini',model:'no-consent'},
+  }};
+  const b=browserFixture({windows:true,stored});
+  const modelByProvider={chatgpt:'fixture-model',api:'gpt-6.3-astra',local:'qwen3:4b'};
+  const seen=new Map();
+  b.setHandler((m,respond,p)=>{
+    const provider=m.provider||'chatgpt';
+    if(['models','localInfo'].includes(m.type)){
+      seen.set(p,provider);
+      respond({id:m.id,ok:true,models:[{slug:modelByProvider[provider]}]});
+    }else if(m.type==='translate'){
+      assert.equal(seen.get(p),provider);
+      assert.equal(m.model,modelByProvider[provider]);
+      respond({id:m.id,ok:true,translations:[provider],...(provider==='api'?{requestCount:1}:{})});
+    }else respond({id:m.id,ok:true});
+  });
+  const scope={provider:'chatgpt',binding:0};
+  const panel=(type,data={})=>b.message({type,...scope,...data},settingsSender);
+  assert.equal((await b.message({type:'roleInfo',...scope})).error,'invalid');
+  const inventory=await panel('roleInfo');
+  assert.equal(inventory.candidates.length,5);
+  assert(!JSON.stringify(inventory).includes(profile));
+  assert(!b.requests.some(x=>x.provider==='gemini'||x.type==='translate'));
+  const [cloud,api,local]=inventory.candidates;
+  const plan={mode:'custom',roles:{metadata:cloud,comment:api,chat:local,caption:api,draft:local}};
+  assert.equal((await panel('roleSave',{plan:{...plan,roles:{...plan.roles,draft:{provider:'api',model:'fake'}}}})).ok,false);
+  assert.equal((await panel('roleSave',{plan})).ok,true);
+  assert.equal(b.readSettings().enabled,true);
+  assert.equal((await panel('saveSettings',{patch:{enabled:true}})).ok,true);
+  const {roleRevision}=b.readSettings();
+  const chat={...pageSender,url:'https://www.youtube.com/live_chat?v=example',frameId:5};
+  const send=(kind,sender)=>b.message({...translation,kind,...scope,roleRevision},sender);
+  const calls=await Promise.all([send('comments'),send('chat',chat),send('title'),send('description'),send('draft'),send('captions')]);
+  assert.deepEqual(calls.map(x=>x.translations?.[0]),['api','local','chatgpt','chatgpt','local','api']);
+  assert.equal(stored.apiUsage.api.requests,2);
+  assert.equal((await b.message(translation)).error,'disabled');
+  delete stored.connections.api;
+  assert.equal((await send('comments')).ok,false);
+  assert.equal(b.requests.filter(x=>x.type==='translate').length,6);
+  assert.equal((await panel('roleSave',{plan:null})).ok,true);
+  assert.equal(b.readSettings().rolePlan,undefined);
+  assert.equal((await panel('roleInfo')).custom.chat.model,'qwen3:4b');
+});
+
+test('a manual speech session is video-scoped, only passes its transcript to captions and preserves auto on reload',async()=>{
+  const voice={provider:'local',model:'faster-whisper-small'};
+  const caption={provider:'chatgpt',model:'gpt-6.3-astra'};
+  const profile=crypto.randomUUID();
+  const b=browserFixture({windows:true,stored:{sessionProfile:profile}});
+  const panel=msg=>b.message({...msg,provider:'chatgpt',binding:0},settingsSender);
+  const roles=Object.fromEntries(['caption','metadata','draft','comment','chat'].map(name=>[name,caption]));
+  const legacy={mode:'quality',roles};
+  b.setSettings({rolePlan:legacy});
+  b.setHandler((m,reply)=>{
+    if(m.type==='speech')assert.equal(m.profile,undefined);
+    if(m.type==='translate'){
+      assert.deepEqual(m.texts,['test transcript']);
+      assert.equal(m.kind,'captions');assert.equal(m.audio,undefined);
+    }
+    reply({id:m.id,ok:true,models:[{slug:caption.model}],local:true,text:'test transcript',translations:['번역']});
+  });
+  await b.installed('update');
+  assert.equal(b.readSettings().enabled,true);
+  assert.deepEqual(b.readSettings().rolePlan,legacy);
+  const plan={mode:'custom',roles:{...roles,speech:voice}};
+  assert.equal((await panel({type:'roleSave',plan})).ok,true);
+  assert.equal(b.readSettings().enabled,true);
+  const sender={...pageSender,tab:{...pageSender.tab,id:52,active:true}};
+  const base={videoId:'example',token:crypto.randomUUID(),roleRevision:b.readSettings().roleRevision,provider:'chatgpt'};
+  const start={type:'speechStart',...base,consent:true};
+  const chunk={type:'speechChunk',...base,audio:'A'.repeat(23000)};
+  assert.equal((await b.message(chunk,sender)).ok,false);
+  assert.equal((await b.message({...start,consent:false},sender)).ok,false);
+  assert.equal((await b.message(start,{...sender,frameId:1})).ok,false);
+  assert.equal((await b.message(start,sender)).ok,true);
+  try{
+    assert.equal((await b.message({...chunk,videoId:'fake'},sender)).ok,false);
+    assert.equal((await b.message({...chunk,token:crypto.randomUUID()},sender)).ok,false);
+    assert.deepEqual((await b.message(chunk,sender)).translations,['번역']);
+  }finally{await b.message({...base,type:'speechStop'},sender);}
+  assert.equal((await b.message(chunk,sender)).ok,false);
+  assert.equal(b.requests.filter(m=>m.type==='speech').length,1);
+  assert.equal(b.requests.filter(m=>m.type==='translate').length,1);
+  await panel({type:'saveSettings',patch:{enabled:false}});
+  assert.equal((await panel({type:'roleSave',plan:null})).ok,true);
+  await b.installed('update');
+  assert.equal(b.readSettings().enabled,false);
+});
+
+test('Astra audio uses the stored API profile and high effort, never the ChatGPT audio path',async()=>{
+  const saved=crypto.randomUUID(),api=crypto.randomUUID();
+  const stored={sessionProfile:saved,connections:{api:{provider:'api',consent:true,profile:api}}};
+  const b=browserFixture({windows:true,stored});
+  b.setHandler((m,reply)=>reply({id:m.id,ok:true,models:[{slug:'gpt-6.3-astra'}],text:'test',translations:['ok']}));
+  const panel=msg=>b.message({...msg,provider:'chatgpt',binding:0},settingsSender);
+  const caption={provider:'chatgpt',model:'gpt-6.3-astra'};
+  const roles=Object.fromEntries(['caption','chat','comment','draft','metadata'].map(name=>[name,caption]));
+  assert.equal((await panel({type:'roleSave',plan:{mode:'quality',roles:{...roles,speech:caption}}})).ok,false);
+  roles.speech={provider:'api',model:'gpt-6.3-astra'};
+  assert.equal((await panel({type:'roleSave',plan:{mode:'quality',roles}})).ok,true);
+  const s={...pageSender,tab:{...pageSender.tab,id:14,active:true}};
+  const scope={videoId:'example',token:crypto.randomUUID(),roleRevision:b.readSettings().roleRevision,provider:'chatgpt'};
+  assert.equal((await b.message({...scope,type:'speechStart',consent:true},s)).ok,true);
+  try{
+    const out=await b.message({...scope,type:'speechChunk',audio:'A'.repeat(24000),model:'fake'},s);
+    assert.deepEqual(out.translations,['ok']);
+    const rec=b.requests.find(m=>m.type==='speech');
+    assert.equal(rec.provider,'api');
+    assert.equal(rec.model,'gpt-6.3-astra');
+    assert.equal(rec.profile,api);
+    assert.equal(rec.effort,'high');
+    const text=b.requests.find(m=>m.type==='translate');
+    assert.equal(text.provider,undefined);
+    assert.equal(text.audio,undefined);
+    assert.deepEqual(text.texts,['test']);
+  }finally{await b.message({...scope,type:'speechStop'},s);}
+});
+
 function hook() {
   const listeners = [];
   return {addListener: listener => listeners.push(listener), emit: (...args) => listeners.map(listener => listener(...args))};
 }
 
-function browserFixture({releaseRepo, windows = false, stored = {}} = {}) {
+test('prepared imports bind separately to the existing Chrome and Whale settings without enabling a paid route',async()=>{
+  for(const browser of ['chrome','whale']){
+    const profile=crypto.randomUUID(),incoming=crypto.randomUUID(),stored={sessionProfile:profile};
+    const navigator={userAgent:'Windows NT Chrome/140'+(browser==='whale'?' Whale/4':''),userAgentData:{brands:[{brand:'Google Chrome'}]}};
+    const b=browserFixture({stored,agent:navigator});
+    const original=b.readSettings();
+    b.setHandler((m,respond)=>{
+      if(m.type==='hasPrepared'||m.type==='claimPrepared')assert.equal(m.browser,browser);
+      respond({id:m.id,ok:true,prepared:true,approved:true,preparedProfile:incoming,models:[{slug:'gpt-6.3-astra'}]});
+    });
+    const message={type:'roleInfo',provider:'chatgpt',binding:0};
+    assert.equal((await b.message(message)).error,'invalid');
+    assert.equal(b.requests.length,0);
+    for(let i=0;i<2;i++){
+      const info=await b.message(message,settingsSender);
+      assert.equal(info.candidates.length,4);
+      assert(!JSON.stringify(info).includes(incoming));
+    }
+    assert.equal(stored.connections.api.profile,incoming);
+    assert.equal(stored.sessionProfile,profile);
+    assert.deepEqual(b.readSettings(),original);
+    assert.equal(b.requests.filter(m=>m.type==='claimPrepared').length,1);
+    assert(!b.requests.some(m=>m.type==='translate'||m.type==='apiTest'));
+  }
+});
+
+function browserFixture({releaseRepo, windows = false, stored = {},agent} = {}) {
   const onMessage = hook(), onChanged = hook(), onClick = hook(), onStartup = hook(), onInstalled = hook();
   const requests = [], tabs = [], connections = [], badges = [];
   let settings = {...baseSettings};
@@ -88,7 +237,7 @@ function browserFixture({releaseRepo, windows = false, stored = {}} = {}) {
   if (releaseRepo !== undefined) assert.match(source, releaseSetting);
   const script = releaseRepo === undefined ? source
     : source.replace(releaseSetting, () => `const releaseRepo=${JSON.stringify(releaseRepo)};`);
-  vm.runInNewContext(script, {chrome, URL, crypto:globalThis.crypto, navigator:{userAgent:windows?'Windows NT':'Linux'}, setTimeout, clearTimeout}, {filename: 'extension/background.js'});
+  vm.runInNewContext(script, {chrome, URL, crypto:globalThis.crypto, navigator:agent||{userAgent:windows?'Windows NT':'Linux'}, setTimeout, clearTimeout}, {filename: 'extension/background.js'});
   return {
     requests, tabs, connections, badges, setSettings, tabApi: chrome.tabs,
     readSettings: () => structuredClone(settings), click: tab => onClick.emit(tab),
@@ -821,7 +970,7 @@ test('native host delegates sign-in and translation through a local fake account
     {id: 2, ok: true, translations: ['Translated fixture']},
   ]);
   host.child.stdin.write(frame({id: 3, ...translation, texts: ['quota'], model: 'fixture-model'}));
-  assert.deepEqual(await host.reply(3), {id: 3, ok: false, error: 'quota'});
+  assert.deepEqual(await host.reply(3), {id: 3, ok: false, error: 'quota',level:'normal',retryAfterMs:1000});
   host.child.stdin.write(frame({id: 4, type: 'logout'}));
   assert.deepEqual(await host.reply(4), {id: 4, ok: true});
   host.child.stdin.write(frame({id: 5, ...translation, model: 'fixture-model'}));
@@ -1066,7 +1215,7 @@ test('a denied sample blocks native dispatch and provider POSTs until the same m
   status=0;
   assert.equal((await panel(sample)).ok,true);
   assert.equal((await auto()).ok,true);
-  status=402;
+  status=403; // DeepSeek 402 is a balance failure, not model access.
   assert.equal((await auto()).error,'permission');
   assert.equal((await auto()).error,'permission');
   status=0;

@@ -23,7 +23,7 @@ test('translation permissions, local isolation and integrity, offline sign-out a
   try{
     const files=['TranslationConsent.java','TranslationCancelled.java','LensApplication.java',
       'AuthManager.java','LoginCompletion.java','Net.java','ApiProvider.java','ApiEndpoint.java','ApiCredentials.java','ProviderProtocol.java',
-      'ModelGateway.java','ResponseCodec.java','Translator.java','TranslationPrompt.java','LanguageRules.java','LocalModels.java'];
+      'ModelGateway.java','ProviderFailure.java','AccountProtection.java','ResponseCodec.java','Translator.java','TranslationPrompt.java','LanguageRules.java','LocalModels.java'];
     for(const file of files)copyFileSync(new URL(file,java),join(scratch,file));
     for(const fixture of ['ProviderChecks.java','LocalModelChecks.java']){
       copyFileSync(new URL(fixture,import.meta.url),join(scratch,fixture));
@@ -163,7 +163,40 @@ public class Check {
   captionOptions();
   errors();
   logout();
+  protectionChecks();
   ProviderChecks.run();
+ }
+ static void protectionChecks() throws Exception{
+  LensApplication app=new LensApplication(); app.onCreate();
+  app.credentials.active.put("subject","fixture-user-1");
+  var guard=app.translator.protection;
+  String scope=guard.scope();
+  var refused=new Net.ApiException("model_refused",0,"");
+  guard.failure(scope,List.of("private example"),"small",refused);
+  assert guard.status().equals("refusal")&&guard.denied(scope,"private example");
+  var filter=new Net.ApiException("content_filter",200,"");
+  guard.failure(scope,List.of("a"),"one",filter);
+  guard.failure(scope,List.of("a"),"two",filter);
+  assert guard.status().equals("safety");
+  guard.failure(scope,List.of("b"),"two",filter);
+  assert guard.status().equals("caution");
+  guard.failure(scope,List.of("c"),"one",filter);
+  var restarted=new AccountProtection(app);
+  assert restarted.status().equals("paused");
+  for(int i=0;i<50;i++){
+   try{restarted.check(scope,List.of("new"+i));throw new AssertionError();}
+   catch(AccountProtection.Block b){assert b.outcome.stop();}
+  }
+  restarted.clearHistory();assert restarted.status().equals("paused");
+  assert restarted.resume()&&restarted.denied(scope,"private example");
+  restarted.check(scope,List.of("allowed"));
+  restarted.failure(scope,List.of("warning"),"model",new Net.ApiException("account_warning",403,""));
+  assert restarted.status().equals("emergency");
+  app.credentials.active.put("subject","fixture-user-2");
+  assert restarted.status().equals("normal");
+  assert !app.prefs.values.toString().contains("private example");
+  assert !app.prefs.values.toString().contains("fixture-user");
+  app.io.shutdownNow();
  }
  static void expectConfig(LensApplication l, boolean automatic, boolean manual){
   JSONObject c=l.config();
@@ -580,6 +613,7 @@ class LocalTranslator {
  void clearTestResult(){}
  void release(){released=true;}
 }
+class AppSettings {static int protectionMessage(String status){return status.equals("rate")?R.string.lens_rate_limited:R.string.lens_connection_failed;}}
 class Preferences {
  static final String ALLOW_AUTO_CAPTIONS="allowAutoCaptions";
  static final String ORIGINAL_FIRST="originalFirst";

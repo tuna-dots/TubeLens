@@ -127,4 +127,21 @@
     <string name="lens_prompt_saved">Übersetzungsanweisungen gespeichert.</string>
     <string name="lens_app_language">App-Sprache</string>
     <string name="lens_system_language">Systemstandard</string>
+    <string name="lens_protection_title">Kontoschutz</string>
+    <string name="lens_protection_normal">Normal</string>
+    <string name="lens_protection_caution">Vorsicht</string>
+    <string name="lens_protection_paused">Von TubeLens pausiert</string>
+    <string name="lens_protection_emergency">Notfallschutz</string>
+    <string name="lens_protection_safety">Der Sicherheitsfilter hat diese Anfrage blockiert</string>
+    <string name="lens_protection_policy">Die Richtlinie des Anbieters hat diese Anfrage blockiert</string>
+    <string name="lens_protection_warning">Der Anbieter hat eine Kontowarnung gesendet</string>
+    <string name="lens_protection_suspended">Der Anbieter hat eine Kontosperre gemeldet</string>
+    <string name="lens_protection_review">Prüfe die Anfrage und die Hinweise des Anbieters, bevor du fortfährst.</string>
+    <string name="lens_protection_resume">Geprüft · Fortsetzen</string>
+    <string name="lens_protection_clear">Diagnosedaten löschen</string>
+    <string name="lens_protection_unavailable">Der Kontoschutzstatus ist nicht verfügbar.</string>
+    <string name="lens_protection_quota">Nutzungskontingent ausgeschöpft</string>
+    <string name="lens_protection_network">Netzwerkverbindungsfehler</string>
+    <string name="lens_protection_server">Dienst vorübergehend nicht verfügbar</string>
+    <string name="lens_protection_response">Der Dienst hat eine unerwartete Übersetzungsantwort zurückgegeben</string>
 </resources>

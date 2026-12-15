@@ -127,4 +127,21 @@
     <string name="lens_prompt_saved">已儲存翻譯提示詞。</string>
     <string name="lens_app_language">應用程式語言</string>
     <string name="lens_system_language">跟隨系統</string>
+    <string name="lens_protection_title">帳號保護</string>
+    <string name="lens_protection_normal">正常</string>
+    <string name="lens_protection_caution">注意</string>
+    <string name="lens_protection_paused">TubeLens 已暫停</string>
+    <string name="lens_protection_emergency">緊急保護</string>
+    <string name="lens_protection_safety">內容安全篩選器封鎖了此請求</string>
+    <string name="lens_protection_policy">服務商政策封鎖了此請求</string>
+    <string name="lens_protection_warning">服務商發出了帳號警告</string>
+    <string name="lens_protection_suspended">服務商回報帳號已停用</string>
+    <string name="lens_protection_review">恢復前請檢查請求並查閱服務商指引。</string>
+    <string name="lens_protection_resume">已確認 · 恢復</string>
+    <string name="lens_protection_clear">刪除診斷記錄</string>
+    <string name="lens_protection_unavailable">無法查看帳號保護狀態。</string>
+    <string name="lens_protection_quota">使用額度已用盡</string>
+    <string name="lens_protection_network">網路連線錯誤</string>
+    <string name="lens_protection_server">服務暫時無法使用</string>
+    <string name="lens_protection_response">服務傳回了異常的翻譯回應</string>
 </resources>

@@ -16,42 +16,116 @@ public final class ResponseCodec {
         return read(source,partial,null);
     }
     static String read(Reader source,PartialRows partial,LongConsumer tokens) throws Exception{
-        BufferedReader reader=new BufferedReader(source);StringBuilder data=new StringBuilder(),output=new StringBuilder();boolean completed=false,refused=false;int size=0;
-        String line;while((line=reader.readLine())!=null){size+=line.length();if(size>1000000)throw new IOException("번역 응답이 너무 큽니다.");
-            if(!line.isEmpty()){if(line.startsWith("data:")){if(data.length()>0)data.append('\n');data.append(line.substring(5).trim());}continue;}
-            if(data.length()==0)continue;String raw=data.toString();data.setLength(0);if(raw.equals("[DONE]"))continue;
-            JSONObject event=new JSONObject(raw);String type=event.optString("type");
-            if(tokens!=null&&(type.equals("response.completed")||type.equals("response.incomplete")||type.equals("response.failed"))){
+        BufferedReader reader=new BufferedReader(source);
+        StringBuilder data=new StringBuilder(),output=new StringBuilder();
+        Net.ApiException refused=null;
+        boolean completed=false;
+        int size=0;
+        try{
+            while(true){
+                String line=reader.readLine();
+                if(line==null){
+                    if(data.length()==0)break;
+                    line="";
+                }
+                size+=line.length();
+                if(size>1000000)throw new IOException("번역 응답이 너무 큽니다.");
+                if(!line.isEmpty()){
+                    if(line.startsWith("data:")){
+                        if(data.length()>0)data.append('\n');
+                        data.append(line.substring(5).trim());
+                    }
+                    continue;
+                }
+                if(data.length()==0)continue;
+                String raw=data.toString();
+                data.setLength(0);
+                if(raw.equals("[DONE]"))continue;
+                JSONObject event=new JSONObject(raw);
+                String type=event.optString("type");
                 JSONObject response=event.optJSONObject("response");
-                if(response!=null)tokens.accept(ProviderProtocol.reportedTokens(ApiProvider.OPENAI,response));
+                if(Set.of("response.completed","response.failed","response.incomplete").contains(type))
+                    reportUsage(response,tokens);
+                Net.ApiException failure=ProviderFailure.inspect(ApiProvider.OPENAI,event,0);
+                if(failure!=null){
+                    if(!failure.protectionCode().equals("refusal")||type.equals("response.completed"))throw failure;
+                    refused=failure;
+                }
+                if(type.equals("response.output_text.delta")&&refused==null){
+                    output.append(event.getString("delta"));
+                    if(output.length()>120000)throw new Net.ApiException("translation_format",0,"");
+                    if(partial!=null)partial.accept(output);
+                }else if(type.equals("response.completed")){
+                    completed=true;
+                    if(output.length()==0)appendText(response,output);
+                    break;
+                }
             }
-            if(type.equals("response.output_text.delta")){
-                output.append(event.getString("delta"));
-                if(output.length()>120000)throw new Net.ApiException("translation_format",0,"");
-                if(partial!=null&&!refused)partial.accept(output);
-            }
-            else if(type.startsWith("response.refusal.")||type.equals("response.content_part.done")&&event.optJSONObject("part")!=null&&event.getJSONObject("part").optString("type").equals("refusal"))refused=true;
-            else if(type.equals("response.failed")||type.equals("error")){JSONObject error=event.optJSONObject("response");if(error==null)error=event;error=error.optJSONObject("error");throw new Net.ApiException(error==null?"response_failed":error.optString("code","response_failed"),0,error==null?"":error.optString("param"));}
-            else if(type.equals("response.incomplete"))throw new IOException("번역 응답이 완성되지 않았습니다.");
-            else if(type.equals("response.completed")){
-                completed=true;JSONObject response=event.optJSONObject("response");JSONArray rows=response==null?null:response.optJSONArray("output");StringBuilder fallback=new StringBuilder();
-                if(rows!=null)for(int i=0;i<rows.length();i++){JSONArray content=rows.getJSONObject(i).optJSONArray("content");if(content!=null)for(int j=0;j<content.length();j++){JSONObject part=content.getJSONObject(j);refused|=part.optString("type").equals("refusal");if(part.optString("type").equals("output_text"))fallback.append(part.optString("text"));}}
-                if(output.length()==0)output.append(fallback);break;
+        }catch(Exception error){
+            if(refused!=null&&(!(error instanceof Net.ApiException api)||
+                !(api.refusal()||api.protectionCode().startsWith("account_"))))throw refused;
+            throw error;
+        }
+        if(refused!=null)throw refused;
+        if(!completed)throw new EOFException("번역 연결이 도중에 끊겼습니다.");
+        return completedText(output);
+    }
+
+    static String readJson(Reader reader,LongConsumer tokens) throws Exception{
+        StringBuilder raw=new StringBuilder();
+        char[] buffer=new char[4096];
+        int read;
+        while((read=reader.read(buffer))!=-1){
+            if(raw.length()+read>1000000)throw new IOException("번역 응답이 너무 큽니다.");
+            raw.append(buffer,0,read);
+        }
+        JSONObject response=new JSONObject(raw.toString());
+        reportUsage(response,tokens);
+        Net.ApiException failure=ProviderFailure.inspect(ApiProvider.OPENAI,response,0);
+        if(failure!=null)throw failure;
+        if(!"completed".equals(response.optString("status")))throw new Net.ApiException("response_failed",0,"");
+        StringBuilder output=new StringBuilder();
+        appendText(response,output);
+        return completedText(output);
+    }
+
+    private static void reportUsage(JSONObject response,LongConsumer tokens){
+        if(response!=null&&tokens!=null&&response.optJSONObject("usage")!=null)
+            tokens.accept(ProviderProtocol.reportedTokens(ApiProvider.OPENAI,response));
+    }
+
+    private static String completedText(StringBuilder output) throws Net.ApiException{
+        if(output.length()==0||output.length()>120000)throw new Net.ApiException("translation_format",0,"");
+        return output.toString();
+    }
+
+    private static void appendText(JSONObject response,StringBuilder output){
+        JSONArray rows=response==null?null:response.optJSONArray("output");
+        for(int i=0;rows!=null&&i<rows.length();i++){
+            JSONObject row=rows.optJSONObject(i);
+            JSONArray parts=row==null?null:row.optJSONArray("content");
+            for(int j=0;parts!=null&&j<parts.length();j++){
+                JSONObject part=parts.optJSONObject(j);
+                if(part!=null&&part.optString("type").equals("output_text"))output.append(part.optString("text"));
             }
         }
-        if(!completed)throw new EOFException("번역 연결이 도중에 끊겼습니다.");if(refused)throw new Net.ApiException("model_refused",0,"");if(output.length()==0||output.length()>120000)throw new Net.ApiException("translation_format",0,"");return output.toString();
     }
+
     public static List<Item> parse(String raw,int expected) throws Net.ApiException{
         try{
-            JSONArray items=new JSONObject(raw.trim().replaceFirst("^```(?:json)?\\s*","").replaceFirst("\\s*```$","")).getJSONArray("translations");
-            if(items.length()!=expected)throw new IllegalArgumentException();Item[] result=new Item[expected];
+            JSONObject reply=new JSONObject(raw.trim().replaceFirst("^```(?:json)?\\s*","").replaceFirst("\\s*```$",""));
+            if("refused".equals(reply.optString("status")))throw new Net.ApiException("model_refused",0,"");
+            JSONArray items=reply.getJSONArray("translations");
+            if(items.length()!=expected)throw new IllegalArgumentException();
+            Item[] result=new Item[expected];
             for(int i=0;i<items.length();i++){
                 Row row=parseRow(items.get(i),expected);
                 if(result[row.id()]!=null)throw new IllegalArgumentException();
                 result[row.id()]=row.item();
             }
             return Arrays.asList(result);
-        }catch(Exception e){throw new Net.ApiException("translation_format",0,"");}
+        }catch(Net.ApiException e){throw e;}
+        catch(Exception e){throw new Net.ApiException("translation_format",0,"");}
     }
     private record Row(int id,Item item){}
     private static Row parseRow(Object value,int expected) throws JSONException{
@@ -126,6 +200,7 @@ public final class ResponseCodec {
             }catch(JSONException|IllegalArgumentException invalid){
                 return;
             }
+            if("__TUBELENS_REFUSED__".equals(row.item().text().trim()))return;
             if(!seen[row.id()]){
                 seen[row.id()]=true;
                 publish.accept(row.id(),row.item());

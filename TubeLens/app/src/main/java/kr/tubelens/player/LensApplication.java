@@ -239,6 +239,7 @@ public class LensApplication extends Application {
         });
     }
     private static int testFailureMessage(Exception error){
+        if(error instanceof AccountProtection.Block block)return AppSettings.protectionMessage(block.outcome.code());
         if(error instanceof Net.ApiException api){
             if(api.code.equals("api_key_invalid")||api.status==401)return R.string.lens_api_auth_failed;
             return switch(api.status){

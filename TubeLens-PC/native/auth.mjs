@@ -301,6 +301,9 @@ export class Account {
     await this.#restoring;
   }
 
+  // Stable subject binding only, never the access or refresh token.
+  get protectionIdentity() { return this.#binding?.fingerprint; }
+
   get connected() {
     return this.#session?.authorized === true;
   }

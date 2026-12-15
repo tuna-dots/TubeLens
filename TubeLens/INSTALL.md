@@ -1,6 +1,6 @@
 # TubeLens 설치와 업데이트
 
-TubeLens 0.1.45(빌드 56)는 Android 11 이상, ARM64 스마트폰·태블릿용입니다. 앱 이름은 TubeLens, 패키지 이름은 `kr.tubelens.community`입니다. 개인용 패키지와 별도로 설치됩니다. 계정과 환경설정은 옮겨지지 않습니다.
+TubeLens 0.1.47(빌드 58)는 Android 11 이상, ARM64 스마트폰·태블릿용입니다. 앱 이름은 TubeLens, 패키지 이름은 `kr.tubelens.community`입니다. 개인용 패키지와 별도로 설치됩니다. 계정과 환경설정은 옮겨지지 않습니다.
 
 ## 설치하기 전에
 
@@ -23,8 +23,8 @@ TubeLens 서명 인증서 SHA-256
 Windows PowerShell에서 파일 해시와 서명을 확인하는 예입니다. 두 번째 명령에는 Android SDK Build Tools의 apksigner가 필요합니다.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\TubeLens-0.1.45-arm64-v8a.apk
-apksigner verify --print-certs .\TubeLens-0.1.45-arm64-v8a.apk
+Get-FileHash -Algorithm SHA256 -LiteralPath .\TubeLens-0.1.47-arm64-v8a.apk
+apksigner verify --print-certs .\TubeLens-0.1.47-arm64-v8a.apk
 ```
 
 ## 설치와 사용

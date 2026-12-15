@@ -202,6 +202,18 @@
   }
 
   const eligible = item => item && (!item.auto || allowAuto);
+  // Read-only probe, including while caption translation is off. A page can
+  // veto capture, never authorize it. No track URLs or titles cross worlds.
+  document.addEventListener('tubelens-pc-check-creator-cc',event=>{
+    const player=event.target;
+    try{
+      const id=videoId();
+      if(!id||!player?.matches?.(playerSelector+',ytm-player')||!playable(player,id))return;
+      const listed=player.getPlayerResponse()?.captions?.playerCaptionsTracklistRenderer?.captionTracks;
+      const tracks=listed?.length?listed:player.getOption?.('captions','tracklist');
+      if(Array.from(tracks||[]).some(t=>describe(t)?.auto===false))event.preventDefault();
+    }catch{}
+  },true);
   const trackId = item => item && Object.values(item.fields).some(Boolean) ? JSON.stringify(Object.values(item.fields)) : '';
   const key = item => item ? JSON.stringify([item.lang.toLowerCase(), item.auto, trackId(item)]) : '';
   function sameLanguage(a, b) {

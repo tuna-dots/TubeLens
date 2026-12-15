@@ -127,4 +127,21 @@
     <string name="lens_prompt_saved">Çeviri talimatı kaydedildi.</string>
     <string name="lens_app_language">Uygulama dili</string>
     <string name="lens_system_language">Sistem varsayılanı</string>
+    <string name="lens_protection_title">Hesap koruması</string>
+    <string name="lens_protection_normal">Normal</string>
+    <string name="lens_protection_caution">Dikkat</string>
+    <string name="lens_protection_paused">TubeLens duraklattı</string>
+    <string name="lens_protection_emergency">Acil koruma</string>
+    <string name="lens_protection_safety">İçerik güvenlik filtresi bu isteği engelledi</string>
+    <string name="lens_protection_policy">Sağlayıcı politikası bu isteği engelledi</string>
+    <string name="lens_protection_warning">Sağlayıcı bir hesap uyarısı gönderdi</string>
+    <string name="lens_protection_suspended">Sağlayıcı hesabın askıya alındığını bildirdi</string>
+    <string name="lens_protection_review">Devam etmeden önce isteği ve sağlayıcının yönergelerini inceleyin.</string>
+    <string name="lens_protection_resume">Kontrol ettim · Devam et</string>
+    <string name="lens_protection_clear">Tanılama kayıtlarını sil</string>
+    <string name="lens_protection_unavailable">Hesap koruması durumu kullanılamıyor.</string>
+    <string name="lens_protection_quota">Kullanım kotası doldu</string>
+    <string name="lens_protection_network">Ağ bağlantısı hatası</string>
+    <string name="lens_protection_server">Hizmet geçici olarak kullanılamıyor</string>
+    <string name="lens_protection_response">Hizmet beklenmedik bir çeviri yanıtı döndürdü</string>
 </resources>

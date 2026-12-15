@@ -287,7 +287,171 @@ const TubeLensTrack = (() => {
       /(?:sk-(?:proj-)?|github_pat_|gh[pousr]_)[a-zA-Z0-9_-]{16,}/.test(text);
   }
 
-  return { decodeTrack, videoId, nativeTrack, nativeRows, normalizeText, LIVE_CHAT_ROWS, visibleChat, sensitiveSocialText };
+  function splitCaptionText(text, durations, lang) {
+    const fragments = Array(durations.length).fill('');
+    if (!fragments.length || !text) return fragments;
+    fragments[0] = text;
+    if (fragments.length === 1 || typeof Intl.Segmenter !== 'function') return fragments;
+
+    const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+    const language = typeof lang === 'string' ? lang.toLowerCase().split(/[-_]/, 1)[0] : '';
+    const wordStarts = new Set();
+    if (/^(?:ja|zh|th|lo|km|my)$/.test(language)) {
+      const words = new Intl.Segmenter(language, { granularity: 'word' });
+      for (const word of words.segment(text)) {
+        if (word.isWordLike) wordStarts.add(word.index);
+      }
+    }
+
+    const boundaries = [{ offset: 0, width: 0 }];
+    const byStrength = [[], [], []];
+    const opening = /^[([{«“‘「『《〈【（]/u;
+    const closing = /^[,.:;!?%)\]}»”’、。，！？；：」』》〉】）]/u;
+    const sentenceEnd = /[.!?…。！？][)"'\]}»”’」』》〉】）]*$/u;
+    const phraseEnd = /[,;:、，；：][)"'\]}»”’」』》〉】）]*$/u;
+    let width = 0;
+    let previous = '';
+    let afterSpace = false;
+    for (const { segment, index } of graphemes.segment(text)) {
+      if (/^\s+$/u.test(segment)) {
+        afterSpace = true;
+        continue;
+      }
+      const afterCjkPunctuation = /^[、。，！？；：」』》〉】）]$/u.test(previous);
+      if (width && (afterSpace || wordStarts.has(index) || afterCjkPunctuation) &&
+          !opening.test(previous) && !closing.test(segment)) {
+        const tail = text.slice(Math.max(0, index - 32), index).trimEnd();
+        const strength = sentenceEnd.test(tail) ? 2 : phraseEnd.test(tail) ? 1 : 0;
+        byStrength[strength].push(boundaries.length);
+        boundaries.push({ offset: index, width });
+      }
+      previous = segment;
+      afterSpace = false;
+      width++;
+    }
+    boundaries.push({ offset: text.length, width });
+    const last = boundaries.length - 1;
+    if (last === 1) return fragments;
+
+    const weights = durations.map(duration => Number.isFinite(duration) && duration > 0 ? duration : 0);
+    const total = weights.reduce((sum, weight) => sum + weight, 0);
+    const average = width / fragments.length;
+    const enoughWords = last >= fragments.length;
+    const lowerBound = (indices, before) => {
+      let lo = 0;
+      let hi = indices.length;
+      while (lo < hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (before(indices[mid])) lo = mid + 1;
+        else hi = mid;
+      }
+      return lo;
+    };
+
+    let start = 0;
+    let elapsed = 0;
+    for (let slot = 0; slot < fragments.length - 1; slot++) {
+      elapsed += weights[slot];
+      const target = total ? width * (elapsed / total) : average * (slot + 1);
+      // When there are enough words, leave at least one for every remaining slot.
+      const min = enoughWords || slot === 0 ? start + 1 : start;
+      const max = enoughWords ? last - (fragments.length - 1 - slot) : last;
+      let best = min;
+      let bestScore = Infinity;
+      const consider = (candidate, strength) => {
+        if (candidate < min || candidate > max) return;
+        const score = Math.abs(boundaries[candidate].width - target) - strength * average * 0.18;
+        if (score < bestScore || (score === bestScore && candidate > best)) {
+          best = candidate;
+          bestScore = score;
+        }
+      };
+      if (!enoughWords) {
+        consider(start, 0);
+        consider(last, 0);
+      }
+      for (const [strength, indices] of byStrength.entries()) {
+        const from = lowerBound(indices, index => index < min);
+        const to = lowerBound(indices, index => index <= max);
+        if (from === to) continue;
+        const near = lowerBound(indices, index => boundaries[index].width < target);
+        const right = Math.min(to - 1, Math.max(from, near));
+        consider(indices[right], strength);
+        if (right > from) consider(indices[right - 1], strength);
+      }
+      fragments[slot] = text.slice(boundaries[start].offset, boundaries[best].offset);
+      start = best;
+    }
+    fragments[fragments.length - 1] = text.slice(boundaries[start].offset);
+    return fragments;
+  }
+
+  // Keep the original cue slots. A cue may contain the end of one sentence
+  // and the start of another; only those fragments share its time budget.
+  function sentenceRows(rows, lang) {
+    const result = [];
+    let unit, previous;
+    const cjk = /^(ja|zh)(-|$)/i.test(lang);
+    const speaker = /^(?:[-–—]\s|>>|[\p{L}\p{M} .'-]{1,24}[:：]\s)/u;
+    const standalone = /^(?:[\[(【（].*[\])】）]|[♪♫].*|.*[♪♫])$/u;
+    const endings = /(?:[.!?…]+(?=[”’"')\]]*(?:\s|$))|[。！？]+)[”’"')\]」』】]*/gu;
+    const abbrev = /(?:^|\s)(?:Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|vs|e\.g|i\.e|[A-Z]|(?:[A-Z]\.)+[A-Z])\.$/i;
+    for (const raw of rows) {
+      const {start,end,value} = raw;
+      if (!value || end <= start) continue;
+      const same = previous && start === previous.start && end === previous.end;
+      if (same && previous.value === value) continue;
+      const gap = start - (previous?.end ?? start);
+      if (!same && (gap > .8 || gap < -.15) || speaker.test(value) || standalone.test(value) ||
+          unit && (start-unit.start > 36 || unit.durations.length >= 16 || unit.value.length+value.length>1200)) unit = null;
+      const row = {start,end,value,parts:[]};
+      result.push(row);
+      previous = row;
+      function add(piece,complete) {
+        piece=piece.trim();
+        if (!piece) return;
+        if (!unit) unit={value:'',start,last:start,durations:[]};
+        const compact = cjk && !/[A-Za-z0-9]$/.test(unit.value) || /^[,.;:?!、。！？]/.test(piece);
+        unit.value += (unit.value && !compact ? ' ' : '') + piece;
+        unit.last=start;
+        row.parts.push({unit,index:unit.durations.length});
+        unit.durations.push((end-start)*piece.length/value.length);
+        if(complete)unit=null;
+      }
+      let from=0;
+      for (const match of value.matchAll(endings)) {
+        const stop=match.index+match[0].length;
+        const piece=value.slice(from,stop);
+        if(match[0]==='.' && abbrev.test(piece))continue;
+        add(piece,true);
+        from=stop;
+      }
+      add(value.slice(from),standalone.test(value));
+    }
+    return result;
+  }
+
+  function translatedCue(row, lookup, target) {
+    if (!row.parts) return lookup(row.value);
+    const output=[];
+    for (const {unit,index} of row.parts) {
+      const text=lookup(unit.value);
+      if(!text)return;
+      if(text===unit.value && row.parts.length===1)return row.value;
+      if(unit.text!==text || unit.target!==target){
+        unit.text=text;
+        unit.target=target;
+        unit.chunks=splitCaptionText(text,unit.durations,target);
+      }
+      // A very short translation may have fewer words than time slots.
+      let n=index;
+      while(n>0&&!unit.chunks[n])n--;
+      if(unit.chunks[n])output.push(unit.chunks[n].trim());
+    }
+    return output.join(/^(ja|zh)/.test(target)?'':' ');
+  }
+
+  return { sentenceRows, translatedCue, splitCaptionText, decodeTrack, videoId, nativeTrack, nativeRows, normalizeText, LIVE_CHAT_ROWS, visibleChat, sensitiveSocialText };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = TubeLensTrack;

@@ -2,7 +2,7 @@
 // Shared by TubeLens desktop (Chromium and Firefox) and Android.
 // Runs in the isolated content world. Drafts never enter the automatic reader.
 'use strict';
-function tubeLensDraftComposer({android=false, config, translate, configure}) {
+function tubeLensDraftComposer({android=false, config, translate, configure, errorLabel}) {
   const draftStrings = {
     "en": [
       "Translate",
@@ -523,7 +523,9 @@ function tubeLensDraftComposer({android=false, config, translate, configure}) {
               status.textContent = tooLong+' ('+value.length+' / '+editor.maxLength+')';
             }
             actions.append(copyButton,apply);
-          } catch { if (ui === state) status.textContent = failed; }
+          } catch (error) {
+            if (ui === state) status.textContent = errorLabel?.(error?.message,error?.retryAfterMs) || failed;
+          }
           finally {run.disabled = select.disabled = false;move();}
         },'primary');
         controls.append(select,run);

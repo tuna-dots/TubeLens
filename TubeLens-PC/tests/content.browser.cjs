@@ -278,6 +278,10 @@ function mock(initial, {pauseFirstComment = false, failFirstCommentBatch = false
   let value = initial;
   let releaseAutomaticRequest;
   const listeners = new Set();
+  window.reconnectFixture = () => {
+    window.connected = true;
+    for (const listener of listeners) listener({sessionProfile:{newValue:'fixture-profile'}},'local');
+  };
   window.applyFixtureSettings = next => {
     const oldValue = value;
     value = {...oldValue, ...next};
@@ -507,10 +511,10 @@ test('TubeLens PC translates only eligible visible fixture content and cleans up
     assert.equal(await page.locator('.ytp-caption-window-container').isVisible(), true);
     await page.evaluate(() => { window.connected = false; });
     await title.click();
-    await page.getByText('Translation failed. Check the connection in settings.').waitFor();
+    await page.locator('span.tubelens-pc-note').filter({hasText:'Check your sign-in or API key in extension settings.'}).waitFor();
     await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 3000)));
     assert.equal(await page.evaluate(() => window.requests.filter(request => request.kind === 'title').length), 3);
-    await page.evaluate(() => { window.connected = true; });
+    await page.evaluate(() => window.reconnectFixture());
     await title.click();
     await translatedTitle.waitFor({timeout: 3000});
     assert.equal(await page.evaluate(() => window.requests.filter(request => request.kind === 'title').length), 4);
@@ -958,7 +962,7 @@ test('comment read-ahead sends six nearby rows only with opt-in and mounts them 
   }
 });
 
-test('a malformed comment response recovers in smaller batches and still translates later visible comments', {timeout: 15000}, async () => {
+test('a malformed local comment response recovers in smaller batches and translates later visible comments', {timeout: 15000}, async () => {
   const browser = await chromium.launch({executablePath: process.env.TL_BROWSER, headless: true, args: ['--host-resolver-rules=MAP * ~NOTFOUND']});
   try {
     const values = Array.from({length: 15}, (_, index) => `Recovery fixture comment ${index + 1}`);
@@ -966,7 +970,7 @@ test('a malformed comment response recovers in smaller batches and still transla
       ytd-comments, ytd-comment-view-model { display: block; }
       ytd-comment-view-model { height: 36px; }
     </style><ytd-comments id="comments">${values.map((value, index) => commentRow(value, index * 36)).join('')}</ytd-comments>`;
-    const context = await commentFixture(browser, body, {}, {failFirstCommentBatch: true});
+    const context = await commentFixture(browser, body, {provider:'local',consentProvider:'local'}, {failFirstCommentBatch: true});
     const page = await context.newPage();
     await page.goto(url);
     await page.waitForFunction(count => document.querySelectorAll('.tubelens-pc-result').length === count, values.length, {timeout: 6000});

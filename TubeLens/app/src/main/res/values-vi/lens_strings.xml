@@ -127,4 +127,21 @@
     <string name="lens_prompt_saved">Đã lưu chỉ dẫn dịch.</string>
     <string name="lens_app_language">Ngôn ngữ ứng dụng</string>
     <string name="lens_system_language">Mặc định của hệ thống</string>
+    <string name="lens_protection_title">Bảo vệ tài khoản</string>
+    <string name="lens_protection_normal">Bình thường</string>
+    <string name="lens_protection_caution">Cần lưu ý</string>
+    <string name="lens_protection_paused">TubeLens đã tạm dừng</string>
+    <string name="lens_protection_emergency">Bảo vệ khẩn cấp</string>
+    <string name="lens_protection_safety">Bộ lọc an toàn nội dung đã chặn yêu cầu</string>
+    <string name="lens_protection_policy">Chính sách của nhà cung cấp đã chặn yêu cầu</string>
+    <string name="lens_protection_warning">Nhà cung cấp đã gửi cảnh báo về tài khoản</string>
+    <string name="lens_protection_suspended">Nhà cung cấp thông báo tài khoản bị đình chỉ</string>
+    <string name="lens_protection_review">Hãy kiểm tra yêu cầu và hướng dẫn của nhà cung cấp trước khi tiếp tục.</string>
+    <string name="lens_protection_resume">Đã kiểm tra · Tiếp tục</string>
+    <string name="lens_protection_clear">Xóa nhật ký chẩn đoán</string>
+    <string name="lens_protection_unavailable">Không thể xem trạng thái bảo vệ tài khoản.</string>
+    <string name="lens_protection_quota">Đã hết hạn mức sử dụng</string>
+    <string name="lens_protection_network">Lỗi kết nối mạng</string>
+    <string name="lens_protection_server">Dịch vụ tạm thời không khả dụng</string>
+    <string name="lens_protection_response">Dịch vụ trả về phản hồi dịch ngoài dự kiến</string>
 </resources>

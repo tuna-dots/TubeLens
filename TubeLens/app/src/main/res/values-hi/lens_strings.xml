@@ -127,4 +127,21 @@
     <string name="lens_prompt_saved">अनुवाद निर्देश सहेजे गए।</string>
     <string name="lens_app_language">ऐप की भाषा</string>
     <string name="lens_system_language">सिस्टम की डिफ़ॉल्ट भाषा</string>
+    <string name="lens_protection_title">खाता सुरक्षा</string>
+    <string name="lens_protection_normal">सामान्य</string>
+    <string name="lens_protection_caution">सावधानी</string>
+    <string name="lens_protection_paused">TubeLens ने रोका</string>
+    <string name="lens_protection_emergency">आपातकालीन सुरक्षा</string>
+    <string name="lens_protection_safety">सामग्री सुरक्षा फ़िल्टर ने यह अनुरोध रोका</string>
+    <string name="lens_protection_policy">सेवा प्रदाता की नीति ने यह अनुरोध रोका</string>
+    <string name="lens_protection_warning">सेवा प्रदाता ने खाते के बारे में चेतावनी भेजी</string>
+    <string name="lens_protection_suspended">सेवा प्रदाता ने खाते के निलंबन की सूचना दी</string>
+    <string name="lens_protection_review">फिर से शुरू करने से पहले अनुरोध और सेवा प्रदाता के निर्देश देखें।</string>
+    <string name="lens_protection_resume">जाँच पूरी · फिर शुरू करें</string>
+    <string name="lens_protection_clear">निदान रिकॉर्ड मिटाएँ</string>
+    <string name="lens_protection_unavailable">खाता सुरक्षा की स्थिति उपलब्ध नहीं है।</string>
+    <string name="lens_protection_quota">उपयोग सीमा पूरी हो गई</string>
+    <string name="lens_protection_network">नेटवर्क कनेक्शन में गड़बड़ी</string>
+    <string name="lens_protection_server">सेवा कुछ समय के लिए उपलब्ध नहीं है</string>
+    <string name="lens_protection_response">सेवा ने अनुवाद का अनपेक्षित जवाब दिया</string>
 </resources>

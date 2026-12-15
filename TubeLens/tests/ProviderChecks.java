@@ -52,6 +52,7 @@ final class ProviderChecks {
     private static String customBase=ENDPOINTS.get(ApiProvider.CUSTOM);
     private static String customCredential="synthetic-key-first";
     private static boolean probe;
+    private static final String PAGE_SOURCE="A bus leaves soon.";
     private static String sampleResponse = "Tren yakında kalkıyor.";
     private static volatile CatalogDelay catalogDelay;
     private static volatile int opened;
@@ -114,6 +115,7 @@ final class ProviderChecks {
                 assert opened == before + 1;
                 status = 200;
             }
+            protectionResponses();
             geminiRecovery(app);
             provider=ApiProvider.CUSTOM;
             customProfiles(app);
@@ -135,7 +137,55 @@ final class ProviderChecks {
         }
     }
 
+    private static void protectionResponses() throws Exception {
+        JSONObject warning=new JSONObject().put("error",new JSONObject().put("code","account_warning")
+            .put("message","sensitive fixture text"));
+        Net.ApiException account=Net.responseError(403,warning.toString());
+        assert account.protectionCode().equals("account_warning")&&account.halt()&&!account.refusal();
+        assert !account.getMessage().contains("sensitive fixture text");
+        assert Net.responseError(429,new JSONObject().put("error",new JSONObject()
+            .put("code","insufficient_quota")).toString()).protectionCode().equals("quota_exhausted");
+        assert Net.responseError(429,new JSONObject().put("error",new JSONObject()
+            .put("code","rate_limit_exceeded")).toString()).protectionCode().equals("rate");
+        try {
+            ProviderProtocol.output(ApiProvider.GEMINI,new JSONObject().put("promptFeedback",
+                new JSONObject().put("blockReason","PROHIBITED_CONTENT")));
+            throw new AssertionError("Policy block accepted");
+        } catch(Net.ApiException expected){
+            assert expected.protectionCode().equals("policy");
+        }
+        try {
+            ProviderProtocol.output(ApiProvider.OPENROUTER,new JSONObject().put("error",
+                new JSONObject().put("code",403).put("metadata",new JSONObject().put("error_type","content_policy_violation"))));
+            throw new AssertionError("Router moderation accepted");
+        } catch(Net.ApiException expected){
+            assert expected.protectionCode().equals("safety");
+        }
+        JSONObject blocked=new JSONObject().put("status","incomplete")
+            .put("incomplete_details",new JSONObject().put("reason","content_filter"));
+        JSONObject terminal=new JSONObject().put("type","response.incomplete").put("response",blocked);
+        try {
+            ResponseCodec.read(new StringReader("data: "+terminal+"\n\n"));
+            throw new AssertionError("SSE safety stop accepted");
+        } catch(Net.ApiException expected){
+            assert expected.protectionCode().equals("safety");
+        }
+        try {
+            ResponseCodec.readJson(new StringReader(warning.toString()),null);
+            throw new AssertionError("Successful JSON envelope hid a warning");
+        } catch(Net.ApiException expected){
+            assert expected.protectionCode().equals("account_warning");
+        }
+        try {
+            ResponseCodec.parse(new JSONObject().put("status","refused").toString(),1);
+            throw new AssertionError("Refusal marker accepted");
+        } catch(Net.ApiException expected){
+            assert expected.protectionCode().equals("refusal");
+        }
+    }
+
     private static void geminiRecovery(LensApplication app) throws Exception {
+        app.translator.protection.clock=()->1800000000000L+android.os.SystemClock.now;
         provider=ApiProvider.GEMINI;
         ApiEndpoint endpoint=ApiEndpoint.preset(provider);
         app.changeConnection(endpoint,credential(provider),false);
@@ -191,7 +241,7 @@ final class ProviderChecks {
         status=503;
         before=opened;
         for(int batch=4;batch<=5;batch++){
-            assert "error".equals(translate(app,batch,false).get(5,TimeUnit.SECONDS).optString("note"));
+            assert "server".equals(translate(app,batch,false).get(5,TimeUnit.SECONDS).optString("note"));
             assert app.prefs.enabled()&&app.automaticPauseMessage()==0;
         }
         translate(app,6,false);
@@ -217,7 +267,7 @@ final class ProviderChecks {
     private static CompletableFuture<JSONObject> translate(LensApplication app,int batch,boolean manual){
         CompletableFuture<JSONObject> result=new CompletableFuture<>();
         JSONObject request=new JSONObject().put("batch",batch).put("epoch",app.revision.get())
-            .put("category",manual?"title":"captions").put("items",array("The train leaves soon."));
+            .put("category",manual?"title":"captions").put("items",array(PAGE_SOURCE));
         if(manual)request.put("kind","manual");
         app.translator.submit(request,()->true,result::complete);
         return result;
@@ -435,8 +485,8 @@ final class ProviderChecks {
                     .getString("text");
                 if(probe){
                     assert instructions.contains("Give only JSON with a translations array.");
-                    assert new JSONObject(input).getJSONArray("items").getJSONObject(0)
-                        .getString("text").equals("The train leaves soon.");
+                    assert Set.of("The train leaves soon.",PAGE_SOURCE).contains(new JSONObject(input).getJSONArray("items").getJSONObject(0)
+                        .getString("text"));
                 }else{
                     assert instructions.equals("Return translation JSON only.");
                     assert input.equals("source-only");
@@ -447,8 +497,8 @@ final class ProviderChecks {
                 assert messages.getJSONObject(0).getString("role").equals("system");
                 String input=messages.getJSONObject(1).getString("content");
                 if(probe)
-                    assert new JSONObject(input).getJSONArray("items").getJSONObject(0)
-                        .getString("text").equals("The train leaves soon.");
+                    assert Set.of("The train leaves soon.",PAGE_SOURCE).contains(new JSONObject(input).getJSONArray("items").getJSONObject(0)
+                        .getString("text"));
                 else assert input.equals("source-only");
                 if (provider == ApiProvider.OPENROUTER)
                     assert Boolean.FALSE.equals(body.getJSONObject("provider").opt("allow_fallbacks"));

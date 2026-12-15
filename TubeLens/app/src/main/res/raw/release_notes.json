@@ -1,56 +1,56 @@
 {
-  "tag": "android-v0.1.45",
+  "tag": "android-v0.1.47",
   "notes": {
     "ko": [
-      "댓글이나 채팅을 열어 둔 채 영상을 재생하거나 멈추고, 재생 위치를 옮기거나 길게 눌러 2배속으로 볼 수 있습니다."
+      "계정 보호 상태를 설정에서 확인하세요. 거부된 문구는 다시 전송하지 않고, 반복 차단이나 계정 경고가 있으면 자동 번역을 중단합니다."
     ],
     "en": [
-      "Keep comments or chat open while you play, pause, seek, or press and hold for 2× speed."
+      "Review account protection in Settings. Refused text is not resent. Repeated policy blocks or an account warning pause automatic translation."
     ],
     "ja": [
-      "コメントやチャットを開いたまま、再生、一時停止、再生位置の変更、長押しでの2倍速再生ができます。"
+      "設定でアカウント保護の状態を確認できます。拒否された原文は再送せず、ポリシーによるブロックの繰り返しやアカウント警告で自動翻訳を停止します。"
     ],
     "zh-Hans": [
-      "打开评论或聊天时，仍可播放、暂停、拖动进度条或长按以 2 倍速播放。"
+      "可在设置中查看账号保护状态。拒绝翻译的内容不会重发，多次触发政策限制或收到账号警告时会暂停自动翻译。"
     ],
     "zh-Hant": [
-      "開啟留言或聊天室時，仍可播放、暫停、拖曳進度條或長按以 2 倍速播放。"
+      "可在設定中查看帳號保護狀態。拒絕翻譯的內容不會重送，多次觸發政策限制或收到帳號警告時會暫停自動翻譯。"
     ],
     "es": [
-      "Con los comentarios o el chat abiertos, puedes reproducir, pausar, desplazarte por el vídeo o mantener pulsado para verlo a 2×."
+      "Consulta la protección de la cuenta en Ajustes. No se reenvía el texto rechazado. Los bloqueos reiterados o un aviso de cuenta pausan la traducción automática."
     ],
     "pt": [
-      "Com os comentários ou o chat abertos, você pode reproduzir, pausar, avançar ou voltar no vídeo e manter a tela pressionada para assistir em 2×."
+      "Confira a proteção da conta nas configurações. Textos recusados não são reenviados. Bloqueios repetidos ou um aviso de conta pausam a tradução automática."
     ],
     "de": [
-      "Du kannst bei geöffneten Kommentaren oder geöffnetem Chat das Video abspielen, pausieren, spulen oder für doppelte Geschwindigkeit gedrückt halten."
+      "Der Kontoschutz ist in den Einstellungen sichtbar. Abgelehnte Texte werden nicht erneut gesendet. Wiederholte Sperren oder eine Kontowarnung pausieren die automatische Übersetzung."
     ],
     "fr": [
-      "Gardez les commentaires ou le chat ouverts pendant la lecture, la pause ou le déplacement dans la vidéo. Un appui long permet de lire à vitesse double."
+      "Consultez la protection du compte dans les paramètres. Les textes refusés ne sont pas renvoyés. La traduction automatique est suspendue après plusieurs blocages ou un avertissement de compte."
     ],
     "ru": [
-      "Не закрывая комментарии или чат, можно запускать и приостанавливать видео, перематывать его или удерживать палец на экране для воспроизведения на скорости 2×."
+      "Статус защиты аккаунта доступен в настройках. Отклонённый текст не отправляется повторно. При повторных блокировках или предупреждении автоперевод приостанавливается."
     ],
     "it": [
-      "Con i commenti o la chat aperti puoi avviare il video, metterlo in pausa, scorrere la barra di avanzamento o tenere premuto per la velocità 2×."
+      "Controlla la protezione nelle impostazioni. I testi rifiutati non vengono reinviati. Blocchi ripetuti o un avviso per l’account sospendono la traduzione automatica."
     ],
     "tr": [
-      "Yorumlar veya sohbet açıkken videoyu oynatabilir, duraklatabilir, ileri veya geri sarabilir ve basılı tutarak 2 kat hızda izleyebilirsiniz."
+      "Hesap korumasını ayarlarda görebilirsiniz. Reddedilen metin yeniden gönderilmez. Tekrarlanan engeller veya hesap uyarısı otomatik çeviriyi duraklatır."
     ],
     "ar": [
-      "يمكنك تشغيل الفيديو وإيقافه مؤقتًا والتنقل فيه أو الضغط مطولًا لتشغيله بضعف السرعة مع إبقاء التعليقات أو الدردشة مفتوحة."
+      "راجع حماية الحساب في الإعدادات. لا يُعاد إرسال النص المرفوض، وتتوقف الترجمة التلقائية عند تكرار الحظر أو تلقي تحذير للحساب."
     ],
     "vi": [
-      "Khi đang mở bình luận hoặc cuộc trò chuyện, bạn có thể phát, tạm dừng, tua hoặc nhấn giữ để xem ở tốc độ 2×."
+      "Kiểm tra bảo vệ tài khoản trong cài đặt. Văn bản bị từ chối sẽ không được gửi lại. Tự động dịch sẽ tạm dừng nếu bị chặn nhiều lần hoặc tài khoản nhận cảnh báo."
     ],
     "id": [
-      "Saat komentar atau chat terbuka, Anda dapat memutar, menjeda, menggeser posisi video, atau menekan lama untuk menonton dengan kecepatan 2×."
+      "Lihat perlindungan akun di setelan. Teks yang ditolak tidak dikirim ulang. Pemblokiran berulang atau peringatan akun menjeda terjemahan otomatis."
     ],
     "hi": [
-      "टिप्पणियाँ या चैट खुली रखकर भी वीडियो चला सकते हैं, रोक सकते हैं, आगे या पीछे जा सकते हैं और दबाकर रखने पर दोगुनी गति से देख सकते हैं।"
+      "सेटिंग में खाते की सुरक्षा देखें। अस्वीकृत पाठ फिर नहीं भेजा जाता। बार-बार रोक लगने या खाते की चेतावनी मिलने पर अनुवाद अपने आप रुक जाता है।"
     ],
     "th": [
-      "ขณะเปิดความคิดเห็นหรือแชต คุณสามารถเล่น หยุดชั่วคราว เลื่อนตำแหน่งวิดีโอ หรือกดค้างเพื่อดูด้วยความเร็ว 2 เท่าได้"
+      "ดูการป้องกันบัญชีในการตั้งค่า ไม่มีการส่งข้อความที่ถูกปฏิเสธซ้ำ การแปลอัตโนมัติจะหยุดชั่วคราวเมื่อถูกบล็อกซ้ำหรือบัญชีได้รับคำเตือน"
     ]
   }
 }

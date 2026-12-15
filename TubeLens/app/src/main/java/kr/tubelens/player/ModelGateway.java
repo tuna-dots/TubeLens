@@ -102,7 +102,10 @@ class ModelGateway {
         try {
             send(endpoint, connection, payload, valid);
             try (InputStreamReader reader = new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8)) {
-                return ResponseCodec.read(reader,partial,tokens->reportUsage(endpoint,tokens));
+                String contentType=connection.getContentType();
+                return contentType!=null&&contentType.toLowerCase(java.util.Locale.ROOT).contains("json")
+                    ?ResponseCodec.readJson(reader,tokens->reportUsage(endpoint,tokens))
+                    :ResponseCodec.read(reader,partial,tokens->reportUsage(endpoint,tokens));
             }
         } finally { close(connection); }
     }
@@ -156,9 +159,9 @@ class ModelGateway {
         if(endpoint!=null&&body!=null)usage.compute(endpoint,(key,current)->
             current==null?new Usage(1,0,0):new Usage(current.requests()+1,current.tokens(),current.reports()));
         Net.writeBody(connection, body);
-        try{Net.check(connection);}
+        try{Net.check(connection,endpoint==null?ApiProvider.OPENAI:endpoint.provider());}
         catch(Net.ApiException error){
-            if(endpoint!=null&&error.status==429){
+            if(endpoint!=null&&error.protectionCode().equals("rate")){
                 long now=SystemClock.elapsedRealtime();
                 long wait=error.retryAfterMs>0?error.retryAfterMs:60_000;
                 retryAt.merge(endpoint,now+Math.min(wait,Long.MAX_VALUE-now),Math::max);

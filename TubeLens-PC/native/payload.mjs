@@ -6,7 +6,9 @@ import {createHash, randomUUID} from 'node:crypto';
 const legacyParts = ['host.mjs', 'engine.mjs', 'auth.mjs', 'update.mjs', 'payload.mjs'];
 const localParts = [...legacyParts, 'hardware.mjs', 'ollama.mjs'];
 const vaultParts = [...localParts, 'api-vault.mjs'];
-export const nativeParts = [...vaultParts, 'compatible-api.mjs'];
+const compatibleParts = [...vaultParts, 'compatible-api.mjs'];
+const speechParts = [...compatibleParts, 'speech.mjs'];
+export const nativeParts = [...speechParts, 'provider-policy.mjs', 'protection.mjs'];
 export const extensionId = 'lhihngininnhkoioglgmgdkkaonffomb';
 export const currentDirectory = 'current';
 const previousDirectory = '.previous-payload';
@@ -56,7 +58,9 @@ export function payloadVersion(directory) {
   const version = extensionVersion(fs.readFileSync(path.join(directory, 'extension', 'manifest.json'), 'utf8'));
   const parts = compareVersions(version, '0.1.5') < 0 ? legacyParts :
     compareVersions(version,'0.1.7') < 0 ? localParts :
-    compareVersions(version,'0.1.17') < 0 ? vaultParts : nativeParts;
+    compareVersions(version,'0.1.17') < 0 ? vaultParts :
+    compareVersions(version,'0.1.24') < 0 ? compatibleParts :
+    compareVersions(version,'0.1.26') < 0 ? speechParts : nativeParts;
   if (!parts.every(file => owned(path.join(directory, 'native', file), false))) {
     throw Error('Incomplete managed installation');
   }

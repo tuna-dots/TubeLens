@@ -25,6 +25,20 @@ public class LoginTest implements LoginWatch.Ui {
   public void schedule(int ms){assert delay==0;delay=ms;schedules++;}
   public static void main(String[] args){
     String video=Routes.watch(Routes.parse("https://youtu.be/abcdefghijk?t=36&list=ab&index=4"));
+    String feed="https://m.youtube.com/shorts/abcdefghijk?si=tracking&hl=ko#fragment";
+    String canonical="https://www.youtube.com/shorts/abcdefghijk";
+    for(String link:new String[]{canonical,feed,"https://youtu.be/abcdefghijk?si=test",video}){
+      assert canonical.equals(Routes.shortsShareUrl(feed,Routes.sharedVideoId(link,null)));
+      assert canonical.equals(Routes.shortsShareUrl(feed,Routes.sharedVideoId(null,"See "+link)));
+    }
+    assert Routes.shortsShareUrl(feed,Routes.sharedVideoId("https://example.com/",canonical))==null;
+    assert Routes.shortsShareUrl(feed,Routes.sharedVideoId(null,null))==null;
+    assert Routes.shortsShareUrl(feed,"ABCDEFGHIJK")==null;
+    assert Routes.shortsShareUrl(feed,"abcdefghijk?si=extra")==null;
+    for(String invalid:new String[]{video,Routes.LOGIN,Routes.HOME,"https://m.youtube.com/shorts/abc",
+        "https://m.youtube.com.evil.invalid/shorts/abcdefghijk","https://m.youtube.com/watch?v=abcdefghijk",
+        "https://m.youtube.com/shorts/abcdefghijk/extra","https://youtu.be/abcdefghijk"})
+      assert Routes.shortsShareUrl(invalid,"abcdefghijk")==null;
     assert Routes.displayUrl(video,"en").equals("https://www.youtube.com/watch?v=abcdefghijk&hl=en&gl=KR&t=36s&list=ab&index=4");
     assert Routes.displayUrl(Routes.HOME,"zh-Hant").contains("hl=zh-TW");
     assert Routes.displayUrl(Routes.HOME,"zh-Hans").contains("hl=zh-CN");

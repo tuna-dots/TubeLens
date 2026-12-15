@@ -9,6 +9,134 @@ document.documentElement.dir=language==='ar'?'rtl':'ltr';
 const el=id=>document.getElementById(id);
 el('version').textContent='Desktop · '+extApi.runtime.getManifest().version;
 for(const node of document.querySelectorAll('[data-key]'))node.textContent=ui[node.dataset.key];
+const delayStrings={
+ "en":[
+   "Delay video for translation",
+   "When playback starts or you seek, wait once for upcoming captions to be translated to keep playback smooth. Late translations do not cause further pauses. TL speech recognition buffers video, including live streams without rewind.",
+   "Delay chat with video",
+   "When TubeLens delays video, show chat, including chat replay, with the same delay. Requires video delay.",
+ ],
+ "ko":[
+   "번역에 맞춰 동영상 지연",
+   "재생을 시작하거나 위치를 옮기면 재생이 끊기지 않도록 다음 자막 번역을 한 번 기다립니다. 이후 번역이 늦어져도 다시 멈추지 않습니다. TL 음성 인식은 되감기할 수 없는 라이브에서도 영상을 버퍼링합니다.",
+   "동영상에 맞춰 채팅 지연",
+   "TubeLens가 동영상을 지연하면 채팅 다시보기를 포함한 채팅도 실제 동영상 지연 시간만큼 늦게 표시합니다. 동영상 지연을 켜야 사용할 수 있습니다.",
+ ],
+ "ja":[
+   "翻訳に合わせて動画を遅らせる",
+   "再生開始時や再生位置を変更したときに、スムーズに再生できるよう、少し先の字幕の翻訳を一度だけ待ちます。その後に翻訳が遅れても再生を止めません。TL の音声認識では、巻き戻せないライブ配信でも動画をバッファリングします。",
+   "動画に合わせてチャットを遅らせる",
+   "TubeLens が動画を遅らせると、チャットのリプレイも含めて、実際の動画の遅延と同じだけチャットを遅らせます。動画の遅延を有効にする必要があります。",
+ ],
+ "es":[
+   "Retrasar el vídeo para la traducción",
+   "Al iniciar la reproducción o saltar a otro punto, espera una sola vez a que se traduzcan los próximos subtítulos para mantener la fluidez. Las traducciones que lleguen tarde después no vuelven a pausar el vídeo. El reconocimiento de voz de TL almacena vídeo en búfer, incluso en directos sin opción de retroceso.",
+   "Retrasar el chat junto con el vídeo",
+   "Si TubeLens retrasa el vídeo, muestra el chat, incluida su repetición, con el mismo retraso real. Requiere activar el retraso de vídeo.",
+ ],
+ "zh-Hans":[
+   "延迟视频以等待翻译",
+   "开始播放或跳转进度时，等待一次后续字幕的翻译，让播放更流畅。之后即使译文迟到也不会再次暂停。TL 语音识别也会缓冲无法回看的直播视频。",
+   "让聊天随视频延迟",
+   "TubeLens 延迟视频时，将聊天（包括聊天回放）延迟与视频实际延迟相同的时间。需开启视频延迟。",
+ ],
+ "zh-Hant":[
+   "延遲影片以等待翻譯",
+   "開始播放或跳轉進度時，等待一次後續字幕的翻譯，讓播放更流暢。之後即使譯文較晚到達，也不會再次暫停。TL 語音辨識也會緩衝無法倒轉的直播影片。",
+   "讓聊天室隨影片延遲",
+   "TubeLens 延遲影片時，聊天室（含聊天室重播）會依照影片的實際延遲時間顯示。須開啟影片延遲。",
+ ],
+ "pt":[
+   "Atrasar o vídeo para tradução",
+   "Ao iniciar a reprodução ou mudar de ponto, aguarda uma única vez a tradução das próximas legendas para manter a reprodução fluida. Traduções atrasadas não causam novas pausas. O reconhecimento de fala do TL coloca o vídeo em buffer, inclusive em transmissões ao vivo sem retrocesso.",
+   "Atrasar o chat junto com o vídeo",
+   "Quando o TubeLens atrasa o vídeo, exibe o chat, inclusive durante a reprise, com o mesmo atraso real. É preciso ativar o atraso do vídeo.",
+ ],
+ "fr":[
+   "Retarder la vidéo pour la traduction",
+   "Au démarrage ou après un saut dans la vidéo, attendez une seule fois la traduction des prochains sous-titres pour garder une lecture fluide. Les traductions tardives ne provoquent ensuite aucune pause. La reconnaissance vocale TL met la vidéo en mémoire tampon, même pour les directs sans retour en arrière.",
+   "Retarder le chat avec la vidéo",
+   "Lorsque TubeLens retarde la vidéo, le chat, y compris sa rediffusion, s’affiche avec le même délai réel. Le retard vidéo doit être activé.",
+ ],
+ "de":[
+   "Video für die Übersetzung verzögern",
+   "Beim Start oder nach einem Sprung wartet das Video einmal auf die Übersetzung der nächsten Untertitel, damit es flüssig weiterläuft. Späte Übersetzungen lösen danach keine weiteren Pausen aus. Die TL-Spracherkennung puffert das Video auch bei Livestreams ohne Rückspulfunktion.",
+   "Chat zusammen mit dem Video verzögern",
+   "Wenn TubeLens das Video verzögert, erscheinen Chat und Chatwiedergabe mit der gleichen tatsächlichen Verzögerung. Die Videoverzögerung muss aktiviert sein.",
+ ],
+ "it":[
+   "Ritarda il video per la traduzione",
+   "All’inizio della riproduzione o dopo un salto, attendi una sola volta la traduzione dei prossimi sottotitoli per mantenere la riproduzione fluida. Le traduzioni in ritardo non causano altre pause. Il riconoscimento vocale TL memorizza il video nel buffer, anche per le dirette senza riavvolgimento.",
+   "Ritarda la chat insieme al video",
+   "Quando TubeLens ritarda il video, mostra la chat, inclusa la riproduzione della chat, con lo stesso ritardo effettivo. Richiede il ritardo del video.",
+ ],
+ "ru":[
+   "Задерживать видео для перевода",
+   "В начале воспроизведения или после перемотки видео один раз ждёт перевода ближайших субтитров, чтобы затем воспроизводиться плавно. Поздние переводы больше не останавливают видео. Распознавание речи TL буферизует видео и в прямых эфирах без перемотки.",
+   "Задерживать чат вместе с видео",
+   "Если TubeLens задерживает видео, чат, включая его повтор, показывается с той же фактической задержкой. Требуется включить задержку видео.",
+ ],
+ "hi":[
+   "अनुवाद के लिए वीडियो में देरी करें",
+   "वीडियो शुरू करने या उसकी स्थिति बदलने पर, सुचारु प्लेबैक के लिए आने वाले कैप्शन का अनुवाद होने तक एक बार इंतज़ार करें। उसके बाद देर से आए अनुवाद वीडियो को दोबारा नहीं रोकते। TL की वाक् पहचान उन लाइव स्ट्रीम के वीडियो को भी बफ़र करती है जिन्हें पीछे नहीं ले जा सकते।",
+   "चैट को वीडियो के साथ देर से दिखाएँ",
+   "जब TubeLens वीडियो में देरी करता है, तब चैट और उसका रीप्ले भी उतनी ही वास्तविक देरी से दिखते हैं। इसके लिए वीडियो में देरी चालू होनी चाहिए।",
+ ],
+ "id":[
+   "Tunda video untuk terjemahan",
+   "Saat pemutaran dimulai atau posisi video diubah, tunggu sekali hingga subtitel berikutnya diterjemahkan agar pemutaran tetap lancar. Terjemahan yang terlambat tidak akan menjeda video lagi. Pengenalan ucapan TL menyangga video, termasuk siaran langsung yang tidak bisa diputar mundur.",
+   "Tunda chat mengikuti video",
+   "Saat TubeLens menunda video, chat, termasuk tayangan ulang chat, ditampilkan dengan durasi penundaan yang sama. Penundaan video harus diaktifkan.",
+ ],
+ "vi":[
+   "Trì hoãn video để chờ bản dịch",
+   "Khi bắt đầu phát hoặc chuyển đến vị trí khác, video chờ một lần để dịch các phụ đề sắp tới, giúp phát mượt hơn. Bản dịch đến muộn sau đó sẽ không làm video tạm dừng thêm. Tính năng nhận dạng giọng nói TL lưu đệm video, kể cả khi phát trực tiếp không thể tua lại.",
+   "Trì hoãn cuộc trò chuyện theo video",
+   "Khi TubeLens trì hoãn video, cuộc trò chuyện, kể cả phần phát lại, được hiển thị với độ trễ thực tế của video. Cần bật chế độ trì hoãn video.",
+ ],
+ "th":[
+   "หน่วงวิดีโอเพื่อรอคำแปล",
+   "เมื่อเริ่มเล่นหรือเลื่อนไปตำแหน่งอื่น วิดีโอจะรอแปลคำบรรยายที่จะมาถึงหนึ่งครั้งเพื่อให้เล่นได้ราบรื่น หลังจากนั้นคำแปลที่มาช้าจะไม่ทำให้วิดีโอหยุดอีก ระบบรู้จำเสียงพูด TL จะบัฟเฟอร์วิดีโอ รวมถึงสตรีมสดที่ย้อนกลับไม่ได้",
+   "หน่วงแชทตามวิดีโอ",
+   "เมื่อ TubeLens หน่วงวิดีโอ แชทและแชทย้อนหลังจะแสดงช้าลงตามเวลาที่วิดีโอถูกหน่วงจริง ต้องเปิดการหน่วงวิดีโอก่อน",
+ ],
+ "ar":[
+   "تأخير الفيديو بانتظار الترجمة",
+   "عند بدء التشغيل أو الانتقال إلى موضع آخر، ينتظر الفيديو ترجمة المقاطع النصية القادمة مرة واحدة ليظل التشغيل سلسًا. الترجمات المتأخرة بعدها لا توقف التشغيل مجددًا. يخزّن التعرّف على الكلام في TL الفيديو مؤقتًا، حتى في البث المباشر الذي لا يمكن إرجاعه.",
+   "تأخير الدردشة مع الفيديو",
+   "عندما يؤخر TubeLens الفيديو، تظهر الدردشة وإعادتها بعد مدة التأخير الفعلية نفسها. يتطلب ذلك تفعيل تأخير الفيديو.",
+ ],
+ "tr":[
+   "Çeviri için videoyu geciktir",
+   "Oynatma başladığında veya başka bir konuma geçildiğinde, akıcı oynatma için sonraki altyazıların çevrilmesini bir kez bekler. Geç gelen çeviriler daha sonra videoyu duraklatmaz. TL konuşma tanıma, geri sarılamayan canlı yayınlarda bile videoyu arabelleğe alır.",
+   "Sohbeti videoyla birlikte geciktir",
+   "TubeLens videoyu geciktirdiğinde, sohbet ve sohbet tekrarı videonun gerçek gecikmesi kadar geç gösterilir. Video gecikmesi açık olmalıdır.",
+ ],
+};
+for(const [index,id] of ['delayVideoLabel','delayVideoHint','delayChatLabel','delayChatHint'].entries())
+ el(id).textContent=(delayStrings[language]??delayStrings.en)[index];
+const creatorCaptionStrings={
+ en:['Prefer creator captions','When creator captions are available, skip TL speech recognition. YouTube’s auto-generated captions do not count.'],
+ ko:['제작자 자막 우선','제작자 자막이 있는 영상에서는 TL 음성 인식을 사용하지 않습니다. YouTube 자동 생성 자막은 제외합니다.'],
+ ja:['投稿者の字幕を優先','投稿者の字幕がある動画では TL の音声認識を使いません。YouTube の自動生成字幕は対象外です。'],
+ es:['Dar prioridad a los subtítulos del creador','Si el creador ha añadido subtítulos, omite el reconocimiento de voz de TL. Los subtítulos automáticos de YouTube no cuentan.'],
+ 'zh-Hans':['优先使用创作者字幕','有创作者字幕时，不使用 TL 语音识别。YouTube 自动生成的字幕不计入。'],
+ 'zh-Hant':['優先使用創作者字幕','有創作者字幕時，不使用 TL 語音辨識。YouTube 自動產生的字幕不計入。'],
+ pt:['Priorizar legendas do criador','Quando houver legendas do criador, não use o reconhecimento de fala do TL. Legendas automáticas do YouTube não contam.'],
+ fr:['Privilégier les sous-titres du créateur','Lorsque le créateur a fourni des sous-titres, la reconnaissance vocale TL est désactivée. Les sous-titres générés automatiquement par YouTube ne comptent pas.'],
+ de:['Untertitel des Videoerstellers bevorzugen','Sind Untertitel des Videoerstellers verfügbar, wird die TL-Spracherkennung übersprungen. Automatisch erzeugte YouTube-Untertitel zählen dabei nicht.'],
+ it:['Dai priorità ai sottotitoli del creator','Se sono disponibili sottotitoli del creator, salta il riconoscimento vocale di TL. I sottotitoli automatici di YouTube non contano.'],
+ ru:['Предпочитать субтитры автора','Если есть субтитры автора, распознавание речи TL не используется. Автоматические субтитры YouTube не учитываются.'],
+ hi:['क्रिएटर के कैप्शन को प्राथमिकता दें','जब क्रिएटर के कैप्शन उपलब्ध हों, तो TL की वाक् पहचान का इस्तेमाल न करें। YouTube के अपने-आप बने कैप्शन इसमें शामिल नहीं हैं।'],
+ id:['Utamakan subtitel kreator','Jika ada subtitel dari kreator, lewati pengenalan ucapan TL. Subtitel otomatis YouTube tidak dihitung.'],
+ vi:['Ưu tiên phụ đề của nhà sáng tạo','Bỏ qua tính năng nhận dạng giọng nói TL khi có phụ đề của nhà sáng tạo. Phụ đề do YouTube tạo tự động không được tính.'],
+ th:['ให้ความสำคัญกับคำบรรยายของครีเอเตอร์','เมื่อมีคำบรรยายของครีเอเตอร์ ให้ข้ามการรู้จำเสียงพูดของ TL โดยไม่นับคำบรรยายที่ YouTube สร้างขึ้นอัตโนมัติ'],
+ ar:['تفضيل الترجمة النصية التي يضيفها منشئ الفيديو','عند توفّر ترجمة نصية من منشئ الفيديو، يتخطّى TL التعرّف على الكلام. لا تُحتسب الترجمة النصية التي ينشئها YouTube تلقائيًا.'],
+ tr:['İçerik üreticisinin altyazılarını tercih et','İçerik üreticisi altyazı eklediyse TL konuşma tanımayı atla. YouTube’un otomatik oluşturduğu altyazılar bu kapsama girmez.'],
+};
+const [creatorCaptionLabel,creatorCaptionHint]=creatorCaptionStrings[language]??creatorCaptionStrings.en;
+el('preferCreatorCaptionsLabel').textContent=creatorCaptionLabel;
+el('preferCreatorCaptionsHint').textContent=creatorCaptionHint;
 const settingsTabs=['settingsTab','promptTab'].map(el);
 function selectSettingsTab(selected){
  for(const tab of settingsTabs){
@@ -38,7 +166,7 @@ if(typeof ui.sponsorUrl==='string'&&/^https:\/\/github\.com\/sponsors\/[a-z0-9]+
  sponsor.hidden=false;
 }
 for(const [code,name] of Object.entries(targets))el('target').add(new Option(name,code));
-const checks=['enabled','captions','comments','commentAhead','chat','dual','consent','allowAutoCaptions'];
+const checks=['enabled','captions','comments','commentAhead','chat','delayVideo','delayChat','preferCreatorCaptions','dual','consent','allowAutoCaptions'];
 const providers=new Map([['chatgpt','OpenAI'],['api','OpenAI'],['anthropic','Anthropic'],
  ['gemini','Google'],['xai','xAI'],['openrouter','OpenRouter'],['local','Ollama']]);
 const apiKeyPages=new Map([
@@ -61,6 +189,119 @@ const testNotice=(base,model,target,compatible=true)=>
  ' '+ui.target+' · '+targets[target];
 let apiUsage={};
 const numberFormat=new Intl.NumberFormat(language);
+// Heading, protection states, block categories, and actions in UI language order.
+const protectionStrings={
+ en:['Account protection','Normal','Caution','Paused by TubeLens','Emergency protection','Model declined this translation','Content safety filter blocked this request','Provider policy blocked this request','Provider sent an account warning','Provider reported an account suspension','Review the request and the provider’s guidance before resuming.','I’ve checked · Resume','Delete diagnostic records','Diagnostic records deleted.','Account protection status is unavailable.'],
+ ko:['계정 보호','정상','주의','TubeLens 보호 모드','긴급 보호','모델이 이 번역을 거부했습니다','콘텐츠 안전 필터가 요청을 차단했습니다','제공업체 정책에 따라 요청이 차단됐습니다','제공업체에서 계정 경고를 보냈습니다','제공업체에서 계정 정지를 알렸습니다','재개하기 전에 요청과 제공업체의 안내를 확인하세요.','확인했어요 · 재개','진단 기록 삭제','진단 기록을 삭제했습니다.','계정 보호 상태를 확인할 수 없습니다.'],
+ ja:['アカウント保護','正常','注意','TubeLens による一時停止','緊急保護','モデルがこの翻訳を拒否しました','コンテンツの安全フィルターがリクエストを遮断しました','提供元のポリシーでリクエストが遮断されました','提供元からアカウント警告が届きました','提供元からアカウント停止の通知が届きました','再開する前にリクエストと提供元の案内を確認してください。','確認しました · 再開','診断履歴を削除','診断履歴を削除しました。','アカウント保護の状態を確認できません。'],
+ 'zh-Hans':['账号保护','正常','注意','TubeLens 已暂停','紧急保护','模型拒绝了此次翻译','内容安全过滤器拦截了此请求','服务商政策拦截了此请求','服务商发出了账号警告','服务商报告账号已停用','恢复前请检查请求并查看服务商的指引。','已检查 · 恢复','删除诊断记录','已删除诊断记录。','无法查看账号保护状态。'],
+ 'zh-Hant':['帳號保護','正常','注意','TubeLens 已暫停','緊急保護','模型拒絕了這次翻譯','內容安全篩選器封鎖了此請求','服務商政策封鎖了此請求','服務商發出了帳號警告','服務商回報帳號已停用','恢復前請檢查請求並查閱服務商指引。','已確認 · 恢復','刪除診斷記錄','已刪除診斷記錄。','無法查看帳號保護狀態。'],
+ es:['Protección de la cuenta','Normal','Precaución','Pausado por TubeLens','Protección de emergencia','El modelo rechazó esta traducción','El filtro de seguridad bloqueó esta solicitud','La política del proveedor bloqueó esta solicitud','El proveedor envió un aviso sobre la cuenta','El proveedor informó de la suspensión de la cuenta','Revisa la solicitud y las indicaciones del proveedor antes de reanudar.','Ya revisé · Reanudar','Borrar registros de diagnóstico','Registros de diagnóstico borrados.','El estado de protección de la cuenta no está disponible.'],
+ pt:['Proteção da conta','Normal','Atenção','Pausada pelo TubeLens','Proteção de emergência','O modelo recusou esta tradução','O filtro de segurança bloqueou esta solicitação','A política do provedor bloqueou esta solicitação','O provedor enviou um aviso sobre a conta','O provedor informou que a conta foi suspensa','Confira a solicitação e as orientações do provedor antes de retomar.','Já conferi · Retomar','Apagar registros de diagnóstico','Registros de diagnóstico apagados.','O status de proteção da conta está indisponível.'],
+ fr:['Protection du compte','Normal','Vigilance','En pause par TubeLens','Protection d’urgence','Le modèle a refusé cette traduction','Le filtre de sécurité a bloqué cette demande','Les règles du fournisseur ont bloqué cette demande','Le fournisseur a envoyé un avertissement concernant le compte','Le fournisseur a signalé la suspension du compte','Consultez la demande et les consignes du fournisseur avant de reprendre.','J’ai vérifié · Reprendre','Supprimer les journaux de diagnostic','Journaux de diagnostic supprimés.','L’état de la protection du compte est indisponible.'],
+ de:['Kontoschutz','Normal','Vorsicht','Von TubeLens pausiert','Notfallschutz','Das Modell hat diese Übersetzung abgelehnt','Der Sicherheitsfilter hat diese Anfrage blockiert','Die Richtlinie des Anbieters hat diese Anfrage blockiert','Der Anbieter hat eine Kontowarnung gesendet','Der Anbieter hat eine Kontosperre gemeldet','Prüfe die Anfrage und die Hinweise des Anbieters, bevor du fortfährst.','Geprüft · Fortsetzen','Diagnosedaten löschen','Diagnosedaten gelöscht.','Der Kontoschutzstatus ist nicht verfügbar.'],
+ it:['Protezione dell’account','Normale','Attenzione','In pausa per intervento di TubeLens','Protezione di emergenza','Il modello ha rifiutato questa traduzione','Il filtro di sicurezza ha bloccato questa richiesta','Le norme del fornitore hanno bloccato questa richiesta','Il fornitore ha inviato un avviso sull’account','Il fornitore ha segnalato la sospensione dell’account','Controlla la richiesta e le istruzioni del fornitore prima di riprendere.','Ho verificato · Riprendi','Elimina registri diagnostici','Registri diagnostici eliminati.','Lo stato della protezione dell’account non è disponibile.'],
+ ru:['Защита аккаунта','В норме','Внимание','Приостановлено TubeLens','Экстренная защита','Модель отказалась переводить этот текст','Фильтр безопасности заблокировал запрос','Запрос заблокирован правилами сервиса','Сервис прислал предупреждение об аккаунте','Сервис сообщил о приостановке аккаунта','Перед возобновлением проверьте запрос и рекомендации сервиса.','Проверено · Возобновить','Удалить журнал диагностики','Журнал диагностики удалён.','Состояние защиты аккаунта недоступно.'],
+ tr:['Hesap koruması','Normal','Dikkat','TubeLens duraklattı','Acil koruma','Model bu çeviriyi reddetti','İçerik güvenlik filtresi bu isteği engelledi','Sağlayıcı politikası bu isteği engelledi','Sağlayıcı bir hesap uyarısı gönderdi','Sağlayıcı hesabın askıya alındığını bildirdi','Devam etmeden önce isteği ve sağlayıcının yönergelerini inceleyin.','Kontrol ettim · Devam et','Tanılama kayıtlarını sil','Tanılama kayıtları silindi.','Hesap koruması durumu kullanılamıyor.'],
+ ar:['حماية الحساب','طبيعي','تنبيه','أوقف TubeLens الترجمة مؤقتًا','حماية طارئة','رفض النموذج هذه الترجمة','حظر فلتر أمان المحتوى هذا الطلب','حظرت سياسة المزوّد هذا الطلب','أرسل المزوّد تحذيرًا بشأن الحساب','أبلغ المزوّد بتعليق الحساب','راجع الطلب وإرشادات المزوّد قبل الاستئناف.','راجعت الإرشادات · استئناف','حذف سجلات التشخيص','حُذفت سجلات التشخيص.','حالة حماية الحساب غير متاحة.'],
+ hi:['खाता सुरक्षा','सामान्य','सावधानी','TubeLens ने रोका','आपातकालीन सुरक्षा','मॉडल ने यह अनुवाद अस्वीकार किया','सामग्री सुरक्षा फ़िल्टर ने यह अनुरोध रोका','सेवा प्रदाता की नीति ने यह अनुरोध रोका','सेवा प्रदाता ने खाते के बारे में चेतावनी भेजी','सेवा प्रदाता ने खाते के निलंबन की सूचना दी','फिर से शुरू करने से पहले अनुरोध और सेवा प्रदाता के निर्देश देखें।','जाँच पूरी · फिर शुरू करें','निदान रिकॉर्ड मिटाएँ','निदान रिकॉर्ड मिटा दिए गए।','खाता सुरक्षा की स्थिति उपलब्ध नहीं है।'],
+ id:['Perlindungan akun','Normal','Waspada','Dijeda oleh TubeLens','Perlindungan darurat','Model menolak terjemahan ini','Filter keamanan konten memblokir permintaan ini','Kebijakan penyedia memblokir permintaan ini','Penyedia mengirim peringatan akun','Penyedia melaporkan penangguhan akun','Periksa permintaan dan panduan penyedia sebelum melanjutkan.','Sudah diperiksa · Lanjutkan','Hapus catatan diagnostik','Catatan diagnostik dihapus.','Status perlindungan akun tidak tersedia.'],
+ vi:['Bảo vệ tài khoản','Bình thường','Cần lưu ý','TubeLens đã tạm dừng','Bảo vệ khẩn cấp','Mô hình từ chối bản dịch này','Bộ lọc an toàn nội dung đã chặn yêu cầu','Chính sách của nhà cung cấp đã chặn yêu cầu','Nhà cung cấp đã gửi cảnh báo về tài khoản','Nhà cung cấp thông báo tài khoản bị đình chỉ','Hãy kiểm tra yêu cầu và hướng dẫn của nhà cung cấp trước khi tiếp tục.','Đã kiểm tra · Tiếp tục','Xóa nhật ký chẩn đoán','Đã xóa nhật ký chẩn đoán.','Không thể xem trạng thái bảo vệ tài khoản.'],
+ th:['การปกป้องบัญชี','ปกติ','โปรดระวัง','TubeLens หยุดชั่วคราว','การปกป้องฉุกเฉิน','โมเดลปฏิเสธการแปลนี้','ตัวกรองความปลอดภัยของเนื้อหาบล็อกคำขอนี้','นโยบายของผู้ให้บริการบล็อกคำขอนี้','ผู้ให้บริการส่งคำเตือนเกี่ยวกับบัญชี','ผู้ให้บริการแจ้งว่าบัญชีถูกระงับ','ตรวจสอบคำขอและคำแนะนำของผู้ให้บริการก่อนดำเนินการต่อ','ตรวจสอบแล้ว · ดำเนินการต่อ','ลบบันทึกการวินิจฉัย','ลบบันทึกการวินิจฉัยแล้ว','ไม่สามารถดูสถานะการปกป้องบัญชีได้'],
+};
+const [protectionHeading,normalProtection,cautionProtection,pausedProtection,emergencyProtection,
+ refusalError,safetyError,policyError,warningError,suspendedError,reviewProtection,resumeProtection,
+ clearProtection,clearedProtection,unavailableProtection]=protectionStrings[language]??protectionStrings.en;
+const protectionLevels=new Map([
+ ['normal',normalProtection],['caution',cautionProtection],['paused',pausedProtection],['emergency',emergencyProtection],
+]);
+const protectionErrors=new Map([
+ ['refusal',refusalError],['safety',safetyError],['policy',policyError],['account_warning',warningError],
+ ['account_suspended',suspendedError],['protection_unavailable',unavailableProtection],['quota_exhausted',ui.quota],
+ ['rate',ui.quota],['key_rejected',ui.key_rejected],['signed_out',ui.autoPaused],
+]);
+const protectionDate=new Intl.DateTimeFormat(language,{dateStyle:'short',timeStyle:'short'});
+let protections=[],protectionBusy=false,protectionAvailable=true,protectionQuery=0;
+function protectionBlocked(level){
+ return level==='paused'||level==='emergency';
+}
+function renderProtection(){
+ const rows=[];
+ let hasEvents=false;
+ for(const {scope,provider,level,reason,events=[]} of protections){
+   if(!protectionLevels.has(level))continue;
+   const row=document.createElement('div');
+   row.className='protection-account';
+   row.dataset.level=level;
+   const heading=document.createElement('strong');
+   const providerName=provider==='chatgpt'?'ChatGPT':provider==='api'?'OpenAI API':
+     provider==='custom'?ui.compat_custom:providers.get(provider)??ui.provider;
+   heading.textContent=providerName+' · '+protectionLevels.get(level);
+   row.append(heading);
+   const last=events.reduce((latest,event)=>!latest||event.at>latest.at?event:latest,null);
+   hasEvents||=!!last;
+   const reasonLabel=protectionErrors.get(reason);
+   if(level!=='normal'&&reasonLabel&&reason!==last?.error){
+     const detail=document.createElement('p');
+     detail.textContent=reasonLabel;
+     row.append(detail);
+   }
+   if(last){
+     const details=[];
+     if(Number.isSafeInteger(last.at)&&last.at>0&&last.at<=Date.now()){
+       details.push(protectionDate.format(last.at));
+     }
+     details.push(protectionErrors.get(last.error)??ui.failed);
+     if(last.model)details.push(last.model);
+     const detail=document.createElement('p');
+     detail.textContent=details.join(' · ');
+     row.append(detail);
+   }
+   if(protectionBlocked(level)){
+     const hint=document.createElement('p');
+     hint.textContent=reviewProtection;
+     const button=document.createElement('button');
+     button.type='button';
+     button.className='secondary';
+     button.textContent=resumeProtection;
+     button.disabled=protectionBusy||!protectionAvailable||typeof scope!=='string'||!scope;
+     button.onclick=()=>changeProtection('protectionResume',scope);
+     row.append(hint,button);
+   }
+   rows.push(row);
+ }
+ if(!rows.length&&protectionAvailable){
+   const normal=document.createElement('p');
+   normal.textContent=normalProtection;
+   rows.push(normal);
+ }
+ el('protectionRows').replaceChildren(...rows);
+ el('protectionClear').hidden=!hasEvents;
+ el('protectionClear').disabled=protectionBusy||!protectionAvailable;
+}
+async function refreshProtection(){
+ const generation=++protectionQuery;
+ const result=await extApi.runtime.sendMessage({type:'protectionStatus'}).catch(()=>null);
+ if(generation!==protectionQuery)return;
+ protectionAvailable=result?.ok===true&&Array.isArray(result.protections);
+ if(protectionAvailable)protections=result.protections;
+ const feedback=el('protectionFeedback');
+ if(!protectionAvailable)feedback.textContent=unavailableProtection;
+ else if(feedback.textContent===unavailableProtection)feedback.textContent='';
+ renderProtection();
+}
+async function changeProtection(type,scope){
+ if(protectionBusy||!protectionAvailable)return;
+ protectionBusy=true;
+ el('protectionFeedback').textContent='';
+ renderProtection();
+ const result=await extApi.runtime.sendMessage({type,...(scope?{scope}:{})}).catch(()=>null);
+ await refreshProtection();
+ protectionBusy=false;
+ if(result?.ok!==true)el('protectionFeedback').textContent=protectionErrors.get(result?.error)??ui.failed;
+ else if(type==='protectionClear'&&protectionAvailable)el('protectionFeedback').textContent=clearedProtection;
+ renderProtection();
+}
 function renderUsage(){
  const items=[];
  for(const [id,name] of providers){
@@ -88,12 +329,28 @@ let state,connected=false,auth='',models=[],attempt=0,working=false,switching=fa
 let status='signed_out';
 const modelBlocked=()=>state?.blockedModels.includes(state.model);
 function renderStatus(){
- const key=connected&&modelBlocked()?'permission':state?.autoStop||status;
- el('status').textContent=key==='signed_out'?'':ui[key]||ui.failed;
+ const key=state?.rolePlan?status:connected&&modelBlocked()?'permission':state?.autoStop||status;
+ el('status').textContent=key==='signed_out'?'':protectionErrors.get(key)??ui[key]??ui.failed;
 }
 const show=key=>{status=key;renderStatus();};
 const scope=()=>({provider:state.provider,binding:state.binding});
 const sameScope=value=>value.provider===state.provider&&value.binding===state.binding;
+const rolePanel=globalThis.TLRecommend&&globalThis.TLRoleSettings?.create({
+ el,language,
+ providerName:id=>Array.from(el('provider').options).find(option=>option.value===id)?.textContent||providers.get(id)||id,
+ read:origin=>extApi.runtime.sendMessage({type:'roleInfo',...origin}),
+ importKey:origin=>extApi.runtime.sendMessage({type:'roleImport',...origin}),
+ onReadinessChange:()=>renderAutomatic(),
+ async save(origin,plan){
+   const before=state;
+   const result=await extApi.runtime.sendMessage({type:'roleSave',...origin,plan});
+   if(result?.ok&&result.settings&&state===before){
+     state=readSettings(result.settings);
+     render();
+   }
+   return result;
+ },
+});
 async function save(patch,expectedModel){
  const previous=state;
  const result=await extApi.runtime.sendMessage({type:'saveSettings',...scope(),patch,
@@ -118,11 +375,15 @@ function readSettings(settings={}){
    blockedModels:consent&&Array.isArray(settings.blockedModels)?settings.blockedModels:[],
    autoStop:consent&&['bad_request','paused','unsupported_model'].includes(autoReason)?autoReason:'',
    captions:settings.captions!==false,comments:settings.comments===true,commentAhead:settings.commentAhead===true,chat:settings.chat===true,dual:settings.dual!==false,
+   delayVideo:settings.delayVideo===true,delayChat:settings.delayChat===true,
+   preferCreatorCaptions:settings.preferCreatorCaptions!==false,
    displayOrder:settings.displayOrder==='original-first'?'original-first':'translation-first',
    target:Object.hasOwn(targets,settings.target)?settings.target:language,
    translationPrompt:typeof settings.translationPrompt==='string'&&settings.translationPrompt.length<=promptLimit
      ?cleanPrompt(settings.translationPrompt):'',
-   captionPriority:readCaptionPriority(settings.captionPriority),allowAutoCaptions:settings.allowAutoCaptions===true};
+   captionPriority:readCaptionPriority(settings.captionPriority),allowAutoCaptions:settings.allowAutoCaptions===true,
+   rolePlan:settings.rolePlan&&typeof settings.rolePlan==='object'?settings.rolePlan:null,
+   roleRevision:JSON.stringify([settings.rolePlan,settings.roleRevision,settings.blockedModels,settings.consent,settings.model])};
 }
 let displayedPrompt='',promptSaving=false;
 function renderTranslationPrompt(){
@@ -346,6 +607,17 @@ function clearConnection(){
  auth='';
  models=[];
 }
+function renderAutomatic(){
+ const available=state.consent&&(state.rolePlan?rolePanel?.ready(state.rolePlan):
+   connected&&models.some(model=>model.slug===state.model)&&!modelBlocked()&&!state.autoStop);
+ const autoStatus=el('autoStatus');
+ const autoState=!state.enabled?'off':available?'on':'paused';
+ const autoLabel=ui[{off:'autoOff',on:'autoOn',paused:'autoPaused'}[autoState]];
+ if(autoStatus.textContent!==autoLabel)autoStatus.textContent=autoLabel;
+ autoStatus.dataset.state=autoState;
+ el('autoConnect').hidden=available||state.enabled;
+ el('enabled').disabled=working||(!available&&!state.enabled);
+}
 function render(){
  const local=state.provider==='local',api=!local&&state.provider!=='chatgpt';
  const service=compatibleServices.get(state.provider),custom=state.provider==='custom';
@@ -366,9 +638,11 @@ function render(){
  el('testCost').textContent=selected?testNotice(base||recipient,state.model,state.target,!!service):'';
  el('apiTest').disabled=working||selectionWrites>0||!connected||!selected;
  el('useKey').textContent=service&&manual?ui.compat_test:ui.connect;
- const available=state.consent&&connected&&selected&&!modelBlocked()&&!state.autoStop;
  renderStatus();
  for(const k of checks)el(k).checked=state[k]===true;
+ el('delayVideo').disabled=working;
+ el('delayChat').disabled=working||!state.delayVideo;
+ el('preferCreatorCaptions').disabled=working;
  el('provider').value=state.provider;
  renderUsage();
  el('provider').disabled=working;
@@ -409,15 +683,10 @@ function render(){
  el('consent').disabled=working||custom&&!base;
  el('reload').disabled=working||!local&&!state.consent;
  el('model').disabled=!connected||working;
- const autoStatus=el('autoStatus');
- const autoState=!state.enabled?'off':available?'on':'paused';
- const autoLabel=ui[{off:'autoOff',on:'autoOn',paused:'autoPaused'}[autoState]];
- if(autoStatus.textContent!==autoLabel)autoStatus.textContent=autoLabel;
- autoStatus.dataset.state=autoState;
- el('autoConnect').hidden=available||state.enabled;
  el('commentAhead').disabled=working||!state.comments;
- el('enabled').disabled=working||(!available&&!state.enabled);
  for(const k of ['target','dual','comments','captions','chat'])el(k).disabled=working;
+ rolePanel?.sync({scope:scope(),busy:working||selectionWrites>0,catalog:models,revision:state.roleRevision+connected});
+ renderAutomatic();
 }
 async function request(type,choice){
  if(type==='models'&&state.provider==='local')return localRequest();
@@ -469,7 +738,7 @@ async function request(type,choice){
    }
    if(result.error==='sample_changed'||msg.model===state.model&&msg.target===state.target&&
       !['key_rejected','signed_out','permission'].includes(result.error)){
-     report(success?ui.compat_test_passed+' '+sample.slice(0,300):ui[result.error]||ui.compat_test_failed);
+     report(success?ui.compat_test_passed+' '+sample.slice(0,300):protectionErrors.get(result.error)??ui[result.error]??ui.compat_test_failed);
    }
    render();return;
  }
@@ -594,13 +863,19 @@ async function start(){
  const {settings={},apiUsage:storedUsage={}}=await extApi.storage.local.get(['settings','apiUsage']);
  state=readSettings(settings);
  apiUsage=storedUsage;
+ el('protectionHeading').textContent=protectionHeading;
+ el('protectionClear').textContent=clearProtection;
+ el('protectionClear').onclick=()=>changeProtection('protectionClear');
+ globalThis.addEventListener?.('focus',()=>void refreshProtection());
  extApi.storage.onChanged?.addListener((changes,area)=>{
    if(area!=='local')return;
+   if(changes.protectionChanged)void refreshProtection();
    if(changes.apiUsage){
      apiUsage=changes.apiUsage.newValue||{};
      renderUsage();
    }
    if(changes.updateCache||!preferenceLoading&&(changes.autoUpdateEnabled||changes.daily))void refreshUpdate();
+   if((changes.connections||changes.sessionProfile||changes.roleCustom)&&!changes.settings)void rolePanel?.refresh();
    if(!changes.settings)return;
    const next=readSettings(changes.settings.newValue);
    if(sameScope(next)){
@@ -632,6 +907,7 @@ async function start(){
    render();
  });
  for(const k of [...checks,'model','target','displayOrder','rpm'])el(k).onchange=async()=>{
+   if(k==='delayChat'&&!state.delayVideo){render();return;}
    if(k==='consent'&&!el(k).checked){await request('logout');return;}
    const value=checks.includes(k)?el(k).checked:k==='rpm'?Number(el(k).value):el(k).value;
    const before=scope();
@@ -669,8 +945,9 @@ async function start(){
  el('autoInstall').onchange=()=>changeUpdatePreference('autoInstall','autoUpdateEnabled');
  el('check').onclick=()=>refreshUpdate('updateCheck');
  el('apply').onclick=()=>refreshUpdate('updateApply');
- render();
  void refreshUpdate();
+ void refreshProtection();
  if(state.consent||state.provider==='local')await request('models');
+ else render();
 }
 start().catch(()=>show('failed'));

@@ -127,4 +127,21 @@
     <string name="lens_prompt_saved">บันทึกคำสั่งการแปลแล้ว</string>
     <string name="lens_app_language">ภาษาของแอป</string>
     <string name="lens_system_language">ภาษาเริ่มต้นของระบบ</string>
+    <string name="lens_protection_title">การปกป้องบัญชี</string>
+    <string name="lens_protection_normal">ปกติ</string>
+    <string name="lens_protection_caution">โปรดระวัง</string>
+    <string name="lens_protection_paused">TubeLens หยุดชั่วคราว</string>
+    <string name="lens_protection_emergency">การปกป้องฉุกเฉิน</string>
+    <string name="lens_protection_safety">ตัวกรองความปลอดภัยของเนื้อหาบล็อกคำขอนี้</string>
+    <string name="lens_protection_policy">นโยบายของผู้ให้บริการบล็อกคำขอนี้</string>
+    <string name="lens_protection_warning">ผู้ให้บริการส่งคำเตือนเกี่ยวกับบัญชี</string>
+    <string name="lens_protection_suspended">ผู้ให้บริการแจ้งว่าบัญชีถูกระงับ</string>
+    <string name="lens_protection_review">ตรวจสอบคำขอและคำแนะนำของผู้ให้บริการก่อนดำเนินการต่อ</string>
+    <string name="lens_protection_resume">ตรวจสอบแล้ว · ดำเนินการต่อ</string>
+    <string name="lens_protection_clear">ลบบันทึกการวินิจฉัย</string>
+    <string name="lens_protection_unavailable">ไม่สามารถดูสถานะการปกป้องบัญชีได้</string>
+    <string name="lens_protection_quota">ใช้โควตาครบแล้ว</string>
+    <string name="lens_protection_network">เกิดข้อผิดพลาดในการเชื่อมต่อเครือข่าย</string>
+    <string name="lens_protection_server">บริการไม่พร้อมใช้งานชั่วคราว</string>
+    <string name="lens_protection_response">บริการส่งผลการแปลที่ไม่คาดไว้</string>
 </resources>

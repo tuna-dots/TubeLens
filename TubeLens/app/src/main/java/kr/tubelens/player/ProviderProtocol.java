@@ -107,8 +107,10 @@ final class ProviderProtocol {
     }
 
     static String output(ApiProvider provider, JSONObject response) throws Exception {
+        Net.ApiException failure=ProviderFailure.inspect(provider,response,0);
+        if(failure!=null)throw failure;
         JSONObject providerStatus = response.optJSONObject("base_resp");
-        if (response.has("error") || (providerStatus != null && providerStatus.optInt("status_code", 0) != 0))
+        if (providerStatus != null && providerStatus.optInt("status_code", 0) != 0)
             throw new Net.ApiException("response_failed", 0, "");
         String output = switch (provider) {
             case ANTHROPIC -> {
@@ -116,9 +118,6 @@ final class ProviderProtocol {
                 yield textParts(response.getJSONArray("content"), true);
             }
             case GEMINI -> {
-                JSONObject feedback = response.optJSONObject("promptFeedback");
-                if (feedback != null && !feedback.optString("blockReason").isEmpty())
-                    throw new Net.ApiException("model_refused", 0, "");
                 JSONObject candidate = response.getJSONArray("candidates").getJSONObject(0);
                 finish(candidate.optString("finishReason"), "STOP");
                 yield textParts(candidate.getJSONObject("content").getJSONArray("parts"), false);
@@ -126,9 +125,6 @@ final class ProviderProtocol {
             default -> {
                 JSONObject choice = response.getJSONArray("choices").getJSONObject(0);
                 JSONObject message = choice.getJSONObject("message");
-                if (choice.has("error")) throw new Net.ApiException("response_failed", 0, "");
-                if (message.opt("refusal") instanceof String refusal && !refusal.isEmpty())
-                    throw new Net.ApiException("model_refused", 0, "");
                 String reason = choice.optString("finish_reason");
                 if (!provider.compatible || !reason.isEmpty()) finish(reason, "stop");
                 String content = message.opt("content") instanceof String text ? text : "";
@@ -145,14 +141,7 @@ final class ProviderProtocol {
     }
 
     private static void finish(String reason, String success) throws Net.ApiException {
-        switch (reason) {
-            case "refusal", "content_filter", "SAFETY", "RECITATION", "BLOCKLIST",
-                 "PROHIBITED_CONTENT", "SPII", "MODEL_ARMOR" ->
-                throw new Net.ApiException("model_refused", 0, "");
-            default -> {
-                if (!success.equals(reason)) throw new Net.ApiException("translation_format", 0, "");
-            }
-        }
+        if (!success.equals(reason)) throw new Net.ApiException("translation_format", 0, "");
     }
 
     private static String textParts(JSONArray parts, boolean anthropic) throws Exception {

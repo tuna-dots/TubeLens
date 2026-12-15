@@ -185,29 +185,62 @@ test('a distant caption leaves the local slot open for a visible comment, with c
   assert.deepEqual((await requests(p))[2],['captions',['Future subtitle']]);
 });
 
-test('a malformed cloud comment batch shrinks on a fresh scan without blocking other rows',async t=>{
-  const p=await fixture(t,{shorts:true});
-  await waitForBatch(p,1);
-  await p.evaluate(()=>nativeReply(0,{items:[],note:'invalid_rows'}));
-  await waitForBatch(p,2);
-  const [first,second]=await requests(p);
-  assert.equal(second[1].length,Math.ceil(first[1].length/2));
-  assert.deepEqual(second[1].slice(0,2),visible);
-});
+for(const note of ['invalid_rows','refused','safety']){
+  test('cloud '+note+' skips previously attempted rows and translates new rows',async t=>{
+    const p=await fixture(t,{shorts:true,ahead:false});
+    await waitForBatch(p,1);
+    await p.evaluate(note=>{
+      nativeReply(0,{items:note==='invalid_rows'?[]:requests[0].items,note});
+      const pane=document.querySelector('#pane');
+      const copy=pane.querySelector('ytm-comment-renderer').cloneNode(true);
+      copy.querySelector('.comment-text').textContent='New visible comment';
+      const first=pane.querySelector('ytm-comment-renderer');
+      first.replaceWith(copy,first.cloneNode(true));
+    },note);
+    await waitForBatch(p,2);
+    assert.deepEqual(await requests(p),[['comments',visible],['comments',['New visible comment']]]);
+  });
+}
 
-test('visible comments keep the pending signal through busy and partial replies',async t=>{
+test('visible comments keep the pending signal through busy and streaming replies',async t=>{
   const p=await fixture(t,{ahead:false});
   await waitForBatch(p,1);
   await p.evaluate(()=>nativeReply(0,{items:[],note:'busy',wait:800}));
   await waitForBatch(p,2);
-  await p.evaluate(()=>nativeReply(1,{items:['Translated first','']}));
+  await p.evaluate(()=>nativePartial(1,0,'Translated first'));
   await p.waitForFunction(()=>document.querySelector('.tubelens-result,.ink-result')?.textContent==='Translated first');
-  await waitForBatch(p,3);
-  assert.deepEqual((await requests(p))[2],['comments',[visible[1]]]);
   assert.ok((await p.evaluate(()=>pendingReports)).every(Boolean));
-  await p.evaluate(()=>nativeReply(2));
+  await p.evaluate(()=>nativeReply(1,{items:['Translated first','Translated second']}));
   await p.waitForFunction(()=>pendingReports.at(-1)===false);
   assert.equal(await p.locator('.tubelens-result,.ink-result').count(),2);
+});
+
+test('paused account holds newly discovered comments until config refresh',async t=>{
+  const p=await fixture(t,{ahead:false});
+  await waitForBatch(p,1);
+  await p.evaluate(()=>{
+    nativeReply(0,{items:[],note:'paused'});
+    document.querySelector('#pane').scrollTop=243;
+  });
+  await p.waitForTimeout(1000);
+  assert.equal((await requests(p)).length,1);
+  await p.evaluate(()=>receive({op:'config'}));
+  await waitForBatch(p,2);
+  assert.ok((await requests(p))[1][1].includes('Upcoming comment 1'));
+});
+
+test('server rediscovery retries have increasing delays and stop after two attempts',async t=>{
+  const p=await fixture(t,{ahead:false});
+  await waitForBatch(p,1);
+  for(const [i,delay] of [1000,2000].entries()){
+    const started=Date.now();
+    await p.evaluate(index=>nativeReply(index,{items:[],note:'server'}),i);
+    await waitForBatch(p,i+2);
+    assert.ok(Date.now()-started>=delay-25);
+  }
+  await p.evaluate(()=>nativeReply(2,{items:[],note:'server'}));
+  await p.waitForTimeout(1100);
+  assert.deepEqual(await requests(p),Array.from({length:3},()=>['comments',visible]));
 });
 
 test('closing the discussion clears the pending signal for an in-flight request',async t=>{

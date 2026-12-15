@@ -30,15 +30,23 @@
       captionPriority: Array.isArray(value?.captionPriority) ?
         [...new Set(value.captionPriority.filter(code => LANGUAGES.has(code)))] : [],
       allowAutoCaptions: value?.allowAutoCaptions === true,
+      preferCreatorCaptions: value?.preferCreatorCaptions !== false,
+      delayVideo: value?.delayVideo === true,
+      delayChat: value?.delayChat === true && value?.delayVideo === true,
       comments: value?.comments === true,
       commentAhead: value?.commentAhead === true,
       chat: value?.chat === true,
       dual: value?.dual !== false,
       displayOrder: value?.displayOrder === 'original-first' ? 'original-first' : 'translation-first',
       target: LANGUAGES.has(value?.target) ? value.target : 'ko',
-      model: typeof value?.model === 'string' ? value.model : '',
-      modelBlocked: !!value?.model && Array.isArray(value.blockedModels) && value.blockedModels.includes(value.model),
-      autoStop: Object.hasOwn(value?.autoFailures || {}, value?.model) ? value.autoFailures[value.model]?.reason || '' : '',
+      model: value?.rolePlan ? 'by-role' : typeof value?.model === 'string' ? value.model : '',
+      roleRevision: value?.roleRevision || 0,
+      roles: value?.rolePlan?.roles,
+      speech: value?.rolePlan?.roles?.speech,
+      textRoute: value?.rolePlan?.roles?.caption,
+      voiceMode: value?.rolePlan?.mode,
+      modelBlocked: !value?.rolePlan && !!value?.model && Array.isArray(value.blockedModels) && value.blockedModels.includes(value.model),
+      autoStop: !value?.rolePlan && Object.hasOwn(value?.autoFailures || {}, value?.model) ? value.autoFailures[value.model]?.reason || '' : '',
       provider: typeof value?.provider === 'string' ? value.provider : 'chatgpt',
       binding: Number.isSafeInteger(value?.binding) ? value.binding : 0,
       consent: value?.consent === true&&(value.consentProvider===(value.provider??'chatgpt')||
@@ -137,6 +145,7 @@
   };
   const chatRows = 'yt-live-chat-text-message-renderer,yt-live-chat-paid-message-renderer,yt-live-chat-membership-item-renderer';
   const isTop = window === window.top;
+  const chatDelay = typeof tubeLensChatDelay==='function' ? tubeLensChatDelay() : null;
   const mounted = new Map();
   const manual = new Map();
   const cache = new Map();
@@ -165,6 +174,37 @@
   const pending = new Set();
   const busy = new Set();
   const cooldown = new Map();
+  const accountCooldown = new Map();
+  const accountStops = new Map();
+  const failedItems = new Map();
+  const attempts = new Map();
+  const routeRoles = {captions:'caption', comments:'comment', chat:'chat', title:'metadata', description:'metadata', draft:'draft'};
+  const providerFor = (kind, cfg = current) => cfg.roles?.[routeRoles[kind]]?.provider || cfg.provider;
+  const accountKey = (provider, cfg = current) => JSON.stringify([provider,cfg.binding]);
+  const blockedKinds = new Set(['account_warning','account_suspended','protection_paused',
+    'protection_emergency','protection_unavailable','quota_exhausted','signed_out','key_rejected']);
+  const itemRefusals = new Set(['refusal','safety','policy','protected_duplicate']);
+  const holdReason = response => response?.level === 'emergency' ?
+    (['policy','account_warning','account_suspended'].includes(response.error) ? response.error : 'protection_emergency') :
+    blockedKinds.has(response?.error) ? response.error :
+    response?.level === 'paused' ? 'protection_paused' : '';
+  let protectionRevision = 0;
+  // Keep only salted fingerprints of failed inputs in this document. The host
+  // remembers policy blocks across documents and processes.
+  const fingerprintSalt = crypto.getRandomValues(new Uint32Array(2));
+  function itemKey(scope, value) {
+    let a = fingerprintSalt[0], b = fingerprintSalt[1];
+    for (let i = 0; i < value.length; i++) {
+      const c = value.charCodeAt(i);
+      a = Math.imul(a ^ c, 16777619);
+      b = Math.imul(b ^ c, 2246822519);
+    }
+    return JSON.stringify([scope,value.length,a,b]);
+  }
+  const failedItem = (kind,value) => failedItems.get(itemKey(accountKey(providerFor(kind)),value));
+  const accountStop = kind => accountStops.get(accountKey(providerFor(kind)));
+  const automaticHeld = kind => accountStop(kind) || (accountCooldown.get(accountKey(providerFor(kind))) || 0) > Date.now();
+
   let current = settings(null);
   let route = '';
   let generation = 0;
@@ -186,8 +226,19 @@
   let ccStats = newCCStats();
   extension.runtime.onMessage?.addListener((msg, sender, reply) => {
     if (sender.id !== extension.runtime.id) return;
+    if (msg?.type === 'protectionReset' && !sender.tab) {
+      protectionRevision++;
+      for (const [scope, error] of accountStops) {
+        if ((!msg.provider || JSON.parse(scope)[0] === msg.provider) &&
+            (blockedKinds.has(error) || error === 'policy')) accountStops.delete(scope);
+      }
+      cooldown.clear();
+      scheduleRows();
+      reply({ok:true});
+      return;
+    }
     if (isTop && msg?.type === 'captionStatus') {
-      reply({ok:true,...ccStats,state:mode('captions') && current.autoStop || ccStats.state,source:mode('captions') ? ccStats.source : 'off'});
+      reply({ok:true,...ccStats,state:mode('captions') && current.autoStop || accountStop('captions') || ccStats.state,source:mode('captions') ? ccStats.source : 'off'});
       return;
     }
     if (msg?.type === 'translationRow') {
@@ -196,7 +247,7 @@
       return;
     }
     if (!isTop || msg?.type !== 'commentStatus') return;
-    reply({ok: true, ...stats, state: !mode('comments') ? 'off' : current.autoStop || stats.state});
+    reply({ok: true, ...stats, state: !mode('comments') ? 'off' : current.autoStop || accountStop('comments') || stats.state});
   });
   let commentBatch = MAX_LINES;
   const deferred = new Map();
@@ -234,11 +285,16 @@
     }
     if (kind) cooldown.delete(kind);
   }
-  async function requestTranslation(request) {
+  async function requestTranslation(request, accountScope) {
+    request.accountScope = accountScope;
     request.jobId = request.stream || crypto.randomUUID();
     requests.add(request);
     syncLight();
-    try { return await extension.runtime.sendMessage(request); }
+    try {
+      const message = {...request};
+      delete message.accountScope;
+      return await extension.runtime.sendMessage(message);
+    }
     finally { requests.delete(request); syncLight(); }
   }
   document.addEventListener('visibilitychange', syncLight);
@@ -259,13 +315,26 @@
         if (!draftContext() || document.hidden || typeof text !== 'string' || !text.trim() ||
             text.length > MAX_TEXT || !LANGUAGES.has(target)) throw new Error('invalid');
         if (!draftReady()) throw new Error(current.modelBlocked ? 'permission' : 'consent');
+        const scope = accountKey(providerFor('draft'));
+        const blocked = failedItems.get(itemKey(scope,text));
+        const hold = accountStops.get(scope) || (itemRefusals.has(blocked) ? blocked : '');
+        if (hold) throw new Error(hold);
+        const delay = (accountCooldown.get(scope) || 0) - Date.now();
+        if (delay > 0) throw Object.assign(new Error('rate'),{retryAfterMs:delay});
+        const revision = protectionRevision;
         const answer = await requestTranslation({type: 'translate', kind: 'draft', texts: [text], target,
-          provider: current.provider, binding: current.binding});
-        if (answer?.ok !== true) throw new Error(answer?.error || 'response');
+          provider: current.provider, binding: current.binding,roleRevision:current.roleRevision},scope);
+        if (answer?.ok !== true) {
+          observeProtection(scope, answer, revision);
+          const error = answer?.error || 'response';
+          if (itemRefusals.has(error)) rememberFailure(scope,[text],error);
+          throw Object.assign(new Error(error),{retryAfterMs:answer?.retryAfterMs});
+        }
         const [value] = Array.isArray(answer.translations) && answer.translations.length === 1 ? answer.translations : [];
         if (typeof value !== 'string' || !value.trim() || value.length > MAX_TEXT * 2) throw new Error('response');
         return value;
       },
+      errorLabel: (error, delay) => protectionLabel(error) || rateLabel(error, delay),
       configure: () => {
         if (draftContext()) void extension.runtime.sendMessage({type: 'openDraftSettings'}).catch(() => {});
       },
@@ -303,18 +372,148 @@
     return `${kind}\u0000${value}`;
   }
 
+  const protectionCopy = {
+    en:[
+      'The AI model declined this translation. This item will not be retried automatically.',
+      'The AI provider blocked this content. Further sends of this item have stopped.',
+      'Automatic translation is paused after repeated policy refusals. Review account protection in settings to resume.',
+      'The provider reported a policy or account restriction. Requests for this account have stopped. Check the provider’s official guidance.',
+      'Account protection is unavailable. Check the helper and account protection in settings.',
+      'The account’s usage allowance is exhausted. Check usage with the provider.',
+      'Check your sign-in or API key in extension settings.',
+      'The provider has declined several different requests. Review the translation queue and account protection in settings.',
+      'This item was previously declined and has been skipped.',
+    ],
+    ko:[
+      'AI 모델이 번역을 거부했어요. 이 항목은 자동으로 다시 시도하지 않아요.',
+      'AI 제공업체가 콘텐츠를 차단했어요. 이 항목의 추가 전송을 중단했어요.',
+      '정책 관련 거부가 반복되어 자동 번역을 일시 중단했어요. 설정에서 계정 보호 상태를 확인한 뒤 재개할 수 있어요.',
+      '제공업체가 정책 또는 계정 관련 제한을 알렸어요. 이 계정의 요청을 중단했어요. 제공업체의 공식 안내를 확인해 주세요.',
+      '계정 보호 기능을 사용할 수 없어요. 도우미와 설정의 계정 보호 상태를 확인해 주세요.',
+      '계정 사용량 한도에 도달했어요. 제공업체에서 사용량을 확인해 주세요.',
+      '확장 프로그램 설정에서 로그인 상태나 API 키를 확인해 주세요.',
+      '제공업체가 서로 다른 요청을 여러 번 거부했어요. 번역 대기열과 설정의 계정 보호 상태를 확인해 주세요.',
+      '이전에 번역이 거부된 항목을 건너뛰었어요.',
+    ],
+    ja:[
+      'AIモデルが翻訳を拒否しました。この項目は自動で再試行されません。',
+      'AIプロバイダーがコンテンツをブロックしました。この項目の追加送信を停止しました。',
+      'ポリシーに関する拒否が続いたため、自動翻訳を一時停止しました。設定でアカウント保護を確認して再開してください。',
+      'プロバイダーからポリシーまたはアカウントの制限が通知されました。このアカウントのリクエストを停止しました。公式案内を確認してください。',
+      'アカウント保護を利用できません。ヘルパーと設定のアカウント保護を確認してください。',
+      'アカウントの使用量上限に達しました。プロバイダーで使用量を確認してください。',
+      '拡張機能の設定でログイン状態またはAPIキーを確認してください。',
+      'プロバイダーが複数の異なるリクエストを拒否しました。翻訳キューと設定のアカウント保護を確認してください。',
+      '以前に翻訳が拒否された項目をスキップしました。',
+    ],
+  };
+  const protectionCodes = [['refusal'],['safety','policy'],['protection_paused'],
+    ['account_warning','account_suspended','protection_emergency'],['protection_unavailable'],
+    ['quota_exhausted'],['signed_out','key_rejected'],['caution'],['protected_duplicate']];
+  function protectionLabel(error) {
+    return protectionCopy[clientLanguage(protectionCopy)][protectionCodes.findIndex(codes => codes.includes(error))];
+  }
+  function rateLabel(error, delay) {
+    const labels = videoLabels[clientLanguage(videoLabels)];
+    if (error === 'quota' && !delay) return labels.quota;
+    if (['busy','rate','quota'].includes(error)) return labels.retryIn.replace('%s', String(Math.ceil((delay || 5000) / 1000)));
+  }
+  let protectionNotice, noticeTimer;
+  function showProtection(error) {
+    const message = protectionLabel(error);
+    if (!message || document.hidden || !document.body || protectionNotice?.textContent === message) return;
+    protectionNotice?.remove();
+    clearTimeout(noticeTimer);
+    const notice = protectionNotice = makeText('button','tubelens-pc-note',message);
+    notice.type = 'button';
+    notice.setAttribute('aria-live','polite');
+    Object.assign(notice.style,{position:'fixed',right:'16px',bottom:'16px',zIndex:'2147483646',
+      maxWidth:'min(420px, calc(100vw - 32px))',padding:'10px 14px',borderRadius:'8px',
+      border:'1px solid #687387',background:'#182335',color:'#fff',cursor:'pointer',textAlign:'start'});
+    notice.addEventListener('click',()=>void extension.runtime.sendMessage({type:'openDraftSettings'}).catch(()=>{}));
+    document.body.append(notice);
+    noticeTimer = setTimeout(()=>{notice.remove();protectionNotice=null;},12000);
+  }
+  function rememberFailure(scope, batch, error) {
+    for (const value of batch) failedItems.set(itemKey(scope,value),error);
+  }
+  function observeProtection(scope, response, revision) {
+    if (revision !== protectionRevision) return;
+    const delay = response?.retryAfterMs;
+    if (['rate','quota'].includes(response?.error) && Number.isSafeInteger(delay) && delay > 0)
+      accountCooldown.set(scope,Math.max(accountCooldown.get(scope) || 0,Date.now() + delay));
+    const stop = holdReason(response);
+    if (!stop) {
+      if (response?.level === 'caution') showProtection('caution');
+      return;
+    }
+    accountStops.set(scope,stop);
+    for (const request of requests) {
+      if (request.accountScope !== scope) continue;
+      try { extension.runtime.sendMessage({type:'cancelTranslation',jobId:request.jobId}).catch(()=>{}); } catch {}
+    }
+    if (accountKey(providerFor('captions')) === scope) releaseLead(true);
+    speechControl?.protect(scope,protectionLabel(stop));
+    showProtection(stop);
+  }
+  function autoFailure(kind, scope, batch, response) {
+    const error = response?.error || 'response';
+    const retryAfterMs = Number.isSafeInteger(response?.retryAfterMs) && response.retryAfterMs > 0 ? response.retryAfterMs : 0;
+    if (error === 'protected_duplicate') {
+      const indices = Array.isArray(response.blockedIndexes) ?
+        response.blockedIndexes.filter(i => Number.isInteger(i) && i >= 0 && i < batch.length) : [];
+      rememberFailure(scope,indices.length ? indices.map(i => batch[i]) : batch,error);
+      return;
+    }
+    if (holdReason(response)) {
+      if (error === 'policy' || error === 'safety' || error === 'refusal') rememberFailure(scope,batch,error);
+      return;
+    }
+    if (['busy','rate','quota','network','server'].includes(error)) {
+      const limit = error === 'busy' ? 6 : error === 'network' || error === 'server' ? 2 : 1;
+      let wait = 0;
+      for (const value of batch) {
+        const id = itemKey(scope,value);
+        const count = (attempts.get(id) || 0) + 1;
+        attempts.set(id,count);
+        if (count > limit || error === 'quota' && !retryAfterMs) failedItems.set(id,error);
+        else wait = Math.max(wait,(error === 'busy' ? 2000 : error === 'network' || error === 'server' ? 1000 : 5000) * 2 ** (count - 1));
+      }
+      if (error === 'rate' || error === 'quota')
+        accountCooldown.set(scope, Math.max(accountCooldown.get(scope) || 0, Date.now() + Math.max(wait,retryAfterMs,5000)));
+      if (wait || retryAfterMs) cooldown.set(kind,Date.now() + Math.max(wait,retryAfterMs));
+      if (kind === 'comments') commentRetryUntil = error === 'busy' && retryAfterMs <= 3000 ? cooldown.get(kind) : 0;
+      return;
+    }
+    if (['permission','bad_request','paused','unsupported_model','consent','disabled'].includes(error)) {
+      cooldown.set(kind,Date.now() + 30000);
+      return;
+    }
+    rememberFailure(scope,batch,error);
+  }
+
   async function translate(kind, values, stillRequested = null) {
     const info = page(new URL(location.href));
     const validPage = kind === 'chat' ? info.chat : isTop && info.id;
-    if (!validPage || !mode(kind) || document.hidden || (!stillRequested &&
-        (current.modelBlocked || current.autoStop || busy.has(kind) || (cooldown.get(kind) ?? 0) > Date.now()))) return false;
+    const provider = providerFor(kind);
+    const scope = accountKey(provider);
+    const local = provider === 'local';
+    if (!validPage || !mode(kind) || document.hidden) return false;
+    if (accountStops.has(scope)) return accountStops.get(scope);
+    const rateWait = (accountCooldown.get(scope) || 0) - Date.now();
+    if (rateWait > 0) return {error:'rate',retryAfterMs:rateWait};
+    const manualBlock = stillRequested && failedItem(kind,values[0]);
+    if (itemRefusals.has(manualBlock)) return manualBlock;
+    if (!stillRequested && (current.modelBlocked || current.autoStop || busy.has(kind) ||
+        (cooldown.get(kind) ?? 0) > Date.now())) return false;
     const social = kind === 'comments' || kind === 'chat';
-    const batch = uniqueBatch(values.filter(value => !cache.has(key(kind, value)) && !pending.has(key(kind, value))));
+    const batch = uniqueBatch(values.filter(value => !cache.has(key(kind, value)) && !pending.has(key(kind, value)) && (stillRequested || !failedItem(kind,value))));
     const starter = social && !started.has(kind) && batch.length > 3;
     if (starter) batch.splice(3);
     let handedOff = false;
     if (!batch.length) return true;
     const saved = generation;
+    const protection = protectionRevision;
     const locationKey = route;
     const revision = kind === 'captions' ? captionRevision : null;
     const obsolete = () => saved !== generation || locationKey !== route ||
@@ -324,7 +523,7 @@
     if (stream) {
       const seen = new Set();
       streams.set(stream, (index, text) => {
-        if (obsolete() || !mode(kind) || !Number.isInteger(index) ||
+        if (obsolete() || accountStops.has(scope) || !mode(kind) || !Number.isInteger(index) ||
             index < 0 || index >= batch.length || seen.has(index) ||
             typeof text !== 'string' || !text.trim() || text.length > MAX_TEXT * 2) return;
         const original = batch[index];
@@ -345,7 +544,7 @@
     for (const value of batch) pending.add(key(kind, value));
     try {
       const request = {type: 'translate', kind, texts: batch, target: current.target, ...(stream ? {stream} : {}),
-        provider:current.provider,binding:current.binding};
+        provider:current.provider,binding:current.binding,roleRevision:current.roleRevision};
       if (kind === 'captions') {
         ccStats.sent += batch.length;
         ccStats.state = 'pending';
@@ -354,7 +553,7 @@
         stats.sent += batch.length;
         stats.state = 'pending';
       }
-      let response = await requestTranslation(request);
+      let response = await requestTranslation(request, scope);
       // Only busy means the helper refused the job before contacting the provider.
       // Never repeat an uncertain, rate-limited or signed-out request.
       if (stillRequested && response?.error === 'busy') {
@@ -362,40 +561,42 @@
         for (const delay of [500, 1000, 2000, 3000, 4000, 4000]) {
           await new Promise(resolve => setTimeout(resolve, delay));
           if (saved !== generation || locationKey !== route || page(new URL(location.href)).id !== info.id ||
-              !mode(kind) || document.hidden || !stillRequested() || Date.now() > deadline) break;
-          response = await requestTranslation(request);
+              accountStops.has(scope) || !mode(kind) || document.hidden || !stillRequested() || Date.now() > deadline) break;
+          response = await requestTranslation(request, scope);
           if (response?.error !== 'busy') break;
         }
       }
+      observeProtection(scope,response,protection);
+      if (response?.ok !== true && ['refusal','safety','policy'].includes(response?.error))
+        rememberFailure(scope,batch,response.error);
       if (obsolete() || !mode(kind)) return false;
       if (response?.ok !== true || !Array.isArray(response.translations) || response.translations.length !== batch.length ||
           response.translations.some(value => typeof value !== 'string' || (kind === 'comments' && !value.trim()) || value.length > MAX_TEXT * 2)) {
-        const retryAfterMs = ['busy','quota'].includes(response?.error) && Number.isSafeInteger(response.retryAfterMs)
-          ? response.retryAfterMs : 0;
-        if (kind === 'captions') {
-          ccStats.state = ['busy','quota','response','timeout','signed_out','invalid','disabled','consent','host','permission'].includes(response?.error) ? response.error : 'error';
-        }
-        if (kind === 'comments') {
-          stats.state = ['busy','quota','response','timeout','signed_out','invalid','disabled','consent','host','permission'].includes(response?.error) ? response.error : 'error';
-        }
-        if (['permission', 'bad_request', 'paused', 'unsupported_model'].includes(response?.error)) return response.error;
-        // A malformed multi-row response should not block every subsequent
-        // comment. Split on a fresh scan so old or closed panels cannot retry.
-        if (kind === 'comments' && (response?.invalidRows === true || response?.ok === true)) {
+        const error = response?.error || 'response';
+        if (kind === 'captions') ccStats.state = error;
+        if (kind === 'comments') stats.state = error;
+        if (local && kind === 'comments' && (response?.invalidRows === true || response?.ok === true)) {
           if (batch.length > 1) commentBatch = Math.ceil(batch.length / 2);
           else {
-            deferred.set(batch[0], Date.now() + 60000);
+            deferred.set(batch[0],Date.now() + 60000);
             if (deferred.size > 64) deferred.delete(deferred.keys().next().value);
           }
           commentRetryUntil = Date.now() + 650;
-          cooldown.set(kind, commentRetryUntil);
+          cooldown.set(kind,commentRetryUntil);
           return false;
         }
-        const wait = response?.error === 'busy' ? 2000 : 30000;
-        cooldown.set(kind, Date.now() + Math.max(wait, retryAfterMs));
-        if (kind === 'comments') commentRetryUntil = response?.error === 'busy' && retryAfterMs <= 3000 ? cooldown.get(kind) : 0;
-        return response?.error === 'busy' || response?.error === 'quota' ? response.error : false;
+        if (!stillRequested) {
+          if (!holdReason(response)) showProtection(error);
+          autoFailure(kind,scope,batch,response);
+        }
+        if (['busy','rate','quota'].includes(error)) {
+          const delay = Number.isSafeInteger(response.retryAfterMs) && response.retryAfterMs > 0 ? response.retryAfterMs : 0;
+          if (stillRequested && delay && error !== 'busy') accountCooldown.set(scope,Date.now()+delay);
+          return {error,retryAfterMs:delay};
+        }
+        return holdReason(response) || error;
       }
+      if (accountStops.has(scope)) return accountStops.get(scope);
       if (kind === 'comments') {
         stats.state = 'ok';
         commentRetryUntil = 0;
@@ -406,7 +607,8 @@
         const translated = response.translations[index].trim();
         // If a model copied an obviously foreign sentence, give it one
         // isolated attempt. Names, links and same-language rows are normal.
-        if (kind === 'comments' && translated === value && !echoed.has(value) && foreignSentence(value)) {
+        attempts.delete(itemKey(scope,value));
+        if (local && kind === 'comments' && translated === value && !echoed.has(value) && foreignSentence(value)) {
           echoed.add(value);
           if (echoed.size > 128) echoed.delete(echoed.values().next().value);
           continue;
@@ -419,7 +621,7 @@
       if (obsolete()) return false;
       if (saved === generation && kind === 'comments') stats.state = 'connection';
       if (saved === generation && kind === 'captions') ccStats.state = 'connection';
-      if (saved === generation) cooldown.set(kind, Date.now() + 30000);
+      if (!stillRequested) rememberFailure(scope,batch,'connection');
       return false;
     } finally {
       if (stream) streams.delete(stream);
@@ -514,6 +716,8 @@
   }
 
   function clear(removeManual = true, keepTrack = false, navigating = false) {
+    releaseLead(!navigating);
+    if(navigating){leadSource=null;nativeSchedule=null;}
     cancelRows();
     if (!navigating) recent.clear();
     streams.clear();
@@ -618,8 +822,8 @@
         if (saved !== generation || manual.get(source) !== entry || !button.isConnected) return;
         button.disabled = false;
         const translation = outcome === true && cache.get(key(kind, value));
-        const errorLabel = outcome === 'busy' ? labels.retryIn.replace('%s', '5') :
-          outcome === 'quota' ? labels.quota : apiErrorLabel(outcome) || labels.retry;
+        const error = outcome?.error || outcome;
+        const errorLabel = protectionLabel(error) || rateLabel(error,outcome?.retryAfterMs) || apiErrorLabel(error) || labels.retry;
         button.textContent = translation ? labels.original : labels[kind];
         const result = translation ? resultBlock(translation) : makeText('span', 'tubelens-pc-note', errorLabel);
         if (translation && kind === 'title') result.classList.add('tubelens-pc-title-result');
@@ -799,6 +1003,7 @@
       // Cached rows consume the lookahead limit too. A stationary viewport
       // must not progressively crawl the rest of the thread.
       ahead++;
+      if (parts.some(value => failedItem('comments',value))) continue;
       for (const value of parts) {
         if (candidates.size >= commentBatch) break;
         if (!cache.has(key('comments', value)) && !(deferred.get(value) > Date.now())) candidates.add(value);
@@ -825,7 +1030,7 @@
       stats.shown = 0;
     }
     let active;
-    const lookAhead = !chat && current.commentAhead && !busy.has(kind) && !(cooldown.get(kind) > Date.now());
+    const lookAhead = !chat && current.commentAhead && !automaticHeld(kind) && !busy.has(kind) && !(cooldown.get(kind) > Date.now());
     for (const source of sources) {
       const linked = mounted.get(source);
       if (!chat && source.closest(closedThread)) {
@@ -852,7 +1057,7 @@
       if (!chat) stats.visible++;
       const value = chat ? normalize(source.textContent) : commentText(source);
       const parts = chat ? (value && value.length <= 1800 && !reader.sensitiveSocialText(value) ? [value] : []) : commentParts(value);
-      if (!parts.length) continue;
+      if (!parts.length || parts.some(part => failedItem(kind,part))) continue;
       const missing = parts.filter(part => !cache.has(key(kind, part)));
       if (missing.length) {
         for (const part of missing) {
@@ -880,7 +1085,7 @@
       // Keep a single light between batches until the next DOM pass
       // actually mounts the result. Long failures and quotas are not work.
       const until = cooldown.get(kind) || 0;
-      commentWork = candidates.size > 0 && (until <= Date.now() || until === commentRetryUntil);
+      commentWork = candidates.size > 0 && !automaticHeld(kind) && (until <= Date.now() || until === commentRetryUntil);
       syncLight();
     }
     if (candidates.size) {
@@ -892,19 +1097,20 @@
   // Restored tabs and cached CC tracks can have cues without a fresh timedtext
   // response. Use only the actual current source, never a requested language
   // that the player hasn't selected yet. Keep timed text ahead of live DOM cues.
+  let nativeSchedule;
   function playerCues(player, video, now) {
     if (!selectedTrack?.confirmed || !selectedTrack.lang) return [];
     const native = reader.nativeTrack(video);
     if (native && !selectedTrack.ambiguous && sameLanguage(native.language, selectedTrack.lang)) {
-      const rows = [];
       const cues = native.cues;
-      for (let i = 0; i < cues.length && rows.length < MAX_LINES; i++) {
-        const cue = cues[i];
-        if (cue.startTime > now + 60) break;
-        if (cue.endTime <= now || cue.endTime - cue.startTime > 120) continue;
-        const value = normalize(cue.text);
-        if (value && value.length <= 1000) rows.push({start:cue.startTime, end:cue.endTime, value});
+      if(nativeSchedule?.source!==native || nativeSchedule.length!==cues.length ||
+          nativeSchedule.last!==cues[cues.length-1] || nativeSchedule.first!==cues[0]){
+        const raw=reader.nativeRows(native).filter(r=>r.end-r.start<=120&&r.source.length<=1000)
+          .map(({start,end,source})=>({start,end,value:source}));
+        nativeSchedule={source:native,length:cues.length,last:cues[cues.length-1],first:cues[0],
+          rows:reader.sentenceRows(raw,native.language)};
       }
+      const rows=nativeSchedule.rows.filter(row=>row.end>now&&row.start<=now+60);
       if (rows.length) return rows;
     }
     // CC overlays may be marked aria-hidden to avoid speaking the captions
@@ -917,11 +1123,46 @@
     return value && value.length <= 1000 ? [{start:now, end:now + .5, value}] : [];
   }
 
+  // A timed track can be translated ahead of the video without capturing
+  // audio. Never pause on a cache miss once this start/seek has been primed.
+  let leadSource,lead;
+  function releaseLead(resume){
+    if(!lead)return;
+    const {video,id,timer,notice}=lead;
+    lead=null;
+    clearTimeout(timer);
+    notice.remove();
+    if(resume&&video.isConnected&&video.paused&&!video.ended&&id===page(new URL(location.href)).id)
+      video.play().catch(()=>{});
+  }
+  document.addEventListener('seeking',event=>{
+    if(event.target===leadSource?.video){
+      releaseLead(true);
+      leadSource=null;
+    }
+  },true);
+  document.addEventListener('play',event=>{if(event.target===lead?.video)releaseLead(false);},true);
+  function primeTimed(video,id,now,rows,needsLead){
+    if(lead&&(!needsLead||lead.video!==video||!current.delayVideo||current.autoStop||
+      current.modelBlocked||automaticHeld('captions')||cooldown.get('captions')>Date.now()))releaseLead(true);
+    if(!current.delayVideo||automaticHeld('captions')||lead||video.paused||video.ended||video.seeking||!Number.isFinite(video.duration)||
+       video.closest('.ytp-live')||leadSource?.video===video&&leadSource.id===id||
+       !rows.some(r=>r.parts))return;
+    leadSource={video,id};
+    if(!needsLead||!busy.has('captions'))return;
+    const notice=document.createElement('span');
+    notice.className='tubelens-pc-caption tubelens-speech-caption';
+    const message={ko:'자막을 미리 번역하고 있어요…',ja:'字幕を先に翻訳しています…',en:'Preparing subtitles…'};
+    notice.textContent=message[clientLanguage(message)];
+    video.parentElement?.append(notice);
+    lead={video,id,notice,timer:setTimeout(()=>releaseLead(true),12000)};
+    video.pause();
+  }
   function paintCaptions() {
     const source = track || selectedTrack;
     ccStats.source = !mode('captions') ? 'off' : !source ? 'no-track' : !source.lang ? 'no-source' :
       source.auto && !current.allowAutoCaptions ? 'asr-off' : language(source.lang) === current.target ? 'same' : 'player';
-    if (ccStats.source !== 'player') return removeOverlay();
+    if (ccStats.source !== 'player') {releaseLead(true);return removeOverlay();}
     const shorts = location.pathname.startsWith('/shorts/');
     const id = page(new URL(location.href)).id;
     const players = document.querySelectorAll('#movie_player, #shorts-player, .html5-video-player, ytm-player');
@@ -942,10 +1183,11 @@
     if (!video || !Number.isFinite(video.currentTime) || player.matches('.ad-showing,.ad-interrupting')) return removeOverlay();
     if (player.querySelector('.ytp-subtitles-button[aria-pressed="false"]')) {
       ccStats.source = 'cc-off';
+      releaseLead(true);
       return removeOverlay();
     }
     const now = video.currentTime;
-    const windowRows = track ? track.rows.filter(row => row.end >= now && row.start <= now + 60) : [];
+    const windowRows = track ? track.timed.filter(row => row.end > now && row.start <= now + 60) : [];
     ccStats.source = track ? 'timed' : source.confirmed ? 'waiting' : 'selecting';
     if (!windowRows.some(row => row.start <= now && now < row.end) && selectedTrack?.confirmed) {
       const fallback = playerCues(player, video, now);
@@ -955,10 +1197,24 @@
       }
     }
     ccStats.rows = windowRows.length;
-    const missing = windowRows.filter(row => !cache.has(key('captions', row.value))).map(row => row.value);
-    if (missing.length) void translate('captions', missing);
+    const lookup=value=>cache.get(key('captions',value));
+    const missing=new Set();
+    let needsLead=false;
+    for(const row of windowRows){
+      if(!row.parts){
+        if(!lookup(row.value)&&!failedItem('captions',row.value))missing.add(row.value);
+        continue;
+      }
+      for(const {unit} of row.parts){
+        if(unit.last>now+60||lookup(unit.value)||failedItem('captions',unit.value))continue;
+        missing.add(unit.value);
+        if(row.start<now+12)needsLead=true;
+      }
+    }
+    if (missing.size) void translate('captions', [...missing]);
+    primeTimed(video,id,now,windowRows,needsLead);
     const captions = windowRows.filter(row => row.start <= now && row.end > now);
-    const translations = captions.map(row => cache.get(key('captions', row.value)));
+    const translations = captions.map(row => reader.translatedCue(row,lookup,current.target));
     if (!translations.length || translations.some(value => !value)) return removeOverlay();
     const original = [...new Set(captions.map(row => row.value))].join('\n');
     const combined = [...new Set(translations)].join('\n');
@@ -1126,9 +1382,24 @@
     for (const event of ['scroll','resize','fullscreenchange','loadedmetadata','durationchange','emptied','yt-navigate-finish'])
       window.addEventListener(event,queue,{capture:true,passive:true});
     window.addEventListener('pagehide',hide);
+    sync.currentVideo=()=>movie;
     return sync;
   }
   const syncShorts = isTop ? shortsScrubber() : null;
+  const speechControl = isTop && typeof tubeLensSpeech==='function' ?
+    tubeLensSpeech({extension,clientLanguage,page,requestTranslation,chatDelay,accountKey,
+      shortVideo:()=>syncShorts?.currentVideo(),
+      getHold: providers => providers.map(provider => {
+        const scope = accountKey(provider);
+        const delay = (accountCooldown.get(scope) || 0) - Date.now();
+        return accountStops.has(scope) ? {error:accountStops.get(scope)} : delay > 0 ? {error:'rate',retryAfterMs:delay} : null;
+      }).find(Boolean),
+      onFailure: (providers,response,revision) => {
+        for (const provider of response?.provider && providers.includes(response.provider) ? [response.provider] : providers)
+          observeProtection(accountKey(provider),response,revision);
+      },
+      protectionRevision: () => protectionRevision,
+      errorLabel: (error,delay) => protectionLabel(error) || rateLabel(error,delay)}) : null;
 
   function tick() {
     syncShorts?.();
@@ -1139,13 +1410,16 @@
       leaveVideo(nextRoute);
       route = nextRoute;
     }
-    updateCapture(Boolean(isTop && info.id && !document.hidden && mode('captions')));
+    speechControl?.sync(current,info.id);
+    updateCapture(Boolean(isTop && info.id && !document.hidden && !speechControl?.active() && mode('captions')));
+    if(document.hidden||speechControl?.active())releaseLead(true);
     if (document.hidden) return removeOverlay();
     if (info.chat) scanSocial('chat');
     if (!isTop || !info.id) return;
     scanManual();
     scanSocial('comments');
-    paintCaptions();
+    if(speechControl?.active())removeOverlay();
+    else paintCaptions();
   }
 
   document.addEventListener('tubelens-pc-caption-ready', () => updateCapture(captureOn, true));
@@ -1203,6 +1477,7 @@
       for (const row of incoming.rows) rows.set(`${row.start}|${row.value}`, row);
       incoming.rows = [...rows.values()].sort((a, b) => a.start - b.start).slice(-MAX_CUES);
     }
+    incoming.timed=reader.sentenceRows(incoming.rows,incoming.lang);
     track = incoming;
     document.dispatchEvent(new CustomEvent('tubelens-pc-caption-loaded', {detail:selectedTrack?.detail}));
     schedule();
@@ -1211,7 +1486,7 @@
   const applySettings = (value, promptChanged = false) => {
     const next = settings(value);
     if (promptChanged) promptRevision++;
-    if (!promptChanged && JSON.stringify({...next, dual: current.dual, displayOrder: current.displayOrder,
+    if (!promptChanged && JSON.stringify({...next, dual: current.dual, displayOrder: current.displayOrder, delayChat:current.delayChat,
       modelBlocked: current.modelBlocked, autoStop: current.autoStop}) === JSON.stringify(current)) {
       const recovered = current.modelBlocked && !next.modelBlocked || current.autoStop && !next.autoStop;
       const layoutChanged = next.dual !== current.dual || next.displayOrder !== current.displayOrder;
@@ -1263,6 +1538,13 @@
     checkNotes();
   }
   extension.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && ('connections' in changes || 'sessionProfile' in changes)) {
+      for (const [scope, error] of accountStops) {
+        if (['signed_out','key_rejected','quota_exhausted'].includes(error)) accountStops.delete(scope);
+      }
+      cooldown.clear();
+      scheduleRows();
+    }
     if (area === 'local' && Object.hasOwn(changes, 'settings')) {
       settingsUpdated = true;
       const {oldValue, newValue} = changes.settings;

@@ -80,6 +80,7 @@ async function panel({settings, apiUsage, language = 'en', userAgent = '', respo
       const custom = respond?.(message);
       if(custom) return custom;
       if(message.type==='updateInfo')return {ok:true,state:'unconfigured'};
+      if(message.type==='protectionStatus')return {ok:true,protections:[]};
       return modelList;
     }},
   };
@@ -105,6 +106,55 @@ async function panel({settings, apiUsage, language = 'en', userAgent = '', respo
   };
 }
 
+test('account protection distinguishes a refusal from an account warning and resumes only the selected scope', async () => {
+  const refusal={scope:'refusal-scope',provider:'api',level:'normal',
+    events:[{at:Date.now(),error:'refusal',model:'fixture',retries:0}]};
+  const warning={scope:'warning-scope',provider:'chatgpt',level:'emergency',reason:'account_warning',
+    events:[{at:Date.now(),error:'account_warning',model:'fixture',retries:0}]};
+  let protections=[refusal,warning];
+  const {element,messages}=await panel({respond:message=>{
+    if(message.type==='protectionStatus')return {ok:true,protections};
+    if(message.type==='protectionResume'){
+      protections=[refusal,{...warning,level:'normal'}];
+      return {ok:true};
+    }
+  }});
+  const [normal,emergency]=element('protectionRows').children;
+  assert.equal(normal.dataset.level,'normal');
+  assert.match(normal.children[1].textContent,/Model declined this translation/);
+  assert.equal(normal.children.some(node=>node.tagName==='button'),false);
+  assert.equal(emergency.dataset.level,'emergency');
+  assert.match(emergency.children[1].textContent,/Provider sent an account warning/);
+  assert.match(emergency.children[2].textContent,/provider’s guidance before resuming/);
+  await emergency.children[3].onclick();
+  assert.deepEqual(messages.find(message=>message.type==='protectionResume'),{
+    type:'protectionResume',scope:'warning-scope',
+  });
+  assert.equal(element('protectionRows').children[1].dataset.level,'normal');
+});
+
+test('deleting account diagnostic records leaves the pause visible and available for manual resume', async () => {
+  let events=[{at:Date.now(),error:'policy',model:'fixture',retries:0}];
+  const {element,click,messages}=await panel({language:'ko',respond:message=>{
+    if(message.type==='protectionStatus')return {ok:true,protections:[
+      {scope:'paused-scope',provider:'gemini',level:'paused',reason:'policy',events},
+    ]};
+    if(message.type==='protectionClear'){
+      events=[];
+      return {ok:true};
+    }
+  }});
+  assert.equal(element('protectionClear').hidden,false);
+  await click('protectionClear');
+  assert.deepEqual(messages.find(message=>message.type==='protectionClear'),{type:'protectionClear'});
+  assert.equal(element('protectionClear').hidden,true);
+  const [paused]=element('protectionRows').children;
+  assert.equal(paused.dataset.level,'paused');
+  assert.match(paused.children[1].textContent,/제공업체 정책/);
+  assert.equal(paused.children.at(-1).disabled,false);
+  assert.equal(element('protectionFeedback').textContent,'진단 기록을 삭제했습니다.');
+});
+
 test('automatic translation is a described switch with localized status and help in every UI language', async () => {
   assert.match(html, /<input id="enabled" type="checkbox" role="switch" aria-describedby="autoHint" disabled>/);
   assert.match(html, /<span id="autoStatus" role="status" aria-atomic="true">/);
@@ -125,6 +175,61 @@ test('automatic translation is a described switch with localized status and help
     assert.equal(element('autoStatus').textContent, ui.autoOff);
     assert.equal(element('autoConnect').textContent, ui.autoConnect);
   }
+});
+
+test('video and chat delays and creator caption preference have localized labels and descriptions', async () => {
+  assert.match(html, /<input id="delayVideo" type="checkbox" role="switch" aria-describedby="delayVideoHint" disabled>/);
+  assert.match(html, /<input id="delayChat" type="checkbox" role="switch" aria-describedby="delayChatHint" disabled>/);
+  assert.match(html, /<input id="preferCreatorCaptions" type="checkbox" role="switch" aria-describedby="preferCreatorCaptionsHint" disabled>/);
+  const ids = ['delayVideoLabel', 'delayVideoHint', 'delayChatLabel', 'delayChatHint',
+    'preferCreatorCaptionsLabel', 'preferCreatorCaptionsHint'];
+  const english = await panel();
+  for (const language of Object.keys(strings)) {
+    const {element} = language === 'en' ? english : await panel({language});
+    for (const id of ids) {
+      assert.ok(element(id).textContent?.trim(), language + ' ' + id);
+      if (language !== 'en') assert.notEqual(element(id).textContent, english.element(id).textContent);
+    }
+  }
+});
+
+test('chat delay follows the video delay switch and retains its saved preference', async () => {
+  const {element, change, saves, updateSettings} = await panel();
+  assert.equal(element('delayVideo').checked, false);
+  assert.equal(element('delayVideo').disabled, false);
+  assert.equal(element('delayChat').checked, false);
+  assert.equal(element('delayChat').disabled, true);
+  await change('delayChat', 'checked', true);
+  assert.equal(saves.length, 0);
+
+  await change('delayVideo', 'checked', true);
+  assert.equal(saves.at(-1).settings.delayVideo, true);
+  assert.equal(element('delayChat').disabled, false);
+  await change('delayChat', 'checked', true);
+  assert.equal(saves.at(-1).settings.delayChat, true);
+
+  await change('delayVideo', 'checked', false);
+  assert.equal(saves.at(-1).settings.delayVideo, false);
+  assert.equal(saves.at(-1).settings.delayChat, true);
+  assert.equal(element('delayChat').disabled, true);
+  assert.equal(element('delayChat').checked, true);
+
+  updateSettings({delayVideo: true});
+  assert.equal(element('delayChat').disabled, false);
+  assert.equal(element('delayChat').checked, true);
+});
+
+test('creator caption preference defaults to on and preserves an explicit opt-out', async () => {
+  const {element, change, saves} = await panel();
+  assert.equal(element('preferCreatorCaptions').checked, true);
+  assert.equal(element('preferCreatorCaptions').disabled, false);
+  await change('preferCreatorCaptions', 'checked', false);
+  assert.equal(saves.at(-1).settings.preferCreatorCaptions, false);
+
+  const restored = await panel({settings:{preferCreatorCaptions:false}});
+  assert.equal(restored.element('preferCreatorCaptions').checked, false);
+  await restored.change('preferCreatorCaptions', 'checked', true);
+  assert.equal(restored.saves.at(-1).settings.preferCreatorCaptions, true);
 });
 
 test('the translation prompt tab preserves an unsaved draft through provider and settings changes', async () => {
@@ -388,7 +493,7 @@ test('managed installations expose opt-in and manual install, then require a bro
   assert.equal(element('autoInstall').checked,false);
   assert.equal(element('autoInstall').disabled,false);
   assert.equal(element('apply').hidden,true);
-  assert.deepEqual(messages,[{type:'updateInfo'}]);
+  assert.deepEqual(messages.filter(message=>message.type!=='protectionStatus'),[{type:'updateInfo'}]);
   await change('autoInstall','checked',true);
   assert.deepEqual(messages.at(-1),{type:'updatePreference',preference:'autoUpdateEnabled',enabled:true});
   assert.equal(element('autoInstall').checked,true);

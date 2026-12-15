@@ -167,4 +167,21 @@
         <item>हिन्दी</item>
         <item>ไทย</item>
     </string-array>
+    <string name="lens_protection_title">Account protection</string>
+    <string name="lens_protection_normal">Normal</string>
+    <string name="lens_protection_caution">Caution</string>
+    <string name="lens_protection_paused">Paused by TubeLens</string>
+    <string name="lens_protection_emergency">Emergency protection</string>
+    <string name="lens_protection_safety">Content safety filter blocked this request</string>
+    <string name="lens_protection_policy">Provider policy blocked this request</string>
+    <string name="lens_protection_warning">Provider sent an account warning</string>
+    <string name="lens_protection_suspended">Provider reported an account suspension</string>
+    <string name="lens_protection_review">Review the request and the provider’s guidance before resuming.</string>
+    <string name="lens_protection_resume">I’ve checked · Resume</string>
+    <string name="lens_protection_clear">Delete diagnostic records</string>
+    <string name="lens_protection_unavailable">Account protection status is unavailable.</string>
+    <string name="lens_protection_quota">Usage limit exhausted</string>
+    <string name="lens_protection_network">Network connection error</string>
+    <string name="lens_protection_server">Service temporarily unavailable</string>
+    <string name="lens_protection_response">The service returned an unexpected translation response</string>
 </resources>

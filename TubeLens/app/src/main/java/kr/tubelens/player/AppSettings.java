@@ -20,6 +20,7 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Date;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.function.IntConsumer;
@@ -34,6 +35,9 @@ final class AppSettings extends Dialog {
     private TextView wifiValue,mobileValue;
     private Button connect,resumeConsent,other,cancel,retry,usage,models,chooseModel,toggle,target,displayOrder,style,rpm,effort;
     private Button manualModel,testModel,appLanguage;
+    private LinearLayout protectionPanel;
+    private TextView protectionStatus,protectionReview;
+    private Button protectionResume,protectionClear;
     private String[] appLanguageTags,appLanguageNames;
     private EditText translationPrompt;
     private enum Tab {
@@ -399,6 +403,7 @@ final class AppSettings extends Dialog {
             }));
         if(app.localMode())show(rpm,false);
         else label(limits,text(R.string.lens_batch_help),14,muted);
+        accountProtection(translationTabs[1]);
 
         translationPromptEditor(promptPage,promptDraft);
         LinearLayout information=section(aboutPage,text(R.string.lens_about));
@@ -416,6 +421,64 @@ final class AppSettings extends Dialog {
         restoreScroll(activeTab);
         if(isShowing()&&localModels!=null)localModels.start();
         update();
+    }
+    static int protectionMessage(String code){
+        return switch(code){
+            case "normal" -> R.string.lens_protection_normal;
+            case "caution" -> R.string.lens_protection_caution;
+            case "paused" -> R.string.lens_protection_paused;
+            case "emergency" -> R.string.lens_protection_emergency;
+            case "account_warning" -> R.string.lens_protection_warning;
+            case "account_suspended" -> R.string.lens_protection_suspended;
+            case "quota_exhausted" -> R.string.lens_protection_quota;
+            case "signed_out" -> R.string.lens_retry_sign_in;
+            case "key_rejected" -> R.string.lens_api_auth_failed;
+            case "refusal" -> R.string.lens_model_refused;
+            case "safety" -> R.string.lens_protection_safety;
+            case "policy" -> R.string.lens_protection_policy;
+            case "network" -> R.string.lens_protection_network;
+            case "server" -> R.string.lens_protection_server;
+            case "rate" -> R.string.lens_rate_limited;
+            case "protection_unavailable" -> R.string.lens_protection_unavailable;
+            default -> R.string.lens_protection_response;
+        };
+    }
+    private void accountProtection(LinearLayout page){
+        protectionPanel=column(page);
+        LinearLayout card=section(protectionPanel,text(R.string.lens_protection_title));
+        protectionStatus=label(card,"",15,ink);
+        protectionStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        protectionReview=label(card,text(R.string.lens_protection_review),14,muted);
+        protectionResume=button(card,text(R.string.lens_protection_resume),false,()->{
+            if(app.localMode())return;
+            if(!app.translator.protection.resume()){
+                Toast.makeText(host,text(R.string.lens_protection_unavailable),Toast.LENGTH_SHORT).show();
+            }
+            refreshProtection();
+        });
+        protectionClear=button(card,text(R.string.lens_protection_clear),false,()->{
+            if(app.localMode())return;
+            app.translator.protection.clearHistory();
+            refreshProtection();
+        });
+    }
+    private void refreshProtection(){
+        boolean cloud=!app.localMode();
+        show(protectionPanel,cloud);
+        if(!cloud)return;
+        String code=app.translator.protection.status();
+        String summary=text(protectionMessage(code));
+        long at=app.translator.protection.lastAt();
+        if(at>0){
+            Date date=new Date(at);
+            summary+="\n"+android.text.format.DateFormat.getDateFormat(host).format(date)+" · "+
+                android.text.format.DateFormat.getTimeFormat(host).format(date);
+        }
+        if(!summary.contentEquals(protectionStatus.getText()))protectionStatus.setText(summary);
+        boolean paused=AccountProtection.held(code);
+        show(protectionReview,paused);
+        show(protectionResume,paused);
+        show(protectionClear,at>0);
     }
     private void translationPromptEditor(LinearLayout page,String draft){
         LinearLayout prompt=section(page,text(R.string.lens_prompt_tab));
@@ -739,6 +802,9 @@ final class AppSettings extends Dialog {
     private void toggle(){
         if(prefs.enabled()){app.stop();app.message(text(R.string.lens_automatic_stopped));return;}
         if(app.localMode()){if(!app.local.ready())return;}
+        else if(AccountProtection.held(app.translator.protection.status())){
+            app.error(text(protectionMessage(app.translator.protection.status())));return;
+        }
         else if(app.automaticPauseMessage()!=0)return;
         else if(!app.hasModel(prefs.model())){pickModel();return;}
         if(!prefs.flag("captions",true)&&!prefs.flag("comments",true)&&!prefs.flag("chat",true)){
@@ -752,6 +818,7 @@ final class AppSettings extends Dialog {
     void updateRelease(){if(releaseAutoUi!=null)releaseAutoUi.run();}
     void update(){
         updateRelease();
+        refreshProtection();
         boolean pending=app.auth.pending();
         boolean signingOut=app.auth.signingOut();
         JSONObject a=null;boolean saved=false;

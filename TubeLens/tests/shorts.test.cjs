@@ -685,7 +685,8 @@ for(const tablet of [false,true]){
     assert.ok(await verify());
     await p.getByText('좋아요',{exact:true}).tap();
     await p.locator('button').filter({hasText:/^댓글$/}).tap();
-    assert.deepEqual(await p.evaluate(()=>taps),['좋아요','댓글']);
+    await p.getByRole('button',{name:'공유',exact:true}).tap();
+    assert.deepEqual(await p.evaluate(()=>taps),['좋아요','댓글','공유']);
     await p.evaluate(side=>sheet.querySelector('.engagement-panel-container').style.transform=side?'translateX(60px)':'translateY(60px)',tablet);
     await p.waitForFunction(side=>{
       const v=video.getBoundingClientRect(),r=sheet.querySelector('.engagement-panel-container').getBoundingClientRect();

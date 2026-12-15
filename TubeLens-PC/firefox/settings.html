@@ -49,7 +49,29 @@
 <div id="apiProbe" hidden><p id="testCost"></p>
 <button type="button" class="secondary" id="apiTest" data-key="compat_test" disabled></button></div>
 <p role="status" id="apiReport" hidden></p>
+<div id="accountProtection" aria-labelledby="protectionHeading">
+<h3 id="protectionHeading"></h3>
+<div id="protectionRows"></div>
+<p id="protectionFeedback" role="status" aria-atomic="true"></p>
+<button type="button" id="protectionClear" class="secondary" hidden></button>
+</div>
 <details id="apiUsage" hidden><summary data-key="usageHeading"></summary><ul id="apiUsageRows"></ul></details>
+</section>
+<section id="roleSettings" aria-labelledby="roleHeading" hidden>
+<div class="role-heading"><h2 id="roleHeading"></h2><span id="roleActive"></span></div>
+<p id="roleIntro"></p>
+<div class="role-modes" id="roleModes" role="group" aria-labelledby="roleHeading" aria-describedby="roleIntro"></div>
+<div id="roleAssignments"></div>
+<p id="roleSpeechNote" class="role-speech-note"></p>
+<div id="roleDisclosure" hidden>
+<label><input type="checkbox" id="roleConsent"><span id="roleConsentText"></span></label>
+</div>
+<div class="buttons role-actions">
+<button type="button" id="roleApply" disabled></button>
+<button type="button" class="secondary" id="roleReset" disabled></button>
+<button type="button" class="secondary" id="roleImport" hidden></button>
+</div>
+<p id="roleStatus" role="status" aria-atomic="true"></p>
 </section>
 <section><h2 data-key="options"></h2>
 <div class="automatic">
@@ -63,6 +85,14 @@
 <label><input id="comments" type="checkbox"><span data-key="comments"></span></label>
 <label><input id="chat" type="checkbox"><span data-key="chat"></span></label></div>
 </div>
+<div class="translation-delays">
+<label><input id="delayVideo" type="checkbox" role="switch" aria-describedby="delayVideoHint" disabled><span id="delayVideoLabel"></span></label>
+<p id="delayVideoHint"></p>
+<label><input id="delayChat" type="checkbox" role="switch" aria-describedby="delayChatHint" disabled><span id="delayChatLabel"></span></label>
+<p id="delayChatHint"></p>
+</div>
+<label><input id="preferCreatorCaptions" type="checkbox" role="switch" aria-describedby="preferCreatorCaptionsHint" disabled><span id="preferCreatorCaptionsLabel"></span></label>
+<p id="preferCreatorCaptionsHint"></p>
 <label><input id="commentAhead" type="checkbox"><span data-key="commentAhead"></span></label>
 <div id="cloudRate"><label for="rpm" data-key="rpm"></label><select id="rpm"></select></div>
 <button type="button" class="secondary" id="commentCheck"></button>
@@ -117,4 +147,4 @@
 </section>
 </div>
 <footer><p data-key="help"></p><a id="sponsor" target="_blank" rel="noreferrer noopener" hidden></a></footer>
-</main><script src="locales.js"></script><script src="compatible.js"></script><script src="update-notes.js"></script><script src="settings.js"></script></html>
+</main><script src="locales.js"></script><script src="compatible.js"></script><script src="update-notes.js"></script><script src="recommend.js"></script><script src="roles-ui.js"></script><script src="settings.js"></script></html>
