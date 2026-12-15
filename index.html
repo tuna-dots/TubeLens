@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Translate YouTube captions, comments and live chat on Android and desktop. Free, open-source software with a choice of translation providers.">
 <meta name="color-scheme" content="dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src 'self'; img-src 'self'; style-src 'unsafe-inline'; script-src 'sha256-lbU/Pnv3opjbLY40u/QUTZcovWkDvhdq7J6gwmlARsE=' 'sha256-f6MCg5Lu7cmZgZCD6E4ekXt7Z/Pkhp7ao4oJMFYKyWs='; base-uri 'none'; form-action 'none'; connect-src https://tubelens-metrics-yujen9d.bunho1.workers.dev">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src 'self'; img-src 'self'; style-src 'unsafe-inline'; script-src 'sha256-EJc+K/d3wBHLPij1pzwTWRhoPNBu9rM/6xJq77G1GFk=' 'sha256-SH0T9+JvdL/nG9CzHO6B9N198bwMH4uP7Xc9HUeWvUs='; base-uri 'none'; form-action 'none'; connect-src https://tubelens-metrics-yujen9d.bunho1.workers.dev">
 <link rel="icon" href="favicon.ico?v=30" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/svg+xml" sizes="any" href="TubeLens.svg?v=30">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=30">
@@ -121,13 +121,28 @@ body{word-break:normal}html:lang(ko) body{word-break:keep-all}h1{font-size:clamp
 #walkthrough p{margin-block-start:8px}
 #walkthrough video{display:block;width:100%;height:auto;max-width:450px;aspect-ratio:1;object-fit:contain;background:#100e1b;border:1px solid #403442;border-radius:18px}
 @media(max-width:620px){#walkthrough{grid-template-columns:minmax(0,1fr);padding-block:24px}}
+
+#speech{border-top:1px solid #393741;padding:42px 0;scroll-margin:12px}
+#speech h2{margin:.32em 0 .45em;line-height:1.3;text-wrap:balance}
+#speech .voice-tag{display:flex;align-items:center;gap:10px;color:#ff9cb3;font-weight:700;font-size:14px}
+.voice-wave{width:30px;height:24px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-width:2.6}
+#speech .modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:24px 0}
+#speech .mode{border:1px solid #3e3c47;border-radius:16px;background:#1b1b23;padding:20px}
+#speech .mode svg{width:26px;height:26px;fill:none;stroke:#ff8ba7;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.65;margin-bottom:10px}
+#speech h3{line-height:1.4}
+#speech .mode p,#speech .voice-info{font-size:15px;line-height:1.6}
+#speech .voice-info{padding-inline-start:18px;border-inline-start:3px solid #d94a70;display:grid;gap:8px}
+#speech .voice-info p:first-child{font-weight:600;color:#fff}
+#speech .voice-info p:last-child{color:#bcb8c8}
+@media(max-width:920px){#speech .modes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){#speech{padding:28px 0}#speech .modes{grid-template-columns:1fr;gap:9px;margin:18px 0}#speech .mode{display:grid;grid-template-columns:26px 1fr;gap:4px 14px;padding:15px}#speech .mode svg{grid-row:1/3}#speech h3{margin:0}#speech .mode p{grid-column:2}}
 </style>
 <main>
 <nav><b class="brand"><img src="TubeLens.svg?v=30" width="38" height="38" alt="">TubeLens</b><span data-i="38"></span><label><b data-i="1"></b><select><option value=""></option></select></label></nav>
 <header><div>
 <h1><span data-i="3"></span> <br><em data-i="4"></em></h1>
 <p data-i="5"></p>
-<div class="flex"><a href="#downloads" class="btn"><span data-i="8"></span> ↓</a><a href="#setup" data-i="18"></a><a href="#walkthrough" id="walkthrough-link" lang="en">Android walkthrough</a></div>
+<div class="flex"><a href="#downloads" class="btn"><span data-i="8"></span> ↓</a><a href="#setup" data-i="18"></a><a href="#speech" data-voice="0"></a><a href="#walkthrough" id="walkthrough-link" lang="en">Android walkthrough</a></div>
 </div><div class="stage">
 <div class="player" dir="ltr">
 <video id="demo" playsinline preload="none" controls aria-describedby="sample" lang="en"></video>
@@ -140,11 +155,26 @@ body{word-break:normal}html:lang(ko) body{word-break:keep-all}h1{font-size:clamp
 <article id="download-android"><div class="kicker" dir="ltr">ANDROID · 0.1.47 · 119.4 MB</div><h3 data-i="9"></h3><small data-i="10"></small><p data-i="11"></p>
 <div class="flex"><a class="btn" href="https://github.com/tuna-dots/TubeLens/releases/download/android-v0.1.47/TubeLens-0.1.47-arm64-v8a.apk" download><span data-i="12"></span> ↓</a><a href="https://github.com/tuna-dots/TubeLens/releases/download/android-v0.1.47/TubeLens-0.1.47-source.zip" download>TubeLens · <span data-i="13"></span></a>
 <a href="https://github.com/tuna-dots/TubeLens/releases/download/android-v0.1.47/firefox-28eab01ab96ba4885f9f693a946bf027b7d15658.tar.gz" download>GeckoView · <span data-i="13"></span> <bdi>1.08 GB</bdi></a></div><a class="walk-link" href="#install-android"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m4 17 5-6 5 5 3-3 4 4M15 8h1"/></svg><span></span> ↓</a></article>
-<article id="download-windows"><div class="kicker" dir="ltr">DESKTOP · 0.1.26 · 744 KB</div><h3 data-i="14"></h3><small data-i="15"></small><p data-i="16"></p>
-<div class="platforms" dir="ltr"><div><strong>Windows</strong><a href="https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.26/TubeLens-PC-Setup-0.1.26-win-x64.zip" download>x64 ↓</a><a href="https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.26/TubeLens-PC-Setup-0.1.26-win-arm64.zip" download>ARM64 ↓</a></div><div><strong>macOS</strong><a href="https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.26/TubeLens-PC-Setup-0.1.26-darwin-x64.zip" download>x64 ↓</a><a href="https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.26/TubeLens-PC-Setup-0.1.26-darwin-arm64.zip" download>ARM64 ↓</a></div><div><strong>Linux</strong><a href="https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.26/TubeLens-PC-Setup-0.1.26-linux-x64.tar.gz" download>x64 ↓</a><a href="https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.26/TubeLens-PC-Setup-0.1.26-linux-arm64.tar.gz" download>ARM64 ↓</a></div><small><a href="desktop-SHA256SUMS.txt?v=0.1.26">SHA-256</a></small></div>
-<div class="flex"><a class="btn" href="PC.md?v=0.1.26" data-i="34"></a><a href="https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.26/TubeLens-PC-0.1.26.zip" download>ZIP · <span data-i="13"></span> ↓</a></div><a class="walk-link" href="#install-windows"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m4 17 5-6 5 5 3-3 4 4M15 8h1"/></svg><span></span> ↓</a></article>
+<article id="download-windows"><div class="kicker" dir="ltr">DESKTOP · 0.1.33 · 789 KB</div><h3 data-i="14"></h3><small data-i="15"></small><p data-i="16"></p>
+<div class="platforms" dir="ltr"><div><strong>Windows</strong><a href="https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.33/TubeLens-PC-Setup-0.1.33-win-x64.zip" download>x64 ↓</a><a href="https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.33/TubeLens-PC-Setup-0.1.33-win-arm64.zip" download>ARM64 ↓</a></div><div><strong>macOS</strong><a href="https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.33/TubeLens-PC-Setup-0.1.33-darwin-x64.zip" download>x64 ↓</a><a href="https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.33/TubeLens-PC-Setup-0.1.33-darwin-arm64.zip" download>ARM64 ↓</a></div><div><strong>Linux</strong><a href="https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.33/TubeLens-PC-Setup-0.1.33-linux-x64.tar.gz" download>x64 ↓</a><a href="https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.33/TubeLens-PC-Setup-0.1.33-linux-arm64.tar.gz" download>ARM64 ↓</a></div><small><a href="desktop-SHA256SUMS.txt?v=0.1.33">SHA-256</a></small></div>
+<div class="flex"><a class="btn" href="PC.md?v=0.1.33" data-i="34"></a><a href="https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.33/TubeLens-PC-0.1.33.zip" download>ZIP · <span data-i="13"></span> ↓</a></div><a class="walk-link" href="#install-windows"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m4 17 5-6 5 5 3-3 4 4M15 8h1"/></svg><span></span> ↓</a></article>
 </div>
 <div class="apple flex"><strong dir="ltr">Safari · 0.1.3-dev · iOS / iPadOS 18+ · macOS 14+ · Xcode</strong><small data-i="17"></small><a href="https://github.com/tuna-dots/TubeLens/releases/download/apple-v0.1.3-dev/TubeLens-Apple-0.1.3-dev-source.zip" download>ZIP · <span data-i="13"></span> ↓</a><a href="https://github.com/tuna-dots/TubeLens/releases/download/apple-v0.1.3-dev/TubeLens-Apple-0.1.3-dev-source.zip.sha256">SHA-256</a></div>
+<section id="speech" aria-labelledby="speech-title">
+<div class="voice-tag"><svg class="voice-wave" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 11v2m4-6v10m4-15v20m4-17v14m4-10v6m4-4v2"/></svg><span data-voice="13"></span></div>
+<h2 id="speech-title" data-voice="1"></h2>
+<p data-voice="2"></p>
+<div class="modes">
+<div class="mode"><svg class="" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-13h-7z"/></svg><h3 data-voice="3"></h3><p data-voice="4"></p></div>
+<div class="mode"><svg class="" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h8m4 0h6M3 17h3m4 0h11M11 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg><h3 data-voice="5"></h3><p data-voice="6"></p></div>
+<div class="mode"><svg class="" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3Q10 12 2 13Q10 14 10 22Q11 14 19 13Q11 12 10 3ZM18 2v6m-3-3h6"/></svg><h3 data-voice="7"></h3><p data-voice="8"></p></div>
+<div class="mode"><svg class="" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3v10m0 4v4M12 3v3m0 4v11M20 3v9m0 4v5M2 15h4M10 8h4M18 14h4"/></svg><h3 data-voice="9"></h3><p data-voice="10"></p></div>
+</div>
+<div class="voice-info">
+<p data-voice="11"></p><p data-voice="14"></p>
+<p data-voice="12"></p><p data-voice="15"></p>
+</div>
+</section>
 <section id="walkthrough" aria-labelledby="walkthrough-title">
   <div id="walkthrough-copy" lang="en">
     <h2 id="walkthrough-title">Android walkthrough</h2>
@@ -243,11 +273,11 @@ body{word-break:normal}html:lang(ko) body{word-break:keep-all}h1{font-size:clamp
 </template>
 
 
-<section class="row"><h2 data-i="18"></h2><div><strong>PC · Chrome / Edge / Brave / Chromium / Vivaldi</strong><p data-i="19"></p><p dir="ltr"><strong>Firefox 140+</strong> · about:debugging → firefox/manifest.json</p><a href="PC.md?v=0.1.26" data-i="34"></a> <small>KO / EN</small><br><br><strong>Android + PC</strong><p data-i="20"></p><strong data-i="40"></strong><div dir="ltr" class="keys"><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">OpenAI ↗</a><a href="https://platform.claude.com/keys/api-keys" target="_blank" rel="noopener noreferrer">Claude ↗</a><a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener noreferrer">Gemini ↗</a><a href="https://console.x.ai/team/default/api-keys" target="_blank" rel="noopener noreferrer">Grok ↗</a><a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer">OpenRouter ↗</a><a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener noreferrer">DeepSeek ↗</a><a href="https://www.alibabacloud.com/help/en/model-studio/get-api-key" target="_blank" rel="noopener noreferrer">Qwen ↗</a><a href="https://platform.kimi.ai/docs/get-your-api-key" target="_blank" rel="noopener noreferrer">Kimi ↗</a><a href="https://z.ai/manage-apikey/apikey-list" target="_blank" rel="noopener noreferrer">GLM ↗</a><a href="https://platform.minimax.io/user-center/basic-information/interface-key" target="_blank" rel="noopener noreferrer">MiniMax ↗</a><a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">Groq ↗</a></div><a href="INSTALL.md?v=0.1.47" data-i="33"></a> <small>KO</small></div></section>
+<section class="row"><h2 data-i="18"></h2><div><strong>PC · Chrome / Edge / Brave / Chromium / Vivaldi</strong><p data-i="19"></p><p dir="ltr"><strong>Firefox 140+</strong> · about:debugging → firefox/manifest.json</p><a href="PC.md?v=0.1.33" data-i="34"></a> <small>KO / EN</small><br><br><strong>Android + PC</strong><p data-i="20"></p><strong data-i="40"></strong><div dir="ltr" class="keys"><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">OpenAI ↗</a><a href="https://platform.claude.com/keys/api-keys" target="_blank" rel="noopener noreferrer">Claude ↗</a><a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener noreferrer">Gemini ↗</a><a href="https://console.x.ai/team/default/api-keys" target="_blank" rel="noopener noreferrer">Grok ↗</a><a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer">OpenRouter ↗</a><a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener noreferrer">DeepSeek ↗</a><a href="https://www.alibabacloud.com/help/en/model-studio/get-api-key" target="_blank" rel="noopener noreferrer">Qwen ↗</a><a href="https://platform.kimi.ai/docs/get-your-api-key" target="_blank" rel="noopener noreferrer">Kimi ↗</a><a href="https://z.ai/manage-apikey/apikey-list" target="_blank" rel="noopener noreferrer">GLM ↗</a><a href="https://platform.minimax.io/user-center/basic-information/interface-key" target="_blank" rel="noopener noreferrer">MiniMax ↗</a><a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">Groq ↗</a></div><a href="INSTALL.md?v=0.1.47" data-i="33"></a> <small>KO</small></div></section>
 <section class="row"><h2 data-i="21"></h2><div><p data-i="22"></p><p data-i="23"></p>
-<details><summary data-i="24"></summary><p>APK SHA-256</p><code>eb443e3bd1dc1ef9cb8ccc2aa42a08f12452d33215a67b8695314e8669cd4f1a</code><p><span data-i="25"></span> · SHA-256</p><code>05c510eeacb60c71c943a4a8553292c4bc94b3e65c7d95a086f6b25cc0ba64a0</code><a href="SHA256SUMS.txt?v=58-pc-0.1.26">SHA256SUMS.txt</a></details></div></section>
+<details><summary data-i="24"></summary><p>APK SHA-256</p><code>eb443e3bd1dc1ef9cb8ccc2aa42a08f12452d33215a67b8695314e8669cd4f1a</code><p><span data-i="25"></span> · SHA-256</p><code>05c510eeacb60c71c943a4a8553292c4bc94b3e65c7d95a086f6b25cc0ba64a0</code><a href="SHA256SUMS.txt?v=58-pc-0.1.33">SHA256SUMS.txt</a></details></div></section>
 <section class="row"><h2 data-i="26"></h2><div><p data-i="27"></p><a id="sponsor" class="btn" href="https://github.com/sponsors/tuna-dots" target="_blank" rel="noopener noreferrer"><bdi>GitHub Sponsors</bdi> · <span data-i="35"></span> ↗</a></div></section>
-<footer><b data-i="32"></b><div class="flex"><a href="https://github.com/tuna-dots/TubeLens">GitHub</a><a href="INSTALL.md?v=0.1.47" data-i="33"></a><a href="PC.md?v=0.1.26" data-i="34"></a><a href="PRIVACY.md?v=0.1.47">Android · <span data-i="29"></span></a><a href="PC-PRIVACY.md?v=0.1.26">PC · <span data-i="29"></span></a><a href="SECURITY.md" data-i="30"></a><a href="THIRD_PARTY_NOTICES.md?v=0.1.47" data-i="31"></a><a href="REDISTRIBUTION.md?v=0.1.47">Android · GPL / LGPL</a><a href="LICENSE">GPL-3.0-only</a></div><small id="tubelens-analytics-notice" style="flex-basis:100%"><span>이 페이지는 쿠키 없이 방문, 설치 파일 클릭, 후원 링크 클릭을 집계합니다. 유입 경로와 기기는 유형만 전송하며, 임의 세션 ID는 한국 시간 자정에 갱신됩니다. Cloudflare에서 요청의 국가를 확인해 국가별로 집계합니다. TubeLens는 IP 주소를 저장하지 않습니다.</span> <a href="#no-analytics">이 페이지에서 통계 수집 끄기</a></small></footer>
+<footer><b data-i="32"></b><div class="flex"><a href="https://github.com/tuna-dots/TubeLens">GitHub</a><a href="INSTALL.md?v=0.1.47" data-i="33"></a><a href="PC.md?v=0.1.33" data-i="34"></a><a href="PRIVACY.md?v=0.1.47">Android · <span data-i="29"></span></a><a href="PC-PRIVACY.md?v=0.1.33">PC · <span data-i="29"></span></a><a href="SECURITY.md" data-i="30"></a><a href="THIRD_PARTY_NOTICES.md?v=0.1.47" data-i="31"></a><a href="REDISTRIBUTION.md?v=0.1.47">Android · GPL / LGPL</a><a href="LICENSE">GPL-3.0-only</a></div><small id="tubelens-analytics-notice" style="flex-basis:100%"><span>이 페이지는 쿠키 없이 방문, 설치 파일 클릭, 후원 링크 클릭을 집계합니다. 유입 경로와 기기는 유형만 전송하며, 임의 세션 ID는 한국 시간 자정에 갱신됩니다. Cloudflare에서 요청의 국가를 확인해 국가별로 집계합니다. TubeLens는 IP 주소를 저장하지 않습니다.</span> <a href="#no-analytics">이 페이지에서 통계 수집 끄기</a></small></footer>
 </main>
 <script>(()=>{
 'use strict';
@@ -1823,8 +1853,317 @@ const walkthroughLabels={
  vi:["Video hướng dẫn trên Android","Tiếng Anh · 58 giây · Không có âm thanh"],
  th:["วิดีโอสาธิตบน Android","ภาษาอังกฤษ · 58 วินาที · ไม่มีเสียง"]
 };
+const voiceCopy={
+ "ko": [
+  "음성 번역",
+  "자막이 없는 영상도 내 언어로",
+  "설정의 ‘역할별 모델’에서 모드를 고르세요. 연결한 API와 로컬 모델 중에서 음성 인식, 자막, 채팅, 댓글에 맞는 모델을 추천합니다.",
+  "실시간",
+  "빠른 응답을 우선해 채팅이 활발한 방송에 적합합니다.",
+  "균형",
+  "속도와 번역 품질을 함께 고려합니다.",
+  "고품질",
+  "번역 품질을 우선합니다. 응답이 늦어지거나 비용이 늘 수 있습니다.",
+  "커스텀",
+  "역할별 모델을 직접 바꾸면 이 모드로 전환됩니다.",
+  "조합을 적용한 뒤 영상 오른쪽 위의 TL 버튼을 눌러 전송 대상을 확인하세요. TL을 다시 누르면 중지됩니다.",
+  "음성 인식에는 별도로 설정한 로컬 Whisper 또는 유료 OpenAI API 키가 필요합니다. ChatGPT 로그인은 텍스트 번역에만 사용됩니다.",
+  "Windows 전용 · 시험 기능",
+  "모델이 화자와 발화 시각을 구분하면 겹치는 대사를 별도 줄에 표시합니다. 영상 지연을 켜면 보통 10~26초 동안 자막을 준비합니다. 채팅도 영상에 맞춰 늦출 수 있습니다.",
+  "다른 탭에서도 번역과 과금이 계속될 수 있습니다. Android에서는 YouTube 제작자 자막과 자동 생성 자막을 번역합니다."
+ ],
+ "en": [
+  "Speech translation",
+  "Watch videos in your language, even without captions",
+  "Choose a mode under Models by role. TubeLens recommends models for speech recognition, captions, chat and comments from your connected APIs and local models.",
+  "Realtime",
+  "Prioritizes quick responses for streams with active chat.",
+  "Balanced",
+  "Balances speed and translation quality.",
+  "Quality",
+  "Prioritizes accuracy. Latency and usage costs may increase.",
+  "Custom",
+  "Editing a model for any role switches to this mode.",
+  "Apply the model combination, then select TL in the top right of the video to see where audio will be sent. Select TL again to stop.",
+  "Speech recognition requires a separately configured local Whisper model or a paid OpenAI API key. ChatGPT sign-in is for text translation only.",
+  "Windows only · Preview",
+  "When the model provides speaker timings, overlapping voices appear on separate lines. Optional video delay usually buffers 10–26 seconds. You can delay chat to match.",
+  "Translation and charges can continue in other tabs. On Android, TubeLens translates creator captions and YouTube auto-captions."
+ ],
+ "ja": [
+  "音声翻訳",
+  "字幕のない動画も自分の言語で",
+  "設定の「役割別モデル」でモードを選ぶと、接続したAPIとローカルモデルから、音声認識・字幕・チャット・コメントに合うモデルを提案します。",
+  "リアルタイム",
+  "応答速度を優先します。チャットが活発なライブ配信に適しています。",
+  "バランス",
+  "速度と翻訳品質のバランスを取ります。",
+  "高品質",
+  "精度を優先します。遅延や利用料金が増える場合があります。",
+  "カスタム",
+  "役割ごとのモデルを変更すると、このモードに切り替わります。",
+  "組み合わせを適用したら、動画の右上にある TL ボタンを押して音声の送信先を確認します。もう一度 TL を押すと停止します。",
+  "音声認識には、別途設定したローカルの Whisper モデルか、有料の OpenAI API キーが必要です。ChatGPT でのログインはテキスト翻訳にのみ使用します。",
+  "Windows 限定 · 試験機能",
+  "話者と発話時刻を識別できるモデルでは、重なった発言を別々の行に表示します。映像の遅延を有効にすると、通常10～26秒間字幕を準備します。チャットも映像に合わせて遅らせられます。",
+  "別のタブに移っても翻訳と課金が続く場合があります。Android では投稿者の字幕と YouTube の自動生成字幕を翻訳できます。"
+ ],
+ "zh-Hans": [
+  "语音翻译",
+  "没有字幕的视频也能用自己的语言观看",
+  "在“按用途选择模型”中，TubeLens 会根据已连接的 API 和本地模型，推荐适合语音识别和文本翻译的模型。",
+  "实时",
+  "优先保证响应速度，适合聊天活跃的直播。",
+  "均衡",
+  "兼顾速度和翻译质量。",
+  "高质量",
+  "优先保证准确性。延迟和使用费用可能增加。",
+  "自定义",
+  "手动更改任一用途的模型后，将切换到此模式。",
+  "应用模型组合后，点击视频右上角的 TL 按钮查看音频发送到哪里。再次点击 TL 即可停止。",
+  "语音识别需要单独配置的本地 Whisper 模型或付费的 OpenAI API 密钥。使用 ChatGPT 登录仅支持文本翻译。",
+  "仅限 Windows · 预览版",
+  "当模型提供说话人和发言时间时，重叠的对白会分行显示。开启视频延迟后，通常需等待 10 至 26 秒。聊天也可同步延迟。",
+  "切换标签页后，翻译和计费可能继续。Android 版可翻译创作者字幕和 YouTube 自动生成的字幕。"
+ ],
+ "zh-Hant": [
+  "語音翻譯",
+  "沒有字幕的影片也能用自己的語言觀看",
+  "在「依用途選擇模型」中，TubeLens 會根據已連線的 API 和本機模型，推薦適合語音辨識和文字翻譯的模型。",
+  "即時",
+  "優先考量回應速度，適合聊天室活躍的直播。",
+  "平衡",
+  "兼顧速度與翻譯品質。",
+  "高品質",
+  "優先考量準確度。延遲與使用費用可能增加。",
+  "自訂",
+  "手動變更任一用途的模型，就會切換到此模式。",
+  "套用模型組合後，按下影片右上角的 TL 按鈕，查看音訊會傳送到哪裡。再次按下 TL 即可停止。",
+  "語音辨識需要另外設定的本機 Whisper 模型或付費的 OpenAI API 金鑰。使用 ChatGPT 登入僅支援文字翻譯。",
+  "僅限 Windows · 預覽版",
+  "當模型提供說話者和發言時間時，重疊的對白會分行顯示。啟用影片延遲後，通常需等待 10 至 26 秒。聊天室也可同步延遲。",
+  "切換分頁後，翻譯和計費可能繼續。Android 版可翻譯創作者字幕和 YouTube 自動產生的字幕。"
+ ],
+ "es": [
+  "Traducción de voz",
+  "Vídeos en tu idioma, aunque no tengan subtítulos",
+  "En «Modelos por función», TubeLens recomienda modelos de reconocimiento de voz y traducción de texto según las API conectadas y los modelos locales.",
+  "Tiempo real",
+  "Prioriza la rapidez de respuesta. Ideal para directos con un chat activo.",
+  "Equilibrado",
+  "Combina velocidad y calidad de traducción.",
+  "Alta calidad",
+  "Prioriza la precisión. Puede aumentar la latencia y el coste de uso.",
+  "Personalizado",
+  "Al cambiar manualmente el modelo de cualquier función, se activa este modo.",
+  "Aplica la combinación de modelos y pulsa TL en la esquina superior derecha del vídeo para ver adónde se enviará el audio. Vuelve a pulsar TL para detenerlo.",
+  "El reconocimiento de voz requiere configurar Whisper en local por separado o disponer de una clave de pago de la API de OpenAI. El inicio de sesión con ChatGPT solo sirve para traducir texto.",
+  "Solo Windows · Vista previa",
+  "Si el modelo identifica quién habla y cuándo, las voces superpuestas se muestran en líneas separadas. El retardo opcional de vídeo suele ser de 10 a 26 segundos. Puedes sincronizar el chat.",
+  "La traducción y los cargos pueden continuar al cambiar de pestaña. En Android se traducen los subtítulos del creador y los automáticos de YouTube."
+ ],
+ "pt": [
+  "Tradução de fala",
+  "Vídeos no seu idioma, mesmo sem legendas",
+  "Em “Modelos por função”, o TubeLens recomenda modelos de reconhecimento de fala e tradução de texto com base nas APIs conectadas e nos modelos locais.",
+  "Tempo real",
+  "Prioriza respostas rápidas em transmissões com chat ativo.",
+  "Equilibrado",
+  "Equilibra velocidade e qualidade da tradução.",
+  "Alta qualidade",
+  "Prioriza a precisão. O atraso e o custo de uso podem aumentar.",
+  "Personalizado",
+  "Este modo é ativado quando você altera manualmente o modelo de uma função.",
+  "Aplique a combinação de modelos e clique em TL no canto superior direito do vídeo para ver para onde o áudio será enviado. Clique em TL novamente para parar.",
+  "O reconhecimento de fala exige um modelo Whisper configurado localmente à parte ou uma chave paga da API da OpenAI. O login com ChatGPT serve apenas para traduzir texto.",
+  "Só no Windows · Prévia",
+  "Se o modelo identificar quem fala e quando, falas simultâneas aparecem em linhas separadas. O atraso opcional do vídeo costuma ser de 10 a 26 segundos. Você pode sincronizar o chat.",
+  "A tradução e a cobrança podem continuar ao mudar de aba. No Android, o app traduz legendas do criador e legendas automáticas do YouTube."
+ ],
+ "fr": [
+  "Traduction vocale",
+  "Des vidéos dans votre langue, même sans sous-titres",
+  "Dans « Modèles par fonction », TubeLens recommande des modèles de reconnaissance vocale et de traduction de texte selon les API connectées et les modèles locaux.",
+  "Temps réel",
+  "Privilégie la rapidité pour les directs dont le chat est actif.",
+  "Équilibré",
+  "Allie rapidité et qualité de traduction.",
+  "Haute qualité",
+  "Privilégie la précision. Le délai et les frais d’utilisation peuvent augmenter.",
+  "Personnalisé",
+  "Ce mode s’active si vous changez manuellement le modèle d’une fonction.",
+  "Appliquez la combinaison de modèles, puis cliquez sur TL en haut à droite de la vidéo pour vérifier où l’audio sera envoyé. Cliquez de nouveau sur TL pour arrêter.",
+  "La reconnaissance vocale nécessite un modèle Whisper configuré séparément en local ou une clé API OpenAI payante. La connexion avec ChatGPT sert uniquement à la traduction de texte.",
+  "Windows uniquement · Aperçu",
+  "Si le modèle indique qui parle et quand, les voix simultanées s’affichent sur des lignes distinctes. Le décalage vidéo facultatif est généralement de 10 à 26 secondes. Le chat peut suivre ce décalage.",
+  "La traduction et la facturation peuvent continuer si vous changez d’onglet. Sur Android, l’appli traduit les sous-titres du créateur et ceux générés par YouTube."
+ ],
+ "de": [
+  "Sprachübersetzung",
+  "Videos in deiner Sprache, auch ohne Untertitel",
+  "Unter „Modelle nach Funktion“ empfiehlt TubeLens passende Modelle für Spracherkennung und Textübersetzung anhand deiner verbundenen APIs und lokalen Modelle.",
+  "Echtzeit",
+  "Setzt auf kurze Antwortzeiten und eignet sich für Livestreams mit viel Chat-Aktivität.",
+  "Ausgewogen",
+  "Verbindet Tempo und Übersetzungsqualität.",
+  "Hohe Qualität",
+  "Priorisiert die Genauigkeit. Wartezeiten und Nutzungskosten können steigen.",
+  "Benutzerdefiniert",
+  "Dieser Modus wird aktiviert, sobald du das Modell einer Funktion manuell änderst.",
+  "Übernimm die Modellkombination und klicke oben rechts im Video auf TL, um zu sehen, wohin das Audio gesendet wird. Klicke zum Stoppen erneut auf TL.",
+  "Für die Spracherkennung brauchst du ein separat eingerichtetes lokales Whisper-Modell oder einen kostenpflichtigen OpenAI-API-Schlüssel. Die Anmeldung mit ChatGPT dient nur zur Textübersetzung.",
+  "Nur Windows · Vorschau",
+  "Erkennt das Modell, wer wann spricht, erscheinen gleichzeitige Beiträge in eigenen Zeilen. Die optionale Videoverzögerung beträgt meist 10–26 Sekunden. Der Chat kann entsprechend verzögert werden.",
+  "Beim Tabwechsel können Übersetzung und Kosten weiterlaufen. Android übersetzt Untertitel der Videoproduzenten und automatisch von YouTube erzeugte Untertitel."
+ ],
+ "it": [
+  "Traduzione vocale",
+  "Video nella tua lingua, anche senza sottotitoli",
+  "In «Modelli per funzione», TubeLens consiglia i modelli per il riconoscimento vocale e la traduzione del testo in base alle API collegate e ai modelli locali.",
+  "Tempo reale",
+  "Privilegia la rapidità ed è adatto alle dirette con una chat attiva.",
+  "Bilanciato",
+  "Combina velocità e qualità di traduzione.",
+  "Alta qualità",
+  "Privilegia la precisione. I tempi di attesa e i costi di utilizzo possono aumentare.",
+  "Personalizzato",
+  "Se cambi manualmente il modello di una funzione, passi a questa modalità.",
+  "Applica la combinazione di modelli, poi premi TL in alto a destra nel video per vedere dove verrà inviato l’audio. Premi di nuovo TL per interrompere.",
+  "Il riconoscimento vocale richiede un modello Whisper configurato separatamente in locale o una chiave API OpenAI a pagamento. L’accesso con ChatGPT serve solo per tradurre il testo.",
+  "Solo Windows · Anteprima",
+  "Se il modello indica chi parla e quando, le voci sovrapposte appaiono su righe separate. Il ritardo video opzionale è in genere di 10–26 secondi. Puoi sincronizzare la chat.",
+  "Traduzione e addebiti possono continuare se cambi scheda. Su Android puoi tradurre i sottotitoli dell’autore e quelli automatici di YouTube."
+ ],
+ "ru": [
+  "Перевод речи",
+  "Видео на вашем языке, даже без субтитров",
+  "В разделе «Модели по задачам» TubeLens рекомендует модели для распознавания речи и перевода текста с учётом подключённых API и локальных моделей.",
+  "В реальном времени",
+  "Быстро отвечает и подходит для трансляций с активным чатом.",
+  "Баланс",
+  "Сочетает скорость и качество перевода.",
+  "Высокое качество",
+  "Приоритет точности. Задержка и стоимость использования могут вырасти.",
+  "Свои настройки",
+  "Этот режим включается при ручной смене модели для любой задачи.",
+  "Примените сочетание моделей и нажмите TL в правом верхнем углу видео, чтобы узнать, куда будет отправлен звук. Чтобы остановить, нажмите TL ещё раз.",
+  "Для распознавания речи нужна отдельно настроенная локальная модель Whisper или платный ключ API OpenAI. Вход через ChatGPT используется только для перевода текста.",
+  "Только Windows · Предварительная версия",
+  "Если модель определяет, кто и когда говорит, одновременные реплики видны на разных строках. Задержка видео обычно составляет 10–26 секунд. Можно включить такую же задержку чата.",
+  "При смене вкладки перевод и списания могут продолжаться. На Android доступны перевод авторских и автоматических субтитров YouTube."
+ ],
+ "tr": [
+  "Konuşma çevirisi",
+  "Altyazısız videoları da kendi dilinizde izleyin",
+  "TubeLens, “Göreve göre modeller” bölümünde bağlı API’lerinize ve yerel modellerinize göre konuşma tanıma ve metin çevirisi modelleri önerir.",
+  "Gerçek zamanlı",
+  "Hızlı yanıtları önceliklendirir. Sohbetin hareketli olduğu canlı yayınlara uygundur.",
+  "Dengeli",
+  "Hız ile çeviri kalitesini dengeler.",
+  "Yüksek kalite",
+  "Doğruluğa öncelik verir. Gecikme ve kullanım ücreti artabilir.",
+  "Özel",
+  "Herhangi bir görevin modelini elle değiştirdiğinizde bu moda geçilir.",
+  "Model birleşimini uyguladıktan sonra sesin nereye gönderileceğini görmek için videonun sağ üst köşesindeki TL düğmesine basın. Durdurmak için TL’ye tekrar basın.",
+  "Konuşma tanıma için ayrıca yapılandırılmış bir yerel Whisper modeli veya ücretli bir OpenAI API anahtarı gerekir. ChatGPT ile oturum açma yalnızca metin çevirisi için kullanılır.",
+  "Yalnızca Windows · Önizleme",
+  "Model kimin ne zaman konuştuğunu belirlerse eşzamanlı konuşmalar ayrı satırlarda görünür. İsteğe bağlı video gecikmesi genelde 10–26 saniyedir. Sohbeti de buna göre geciktirebilirsiniz.",
+  "Sekme değiştirseniz de çeviri ve ücretlendirme sürebilir. Android sürümü, içerik üreticisinin ve YouTube’un otomatik altyazılarını çevirir."
+ ],
+ "ar": [
+  "ترجمة الكلام",
+  "شاهد الفيديو بلغتك حتى دون ترجمة مكتوبة",
+  "في قسم «النماذج حسب المهمة»، يقترح TubeLens نماذج للتعرّف على الكلام وترجمة النصوص بناءً على واجهات API المتصلة والنماذج المحلية.",
+  "الوقت الفعلي",
+  "يعطي الأولوية لسرعة الاستجابة، ويناسب البث المباشر الذي تنشط فيه الدردشة.",
+  "متوازن",
+  "يوازن بين السرعة وجودة الترجمة.",
+  "جودة عالية",
+  "يعطي الأولوية للدقة. قد يزداد التأخير وتكاليف الاستخدام.",
+  "مخصص",
+  "يُفعّل هذا الوضع عند تغيير نموذج أي مهمة يدويًا.",
+  "بعد تطبيق مجموعة النماذج، اضغط على زر TL أعلى يمين الفيديو لمعرفة الجهة التي سيُرسل إليها الصوت. اضغط على TL مرة أخرى للإيقاف.",
+  "يتطلب التعرّف على الكلام نموذج Whisper محليًا يُضبط بشكل منفصل أو مفتاحًا مدفوعًا لواجهة OpenAI API. يُستخدم تسجيل الدخول عبر ChatGPT لترجمة النصوص فقط.",
+  "معاينة لنظام Windows فقط",
+  "إذا حدّد النموذج المتحدث ووقت الكلام، تظهر الأصوات المتداخلة في أسطر منفصلة. عند تفعيل تأخير الفيديو تستغرق التهيئة عادةً من 10 إلى 26 ثانية. يمكنك تأخير الدردشة أيضًا لمزامنتها.",
+  "قد تستمر الترجمة والرسوم عند الانتقال إلى علامة تبويب أخرى. يترجم تطبيق Android ترجمات منشئ الفيديو والترجمات التلقائية من YouTube."
+ ],
+ "hi": [
+  "आवाज़ का अनुवाद",
+  "बिना सबटाइटल वाले वीडियो भी अपनी भाषा में देखें",
+  "‘भूमिका के अनुसार मॉडल’ में TubeLens जुड़े हुए API और लोकल मॉडल के आधार पर वाक् पहचान और टेक्स्ट अनुवाद के लिए मॉडल सुझाता है।",
+  "रीयल टाइम",
+  "तेज़ जवाब को प्राथमिकता देता है। सक्रिय चैट वाली लाइव स्ट्रीम के लिए सही है।",
+  "संतुलित",
+  "गति और अनुवाद की गुणवत्ता में संतुलन रखता है।",
+  "उच्च गुणवत्ता",
+  "सटीकता को प्राथमिकता देता है। देरी और इस्तेमाल का शुल्क बढ़ सकता है।",
+  "कस्टम",
+  "किसी भी भूमिका का मॉडल ख़ुद बदलने पर यह मोड चालू हो जाता है।",
+  "मॉडल का संयोजन लागू करें, फिर वीडियो के ऊपर दाईं ओर TL बटन दबाकर देखें कि ऑडियो कहाँ भेजा जाएगा। रोकने के लिए TL फिर से दबाएँ।",
+  "वाक् पहचान के लिए अलग से सेट किया गया लोकल Whisper मॉडल या सशुल्क OpenAI API कुंजी चाहिए। ChatGPT से साइन इन करने पर सिर्फ़ टेक्स्ट का अनुवाद किया जा सकता है।",
+  "सिर्फ़ Windows · प्रीव्यू",
+  "अगर मॉडल वक्ता और बोलने का समय पहचानता है, तो एक साथ बोली गई बातें अलग पंक्तियों में दिखती हैं। वीडियो में देरी चालू करने पर आम तौर पर 10 से 26 सेकंड लगते हैं। चैट को भी उसी हिसाब से दिखा सकते हैं।",
+  "टैब बदलने पर भी अनुवाद और शुल्क जारी रह सकते हैं। Android पर क्रिएटर के और YouTube के अपने आप बने कैप्शन का अनुवाद होता है।"
+ ],
+ "id": [
+  "Terjemahan ucapan",
+  "Tonton video dalam bahasa Anda, meski tanpa subtitle",
+  "Di “Model menurut fungsi”, TubeLens merekomendasikan model pengenalan ucapan dan penerjemahan teks berdasarkan API yang terhubung dan model lokal.",
+  "Waktu nyata",
+  "Mengutamakan respons cepat, cocok untuk siaran langsung dengan obrolan aktif.",
+  "Seimbang",
+  "Menyeimbangkan kecepatan dan kualitas terjemahan.",
+  "Kualitas tinggi",
+  "Mengutamakan akurasi. Waktu tunggu dan biaya penggunaan bisa meningkat.",
+  "Kustom",
+  "Mode ini aktif saat Anda mengubah model untuk salah satu fungsi secara manual.",
+  "Terapkan kombinasi model, lalu tekan TL di pojok kanan atas video untuk melihat ke mana audio akan dikirim. Tekan TL lagi untuk berhenti.",
+  "Pengenalan ucapan memerlukan model Whisper lokal yang dikonfigurasi terpisah atau kunci API OpenAI berbayar. Masuk dengan ChatGPT hanya digunakan untuk menerjemahkan teks.",
+  "Khusus Windows · Pratinjau",
+  "Jika model mengenali siapa yang berbicara dan kapan, ucapan bersamaan tampil di baris terpisah. Jika diaktifkan, jeda video biasanya 10–26 detik. Chat juga bisa disesuaikan.",
+  "Terjemahan dan biaya dapat berlanjut saat berpindah tab. Di Android, aplikasi menerjemahkan subtitel kreator dan teks otomatis YouTube."
+ ],
+ "vi": [
+  "Dịch lời nói",
+  "Xem video bằng ngôn ngữ của bạn, kể cả khi không có phụ đề",
+  "Trong mục “Mô hình theo tác vụ”, TubeLens đề xuất mô hình nhận dạng giọng nói và dịch văn bản dựa trên các API đã kết nối và mô hình cục bộ.",
+  "Thời gian thực",
+  "Ưu tiên phản hồi nhanh, phù hợp với buổi phát trực tiếp có nhiều người trò chuyện.",
+  "Cân bằng",
+  "Cân bằng tốc độ và chất lượng bản dịch.",
+  "Chất lượng cao",
+  "Ưu tiên độ chính xác. Độ trễ và phí sử dụng có thể tăng.",
+  "Tùy chỉnh",
+  "Chế độ này tự bật khi bạn đổi mô hình của bất kỳ tác vụ nào.",
+  "Áp dụng tổ hợp mô hình rồi nhấn TL ở góc trên bên phải video để xem âm thanh sẽ được gửi đến đâu. Nhấn TL lần nữa để dừng.",
+  "Tính năng nhận dạng giọng nói cần mô hình Whisper được thiết lập riêng trên thiết bị hoặc khóa API OpenAI trả phí. Đăng nhập bằng ChatGPT chỉ dùng để dịch văn bản.",
+  "Chỉ trên Windows · Bản xem trước",
+  "Nếu mô hình xác định được người nói và thời điểm nói, các lời thoại chồng nhau sẽ hiện trên từng dòng riêng. Độ trễ video tùy chọn thường là 10–26 giây. Bạn có thể đồng bộ cả phần trò chuyện.",
+  "Khi chuyển thẻ, quá trình dịch và tính phí có thể tiếp tục. Trên Android, ứng dụng dịch phụ đề của tác giả và phụ đề tự động của YouTube."
+ ],
+ "th": [
+  "แปลเสียงพูด",
+  "ดูวิดีโอในภาษาของคุณได้แม้ไม่มีคำบรรยาย",
+  "ในส่วน “โมเดลตามหน้าที่” TubeLens จะแนะนำโมเดลสำหรับรู้จำเสียงพูดและแปลข้อความตาม API ที่เชื่อมต่อและโมเดลในเครื่อง",
+  "เรียลไทม์",
+  "เน้นการตอบสนองที่รวดเร็ว เหมาะกับไลฟ์ที่มีคนคุยกันในแชตเยอะ",
+  "สมดุล",
+  "สมดุลระหว่างความเร็วกับคุณภาพการแปล",
+  "คุณภาพสูง",
+  "เน้นความแม่นยำ อาจใช้เวลานานขึ้นและมีค่าใช้จ่ายเพิ่มขึ้น",
+  "กำหนดเอง",
+  "ระบบจะเปลี่ยนเป็นโหมดนี้เมื่อคุณเปลี่ยนโมเดลของหน้าที่ใดหน้าที่หนึ่งด้วยตัวเอง",
+  "ใช้ชุดโมเดลแล้วกดปุ่ม TL ที่มุมขวาบนของวิดีโอเพื่อดูว่าจะส่งเสียงไปที่ใด กด TL อีกครั้งเพื่อหยุด",
+  "การรู้จำเสียงพูดต้องใช้โมเดล Whisper ในเครื่องที่ตั้งค่าแยกไว้ หรือคีย์ API ของ OpenAI แบบเสียเงิน การเข้าสู่ระบบด้วย ChatGPT ใช้สำหรับแปลข้อความเท่านั้น",
+  "เฉพาะ Windows · รุ่นทดลอง",
+  "หากโมเดลระบุผู้พูดและเวลาได้ คำพูดที่ซ้อนกันจะแสดงแยกบรรทัด เมื่อเปิดการหน่วงวิดีโอ ระบบมักใช้เวลาเตรียม 10–26 วินาที และเลือกหน่วงแชตให้ตรงกันได้",
+  "การแปลและการคิดค่าบริการอาจดำเนินต่อเมื่อสลับแท็บ บน Android แอปจะแปลคำบรรยายจากผู้สร้างและคำบรรยายอัตโนมัติของ YouTube"
+ ]
+};
 function update(){
  const code=picker.value||match();
+ for(const node of document.querySelectorAll('[data-voice]'))node.textContent=voiceCopy[code][node.dataset.voice];
  const strings=messages[code];
  root.lang=code;
  root.dir=code==='ar'?'rtl':'ltr';
@@ -1862,7 +2201,7 @@ update();
 'use strict';
 const endpoint = "https://tubelens-metrics-yujen9d.bunho1.workers.dev/event";
 const disclosures = {"ko":["이 페이지는 쿠키 없이 방문, 설치 파일 클릭, 후원 링크 클릭을 집계합니다. 유입 경로와 기기는 유형만 전송하며, 임의 세션 ID는 한국 시간 자정에 갱신됩니다. Cloudflare에서 요청의 국가를 확인해 국가별로 집계합니다. TubeLens는 IP 주소를 저장하지 않습니다.","이 페이지에서 통계 수집 끄기"],"en":["This page counts visits, installer clicks and sponsor link clicks without cookies. It sends broad referral and device categories and a random session ID that resets at midnight in Korea. Cloudflare determines the country for country-level counts. TubeLens does not store IP addresses.","Turn off analytics on this page"],"ja":["このページは Cookie を使わず、訪問、インストーラーと支援リンクのクリックを集計します。参照元と端末は分類のみを送信し、ランダムなセッション ID は韓国時間の午前0時に更新されます。 国別集計に使う国情報は Cloudflare が判定します。TubeLens は IP アドレスを保存しません。","このページのアクセス解析を停止する"],"zh-Hans":["此页面不使用 Cookie 来统计访问次数、安装包点击次数和赞助链接点击次数。仅发送来源与设备的大致类别，随机会话 ID 在韩国时间午夜重置。 Cloudflare 判定所属国家，以便按国家汇总。TubeLens 不存储 IP 地址。","停用此页面的统计"],"zh-Hant":["此頁面不使用 Cookie 來統計造訪、安裝檔點擊和贊助連結點擊。僅傳送來源和裝置的大致類別，隨機工作階段 ID 在韓國時間午夜重設。 Cloudflare 判定所屬國家，以便按國家彙總。TubeLens 不儲存 IP 位址。","停用此頁面的統計"],"es":["Esta página cuenta visitas y clics en instaladores y en el enlace de patrocinio sin usar cookies. Envía categorías generales de origen y dispositivo y un ID de sesión aleatorio que se renueva a medianoche en Corea. Cloudflare determina el país para generar recuentos por país. TubeLens no almacena direcciones IP.","Desactivar las estadísticas en esta página"],"pt":["Esta página conta visitas e cliques em instaladores e no link de patrocínio sem usar cookies. Envia categorias gerais de origem e dispositivo e um ID de sessão aleatório que é renovado à meia-noite na Coreia. A Cloudflare determina o país para que os dados sejam contabilizados por país. O TubeLens não armazena endereços IP.","Desativar as estatísticas nesta página"],"fr":["Cette page comptabilise les visites et les clics sur les programmes d’installation et le lien de parrainage sans utiliser de cookies. Elle envoie des catégories générales de provenance et d’appareil ainsi qu’un identifiant de session aléatoire renouvelé à minuit en Corée. Cloudflare détermine le pays pour produire des statistiques par pays. TubeLens ne conserve pas les adresses IP.","Désactiver les statistiques sur cette page"],"de":["Diese Seite zählt Besuche sowie Klicks auf Installationspakete und den Sponsoring-Link ohne Cookies. Sie sendet grobe Kategorien zur Herkunft und zum Gerät sowie eine zufällige Sitzungs-ID, die um Mitternacht koreanischer Zeit erneuert wird. Cloudflare ermittelt das Land für die Auswertung nach Ländern. TubeLens speichert keine IP-Adressen.","Statistik für diese Seite deaktivieren"],"it":["Questa pagina conta le visite e i clic sui pacchetti di installazione e sul link di sponsorizzazione senza usare cookie. Invia categorie generiche di provenienza e dispositivo e un ID di sessione casuale che viene rinnovato a mezzanotte in Corea. Cloudflare determina il paese per i conteggi per paese. TubeLens non memorizza gli indirizzi IP.","Disattiva le statistiche su questa pagina"],"ru":["Эта страница подсчитывает посещения и нажатия на установочные файлы и ссылку поддержки без файлов cookie. Она передаёт общие категории источника перехода и устройства, а также случайный идентификатор сеанса, обновляемый в полночь по корейскому времени. Cloudflare определяет страну для подсчёта по странам. TubeLens не хранит IP-адреса.","Отключить статистику на этой странице"],"tr":["Bu sayfa, çerez kullanmadan ziyaretleri ve kurulum dosyalarına ve sponsorluk bağlantısına yapılan tıklamaları sayar. Yönlendirme kaynağının ve cihazın genel kategorileri ile Kore saatiyle gece yarısı yenilenen rastgele bir oturum kimliği gönderilir. Ülke bazında sayım için ülkeyi Cloudflare belirler. TubeLens IP adreslerini saklamaz.","Bu sayfada istatistik toplamayı kapat"],"ar":["تحصي هذه الصفحة الزيارات والنقرات على حزم التثبيت ورابط الدعم دون استخدام ملفات تعريف الارتباط. تُرسَل فئات عامة لمصدر الزيارة والجهاز ومعرّف جلسة عشوائي يُجدّد عند منتصف الليل بتوقيت كوريا. تحدّد Cloudflare البلد لاحتساب الإحصاءات حسب البلد. لا يخزّن TubeLens عناوين IP.","إيقاف الإحصاءات في هذه الصفحة"],"hi":["यह पेज कुकी के बिना विज़िट, इंस्टॉलर पर क्लिक और प्रायोजन लिंक पर क्लिक गिनता है। यह विज़िट के स्रोत और डिवाइस की सामान्य श्रेणियाँ और एक रैंडम सेशन आईडी भेजता है, जो कोरिया के समय के अनुसार आधी रात को बदलती है। देशवार गिनती के लिए Cloudflare देश की पहचान करता है। TubeLens आईपी पते संग्रहीत नहीं करता है।","इस पेज पर आँकड़े जमा करना बंद करें"],"id":["Halaman ini menghitung kunjungan serta klik pada paket instalasi dan tautan sponsor tanpa kuki. Halaman hanya mengirim kategori umum sumber kunjungan dan perangkat serta ID sesi acak yang diperbarui pada tengah malam waktu Korea. Cloudflare menentukan negara untuk penghitungan per negara. TubeLens tidak menyimpan alamat IP.","Nonaktifkan statistik di halaman ini"],"vi":["Trang này đếm lượt truy cập và lượt nhấp vào trình cài đặt và liên kết tài trợ mà không dùng cookie. Trang gửi nhóm nguồn truy cập và thiết bị ở mức khái quát cùng mã phiên ngẫu nhiên được đổi vào nửa đêm theo giờ Hàn Quốc. Cloudflare xác định quốc gia để thống kê theo quốc gia. TubeLens không lưu địa chỉ IP.","Tắt thống kê trên trang này"],"th":["หน้านี้นับการเข้าชม การคลิกไฟล์ติดตั้ง และการคลิกลิงก์สนับสนุนโดยไม่ใช้คุกกี้ ระบบจะส่งเฉพาะประเภทกว้าง ๆ ของแหล่งที่มาและอุปกรณ์ พร้อมรหัสเซสชันแบบสุ่มที่เปลี่ยนเมื่อถึงเที่ยงคืนตามเวลาเกาหลี Cloudflare ระบุประเทศเพื่อจัดทำสถิติแยกตามประเทศ TubeLens ไม่จัดเก็บที่อยู่ IP","ปิดการเก็บสถิติในหน้านี้"]};
-const installers = {"https://github.com/tuna-dots/TubeLens/releases/download/android-v0.1.47/TubeLens-0.1.47-arm64-v8a.apk":"Android","https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.26/TubeLens-PC-Setup-0.1.26-win-x64.zip":"Windows","https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.26/TubeLens-PC-Setup-0.1.26-win-arm64.zip":"Windows","https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.26/TubeLens-PC-Setup-0.1.26-darwin-x64.zip":"macOS","https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.26/TubeLens-PC-Setup-0.1.26-darwin-arm64.zip":"macOS","https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.26/TubeLens-PC-Setup-0.1.26-linux-x64.tar.gz":"Linux","https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.26/TubeLens-PC-Setup-0.1.26-linux-arm64.tar.gz":"Linux"};
+const installers = {"https://github.com/tuna-dots/TubeLens/releases/download/android-v0.1.47/TubeLens-0.1.47-arm64-v8a.apk":"Android","https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.33/TubeLens-PC-Setup-0.1.33-win-x64.zip":"Windows","https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.33/TubeLens-PC-Setup-0.1.33-win-arm64.zip":"Windows","https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.33/TubeLens-PC-Setup-0.1.33-darwin-x64.zip":"macOS","https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.33/TubeLens-PC-Setup-0.1.33-darwin-arm64.zip":"macOS","https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.33/TubeLens-PC-Setup-0.1.33-linux-x64.tar.gz":"Linux","https://github.com/tuna-dots/TubeLens/releases/download/desktop-v0.1.33/TubeLens-PC-Setup-0.1.33-linux-arm64.tar.gz":"Linux"};
 const sponsor = "https://github.com/sponsors/tuna-dots";
 
 const notice = document.getElementById('tubelens-analytics-notice');
