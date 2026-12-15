@@ -1,56 +1,56 @@
 {
-  "tag": "android-v0.1.44",
+  "tag": "android-v0.1.45",
   "notes": {
     "ko": [
-      "번역 목표 언어를 바꾸지 않고 설정에서 앱 표시 언어를 선택할 수 있습니다."
+      "댓글이나 채팅을 열어 둔 채 영상을 재생하거나 멈추고, 재생 위치를 옮기거나 길게 눌러 2배속으로 볼 수 있습니다."
     ],
     "en": [
-      "Choose the app language in Settings without changing the translation target."
+      "Keep comments or chat open while you play, pause, seek, or press and hold for 2× speed."
     ],
     "ja": [
-      "翻訳先の言語を変えずに、設定でアプリの表示言語を選べます。"
+      "コメントやチャットを開いたまま、再生、一時停止、再生位置の変更、長押しでの2倍速再生ができます。"
     ],
     "zh-Hans": [
-      "现在可在设置中选择应用显示语言，不影响翻译目标语言。"
+      "打开评论或聊天时，仍可播放、暂停、拖动进度条或长按以 2 倍速播放。"
     ],
     "zh-Hant": [
-      "現在可在設定中選擇應用程式的顯示語言，不影響翻譯目標語言。"
+      "開啟留言或聊天室時，仍可播放、暫停、拖曳進度條或長按以 2 倍速播放。"
     ],
     "es": [
-      "Elige el idioma de la aplicación en Ajustes sin cambiar el idioma de destino de las traducciones."
+      "Con los comentarios o el chat abiertos, puedes reproducir, pausar, desplazarte por el vídeo o mantener pulsado para verlo a 2×."
     ],
     "pt": [
-      "Escolha o idioma do aplicativo nas configurações sem alterar o idioma de destino das traduções."
+      "Com os comentários ou o chat abertos, você pode reproduzir, pausar, avançar ou voltar no vídeo e manter a tela pressionada para assistir em 2×."
     ],
     "de": [
-      "Wähle in den Einstellungen die App-Sprache, ohne die Zielsprache für Übersetzungen zu ändern."
+      "Du kannst bei geöffneten Kommentaren oder geöffnetem Chat das Video abspielen, pausieren, spulen oder für doppelte Geschwindigkeit gedrückt halten."
     ],
     "fr": [
-      "Choisissez la langue de l’application dans les paramètres sans changer la langue de traduction."
+      "Gardez les commentaires ou le chat ouverts pendant la lecture, la pause ou le déplacement dans la vidéo. Un appui long permet de lire à vitesse double."
     ],
     "ru": [
-      "В настройках можно выбрать язык интерфейса, не меняя язык перевода."
+      "Не закрывая комментарии или чат, можно запускать и приостанавливать видео, перематывать его или удерживать палец на экране для воспроизведения на скорости 2×."
     ],
     "it": [
-      "Scegli la lingua dell’app nelle impostazioni senza modificare la lingua di destinazione delle traduzioni."
+      "Con i commenti o la chat aperti puoi avviare il video, metterlo in pausa, scorrere la barra di avanzamento o tenere premuto per la velocità 2×."
     ],
     "tr": [
-      "Çeviri hedef dilini değiştirmeden ayarlardan uygulama dilini seçebilirsiniz."
+      "Yorumlar veya sohbet açıkken videoyu oynatabilir, duraklatabilir, ileri veya geri sarabilir ve basılı tutarak 2 kat hızda izleyebilirsiniz."
     ],
     "ar": [
-      "يمكنك اختيار لغة التطبيق في الإعدادات دون تغيير لغة الترجمة المستهدفة."
+      "يمكنك تشغيل الفيديو وإيقافه مؤقتًا والتنقل فيه أو الضغط مطولًا لتشغيله بضعف السرعة مع إبقاء التعليقات أو الدردشة مفتوحة."
     ],
     "vi": [
-      "Chọn ngôn ngữ ứng dụng trong phần cài đặt mà không thay đổi ngôn ngữ đích của bản dịch."
+      "Khi đang mở bình luận hoặc cuộc trò chuyện, bạn có thể phát, tạm dừng, tua hoặc nhấn giữ để xem ở tốc độ 2×."
     ],
     "id": [
-      "Pilih bahasa aplikasi di setelan tanpa mengubah bahasa tujuan terjemahan."
+      "Saat komentar atau chat terbuka, Anda dapat memutar, menjeda, menggeser posisi video, atau menekan lama untuk menonton dengan kecepatan 2×."
     ],
     "hi": [
-      "अनुवाद की भाषा बदले बिना सेटिंग में ऐप की भाषा चुनें।"
+      "टिप्पणियाँ या चैट खुली रखकर भी वीडियो चला सकते हैं, रोक सकते हैं, आगे या पीछे जा सकते हैं और दबाकर रखने पर दोगुनी गति से देख सकते हैं।"
     ],
     "th": [
-      "เลือกภาษาของแอปได้ในการตั้งค่าโดยไม่เปลี่ยนภาษาเป้าหมายของการแปล"
+      "ขณะเปิดความคิดเห็นหรือแชต คุณสามารถเล่น หยุดชั่วคราว เลื่อนตำแหน่งวิดีโอ หรือกดค้างเพื่อดูด้วยความเร็ว 2 เท่าได้"
     ]
   }
 }

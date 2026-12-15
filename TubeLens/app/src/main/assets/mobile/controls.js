@@ -142,7 +142,7 @@ const TouchPlayer=(()=>{
     unlock.className='tubelens-unlock';unlock.hidden=true;
     const playerGestures=TubeLensPlayerGestures.bind({
       layer,strike,video,tr,announce:tip,isFullscreen:()=>full,onGestureStart:resetTaps,
-      canGesture:()=>!ad&&!drag&&!panel&&!html.hasAttribute('data-tubelens-mini')&&!html.hasAttribute('data-tl-pip'),
+      canGesture:()=>!ad&&!drag&&panel!=='sheet'&&!html.hasAttribute('data-tubelens-mini')&&!html.hasAttribute('data-tl-pip'),
       onLockChange(on){
         resetTaps();clearTimeout(unlockTimer);unlock.hidden=true;
         TubeLens.send('touchLock',{on});
@@ -151,7 +151,7 @@ const TouchPlayer=(()=>{
     });
     function singleTap(){
       resetTaps();
-      if(panel||ad||drag||html.hasAttribute('data-tubelens-mini'))return;
+      if(panel==='sheet'||ad||drag||html.hasAttribute('data-tubelens-mini'))return;
       const open=!layer.hasAttribute('data-open')||(full&&!html.hasAttribute('data-tubelens-tapped'));
       show(open);
       if(open&&full)html.setAttribute('data-tubelens-tapped','');

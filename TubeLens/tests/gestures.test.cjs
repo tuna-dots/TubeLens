@@ -66,6 +66,47 @@ async function localButton(page,root,key,value){
   const name=await page.evaluate(([k,v])=>TubeLensPlayerText.get(k,v??undefined),[key,value]);
   return page.locator(root).getByRole('button',{name,exact:true});
 }
+for(const panel of ['comments','chat'])test('watch playback controls stay usable with the '+panel+' panel open',async t=>{
+  const {page,actions,emit}=await setup(t);
+  await page.evaluate(panel=>{
+    document.body.firstElementChild.id='above-the-fold';
+    const readerContent=document.createElement(panel==='comments'?'ytd-comments':'ytd-live-chat-frame');
+    readerContent.id=panel;
+    document.body.append(readerContent);
+    ui.layout();
+    vid.play=async()=>{vid.paused=false;ui.render();};
+    vid.pause=()=>{vid.paused=true;ui.render();};
+  },panel);
+  const controls=page.locator('#tubelens-controls');
+  const reader=page.locator('#tubelens-reader');
+  await (await localButton(page,'#tubelens-row',panel==='comments'?'openComments':'openChat')).tap();
+  await reader.waitFor();
+  assert.deepEqual(await actions(),[{kind:'panel',open:true}]);
+
+  await page.evaluate(()=>ui.show(false));
+  assert.equal(await controls.getAttribute('data-open'),null);
+  const strike=await controls.locator('.tubelens-strike').boundingBox();
+  const x=strike.x+strike.width/2,y=strike.y+strike.height/2;
+  await page.touchscreen.tap(x,y);
+  const play=await localButton(page,'#tubelens-controls','play');
+  await play.tap();
+  assert.equal(await page.evaluate(()=>vid.paused),false);
+
+  await emit('touchStart',[x,y*.6]);
+  await page.waitForFunction(()=>vid.playbackRate===2);
+  await emit('touchEnd');
+  assert.equal(await page.evaluate(()=>vid.playbackRate),1);
+
+  const pause=await localButton(page,'#tubelens-controls','pause');
+  await pause.tap();
+  assert.equal(await page.evaluate(()=>vid.paused),true);
+  const range=await controls.locator('input[type=range]').boundingBox();
+  await page.touchscreen.tap(range.x+range.width*.75,range.y+range.height/2);
+  assert.ok(await page.evaluate(()=>Math.abs(vid.currentTime/vid.duration-.75)<.03));
+  assert.equal(await reader.isVisible(),true);
+  assert.equal(await page.evaluate(()=>ui.panel),panel);
+  assert.deepEqual((await actions()).filter(m=>m.kind==='panel'),[]);
+});
 test('player tools preserve taps and sliders, expose unlock, and dispatch sleep and PiP actions',async t=>{
   const {page,drag,actions}=await setup(t);
   const sheet=page.locator('#tubelens-sheet');
