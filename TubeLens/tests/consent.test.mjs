@@ -52,7 +52,7 @@ public class ActivityManager {
  public void getMemoryInfo(MemoryInfo info){}
 }`,
 'android/app/Application.java':`package android.app;
-public class Application {
+public class Application extends android.content.Context {
  public static final int TRIM_MEMORY_UI_HIDDEN=20;
  public void onTrimMemory(int level){}
  public void onCreate(){}
@@ -62,6 +62,22 @@ public class Application {
  public String getProcessName(){return "a";}
  public String getString(int id){return Integer.toString(id);}
  public void startActivity(android.content.Intent i){throw new AssertionError("Unexpected browser launch");}
+}`,
+'android/content/Context.java':`package android.content;
+import android.content.res.Resources;
+public class Context {
+ public Resources getResources(){return new Resources();}
+ public Context getBaseContext(){return this;}
+}`,
+'android/content/res/Resources.java':'package android.content.res; public class Resources {}',
+'AppLanguage.java':`package kr.tubelens.player;
+import android.content.Context;
+import android.content.res.Resources;
+final class AppLanguage {
+ static void migrateLegacySelection(Context context,Preferences preferences){}
+ static final class LegacyResources {
+  Resources get(Context base,Preferences preferences,Resources original){return original;}
+ }
 }`,
 'android/content/Intent.java':`package android.content;
 public class Intent {

@@ -128,7 +128,7 @@
   }
   TubeLens.ready(()=>{settingsButton();setInterval(settingsButton,1100);});
   document.addEventListener('yt-navigate-finish',settingsButton);
-  TubeLens.on(m=>{if(m.op==='config'||m.op==='resize')settingsButton()});
+  TubeLens.on(m=>{if(m.op==='config'||m.op==='uiLanguage'||m.op==='resize')settingsButton()});
   let active='',lastAction=0;
   function applyShorts(){
     if(document.hidden)return;

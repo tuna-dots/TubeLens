@@ -23,7 +23,7 @@ test('every display language includes settings, consent text and its formatting 
     for(const [key,value] of en){
       assert.deepEqual(placeholders(localized.get(key)),placeholders(value),code+' '+key);
     }
-    for(const key of ['lens_display_order','lens_translation_first','lens_original_first',
+    for(const key of ['lens_app_language','lens_system_language','lens_display_order','lens_translation_first','lens_original_first',
       'lens_prompt_tab','lens_prompt_field','lens_prompt_help','lens_prompt_example',
       'lens_prompt_privacy','lens_prompt_save','lens_prompt_reset','lens_prompt_saved']){
       assert.ok(localized.get(key),code+' '+key);
@@ -109,4 +109,16 @@ public class Check {
       assert.equal(r.status,0,r.error?.message||r.stderr);
     }
   }finally{rmSync(scratch,{recursive:true,force:true});}
+});
+
+test('the app language picker and Android system locales match every supported language',()=>{
+  const appLocaleXml=readFileSync(new URL('xml/app_locales.xml',res),'utf8');
+  const strings=readFileSync(new URL('values/lens_strings.xml',res),'utf8');
+  const items=name=>[...strings.split('name="'+name+'"')[1].split('</string-array>')[0].matchAll(/<item>([^<]+)<\/item>/g)].map(m=>m[1]);
+  assert.deepEqual([...appLocaleXml.matchAll(/<locale android:name="([^"]+)"/g)].map(m=>m[1]),codes);
+  assert.deepEqual(items('lens_app_language_tags'),codes);
+  assert.equal(new Set(items('lens_app_language_names')).size,codes.length);
+  const preferences=readFileSync(new URL('Preferences.java',java),'utf8');
+  assert.match(preferences,/return selected\.isEmpty\(\)\?deviceLanguage\(\):selected/);
+  assert.match(preferences,/uiLanguage\(\)\{return AppLanguage\.effective/);
 });

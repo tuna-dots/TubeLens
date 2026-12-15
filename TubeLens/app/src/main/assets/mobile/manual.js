@@ -282,6 +282,14 @@
     if(m.op==='config')for(const [batch,draft] of drafts){
       if(draft.context!==draftContext()||!opts.manual)finishDraft(batch,null,new Error(labels().retry));
     }
+    if(m.op==='uiLanguage'){
+      for(const s of live.values()){
+        state(s,s.mode);
+        const more=s.output?.querySelector('.tl-more');
+        if(more)more.textContent=s.output.hasAttribute('data-open')?labels().less:labels().more;
+      }
+      return;
+    }
     if(m.op==='displayOrder'){
       for(const s of live.values())if(s.output?.isConnected)layoutResult(s.output);
       return;

@@ -125,4 +125,6 @@
     <string name="lens_prompt_save">Salvar instruções</string>
     <string name="lens_prompt_reset">Redefinir instruções</string>
     <string name="lens_prompt_saved">Instruções de tradução salvas.</string>
+    <string name="lens_app_language">Idioma do app</string>
+    <string name="lens_system_language">Padrão do sistema</string>
 </resources>

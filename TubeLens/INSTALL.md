@@ -1,6 +1,6 @@
 # TubeLens 설치와 업데이트
 
-Android 11 이상, ARM64 스마트폰·태블릿용입니다. 앱 이름은 TubeLens, 패키지 이름은 `kr.tubelens.community`입니다. 개인용 패키지와 별도로 설치됩니다. 계정과 환경설정은 옮겨지지 않습니다.
+TubeLens 0.1.44(빌드 55)는 Android 11 이상, ARM64 스마트폰·태블릿용입니다. 앱 이름은 TubeLens, 패키지 이름은 `kr.tubelens.community`입니다. 개인용 패키지와 별도로 설치됩니다. 계정과 환경설정은 옮겨지지 않습니다.
 
 ## 설치하기 전에
 
@@ -23,8 +23,8 @@ TubeLens 서명 인증서 SHA-256
 Windows PowerShell에서 파일 해시와 서명을 확인하는 예입니다. 두 번째 명령에는 Android SDK Build Tools의 apksigner가 필요합니다.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\TubeLens-0.1.43-arm64-v8a.apk
-apksigner verify --print-certs .\TubeLens-0.1.43-arm64-v8a.apk
+Get-FileHash -Algorithm SHA256 -LiteralPath .\TubeLens-0.1.44-arm64-v8a.apk
+apksigner verify --print-certs .\TubeLens-0.1.44-arm64-v8a.apk
 ```
 
 ## 설치와 사용
@@ -34,9 +34,13 @@ apksigner verify --print-certs .\TubeLens-0.1.43-arm64-v8a.apk
 3. 이후에는 같은 패키지·서명의 더 높은 버전을 기존 앱 위에 설치합니다. 서명이 다르면 업데이트를 중단하고 배포처를 확인하세요. 앱을 삭제하면 로컬 계정과 설정도 지워집니다.
 4. YouTube 링크를 이 앱으로 열려면 Android 앱 정보에서 지원 링크를 선택합니다. 기존 기본 앱은 자동으로 변경하지 않습니다.
 
+## 앱 표시 언어
+
+**설정 → 재생 → 앱 표시 언어**에서 17개 언어 중 하나를 고를 수 있습니다. 기본값은 **시스템 언어 따르기**입니다. 기기의 언어 목록에서 지원하는 언어를 사용하고, 지원하는 언어가 없으면 영어로 표시합니다. Android 13 이상에서는 Android의 앱별 언어 설정에서도 바꿀 수 있습니다.
+
 ## 번역 언어와 개인 API 키
 
-처음에는 기기 언어를 따라가고 지원하지 않는 언어는 영어로 표시합니다. 설정에서 번역 대상 언어 17개 중 하나를 선택할 수 있습니다. **API 제공업체 선택**에서 OpenAI API, Anthropic Claude, Google Gemini Developer API, xAI Grok, OpenRouter, DeepSeek, Qwen (International), Kimi, GLM, MiniMax, Groq 중 하나를 고르거나 신뢰하는 OpenAI 호환 서비스의 HTTPS 기본 주소를 입력합니다. 모델 목록을 제공하지 않는 서비스에서는 모델 ID를 직접 입력하세요. 제공업체의 전송 및 과금 안내에 동의하고 본인 키를 입력한 뒤 번역 모델을 선택하세요. API 사용량과 요금은 제공업체의 API 계정에 반영됩니다. OpenRouter는 선택한 모델을 운영하는 제공업체에 번역할 텍스트를 전달합니다.
+번역 대상 언어는 앱 표시 언어와 별도로 설정합니다. 기기 언어를 사용하거나 지원하는 17개 언어 중 하나를 선택할 수 있습니다. **API 제공업체 선택**에서 OpenAI API, Anthropic Claude, Google Gemini Developer API, xAI Grok, OpenRouter, DeepSeek, Qwen (International), Kimi, GLM, MiniMax, Groq 중 하나를 고르거나 신뢰하는 OpenAI 호환 서비스의 HTTPS 기본 주소를 입력합니다. 모델 목록을 제공하지 않는 서비스에서는 모델 ID를 직접 입력하세요. 제공업체의 전송 및 과금 안내에 동의하고 본인 키를 입력한 뒤 번역 모델을 선택하세요. API 사용량과 요금은 제공업체의 API 계정에 반영됩니다. OpenRouter는 선택한 모델을 운영하는 제공업체에 번역할 텍스트를 전달합니다.
 
 키는 제공업체와 API 기본 주소의 조합별로 Android Keystore가 보호하는 앱 전용 암호화 파일에 보관합니다. 선택한 연결에 보내는 모델 조회와 번역 요청을 인증할 때 사용합니다. 키를 교체하거나 연결을 전환하면 모델 선택과 기존 전송 동의를 초기화하고 자동 번역을 끕니다. 전환 전 연결의 키는 기기에 남습니다. **저장된 API 키 삭제**에서 비활성 연결의 키를 다시 연결하거나 서버에 요청하지 않고 지울 수 있습니다. 활성 연결의 키는 **API 키 삭제** 또는 **개인정보 안내 → 동의 철회**에서 지웁니다. 키 자체를 폐기하려면 발급한 제공업체에서 삭제하세요. [개인정보 처리 안내](PRIVACY.md)
 

@@ -508,3 +508,19 @@ for(const shorts of [false,true])test('rejects old same-language timed text and 
   await p.evaluate(()=>{const m=messages[1];reply({op:'result',batch:m.batch,epoch:m.epoch,items:['새 자막']});});
   assert.equal(await p.locator('#tubelens-subtitle').textContent(),'새 자막');
 });
+
+test('changing the app language preserves translated text and pending work',async t=>{
+  const p=await fixture(t);
+  await btn(p,'title').click();
+  await btn(p,'description').click();
+  await p.evaluate(()=>{
+    done(0,'Translated title');
+    TubeLens.options.uiLanguage='en';
+    reply({op:'uiLanguage',uiLanguage:'en'});
+  });
+  assert.equal(await btn(p,'title').getAttribute('aria-label'),'Hide translation');
+  assert.equal(await p.locator('#title .tl-translation').textContent(),'Translated title');
+  await p.evaluate(()=>done(1,'Translated description'));
+  assert.equal(await p.locator('#description .tl-translation').textContent(),'Translated description');
+  assert.equal((await msgs(p)).length,2);
+});

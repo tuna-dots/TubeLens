@@ -3,6 +3,7 @@ package kr.tubelens.player;
 import android.app.*;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.content.res.Resources;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
@@ -20,13 +21,14 @@ public final class PlayerService extends Service {
     private static final String AHEAD="kr.tubelens.community.AHEAD_10";
     private static WeakReference<MainActivity> owner=new WeakReference<>(null);
     private static PlayerService current;
+    private final AppLanguage.LegacyResources languageResources=new AppLanguage.LegacyResources();
     private final Handler loop=new Handler(Looper.getMainLooper());
     private MediaSession session;
     private AudioManager audio;
     private AudioFocusRequest focus;
     private PowerManager.WakeLock lock;
     private boolean focused,playing,waitingForMedia;
-    private String title="",artist="";
+    private String title="",artist="",language="";
     private long duration;
     private android.graphics.Bitmap cover;
     private boolean hasMeta;
@@ -90,6 +92,11 @@ public final class PlayerService extends Service {
     private static void jump(int seconds){
         MainActivity m=owner.get();
         if(m!=null && m.duration>0 && !m.ad)m.jump(seconds);
+    }
+    @Override public Resources getResources(){
+        Resources original=super.getResources();
+        LensApplication app=(LensApplication)getApplication();
+        return languageResources==null||app==null?original:languageResources.get(getBaseContext(),app.prefs,original);
     }
     @Override public void onCreate(){
         super.onCreate();
@@ -171,9 +178,12 @@ public final class PlayerService extends Service {
     }
     private void publish(MainActivity app){
         if(session==null)return;
+        String nextLanguage=getResources().getConfiguration().getLocales().toLanguageTags();
+        boolean languageChanged=!nextLanguage.equals(language);
+        language=nextLanguage;
         boolean next=app.playing;
         boolean changed=next!=playing;
-        boolean meta=!hasMeta || cover!=app.cover || duration!=app.duration || !title.equals(app.title) || !artist.equals(app.artist);
+        boolean meta=languageChanged || !hasMeta || cover!=app.cover || duration!=app.duration || !title.equals(app.title) || !artist.equals(app.artist);
         playing=next;
         boolean playable=playing||app.mediaReady;
         if(playable){

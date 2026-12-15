@@ -125,4 +125,6 @@
     <string name="lens_prompt_save">Enregistrer les consignes</string>
     <string name="lens_prompt_reset">Réinitialiser les consignes</string>
     <string name="lens_prompt_saved">Consignes de traduction enregistrées.</string>
+    <string name="lens_app_language">Langue de l’application</string>
+    <string name="lens_system_language">Langue du système</string>
 </resources>

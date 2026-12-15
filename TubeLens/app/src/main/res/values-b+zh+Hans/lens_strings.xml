@@ -125,4 +125,6 @@
     <string name="lens_prompt_save">保存提示词</string>
     <string name="lens_prompt_reset">重置提示词</string>
     <string name="lens_prompt_saved">翻译提示词已保存。</string>
+    <string name="lens_app_language">应用语言</string>
+    <string name="lens_system_language">跟随系统</string>
 </resources>

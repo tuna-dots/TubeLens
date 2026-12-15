@@ -125,4 +125,6 @@
     <string name="lens_prompt_save">Сохранить инструкции</string>
     <string name="lens_prompt_reset">Сбросить инструкции</string>
     <string name="lens_prompt_saved">Инструкции для перевода сохранены.</string>
+    <string name="lens_app_language">Язык приложения</string>
+    <string name="lens_system_language">Язык системы</string>
 </resources>

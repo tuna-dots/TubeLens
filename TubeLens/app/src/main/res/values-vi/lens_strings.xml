@@ -125,4 +125,6 @@
     <string name="lens_prompt_save">Lưu chỉ dẫn</string>
     <string name="lens_prompt_reset">Đặt lại chỉ dẫn</string>
     <string name="lens_prompt_saved">Đã lưu chỉ dẫn dịch.</string>
+    <string name="lens_app_language">Ngôn ngữ ứng dụng</string>
+    <string name="lens_system_language">Mặc định của hệ thống</string>
 </resources>

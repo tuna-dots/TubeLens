@@ -46,6 +46,7 @@ final class BrowserPane extends FrameLayout {
     private final Runnable expireComments=()->commentPending(false);
     private int lastRevision=-1;
     private boolean lastOriginalFirst;
+    private String lastLanguage="";
     private String lastQuality="";
     private volatile int document;
     boolean canBack;
@@ -349,14 +350,22 @@ final class BrowserPane extends FrameLayout {
         syncQuality();
         int revision=host.app.revision.get();
         boolean originalFirst=host.app.prefs.flag(Preferences.ORIGINAL_FIRST,false);
+        String language=host.uiLanguage();
         if(lastRevision!=revision){
             try{
-                port.postMessage(host.app.config());lastRevision=revision;lastOriginalFirst=originalFirst;
+                port.postMessage(host.app.config());lastRevision=revision;lastOriginalFirst=originalFirst;lastLanguage=language;
             }catch(Exception ignored){}
         }else if(lastOriginalFirst!=originalFirst){
             try{
                 port.postMessage(new JSONObject().put("op","displayOrder").put("originalFirst",originalFirst));
                 lastOriginalFirst=originalFirst;
+            }catch(Exception ignored){}
+        }
+        // Display changes must not cancel or re-send text for translation.
+        if(lastRevision==revision&&!lastLanguage.equals(language)){
+            try{
+                port.postMessage(new JSONObject().put("op","uiLanguage").put("uiLanguage",language));
+                lastLanguage=language;
             }catch(Exception ignored){}
         }
     }
@@ -569,6 +578,7 @@ final class BrowserPane extends FrameLayout {
     }
     void load(String url){
         if(disposed||url==null)return;
+        url=Routes.displayUrl(url,host.uiLanguage());
         commentPending(false);
         if(watch)media=null;
         resumeOnce=null;

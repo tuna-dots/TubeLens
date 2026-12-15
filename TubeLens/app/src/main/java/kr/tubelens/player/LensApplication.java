@@ -1,6 +1,7 @@
 package kr.tubelens.player;
 
 import android.app.Application;
+import android.content.res.Resources;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -17,6 +18,7 @@ import java.util.function.BooleanSupplier;
 
 /** The web content is never given an account identifier, a model token or an auth endpoint. */
 public class LensApplication extends Application {
+    private final AppLanguage.LegacyResources languageResources=new AppLanguage.LegacyResources();
     final Handler main=new Handler(Looper.getMainLooper());
     final ExecutorService io=Executors.newFixedThreadPool(4);
     final AtomicInteger revision=new AtomicInteger(1);
@@ -38,10 +40,16 @@ public class LensApplication extends Application {
     private volatile long loadedAt;
     private volatile boolean switchingConnection;
 
+    @Override public Resources getResources(){
+        Resources original=super.getResources();
+        return languageResources==null?original:languageResources.get(getBaseContext(),prefs,original);
+    }
+
     @Override public void onCreate(){
         super.onCreate();
         if(!getPackageName().equals(getProcessName()))return;
         prefs=new Preferences(this);
+        AppLanguage.migrateLegacySelection(this,prefs);
         credentials=new Credentials(this);
         auth=new AuthManager(this);
         api=makeGateway();

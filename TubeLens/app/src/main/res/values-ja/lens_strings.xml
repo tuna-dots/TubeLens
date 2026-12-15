@@ -125,4 +125,6 @@
     <string name="lens_prompt_save">プロンプトを保存</string>
     <string name="lens_prompt_reset">プロンプトをリセット</string>
     <string name="lens_prompt_saved">翻訳プロンプトを保存しました。</string>
+    <string name="lens_app_language">アプリの言語</string>
+    <string name="lens_system_language">システムの既定</string>
 </resources>

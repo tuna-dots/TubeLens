@@ -668,6 +668,7 @@ const TubeLensTranslate=(()=>{
       scheduleRows(0);
       return;
     }
+    if(m.op==='uiLanguage'){status();return;}
     if(m.op==='config'){
       forget();cache.clear();original();restoreAll();status();
       if(!opts.captions||timeline?.auto&&opts.allowAutoCaptions!==true)timeline=null;

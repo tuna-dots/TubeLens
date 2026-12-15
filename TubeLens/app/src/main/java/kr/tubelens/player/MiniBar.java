@@ -43,7 +43,7 @@ final class MiniBar extends FrameLayout {
         words.addView(title);words.addView(channel);
         row.addView(words,new LinearLayout.LayoutParams(0,-2,1));
         toggle=button();toggle.setOnClickListener(v->host.toggle());
-        close=button();close.setContentDescription(host.getString(R.string.system_closeplayer));
+        close=button();
         close.setImageResource(R.drawable.mini_close);
         close.setOnClickListener(v->host.closeVideo());
         addView(row);
@@ -65,6 +65,7 @@ final class MiniBar extends FrameLayout {
         return b;
     }
     void scheme(boolean dark){
+        close.setContentDescription(host.getString(R.string.system_closeplayer));
         surface.setColor(dark?0xff1c1c1f:0xfffafafa);
         int fg=dark?Color.WHITE:0xff121215;
         title.setTextColor(fg);channel.setTextColor(dark?0xffbdbdc4:0xff56565d);
@@ -105,9 +106,9 @@ final class MiniBar extends FrameLayout {
     }
     void update(String name,String artist,boolean playing,long pos,long dur){
         String heading=name.isEmpty()?host.getString(R.string.system_video):name;
-        if(!heading.contentEquals(title.getText())){
-            title.setText(heading);setContentDescription(host.getString(R.string.dist_version,heading,host.getString(R.string.system_openplayer)));
-        }
+        if(!heading.contentEquals(title.getText()))title.setText(heading);
+        String description=host.getString(R.string.dist_version,heading,host.getString(R.string.system_openplayer));
+        if(!description.equals(getContentDescription()))setContentDescription(description);
         String byline=artist.isEmpty()?host.getString(R.string.system_openplayer):artist;
         if(!byline.contentEquals(channel.getText()))channel.setText(byline);
         String label=playing?host.getString(R.string.system_pause):host.getString(R.string.system_play);

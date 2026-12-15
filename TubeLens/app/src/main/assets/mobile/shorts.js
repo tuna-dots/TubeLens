@@ -484,7 +484,7 @@
   for(const evt of ['resize','pageshow','popstate'])window.addEventListener(evt,schedule);
   window.visualViewport?.addEventListener('resize',schedule);
   TubeLens.on(m=>{
-    if(m.op==='config'){refreshReplies();if(autoButton)paintAutoButton();}
+    if(m.op==='config'||m.op==='uiLanguage'){refreshReplies();if(autoButton)paintAutoButton();}
     if(m.op==='dismissShorts'&&isShort()&&panel){
       closed=true;
       stopCarry();

@@ -24,6 +24,13 @@ public class LoginTest implements LoginWatch.Ui {
   public void clear(){delay=0;}
   public void schedule(int ms){assert delay==0;delay=ms;schedules++;}
   public static void main(String[] args){
+    String video=Routes.watch(Routes.parse("https://youtu.be/abcdefghijk?t=36&list=ab&index=4"));
+    assert Routes.displayUrl(video,"en").equals("https://www.youtube.com/watch?v=abcdefghijk&hl=en&gl=KR&t=36s&list=ab&index=4");
+    assert Routes.displayUrl(Routes.HOME,"zh-Hant").contains("hl=zh-TW");
+    assert Routes.displayUrl(Routes.HOME,"zh-Hans").contains("hl=zh-CN");
+    assert Routes.displayUrl(Routes.LOGIN,"en").equals(Routes.LOGIN);
+    assert Routes.displayUrl(video+"&sig=123","en").equals(video+"&sig=123");
+    assert Routes.displayUrl(video,"en&bad").equals(video);
     for(String path:new String[]{"signin","signin_redirect","login","logout","accounts","accounts/SetSID","consent/save"}){
       for(String host:new String[]{"m.youtube.com","www.youtube.com","youtube.com"}){
         var u=Routes.parse("https://"+host+"/"+path+"?next=/watch");

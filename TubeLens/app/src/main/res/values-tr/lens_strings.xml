@@ -125,4 +125,6 @@
     <string name="lens_prompt_save">Talimatı kaydet</string>
     <string name="lens_prompt_reset">Talimatı sıfırla</string>
     <string name="lens_prompt_saved">Çeviri talimatı kaydedildi.</string>
+    <string name="lens_app_language">Uygulama dili</string>
+    <string name="lens_system_language">Sistem varsayılanı</string>
 </resources>

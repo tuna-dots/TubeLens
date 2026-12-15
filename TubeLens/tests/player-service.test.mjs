@@ -87,6 +87,18 @@ const stubs = {
         public void release() { expires = 0; }
       }
     }`,
+  'android.os.LocaleList': 'public class LocaleList { public String toLanguageTags() { return "en"; } }',
+  'android.content.Context': `
+    import android.content.res.Resources;
+    public class Context {
+      public Resources getResources() { return new Resources(); }
+      public Context getBaseContext() { return this; }
+    }`,
+  'android.content.res.Configuration': `
+    import android.os.LocaleList;
+    public class Configuration { public LocaleList getLocales() { return new LocaleList(); } }`,
+  'android.content.res.Resources': `
+    public class Resources { public Configuration getConfiguration() { return new Configuration(); } }`,
   'android.content.Intent': `
     public class Intent {
       public static final int FLAG_ACTIVITY_SINGLE_TOP = 1;
@@ -238,11 +250,15 @@ const stubs = {
       public static PendingIntent getActivity(Object context, int id, Intent intent, int flags) { return new PendingIntent(); }
       public static PendingIntent getService(Object context, int id, Intent intent, int flags) { return new PendingIntent(); }
     }`,
+  'android.app.Application': 'public class Application extends android.content.Context {}',
   'android.app.Service': `
+    import android.content.Context;
     import android.content.Intent;
     import android.media.AudioManager;
     import android.os.*;
-    public abstract class Service {
+    public abstract class Service extends Context {
+      public Application getApplication() { return application; }
+      private final Application application = new kr.tubelens.player.LensApplication();
       public static final int STOP_FOREGROUND_REMOVE = 1, STOP_FOREGROUND_DETACH = 2, START_NOT_STICKY = 2;
       public static Service running;
       public final AudioManager audio = new AudioManager();
@@ -277,6 +293,19 @@ const stubs = {
     static class string { static final int app_name=1,system_video=2,system_play=3,system_pause=4,system_closeplayer=5,system_rewind=6,system_forward=7; }
     static class drawable { static final int ic_stat = 1, back10 = 2, ahead10 = 3; }
   }`,
+  'kr.tubelens.player.LensApplication': `
+    public class LensApplication extends android.app.Application {
+      final Preferences prefs = new Preferences();
+    }`,
+  'kr.tubelens.player.Preferences': 'class Preferences {}',
+  'kr.tubelens.player.AppLanguage': `
+    import android.content.Context;
+    import android.content.res.Resources;
+    final class AppLanguage {
+      static final class LegacyResources {
+        Resources get(Context base, Preferences preferences, Resources original) { return original; }
+      }
+    }`,
   'kr.tubelens.player.MainActivity': `
     import android.app.Service;
     import android.content.Intent;

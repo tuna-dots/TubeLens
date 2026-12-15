@@ -52,6 +52,7 @@ const TubeLens=(()=>{
     if(msg.op==='config')for(const k of ['on','manual','dual','originalFirst','ads','epoch','captions','comments','commentAhead','chat','target','uiLanguage','captionPriority','allowAutoCaptions','localModel']){
       if(k in msg)options[k]=msg[k];
     }
+    if(msg.op==='uiLanguage')options.uiLanguage=msg.uiLanguage;
     if(msg.op==='displayOrder')options.originalFirst=msg.originalFirst===true;
     if(msg.op==='silence'){
       for(const v of document.querySelectorAll('video,audio'))v.pause();

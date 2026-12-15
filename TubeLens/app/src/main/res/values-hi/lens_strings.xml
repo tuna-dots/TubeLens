@@ -125,4 +125,6 @@
     <string name="lens_prompt_save">निर्देश सहेजें</string>
     <string name="lens_prompt_reset">निर्देश रीसेट करें</string>
     <string name="lens_prompt_saved">अनुवाद निर्देश सहेजे गए।</string>
+    <string name="lens_app_language">ऐप की भाषा</string>
+    <string name="lens_system_language">सिस्टम की डिफ़ॉल्ट भाषा</string>
 </resources>

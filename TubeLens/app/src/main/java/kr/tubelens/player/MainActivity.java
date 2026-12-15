@@ -4,6 +4,7 @@ import android.app.*;
 import android.content.*;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.graphics.Color;
 import android.graphics.Bitmap;
 import android.os.*;
@@ -38,6 +39,9 @@ public final class MainActivity extends Activity {
     LensApplication app;
     PlaybackQuality quality;
     private AppSettings settings;
+    private final AppLanguage.LegacyResources languageResources=new AppLanguage.LegacyResources();
+    private String uiLanguage;
+    String uiLanguage(){return uiLanguage;}
     private String announced="";
     private boolean openPreferences;
     private final Runnable observe=this::sync;
@@ -79,9 +83,14 @@ public final class MainActivity extends Activity {
         return new android.util.Rational((int)Math.round(ratio*1000),1000);
     }
     private boolean immersive(){return fullscreen||feedFull||tools!=null&&tools.pip;}
+    @Override public Resources getResources(){
+        Resources original=super.getResources();
+        return languageResources==null||app==null?original:languageResources.get(getBaseContext(),app.prefs,original);
+    }
     @Override public void onCreate(Bundle state){
-        super.onCreate(state);
         app=(LensApplication)getApplication();
+        super.onCreate(state);
+        uiLanguage=app.prefs.uiLanguage();
         tools=new PlayerTools(this);
         app.observer=observe;
         quality=new PlaybackQuality(this,this::qualityChanged);
@@ -90,6 +99,7 @@ public final class MainActivity extends Activity {
         params.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
         getWindow().setAttributes(params);
         root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
+        root.setLayoutDirection(getResources().getConfiguration().getLayoutDirection());
         root.setOnApplyWindowInsetsListener((v,wi)->{
             android.graphics.Insets x=wi.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
             if(immersive())v.setPadding(0,0,0,wi.getInsets(WindowInsets.Type.ime()).bottom);
@@ -117,7 +127,8 @@ public final class MainActivity extends Activity {
         if(engine==null)engine=GeckoRuntime.create(this,new GeckoRuntimeSettings.Builder()
             .remoteDebuggingEnabled(false).debugLogging(false).consoleOutput(false)
             // The content script scales typography, while the CSS viewport stays in device dp.
-            .automaticFontSizeAdjustment(false).locales(new String[]{"ko-KR","ko","en-US"}).build());
+            .automaticFontSizeAdjustment(false).locales(new String[]{uiLanguage}).build());
+        else engine.getSettings().setLocales(new String[]{uiLanguage});
         engine.getWebExtensionController().ensureBuiltIn("resource://android/assets/mobile/","mobile@tubelens.local").accept(ext->{
             if(closing)return;
             extension=ext;
@@ -530,6 +541,26 @@ public final class MainActivity extends Activity {
         });
         settings.show();
     }
+    void setAppLanguage(String tag){
+        if(tag.equals(AppLanguage.selection(this,app.prefs)))return;
+        AppLanguage.select(this,app.prefs,tag);
+        if(Build.VERSION.SDK_INT<33){
+            refreshAppLanguage();
+            if(settings!=null)settings.scheme();
+            stack.post(this::refreshDock);
+        }
+    }
+    private void refreshAppLanguage(){
+        String next=app.prefs.uiLanguage();
+        root.setLayoutDirection(getResources().getConfiguration().getLayoutDirection());
+        if(next.equals(uiLanguage))return;
+        uiLanguage=next;
+        if(engine!=null)engine.getSettings().setLocales(new String[]{next});
+        mini.scheme(dark());
+        refreshBar();
+        if(mediaReady)PlayerService.publishFrom(this);
+        app.changed();
+    }
     private void orientation(){
         int desired=sourceHeight>sourceWidth?ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT:ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
         if(!isInMultiWindowMode() && getRequestedOrientation()!=desired)setRequestedOrientation(desired);
@@ -630,6 +661,7 @@ public final class MainActivity extends Activity {
     }
     @Override public void onConfigurationChanged(Configuration cfg){
         super.onConfigurationChanged(cfg);stack.abort();motion.abortScreen();bars();mini.scheme(dark());
+        refreshAppLanguage();
         if(motion.departing())closeVideo();
         stack.post(this::refreshDock);
         if(settings!=null)settings.scheme();

@@ -125,4 +125,6 @@
     <string name="lens_prompt_save">บันทึกคำสั่ง</string>
     <string name="lens_prompt_reset">รีเซ็ตคำสั่ง</string>
     <string name="lens_prompt_saved">บันทึกคำสั่งการแปลแล้ว</string>
+    <string name="lens_app_language">ภาษาของแอป</string>
+    <string name="lens_system_language">ภาษาเริ่มต้นของระบบ</string>
 </resources>

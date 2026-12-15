@@ -2,6 +2,8 @@
 
 Translate YouTube captions (including optional auto-generated captions), comments and live chat. Translate titles and descriptions on demand. [Get TubeLens](https://tuna-dots.github.io/TubeLens/) · [All releases](https://github.com/tuna-dots/TubeLens/releases)
 
+On Android, choose from 17 app languages or follow your system language in **Settings → Playback → App language**. The translation target has its own setting.
+
 ## Pick a translation service
 
 On Android ARM64, open **Settings → Translation connection → Switch to on-device translation**, allow local translation and install Qwen3 0.6B (343 MB) or 1.7B (977 MB). No account or API key is required for local translation. Models run on the CPU. Speed and accuracy vary, and each item is limited to 360 UTF-16 code units. YouTube still needs an internet connection.
@@ -29,6 +31,8 @@ For Windows, Linux and macOS helper packages, use Python 3.12+ on Windows with t
 ## 한국어
 
 튜브렌즈는 자막과 댓글, 실시간 채팅을 번역합니다. 원문 자막 우선순위는 출력 언어와 따로 설정할 수 있습니다. 자동 생성 자막은 허용한 경우에만 사용하며, 출력 언어와 같은 자막은 번역하지 않습니다. 제목과 설명은 버튼을 눌러 번역합니다.
+
+Android에서는 **설정 → 재생 → 앱 표시 언어**에서 17개 언어 중 하나를 고르거나 시스템 언어를 따를 수 있습니다. 번역 대상 언어는 별도로 설정합니다.
 
 PC에서는 **Ollama**를 선택하면 컴퓨터 사양에 맞는 모델을 추천받고 설치할 수 있습니다. 번역은 PC에서 처리하며, 새 모델 다운로드에는 인터넷 연결이 필요합니다. [PC 설정 안내](TubeLens-PC/README.md#한국어)
 

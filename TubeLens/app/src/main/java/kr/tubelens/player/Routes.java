@@ -120,6 +120,15 @@ final class Routes {
             +(t>0?"&t="+t+"s":"")+(list.matches("[a-zA-Z0-9_-]{2,100}")?
              "&list="+list+(idx.matches("[0-9]{1,5}")?"&index="+idx:""):"");
     }
+    // Only the canonical home and watch URLs created here carry this marker.
+    // Leave arbitrary queries, signed links and login continuations unchanged.
+    static String displayUrl(String url,String language){
+        if(!HOME.equals(url)&&!url.startsWith("https://www.youtube.com/watch?v="))return url;
+        if(!HOME.equals(url)&&!url.equals(watch(parse(url))))return url;
+        if(language==null||!language.matches("[a-z]{2}|zh-Hans|zh-Hant"))return url;
+        String hl=switch(language){case "zh-Hans"->"zh-CN";case "zh-Hant"->"zh-TW";default->language;};
+        return url.replace("hl=ko&gl=KR","hl="+hl+"&gl=KR");
+    }
     static String mobile(URI uri) {
         if(!youtube(uri)||loginDocument(uri))return null;
         String path=uri.getRawPath();

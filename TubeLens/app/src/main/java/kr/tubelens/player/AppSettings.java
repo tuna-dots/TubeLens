@@ -18,6 +18,7 @@ import android.widget.*;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
@@ -32,7 +33,8 @@ final class AppSettings extends Dialog {
     private TextView account,description,status,stats,testResult;
     private TextView wifiValue,mobileValue;
     private Button connect,resumeConsent,other,cancel,retry,usage,models,chooseModel,toggle,target,displayOrder,style,rpm,effort;
-    private Button manualModel,testModel;
+    private Button manualModel,testModel,appLanguage;
+    private String[] appLanguageTags,appLanguageNames;
     private EditText translationPrompt;
     private enum Tab {
         PLAYBACK(R.string.lens_tab_playback), CONNECTION(R.string.dist_connection),
@@ -278,6 +280,7 @@ final class AppSettings extends Dialog {
 
     void scheme(){
         rememberScroll();
+        setTitle(text(R.string.lens_settings));
         String promptDraft=translationPrompt==null?prefs.translationPrompt():translationPrompt.getText().toString();
         pages.clear();
         tabs.clear();
@@ -316,6 +319,14 @@ final class AppSettings extends Dialog {
         LinearLayout[] translationTabs=settingColumns(tabPage(content,Tab.TRANSLATION,gutter),split);
         LinearLayout promptPage=tabPage(content,Tab.TRANSLATION_PROMPT,singleGutter);
         LinearLayout aboutPage=tabPage(content,Tab.ABOUT,singleGutter);
+        LinearLayout appearance=section(playbackTabs[0],text(R.string.lens_app_language));
+        appLanguageTags=host.getResources().getStringArray(R.array.lens_app_language_tags);
+        String[] nativeNames=host.getResources().getStringArray(R.array.lens_app_language_names);
+        appLanguageNames=new String[nativeNames.length+1];
+        appLanguageNames[0]=text(R.string.lens_system_language);
+        System.arraycopy(nativeNames,0,appLanguageNames,1,nativeNames.length);
+        appLanguage=button(appearance,"",false,this::selectAppLanguage);
+        updateAppLanguage();
         LinearLayout playback=section(playbackTabs[0],text(R.string.lens_quality));
         wifiValue=qualityRow(playback,"Wi-Fi",PlaybackQuality.WIFI,R.drawable.network_wifi);
         mobileValue=qualityRow(playback,text(R.string.lens_mobile_data),PlaybackQuality.MOBILE,R.drawable.network_mobile);
@@ -382,7 +393,7 @@ final class AppSettings extends Dialog {
                 prefs.putText("style",new String[]{"default","literal","community"}[i]);app.invalidate(true);
             }));
         effort=button(limits,"",false,this::selectEffort);
-        rpm=button(limits,"",false,()->choose(text(R.string.lens_request_limit),java.util.stream.IntStream.of(6,12,20,30,60).mapToObj(i->java.text.NumberFormat.getIntegerInstance().format(i)).toArray(String[]::new),
+        rpm=button(limits,"",false,()->choose(text(R.string.lens_request_limit),java.util.stream.IntStream.of(6,12,20,30,60).mapToObj(i->java.text.NumberFormat.getIntegerInstance(cfg.getLocales().get(0)).format(i)).toArray(String[]::new),
             List.of(6,12,20,30,60).indexOf(prefs.number("rpm",12)),i->{
                 prefs.putNumber("rpm",new int[]{6,12,20,30,60}[i]);app.invalidate(false);
             }));
@@ -460,8 +471,22 @@ final class AppSettings extends Dialog {
             d.dismiss();picked.accept(i);update();
         }).setNegativeButton(text(R.string.lens_cancel),null).show();
     }
+    private int appLanguageChoice(){
+        return Arrays.asList(appLanguageTags).indexOf(AppLanguage.selection(host,prefs))+1;
+    }
+    private void updateAppLanguage(){
+        String label=appLanguageNames[appLanguageChoice()];
+        appLanguage.setText(label);
+        appLanguage.setContentDescription(text(R.string.lens_app_language)+" · "+label);
+    }
+    private void selectAppLanguage(){
+        choose(text(R.string.lens_app_language),appLanguageNames,appLanguageChoice(),i->{
+            host.setAppLanguage(i==0?"":appLanguageTags[i-1]);
+            updateAppLanguage();
+        });
+    }
     private String targetHome(){
-        String device=prefs.uiLanguage();
+        String device=Preferences.deviceLanguage();
         return text(R.string.lens_device_language,LanguageRules.LABELS[LanguageRules.index(device)]);
     }
     private void selectTarget(){

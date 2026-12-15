@@ -125,4 +125,6 @@
     <string name="lens_prompt_save">حفظ التعليمات</string>
     <string name="lens_prompt_reset">إعادة ضبط التعليمات</string>
     <string name="lens_prompt_saved">تم حفظ تعليمات الترجمة.</string>
+    <string name="lens_app_language">لغة التطبيق</string>
+    <string name="lens_system_language">لغة النظام الافتراضية</string>
 </resources>

@@ -125,4 +125,6 @@
     <string name="lens_prompt_save">Anweisungen speichern</string>
     <string name="lens_prompt_reset">Anweisungen zurücksetzen</string>
     <string name="lens_prompt_saved">Übersetzungsanweisungen gespeichert.</string>
+    <string name="lens_app_language">App-Sprache</string>
+    <string name="lens_system_language">Systemstandard</string>
 </resources>

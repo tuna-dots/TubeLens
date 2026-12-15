@@ -10,8 +10,13 @@ public final class Preferences {
     static final String ORIGINAL_FIRST="originalFirst";
     private static final String TRANSLATION_PROMPT="translationPrompt";
     private static final String CAPTION_PRIORITY="captionPriority";
+    private final Context context;
     final SharedPreferences store;
-    public Preferences(Context c){store=c.getSharedPreferences("settings",Context.MODE_PRIVATE);}
+    public Preferences(Context c){
+        Context application=c.getApplicationContext();
+        context=application==null?c:application;
+        store=c.getSharedPreferences("settings",Context.MODE_PRIVATE);
+    }
     public boolean enabled(){return store.getBoolean("enabled",false);}
     public void setEnabled(boolean value){store.edit().putBoolean("enabled",value).apply();}
     public String text(String name,String fallback){return store.getString(name,fallback);}
@@ -41,8 +46,8 @@ public final class Preferences {
     void setCaptionPriority(List<String> languages){
         putText(CAPTION_PRIORITY,String.join(",",languages));
     }
-    public String uiLanguage(){return deviceLanguage();}
-    private static String deviceLanguage(){
+    public String uiLanguage(){return AppLanguage.effective(context,this);}
+    static String deviceLanguage(){
         Locale locale=Resources.getSystem().getConfiguration().getLocales().get(0);
         return LanguageRules.deviceDefault(locale==null?Locale.getDefault():locale);
     }

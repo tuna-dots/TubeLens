@@ -125,4 +125,6 @@
     <string name="lens_prompt_save">Simpan instruksi</string>
     <string name="lens_prompt_reset">Setel ulang instruksi</string>
     <string name="lens_prompt_saved">Instruksi terjemahan disimpan.</string>
+    <string name="lens_app_language">Bahasa aplikasi</string>
+    <string name="lens_system_language">Bawaan sistem</string>
 </resources>
