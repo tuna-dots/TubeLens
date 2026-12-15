@@ -489,23 +489,23 @@ for(const [code,[dual,displayOrder,translationFirst,originalFirst]] of Object.en
 }
 
 const cloudRates={
-  "en": "Cloud requests per minute",
-  "ko": "분당 클라우드 번역 요청 수",
-  "ja": "1分あたりのクラウド翻訳リクエスト数",
-  "zh-Hans": "每分钟云端翻译请求数",
-  "zh-Hant": "每分鐘雲端翻譯要求數",
-  "es": "Solicitudes a la nube por minuto",
-  "pt": "Solicitações à nuvem por minuto",
-  "de": "Cloud-Anfragen pro Minute",
-  "fr": "Requêtes cloud par minute",
-  "ru": "Запросы к облачному сервису в минуту",
-  "it": "Richieste al cloud al minuto",
-  "tr": "Dakikadaki bulut isteği sayısı",
-  "ar": "طلبات الترجمة السحابية في الدقيقة",
-  "vi": "Yêu cầu dịch đám mây mỗi phút",
-  "id": "Permintaan terjemahan cloud per menit",
-  "hi": "प्रति मिनट क्लाउड अनुवाद अनुरोध",
-  "th": "จำนวนคำขอแปลบนคลาวด์ต่อนาที"
+  "en": "Cloud requests per minute (excludes TL voice captions)",
+  "ko": "분당 클라우드 번역 요청 수 (TL 음성 자막 제외)",
+  "ja": "1分あたりのクラウド翻訳リクエスト数 (TL音声字幕を除く)",
+  "zh-Hans": "每分钟云端翻译请求数 (不含 TL 语音字幕)",
+  "zh-Hant": "每分鐘雲端翻譯要求數 (不含 TL 語音字幕)",
+  "es": "Solicitudes a la nube por minuto (sin subtítulos de voz TL)",
+  "pt": "Solicitações à nuvem por minuto (exceto legendas de voz TL)",
+  "de": "Cloud-Anfragen pro Minute (ohne TL-Sprachuntertitel)",
+  "fr": "Requêtes cloud par minute (hors sous-titres vocaux TL)",
+  "ru": "Запросы к облачному сервису в минуту (кроме субтитров TL из речи)",
+  "it": "Richieste al cloud al minuto (esclusi sottotitoli vocali TL)",
+  "tr": "Dakikadaki bulut isteği sayısı (TL ses altyazıları hariç)",
+  "ar": "طلبات الترجمة السحابية في الدقيقة (باستثناء ترجمة الصوت من TL)",
+  "vi": "Yêu cầu dịch đám mây mỗi phút (trừ phụ đề giọng nói TL)",
+  "id": "Permintaan terjemahan cloud per menit (kecuali takarir suara TL)",
+  "hi": "प्रति मिनट क्लाउड अनुवाद अनुरोध (TL आवाज़ के उपशीर्षक छोड़कर)",
+  "th": "จำนวนคำขอแปลบนคลาวด์ต่อนาที (ไม่รวมคำบรรยายจากเสียง TL)"
 };
 for(const [code,rpm] of Object.entries(cloudRates))clientStrings[code].rpm=rpm;
 

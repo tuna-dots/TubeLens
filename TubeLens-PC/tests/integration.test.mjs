@@ -99,7 +99,7 @@ test('a manual speech session is video-scoped, only passes its transcript to cap
   assert.equal(b.readSettings().enabled,true);
   const sender={...pageSender,tab:{...pageSender.tab,id:52,active:true}};
   const base={videoId:'example',token:crypto.randomUUID(),roleRevision:b.readSettings().roleRevision,provider:'chatgpt'};
-  const start={type:'speechStart',...base,consent:true};
+  const start={type:'speechStart',...base,consent:true,background:true};
   const chunk={type:'speechChunk',...base,audio:'A'.repeat(23000)};
   assert.equal((await b.message(chunk,sender)).ok,false);
   assert.equal((await b.message({...start,consent:false},sender)).ok,false);
@@ -119,6 +119,60 @@ test('a manual speech session is video-scoped, only passes its transcript to cap
   assert.equal(b.readSettings().enabled,false);
 });
 
+test('only internal speech captions bypass the shared cloud minute budget',async()=>{
+  const b=browserFixture({windows:true,stored:{sessionProfile:crypto.randomUUID()}});
+  const caption={provider:'chatgpt',model:'gpt-6.3-astra'};
+  const speech={provider:'local',model:'faster-whisper-small'};
+  b.setSettings({rolePlan:{mode:'custom',roles:{caption,speech,comment:caption}},roleRevision:2,rpm:1});
+  b.setHandler((m,reply)=>reply({id:m.id,ok:true,models:[{slug:caption.model}],text:'spoken',translations:['번역']}));
+  const sender={...pageSender,tab:{...pageSender.tab,id:52,active:true}};
+  const route={provider:'chatgpt',binding:0,roleRevision:2};
+  const scope={...route,token:crypto.randomUUID(),videoId:'example'};
+  const start={...scope,type:'speechStart',background:true,consent:true};
+  const chunk={...scope,type:'speechChunk',audio:'A'.repeat(24000)};
+  const spoof={...translation,...route,kind:'captions',speech:true,speechCaption:true,job:{speech:true}};
+  assert.equal((await b.message(start,sender)).ok,true);
+  try{
+    assert.equal((await b.message(chunk,sender)).ok,true);
+    assert.equal((await b.message({...spoof,jobId:crypto.randomUUID()},sender)).ok,true);
+    for(const kind of ['captions','comments']){
+      const blocked=await b.message({...spoof,kind,jobId:crypto.randomUUID()},sender);
+      assert.equal(blocked.error,'rate');
+      assert.equal(blocked.appMinuteLimit,true);
+      assert.ok(blocked.retryAfterMs>0);
+    }
+    assert.equal((await b.message(chunk,sender)).ok,true);
+  }finally{
+    await b.message({...scope,type:'speechStop'},sender);
+  }
+  assert.deepEqual(b.requests.filter(m=>m.type==='translate').map(m=>[m.texts[0],m.speechCaption]),
+    [['spoken',true],['fixture',undefined],['spoken',true]]);
+});
+
+test('speech follows same-origin tab navigation from home and rejects a different video or frame',async()=>{
+  const b=browserFixture({windows:true,stored:{sessionProfile:crypto.randomUUID()}});
+  const caption={provider:'chatgpt',model:'gpt-6.3-astra'};
+  const speech={provider:'local',model:'faster-whisper-small'};
+  b.setSettings({rolePlan:{mode:'custom',roles:{caption,speech}},roleRevision:2});
+  b.setHandler((m,reply)=>reply({id:m.id,ok:true,models:[{slug:caption.model}],text:'hello',translations:['안녕']}));
+  const sender={...pageSender,url:'https://www.youtube.com/',documentId:'doc',
+    tab:{url:youtube,id:15,active:true}};
+  const scope={token:crypto.randomUUID(),videoId:'example',roleRevision:2,provider:'chatgpt'};
+  const start={...scope,type:'speechStart',background:true,consent:true};
+  const chunk={...scope,type:'speechChunk',audio:'A'.repeat(24000)};
+  assert.equal((await b.message(start,{...sender,frameId:3})).ok,false);
+  assert.equal((await b.message(start,{...sender,url:'https://m.youtube.com/'})).ok,false);
+  assert.equal((await b.message(start,sender)).ok,true);
+  try{
+    assert.deepEqual((await b.message(chunk,sender)).translations,['안녕']);
+    const moved={...sender,url:youtube,tab:{...sender.tab,url:'https://www.youtube.com/shorts/different'}};
+    assert.equal((await b.message(chunk,moved)).error,'speech_video_changed');
+    assert.equal((await b.message(start,moved)).error,'speech_video_changed');
+    assert.equal((await b.message({...chunk,videoId:'different'},moved)).ok,false);
+    assert.equal(b.requests.filter(m=>m.type==='speech').length,1);
+  }finally{await b.message({...scope,type:'speechStop'},sender);}
+});
+
 test('Astra audio uses the stored API profile and high effort, never the ChatGPT audio path',async()=>{
   const saved=crypto.randomUUID(),api=crypto.randomUUID();
   const stored={sessionProfile:saved,connections:{api:{provider:'api',consent:true,profile:api}}};
@@ -132,7 +186,7 @@ test('Astra audio uses the stored API profile and high effort, never the ChatGPT
   assert.equal((await panel({type:'roleSave',plan:{mode:'quality',roles}})).ok,true);
   const s={...pageSender,tab:{...pageSender.tab,id:14,active:true}};
   const scope={videoId:'example',token:crypto.randomUUID(),roleRevision:b.readSettings().roleRevision,provider:'chatgpt'};
-  assert.equal((await b.message({...scope,type:'speechStart',consent:true},s)).ok,true);
+  assert.equal((await b.message({...scope,type:'speechStart',consent:true,background:true},s)).ok,true);
   try{
     const out=await b.message({...scope,type:'speechChunk',audio:'A'.repeat(24000),model:'fake'},s);
     assert.deepEqual(out.translations,['ok']);
@@ -145,7 +199,61 @@ test('Astra audio uses the stored API profile and high effort, never the ChatGPT
     assert.equal(text.provider,undefined);
     assert.equal(text.audio,undefined);
     assert.deepEqual(text.texts,['test']);
+    const away={...s,tab:{...s.tab,active:false}};
+    assert.equal((await b.message({...scope,type:'speechStart',consent:true,background:true},away)).ok,false);
+    assert.equal((await b.message({...scope,type:'speechStart',consent:true},s)).ok,false);
+    const segments=[{speaker:'A',start:0,end:.42},{speaker:'B',start:.2,end:.5}];
+    b.setHandler((m,reply)=>reply({id:m.id,ok:true,models:[{slug:'gpt-6.3-astra'}],
+      ...(m.type==='speech'?{text:'one two',segments:segments.map((row,i)=>({...row,text:['one','two'][i]}))}:
+        {translations:['하나','둘']})}));
+    const signals=[];
+    b.tabApi.sendMessage=async(tab,m,opts)=>{signals.push({tab,m,opts});};
+    const chunk={...scope,type:'speechChunk',sequence:2,audio:'A'.repeat(24000)};
+    assert.equal((await b.message(chunk,{...away,tab:{id:13,active:false}})).ok,false);
+    assert.equal((await b.message(chunk,{...away,documentId:'new-document'})).ok,false);
+    const overlap=await b.message(chunk,away);
+    assert.equal(signals[0].tab,s.tab.id);
+    assert.equal(signals[0].m.type,'speechRecognized');
+    assert.equal(signals[0].m.sequence,2);
+    assert.equal(signals[0].m.token,scope.token);
+    assert.deepEqual(overlap.translations,['하나','둘']);
+    assert.deepEqual(overlap.segments,segments);
+    const translations=b.requests.filter(m=>m.type==='translate');
+    assert.equal(translations.length,2);
+    assert.deepEqual(translations[1].texts,['one','two']);
+    assert.equal((await b.message({...scope,type:'speechStop'},away)).ok,true);
+    assert.equal((await b.message(chunk,away)).ok,false);
   }finally{await b.message({...scope,type:'speechStop'},s);}
+});
+
+test('only delayed API speech can recognize two clips at once, even with forged flags',async()=>{
+  for(const delayVideo of [false,true]){
+    const stored={sessionProfile:crypto.randomUUID(),connections:{api:{profile:crypto.randomUUID(),provider:'api',consent:true}}};
+    const b=browserFixture({windows:true,stored});
+    const roles={caption:{provider:'chatgpt',model:'gpt-6.3-astra'},speech:{provider:'api',model:'gpt-6.3-astra'}};
+    b.setSettings({delayVideo,rolePlan:{mode:'quality',roles},roleRevision:3});
+    const queued=[];
+    b.setHandler((m,reply)=>{
+      if(m.type==='speech'){
+        queued.push({delayed:m.delayed,finish:()=>reply({id:m.id,ok:true,text:''})});
+      }else reply({id:m.id,ok:true,models:[{slug:roles.caption.model}]});
+    });
+    const s={...pageSender,tab:{...pageSender.tab,id:27,active:true}};
+    const scope={videoId:'example',token:crypto.randomUUID(),roleRevision:3,provider:'chatgpt'};
+    const chunk={...scope,type:'speechChunk',audio:'A'.repeat(24000),delayed:!delayVideo};
+    assert.equal((await b.message({...scope,type:'speechStart',consent:true,background:true},s)).ok,true);
+    try{
+      const first=b.message(chunk,s),second=b.message(chunk,s);
+      await new Promise(resolve=>setImmediate(resolve));
+      assert.equal(queued.length,delayVideo?2:1);
+      assert.equal(queued[0].delayed===true,delayVideo);
+      assert.equal((await b.message(chunk,s)).error,'busy');
+      if(delayVideo)queued[1].finish();
+      assert.equal((await second).ok,delayVideo);
+      queued[0].finish();
+      assert.equal((await first).ok,true);
+    }finally{await b.message({...scope,type:'speechStop'},s);}
+  }
 });
 
 function hook() {

@@ -379,14 +379,17 @@ export class Engine{
     this.#credentialMutation=result.catch(()=>{});
     return result;
   }
-  #checkRate(rpm){
+  #checkRate(msg){
     const now=Date.now();
     if(this.#quotaUntil>now)throw new Failure(this.#quotaReason,this.#quotaUntil-now);
-    this.calls=this.calls.filter(time=>now-time<60000);
-    rpm=Number.isInteger(rpm)&&rpm>=1&&rpm<=60?rpm:12;
-    if(this.calls.length>=rpm)throw new Failure('busy',this.calls[this.calls.length-rpm]+60000-now);
+    const speechCaption=msg.type==='translate'&&msg.kind==='captions'&&msg.speechCaption===true;
+    if(!speechCaption){
+      this.calls=this.calls.filter(time=>now-time<60000);
+      const rpm=Number.isInteger(msg.rpm)&&msg.rpm>=1&&msg.rpm<=60?msg.rpm:12;
+      if(this.calls.length>=rpm)throw new Failure('busy',this.calls[this.calls.length-rpm]+60000-now);
+    }
     requireValue(this.tasks.size<2,'busy');
-    this.calls.push(now);
+    if(!speechCaption)this.calls.push(now);
   }
   #failQuota(res,generation){
     if(res.status!==429)return;
@@ -501,7 +504,7 @@ export class Engine{
     const order=++this.#modelSequence;
     if(req){
       if(translating)this.#checkModelAccess(req.model,recovery,true);
-      this.#checkRate(msg.rpm);
+      this.#checkRate(msg);
     }
     if(entering)this.cancel();
     const c=new AbortController(),generation=this.generation;
@@ -634,7 +637,7 @@ export class Engine{
   }
   async run(msg,openUrl,onRow){
     const {type}=msg;
-    if(type==='update')return releaseStatus(releaseRepo,'0.1.26',this.transport);
+    if(type==='update')return releaseStatus(releaseRepo,'0.1.33',this.transport);
     if(type==='cancel'){this.cancel();return {};}
     if(type==='cancelTranslation'){
       requireValue(Number.isSafeInteger(msg.requestId)&&msg.requestId>0);
@@ -708,7 +711,7 @@ export class Engine{
     const order=++this.#modelSequence;
     if(req){
       this.#checkModelAccess(req.model,recovery,!!service);
-      this.#checkRate(msg.rpm);
+      this.#checkRate(msg);
     }
     const c=new AbortController(),generation=this.generation;
     this.#track(c,msg);

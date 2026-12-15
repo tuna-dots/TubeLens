@@ -258,6 +258,9 @@ test('regular requests and both paid sample paths share the configured minute bu
   await assert.rejects(engine.run(test),{message:'busy'});
   await assert.rejects(engine.run(manual),{message:'busy'});
   assert.deepEqual(calls,[baseUrl+'/models',baseUrl+'/chat/completions']);
+  await engine.run({...translate,kind:'captions',speechCaption:true});
+  await assert.rejects(engine.run({...test,kind:'captions',speechCaption:true}),{message:'busy'});
+  assert.deepEqual(calls,[baseUrl+'/models',baseUrl+'/chat/completions',baseUrl+'/chat/completions']);
   calls.length=0;
   const fromManual=makeEngine(transport);
   await fromManual.run(manual);

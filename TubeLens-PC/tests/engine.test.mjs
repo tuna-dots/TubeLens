@@ -557,6 +557,34 @@ test('concurrency and minute limits stop requests before transport', async () =>
   assert.equal(jobs.length, 2);
 });
 
+test('speech captions skip RPM accounting and retain concurrency and provider cooldown', async () => {
+  const jobs=[];
+  const engine=new Engine(account(),()=>new Promise(resolve=>jobs.push(resolve)));
+  engine.models=models;
+  const ordinary={...message,rpm:1};
+  const speech={...ordinary,speechCaption:true};
+  const reply=()=>new Response(fixtureStream([{id:0,text:'one'},{id:1,text:'two'}]));
+  const first=engine.run(speech);
+  const second=engine.run(speech);
+  await assert.rejects(engine.run(speech),{message:'busy',retryAfterMs:0});
+  assert.equal(jobs.length,2);
+  for(const resolve of jobs)resolve(reply());
+  await Promise.all([first,second]);
+  const regular=engine.run(ordinary);
+  await Promise.resolve();
+  jobs[2](reply());
+  await regular;
+  await assert.rejects(engine.run(ordinary),error=>error.message==='busy'&&error.retryAfterMs>0);
+  await assert.rejects(engine.run({...speech,kind:'comments'}),error=>error.message==='busy'&&error.retryAfterMs>0);
+  const quota=engine.run(speech);
+  await Promise.resolve();
+  jobs[3](new Response(null,{status:429,headers:{'Retry-After':'30'}}));
+  const cooling=error=>error.message==='quota'&&error.retryAfterMs>0;
+  await assert.rejects(quota,cooling);
+  await assert.rejects(engine.run(speech),cooling);
+  assert.equal(jobs.length,4);
+});
+
 test('cloud RPM can be lowered, raised and safely defaulted for malformed inputs', async () => {
   let sent = 0;
   const engine = new Engine(account(), async () => {

@@ -9,18 +9,20 @@ function tubeLensBuffer({video,player,stream,ready,fail}){
      !stream.getAudioTracks().some(track=>track.readyState==='live')||
      player.querySelector('[data-tubelens-buffer]'))throw Error('buffer');
 
-  const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:1350000,audioBitsPerSecond:96000,
+  const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:1350000,audioBitsPerSecond:192000,
     videoKeyFrameIntervalDuration:800});
   const media=new MediaSource();
   const box=document.createElement('div');
   const output=document.createElement('video');
+  const preview=document.createElement('canvas');
   const events=new AbortController();
   const options={signal:events.signal};
   const url=URL.createObjectURL(media);
   const queue=[];
   let sourceBuffer,poll,queuedBytes=0,reading=false,closed=false,started=false,ending=false,stopped=false;
   let inputElapsed=0,inputStarted=null,stalledAt=0,prerollProgressAt=0,prerollProgress=0;
-  let resyncPosition=-1,resyncCount=0;
+  let stalledPosition=-1,recoveredAt=-1,pauseRecoveredAt=-1;
+  let sourcePauses=0,outputPauses=0;
   let userMuted=video.muted;
   const opacity=video.style.getPropertyValue('opacity');
   const opacityPriority=video.style.getPropertyPriority('opacity');
@@ -56,16 +58,17 @@ function tubeLensBuffer({video,player,stream,ready,fail}){
   }
 
   function mirrorVolume(){
-    output.volume=video.volume;
-    output.muted=userMuted;
-    video.muted=true;
+    if(output.volume!==video.volume)output.volume=video.volume;
+    if(output.muted!==userMuted)output.muted=userMuted;
+    if(!video.muted)video.muted=true;
   }
 
   function play(){
-    const playback=output.play();
-    playback.catch(error=>{
-      // A pause may interrupt a play request before Chromium has rendered a frame.
-      if(!closed&&!(error.name==='AbortError'&&!ending&&video.paused))stop('buffer');
+    if(!output.paused)return;
+    const pauses=outputPauses;
+    output.play().catch(error=>{
+      // The source may have resumed by the time a pause rejects this play.
+      if(!closed&&(error.name!=='AbortError'||pauses===outputPauses))stop('buffer');
     });
   }
 
@@ -93,6 +96,7 @@ function tubeLensBuffer({video,player,stream,ready,fail}){
   function finish(){
     if(closed||ending)return;
     ending=true;
+    prerollProgressAt=performance.now();
     freezeClock();
     if(recorder.state!=='inactive'){
       try{recorder.stop();}catch{return stop('buffer');}
@@ -103,8 +107,9 @@ function tubeLensBuffer({video,player,stream,ready,fail}){
   function update(){
     if(closed)return;
     const now=performance.now();
+    const paused=!ending&&video.paused;
     if(!sourceBuffer){
-      if(now-prerollProgressAt>5000)stop('buffer');
+      if(!paused&&now-prerollProgressAt>5000)stop('buffer');
       return;
     }
     try{
@@ -112,62 +117,84 @@ function tubeLensBuffer({video,player,stream,ready,fail}){
       const lead=ranges.length?ranges.end(ranges.length-1)-output.currentTime:0;
       if(lead>30)return stop('buffer');
       if(!started){
-        if(!ending&&video.paused){prerollProgressAt=now;return;}
+        if(paused)return;
         if(lead>prerollProgress){prerollProgress=lead;prerollProgressAt=now;}
-        if(output.readyState>=2&&((ending&&stopped&&!reading&&!queue.length)||lead>=18||lead>=10&&ready())){
+        // Wait only at startup. A slow second recognition may need more than
+        // 18 s, but keep headroom under the memory/lag ceiling.
+        // WebM can expose a separate range for each recording cluster. Count
+        // the actual buffered duration without counting timestamp holes.
+        let bufferedSeconds=0;
+        for(let i=0;i<ranges.length;i++){
+          bufferedSeconds+=Math.max(0,ranges.end(i)-Math.max(output.currentTime,ranges.start(i)));
+        }
+        if(output.readyState>=2&&((ending&&stopped&&!reading&&!queue.length)||lead>=26||bufferedSeconds>=10&&ready())){
           started=true;
           play();
         }else if(now-prerollProgressAt>24000||lead<1&&inputTime()>24){
           return stop('buffer');
         }
-      }else if(ending||!video.paused){
-        if(output.readyState<3&&!output.ended){
+      }else if(!paused){
+        if(!output.ended&&(output.readyState<3||output.paused)){
           const position=output.currentTime;
-          // A recorder resume can leave a small gap between WebM clusters.
-          // Chrome's MSE player may otherwise wait at the edge of the first range forever.
-          for(let index=0;index<ranges.length;index++){
-            const next=ranges.start(index);
-            const gap=next-position;
-            if(gap>0&&gap<=1.5){
-              output.currentTime=Math.min(next+0.025,ranges.end(index));
-              stalledAt=0;
+          if(ending&&media.readyState==='ended'&&lead<=0.125)return stop('ended');
+          if(!stalledAt||Math.abs(position-stalledPosition)>.002){
+            stalledAt=now;stalledPosition=position;
+          }
+          if(now-stalledAt>12000)return stop('buffer');
+          if(output.paused){
+            if(Math.abs(position-pauseRecoveredAt)>.002){
+              pauseRecoveredAt=position;
+              play();
+            }
+            return;
+          }
+          // Low readyState on its own is not a stall. Never jump over audio
+          // that is still playing or seek while the decoder is already seeking.
+          if(output.seeking||now-stalledAt<700||Math.abs(position-recoveredAt)<.015)return;
+          for(let i=0;i<ranges.length;i++){
+            const next=ranges.start(i);
+            if(position>=next&&ranges.end(i)-position>.03){
+              // Re-prime a stalled decoder at its current frame, without
+              // skipping forward through an intact buffered range.
+              if(now-stalledAt>=1600){
+                recoveredAt=position;
+                output.currentTime=position;
+              }
               return;
             }
-            // Chromium can also lose decoder position while still reporting a buffered range.
-            if(position>=next&&ranges.end(index)-position>0.25&&stalledAt&&now-stalledAt>600){
-              if(position-resyncPosition>2)resyncCount=0;
-              if(resyncCount<2){
-                resyncCount++;
-                resyncPosition=position+0.25;
-                output.currentTime=resyncPosition;
-                stalledAt=now;
-                return;
-              }
+            if(next>position&&next-position<=1.5&&ranges.end(i)-next>.05){
+              recoveredAt=next+.002;
+              output.currentTime=recoveredAt;
+              return;
             }
           }
-          if(ending&&media.readyState==='ended'&&lead<=0.125)return stop('ended');
-          if(!stalledAt)stalledAt=now;
-          if(now-stalledAt>12000)return stop('buffer');
         }else stalledAt=0;
       }
     }catch{stop('buffer');}
   }
 
   function onPause(){
+    sourcePauses++;
     if(video.ended)return finish();
-    if(ending)return;
+    if(ending||!video.paused)return;
+    outputPauses++;
     output.pause();
+    prerollProgressAt=performance.now();
     stalledAt=0;
     freezeClock();
     if(recorder.state==='recording')try{recorder.pause();}catch{stop('buffer');}
   }
 
   function onPlay(){
-    if(ending)return stop('buffer');
+    // The owner distinguishes a native loop from a new video. Keep playing
+    // the captured tail while it parks the source at the start of a loop.
+    if(ending||video.paused)return;
     if(recorder.state==='paused'){
       try{recorder.resume();}catch{return stop('buffer');}
       inputStarted=performance.now();
     }
+    prerollProgressAt=performance.now();
+    pauseRecoveredAt=-1;
     if(started)play();
   }
 
@@ -225,14 +252,45 @@ function tubeLensBuffer({video,player,stream,ready,fail}){
     output.style.cssText='display:block;width:100%;height:100%;object-fit:contain';
     output.playsInline=true;
     output.disablePictureInPicture=true;
-    box.attachShadow({mode:'closed'}).append(output);
+    const root=box.attachShadow({mode:'closed'});
+    root.append(output);
+    // Preserve the selected frame locally until the delayed copy actually plays.
+    // Never read the canvas back or submit a frame with a speech request.
+    box.style.visibility='hidden';
+    function cover(){
+      if(closed||started||preview.isConnected||video.readyState<2||!video.videoWidth||!video.videoHeight)return;
+      try{
+        const scale=Math.min(1,1280/Math.max(video.videoWidth,video.videoHeight));
+        preview.width=Math.max(1,Math.round(video.videoWidth*scale));
+        preview.height=Math.max(1,Math.round(video.videoHeight*scale));
+        preview.getContext('2d').drawImage(video,0,0,preview.width,preview.height);
+        preview.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:black';
+        root.append(preview);
+        box.style.visibility='visible';
+        video.style.setProperty('opacity','0','important');
+      }catch{}
+    }
+    output.addEventListener('playing',()=>{
+      preview.remove();
+      box.style.visibility='visible';
+      video.style.setProperty('opacity','0','important');
+    },{...options,once:true});
     player.append(box);
-    video.style.setProperty('opacity','0','important');
+    cover();
+    video.addEventListener('playing',cover,{...options,once:true});
     mirrorVolume();
     output.src=url;
     recorder.start(300);
     inputStarted=prerollProgressAt=performance.now();
-    if(video.paused)onPause();
+    // Capture needs a running source. Resume only on this explicit start,
+    // never on a subsequent pause or at the end of a video.
+    if(video.ended)throw Error('buffer');
+    if(video.paused){
+      const pauses=sourcePauses;
+      video.play().catch(error=>{
+        if(!closed&&!ending&&video.paused&&(error.name!=='AbortError'||pauses===sourcePauses))stop('buffer');
+      });
+    }
     poll=setInterval(update,80);
     return {inputTime,outputTime,close,finish};
   }catch(error){

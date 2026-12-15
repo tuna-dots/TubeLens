@@ -559,7 +559,8 @@ async function routeMessage(m,s){
   jobs.set(key,job);
   try{return await dispatch(m,s,job);}finally{jobs.delete(key);}
 }
-// Only one foreground video may stream. Never accept a destination, key,
+// Only one user-started video may stream, including while in the background.
+// Never accept a destination, key,
 // transcript or model from YouTube. Stop and discard stale results on navigation.
 let voice;
 function stopVoice(v=voice){
@@ -575,6 +576,9 @@ function keepVoice(v){
   clearTimeout(v.timer);
   v.timer=setTimeout(()=>stopVoice(v),90000);
 }
+extApi.tabs?.onRemoved?.addListener(tabId=>{
+  if(voice?.tabId===tabId)stopVoice();
+});
 async function speechMessage(m,s,current,profile,watch){
   if(!Number.isInteger(s.tab?.id)||!/^[-a-f0-9]{36}$/.test(m.token||''))return failure('invalid');
   const owner=JSON.stringify([s.tab.id,s.documentId,m.token]);
@@ -582,48 +586,64 @@ async function speechMessage(m,s,current,profile,watch){
     if(voice?.owner===owner)stopVoice();
     return {ok:true};
   }
+  if(watch!==m.videoId)return failure('speech_video_changed');
   const plan=current.rolePlan,choice=plan?.roles?.speech;
   if(!choice||plan.revoked?.includes(choice.provider)||!hasConsent(current)||signingOut||signingIn||
-     !matchesBinding(m,current)||m.roleRevision!==current.roleRevision||watch!==m.videoId||
+     !matchesBinding(m,current)||m.roleRevision!==current.roleRevision||
      !languages.has(current.target)||!plan.roles.caption)return failure('disabled');
   const api=choice.provider==='api';
   if(!(api&&['gpt-6.3-astra','gpt-transcribe'].includes(choice.model)||
        choice.provider==='local'&&choice.model==='faster-whisper-small'))return failure('invalid');
   const revision=session;
   if(m.type==='speechStart'){
-    if(s.tab.active===false||m.consent!==true)return failure('consent');
+    if(s.tab.active!==true||m.consent!==true||m.background!==true)return failure('consent');
     const {connections={}}=await extApi.storage.local.get('connections');
     const credential=api&&roleSlot(current,profile,connections,'api')?.profile;
     if(api&&(!windows()||!credential))return failure('signed_out');
     const caption=await resolveRole(current,profile,'captions');
     if(!caption?.port||revision!==session)return failure(caption?.error||'disabled');
     stopVoice();
-    voice={owner,watch,revision,port:connection('speech-stream'),jobs:new Set(),credential,
-      count:0,started:Date.now(),recognizing:false};
+    voice={owner,watch,revision,tabId:s.tab.id,port:connection('speech-stream'),jobs:new Set(),credential,
+      count:0,started:Date.now(),delayed:api&&current.delayVideo===true};
     keepVoice(voice);
     return {ok:true};
   }
   const v=voice;
-  if(!v||v.owner!==owner||v.watch!==watch||v.revision!==session||s.tab.active===false)return failure('disabled');
+  if(!v||v.owner!==owner||v.watch!==watch||v.revision!==session)return failure('disabled');
   if(typeof m.audio!=='string'||m.audio.length<21334||m.audio.length>384000)return failure('invalid');
-  if(v.recognizing||v.jobs.size>=2)return failure('busy');
+  const delayed=v.delayed&&current.delayVideo===true;
+  if(v.jobs.size>=2||(!delayed&&[...v.jobs].some(job=>job.recognizing)))return failure('busy');
   if(api&&++v.count>Math.ceil((Date.now()-v.started)/4000)+2)return failure('rate');
-  const job={cancelled:false,speech:true};
+  const job={cancelled:false,speech:true,recognizing:true};
   v.jobs.add(job);
   keepVoice(v);
   try{
-    v.recognizing=true;
     const rec=await request('speech',{provider:choice.provider,model:choice.model,audio:m.audio,
+      ...(delayed?{delayed:true}:{}),
       effort:plan.mode==='quality'?'high':'low',...(api?{profile:v.credential}:{})},null,null,v.port);
-    v.recognizing=false;
+    job.recognizing=false;
     if(api&&rec.ok)void withSettingsWrite(()=>recordUsage('api',{requestCount:1})).catch(()=>{});
     if(v!==voice||revision!==session)return failure('disabled');
-    if(!rec.ok)return {...failure(rec.error||'response'),level:rec.level,provider:choice.provider};
+    if(!rec.ok)return {...failure(rec.error||'response'),level:rec.level,provider:choice.provider,retryAfterMs:rec.retryAfterMs};
     if(!rec.text?.trim())return {ok:true,translations:[]};
-    const result=await dispatch({type:'translate',kind:'captions',texts:[rec.text],target:current.target,
+    // Allow one next recognition in parallel with this text translation.
+    // A lost notification simply falls back to serial processing.
+    if(Number.isSafeInteger(m.sequence)){
+      const destination=s.documentId?{documentId:s.documentId}:{frameId:s.frameId};
+      void extApi.tabs.sendMessage(s.tab.id,{type:'speechRecognized',token:m.token,sequence:m.sequence},destination).catch(()=>{});
+    }
+    const segments=Array.isArray(rec.segments)&&rec.segments.length?rec.segments:null;
+    const texts=segments?segments.map(row=>row.text):[rec.text];
+    const result=await dispatch({type:'translate',kind:'captions',texts,target:current.target,
       provider:providerOf(current),binding:bindingOf(current),roleRevision:current.roleRevision},s,job);
-    return v===voice&&!job.cancelled?result:failure('disabled');
-  }finally{v.jobs.delete(job);}
+    if(v!==voice||job.cancelled)return failure('disabled');
+    if(!segments||!result.ok)return result;
+    if(result.translations?.length!==segments.length)return failure('response');
+    return {...result,segments:segments.map(({speaker,start,end})=>({speaker,start,end}))};
+  }finally{
+    v.jobs.delete(job);
+    if(v===voice)keepVoice(v);
+  }
 }
 async function dispatch(m,s,job){
   if(s.id!==extApi.runtime.id||!m||typeof m.type!=='string')return failure('invalid');
@@ -710,12 +730,22 @@ async function dispatch(m,s,job){
   }
   const trusted=url=>/^https:\/\/(?:www|m)\.youtube\.com\/(?!signin|login|logout|accounts|consent)/i.test(url||'');
   if(!trusted(s.url)||!trusted(s.tab?.url||s.url)||s.tab?.incognito)return failure('invalid');
-  const url=new URL(s.url);
+  // Chrome retains the URL at content-script injection in sender.url across
+  // pushState, but sender.tab.url tracks the playing video. Use the latter
+  // for the top-level speech session and its internal caption dispatch only.
+  const speech=['speechStart','speechChunk','speechStop'].includes(m.type);
+  let url=new URL(s.url);
+  if((speech||job?.speech)&&s.frameId===0&&s.tab?.url){
+    const currentUrl=new URL(s.tab.url);
+    if(currentUrl.origin!==url.origin)return failure('invalid');
+    url=currentUrl;
+  }
   const watch=url.pathname==='/watch'?url.searchParams.get('v'):url.pathname.match(/^\/(?:live|shorts)\/([\w-]+)(?:\/|$)/)?.[1];
   const video=s.frameId===0&&/^[\w-]{1,32}$/.test(watch||'');
   const liveChat=/^\/live_chat\/?$/.test(url.pathname);
-  if(['speechStart','speechChunk','speechStop'].includes(m.type)){
-    if(!video&&!(m.type==='speechStop'&&s.frameId===0))return failure('invalid');
+  if(speech){
+    if(s.frameId!==0)return failure('invalid');
+    if(!video&&m.type!=='speechStop')return failure('speech_video_changed');
     return speechMessage(m,s,settings,profile,watch);
   }
   if(m.type==='openDraftSettings'){

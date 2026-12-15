@@ -2,7 +2,7 @@
 // Shared by TubeLens desktop (Chromium and Firefox) and Android.
 // Runs in the isolated content world. Drafts never enter the automatic reader.
 'use strict';
-function tubeLensDraftComposer({android=false, config, translate, configure, errorLabel}) {
+function tubeLensDraftComposer({android=false, config, translate, configure, errorLabel, signal}) {
   const draftStrings = {
     "en": [
       "Translate",
@@ -541,13 +541,15 @@ function tubeLensDraftComposer({android=false, config, translate, configure, err
       }
       if (eligible(event.target)) show(event.target);
     }
-    doc.addEventListener('focusin',inspect,true);
-    doc.addEventListener('input',e=>{if(e.isTrusted)inspect(e);},true);
+    const capture={capture:true,signal};
+    signal?.addEventListener('abort',close,{once:true});
+    doc.addEventListener('focusin',inspect,capture);
+    doc.addEventListener('input',e=>{if(e.isTrusted)inspect(e);},capture);
     // Korean IMEs start a new composition for each syllable. Keep the pill
     // mounted across those boundaries, including transient empty edits.
     doc.addEventListener('compositionstart',e=>{
       if (e.isTrusted && eligible(e.target)) composing = e.target;
-    },true);
+    },capture);
     doc.addEventListener('compositionend',e=>{
       const editor = e.target;
       if (editor !== composing) return;
@@ -555,18 +557,18 @@ function tubeLensDraftComposer({android=false, config, translate, configure, err
       win.requestAnimationFrame(()=>{
         if (ui?.editor === editor && !ui.panel && doc.activeElement === editor) show(editor);
       });
-    },true);
+    },capture);
     doc.addEventListener('pointerdown',e=>{
       if (ui && e.target !== ui.host && !ui.editor.contains(e.target)) close();
-    },true);
-    doc.addEventListener('keydown',e=>{if (ui && e.key === 'Escape') close();},true);
-    doc.addEventListener('scroll',move,{passive:true,capture:true});
-    win.addEventListener('resize',move);
-    win.visualViewport?.addEventListener('resize',move);
-    win.visualViewport?.addEventListener('scroll',move);
-    win.addEventListener('pagehide',close);
-    doc.addEventListener('yt-navigate-start',close);
-    doc.addEventListener('visibilitychange',()=>{if(doc.hidden)close();});
+    },capture);
+    doc.addEventListener('keydown',e=>{if (ui && e.key === 'Escape') close();},capture);
+    doc.addEventListener('scroll',move,{passive:true,capture:true,signal});
+    win.addEventListener('resize',move,{signal});
+    win.visualViewport?.addEventListener('resize',move,{signal});
+    win.visualViewport?.addEventListener('scroll',move,{signal});
+    win.addEventListener('pagehide',close,{signal});
+    doc.addEventListener('yt-navigate-start',close,{signal});
+    doc.addEventListener('visibilitychange',()=>{if(doc.hidden)close();},{signal});
     if (eligible(doc.activeElement)) show(doc.activeElement);
   }
 

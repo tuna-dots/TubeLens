@@ -74,7 +74,7 @@ test('in-memory speech playback delays, pauses, drains and restores a non-DVR pl
       const recorder=new MediaRecorder(state.video.srcObject,{mimeType:'video/webm;codecs=vp8,opus'});
       recorder.ondataavailable=event=>{state.shortClip=URL.createObjectURL(event.data);};
       recorder.start();
-      setTimeout(()=>recorder.stop(),2300);
+      setTimeout(()=>recorder.stop(),6000);
     });
     await page.click('#start');
     assert.deepEqual(await page.evaluate(()=>{
@@ -130,17 +130,25 @@ test('in-memory speech playback delays, pauses, drains and restores a non-DVR pl
       return [failures,video.muted,video.volume,video.style.opacity,
         stream.getTracks().every(track=>track.readyState==='live'),!!document.querySelector('[data-tubelens-buffer]')];
     }),[['ended'],false,0.3,'0.85',true,false],JSON.stringify(tail));
-    // A regular clip that ends before preroll still plays and preserves captured audio.
+    // Start on a paused frame in the middle of a seekable recording.
     await page.evaluate(async()=>{
       const state=window.fixture;
       state.video.srcObject=null;
       state.video.src=state.shortClip;
       state.video.addEventListener('ended',()=>state.session.finish(),{once:true});
-      await state.video.play();
+      await new Promise(resolve=>state.video.addEventListener('loadeddata',resolve,{once:true}));
+      state.video.pause();
+      state.video.currentTime=2.5;
+      await new Promise(resolve=>state.video.addEventListener('seeked',resolve,{once:true}));
+      state.startAt=state.video.currentTime;
     });
     await page.click('#start');
+    assert.ok(await page.evaluate(()=>window.fixture.startAt>2&&!!window.outputRoot.querySelector('canvas')));
+    await page.waitForFunction(()=>window.fixture.video.currentTime>window.fixture.startAt+0.4&&
+      window.fixture.session.inputTime()>0.3,null,{timeout:3000});
     await page.waitForFunction(()=>window.fixture.signal()>0.05);
     await page.waitForFunction(()=>window.fixture.session.outputTime()>0.1&&window.fixture.video.ended);
+    assert.equal(await page.evaluate(()=>!!window.outputRoot.querySelector('canvas')),false);
     await page.waitForFunction(()=>window.fixture.failures.length===2,{},{timeout:5000});
     assert.deepEqual(await page.evaluate(()=>window.fixture.failures),['ended','ended']);
   }finally{await browser.close();}

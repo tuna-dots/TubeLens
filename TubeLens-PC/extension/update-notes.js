@@ -2,7 +2,7 @@
 'use strict';
 
 globalThis.TubeLensUpdateNotes = (() => {
-  const version = '0.1.26';
+  const version = '0.1.33';
   const translations = {
     en: ["What’s new", "Dismiss",
       "TubeLens distinguishes translation refusals, content policy blocks and provider account warnings.",
@@ -108,26 +108,25 @@ globalThis.TubeLensUpdateNotes = (() => {
     ],
   };
   const speechNotes = {
-    en: "On Windows, press TL to translate video speech into subtitles. Creator captions take priority by default.",
-    ko: "Windows에서 TL을 누르면 영상 음성을 자막으로 번역합니다. 기본적으로 제작자 자막을 우선합니다.",
-    ja: "Windows では、TL を押すと動画の音声を字幕に翻訳できます。初期設定では投稿者の字幕が優先されます。",
-    es: "En Windows, pulsa TL para traducir el audio del vídeo a subtítulos. De forma predeterminada, se da prioridad a los subtítulos del creador.",
-    "zh-Hans": "在 Windows 上，按 TL 可将视频语音翻译成字幕。默认优先使用创作者字幕。",
-    "zh-Hant": "在 Windows 上，按 TL 可將影片語音翻譯為字幕。預設優先使用創作者字幕。",
-    pt: "No Windows, pressione TL para traduzir a fala do vídeo em legendas. Por padrão, as legendas do criador têm prioridade.",
-    fr: "Sous Windows, cliquez sur TL pour traduire les paroles de la vidéo en sous-titres. Par défaut, les sous-titres du créateur sont prioritaires.",
-    de: "Unter Windows übersetzt ein Klick auf TL gesprochene Inhalte in Untertitel. Untertitel des Videoerstellers haben standardmäßig Vorrang.",
-    it: "Su Windows, premi TL per tradurre il parlato del video in sottotitoli. Per impostazione predefinita, i sottotitoli del creator hanno la priorità.",
-    ru: "В Windows нажмите TL, чтобы перевести речь из видео в субтитры. По умолчанию приоритет у субтитров автора.",
-    hi: "Windows पर वीडियो की बोली को कैप्शन में अनुवाद करने के लिए TL दबाएँ। डिफ़ॉल्ट रूप से क्रिएटर के कैप्शन को प्राथमिकता मिलती है।",
-    id: "Di Windows, tekan TL untuk menerjemahkan ucapan dalam video menjadi subtitel. Secara default, subtitel kreator diprioritaskan.",
-    vi: "Trên Windows, nhấn TL để dịch lời thoại trong video thành phụ đề. Theo mặc định, phụ đề của nhà sáng tạo được ưu tiên.",
-    th: "บน Windows ให้กด TL เพื่อแปลคำพูดในวิดีโอเป็นคำบรรยาย โดยค่าเริ่มต้นจะให้ความสำคัญกับคำบรรยายของครีเอเตอร์ก่อน",
-    ar: "في Windows، اضغط على TL لترجمة الكلام في الفيديو إلى ترجمة نصية. تُعطى الأولوية افتراضيًا للترجمة النصية التي يضيفها منشئ الفيديو.",
-    tr: "Windows’ta videodaki konuşmayı altyazıya çevirmek için TL’ye basın. Varsayılan olarak içerik üreticisinin altyazıları önceliklidir.",
-  };
-
-  function render(document, locale, {dismiss} = {}) {
+  "ko": "지연 재생에서 음성 인식이 늦을 때 자막이 빠지는 문제를 줄였습니다. 준비 중 잠깐 멈췄다가 다시 재생해도 영상 지연이 유지됩니다. TL 위에 마우스를 올리면 처리 상태가 표시됩니다.",
+  "en": "Delayed playback now overlaps slow speech requests to reduce missing captions and handles pauses during startup. Hover over TL for processing times.",
+  "ja": "遅延再生で音声認識が遅いときの字幕抜けを減らし、準備中の一時停止に対応しました。TL にカーソルを合わせると処理時間を確認できます。",
+  "zh-Hans": "延迟播放时可并行处理语音，减少字幕缺失。修复了准备期间暂停的问题。将鼠标悬停在 TL 上可查看处理时间。",
+  "zh-Hant": "延遲播放時可同步處理不同語音片段，減少字幕遺漏。修正了準備期間暫停的問題。游標停在 TL 上可查看處理時間。",
+  "de": "Bei verzögerter Wiedergabe fehlen bei langsamer Spracherkennung seltener Untertitel. Pausen beim Start werden unterstützt. Für die Verarbeitungszeit mit der Maus auf TL zeigen.",
+  "it": "Meno sottotitoli mancanti durante la riproduzione ritardata. Puoi mettere in pausa durante la preparazione e vedere i tempi passando il mouse su TL.",
+  "ru": "При отложенном воспроизведении стало меньше пропусков субтитров. Во время подготовки можно ставить видео на паузу. Наведите курсор на TL, чтобы увидеть время обработки.",
+  "es": "Menos subtítulos perdidos al reproducir con retardo. Puedes pausar durante la preparación y ver los tiempos al pasar el cursor sobre TL.",
+  "fr": "Moins de sous-titres manquants en lecture différée. Vous pouvez mettre en pause pendant la préparation et survoler TL pour voir les temps de traitement.",
+  "pt": "Menos falhas nas legendas com reprodução atrasada. É possível pausar durante a preparação e ver os tempos ao passar o mouse sobre TL.",
+  "tr": "Gecikmeli oynatmada altyazı kayıpları azaltıldı. Hazırlıkta duraklatabilir ve işlem süreleri için TL üzerine gelebilirsiniz.",
+  "ar": "تحسّن عرض الترجمة عند تأخير التشغيل، ويمكن الإيقاف المؤقت أثناء التحضير. مرّر المؤشر فوق TL لعرض وقت المعالجة.",
+  "hi": "विलंबित प्लेबैक में उपशीर्षक कम छूटते हैं। तैयारी के दौरान रोक सकते हैं। प्रोसेसिंग समय देखने के लिए TL पर माउस ले जाएँ।",
+  "id": "Lebih sedikit takarir terlewat saat pemutaran ditunda. Anda dapat menjeda saat persiapan dan mengarahkan kursor ke TL untuk melihat waktu pemrosesan.",
+  "vi": "Giảm tình trạng thiếu phụ đề khi phát trễ. Có thể tạm dừng trong lúc chuẩn bị. Di chuột lên TL để xem thời gian xử lý.",
+  "th": "ลดปัญหาคำบรรยายขาดหายเมื่อเล่นแบบหน่วงเวลา หยุดชั่วคราวระหว่างเตรียมได้ และชี้ที่ TL เพื่อดูเวลาประมวลผล"
+};
+    function render(document, locale, {dismiss} = {}) {
     const lang = Object.hasOwn(translations, locale) ? locale : 'en';
     const [title, close, ...notes] = translations[lang];
     const section = document.createElement('section');

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 'use strict';
 
-function tubeLensChatDelay() {
+function tubeLensChatDelay(signal) {
   const clockAttribute = 'data-tubelens-pc-chat-clock';
   const heldAttribute = 'data-tubelens-pc-chat-held';
   const lease = 1500;
@@ -141,8 +141,10 @@ function tubeLensChatDelay() {
     marker.observe(parentRoot, {attributes: true, attributeFilter: [clockAttribute]});
     updateClock();
   }
-  window.addEventListener('pagehide', () => { marker.disconnect(); reset(); });
-  window.addEventListener('pageshow', connect);
+  const disconnect=()=>{marker.disconnect();reset();};
+  signal?.addEventListener('abort',disconnect,{once:true});
+  window.addEventListener('pagehide',disconnect,{signal});
+  window.addEventListener('pageshow', connect,{signal});
   connect();
   return {clock() {}, reset};
 }

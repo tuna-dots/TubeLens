@@ -198,6 +198,26 @@ body:has(.html5-video-player.ytp-fullscreen, ytd-watch-flexy[fullscreen]) .tubel
 .tubelens-speech-toggle[aria-pressed="true"] { background: #ba174d; border-color: #ff93b6; }
 .tubelens-speech-active :is(.ytp-caption-window-container, ytm-caption-window-renderer) { visibility:hidden !important; }
 .tubelens-speech-caption { pointer-events:none; overflow-wrap:anywhere; }
+.tubelens-pc-caption.tubelens-speech-rows {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:.14em;
+  background:none;
+  padding:0;
+}
+.tubelens-speech-row {
+  max-width:100%;
+  display:flex;
+  gap:.4em;
+  align-items:baseline;
+  padding:.21em .5em;
+  border-radius:.22em;
+  box-sizing:border-box;
+  background:rgb(0 0 0 / .82);
+}
+.tubelens-speech-row b { font-size:.85em; font-weight:750; }
+.tubelens-speech-row span { min-width:0; }
 .tubelens-pc-caption {
   position: absolute;
   z-index: 40;

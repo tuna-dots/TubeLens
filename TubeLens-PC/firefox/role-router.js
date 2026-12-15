@@ -168,15 +168,18 @@ async function sendRole(active,selected,m,progress,job,recovery){
       !portModels.get(p)?.includes(model))return failure('disabled');
   if(!recovery&&blockedModels(slot).includes(model))return failure('permission');
   if(!recovery&&autoStop({...slot,model}))return failure(autoStop({...slot,model}));
-  if(provider!=='local'){
+  // Only the background speech session creates a job with this marker.
+  const speechCaption=job?.speech===true&&m.kind==='captions';
+  if(provider!=='local'&&!speechCaption){
     const now=Date.now();
     while(recentCloud.length&&now-recentCloud[0]>=60000)recentCloud.shift();
-    if(recentCloud.length>=(active.rpm??12))return {...failure('rate'),retryAfterMs:Math.max(1,recentCloud[0]+60000-now)};
+    if(recentCloud.length>=(active.rpm??12))return {...failure('rate'),appMinuteLimit:true,retryAfterMs:recentCloud[0]+60000-now};
     recentCloud.push(now);
   }
   const translationPrompt=normalizeTranslationPrompt(active.translationPrompt);
   return startModelRequest({...slot,model},'translate',{kind:m.kind,texts:m.texts,target:m.target,model,
     ...nativeScope(provider),...destination(slot),...(progress?{streamRows:true}:{}),
+    ...(speechCaption?{speechCaption:true}:{}),
     ...(translationPrompt?{translationPrompt}:{}),...(Number.isInteger(active.rpm)?{rpm:active.rpm}:{})},
     progress,job,recovery,p);
 }

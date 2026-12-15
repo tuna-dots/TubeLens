@@ -105,6 +105,32 @@
   }
 
   const extension = globalThis.browser ?? globalThis.chrome;
+  // A tab can outlive an extension reload. Stop that entire document once,
+  // including work queued before the runtime became inaccessible.
+  const lifetime = new AbortController();
+  const {signal} = lifetime;
+  let runtimeId;
+  try { runtimeId = extension.runtime.id; } catch { return; }
+  function contextAlive() {
+    if (signal.aborted) return false;
+    try {
+      if (extension.runtime && extension.runtime.id === runtimeId) return true;
+    } catch { /* Access to runtime.id itself can throw after a reload. */ }
+    lifetime.abort();
+    return false;
+  }
+  async function sendToHost(message) {
+    if (contextAlive()) {
+      try {
+        const result = await extension.runtime.sendMessage(message);
+        if (contextAlive()) return result;
+      } catch (error) {
+        if (contextAlive() && !/extension context invalidated/i.test(error?.message)) throw error;
+        lifetime.abort();
+      }
+    }
+    return {ok:false,error:'disabled'};
+  }
   // UI locale start
   function clientLanguage(supported) {
     for (const language of [...(navigator.languages || []), navigator.language, 'en']) {
@@ -145,7 +171,7 @@
   };
   const chatRows = 'yt-live-chat-text-message-renderer,yt-live-chat-paid-message-renderer,yt-live-chat-membership-item-renderer';
   const isTop = window === window.top;
-  const chatDelay = typeof tubeLensChatDelay==='function' ? tubeLensChatDelay() : null;
+  const chatDelay = typeof tubeLensChatDelay==='function' ? tubeLensChatDelay(signal) : null;
   const mounted = new Map();
   const manual = new Map();
   const cache = new Map();
@@ -175,6 +201,7 @@
   const busy = new Set();
   const cooldown = new Map();
   const accountCooldown = new Map();
+  const providerCooldown = new Map();
   const accountStops = new Map();
   const failedItems = new Map();
   const attempts = new Map();
@@ -225,7 +252,12 @@
   const newCCStats = () => ({source:'idle',rows:0,sent:0,shown:0,state:'idle'});
   let ccStats = newCCStats();
   extension.runtime.onMessage?.addListener((msg, sender, reply) => {
-    if (sender.id !== extension.runtime.id) return;
+    if (!contextAlive() || sender.id !== runtimeId) return;
+    if (isTop && msg?.type === 'speechRecognized' && !sender.tab) {
+      speechControl?.recognized?.(msg);
+      reply({ok:true});
+      return;
+    }
     if (msg?.type === 'protectionReset' && !sender.tab) {
       protectionRevision++;
       for (const [scope, error] of accountStops) {
@@ -257,7 +289,7 @@
   let commentRetryUntil = 0;
   const echoed = new Set();
   function syncLight() {
-    if ((!requests.size && !commentWork) || document.hidden) {
+    if (signal.aborted || (!requests.size && !commentWork) || document.hidden) {
       light?.remove();
       light = null;
       return;
@@ -279,9 +311,7 @@
       if (kind && request.kind !== kind) continue;
       // Only cancel work this document submitted. A navigation may also
       // invalidate the extension context before the message can be sent.
-      try {
-        extension.runtime.sendMessage({type:'cancelTranslation',jobId:request.jobId}).catch(()=>{});
-      } catch {}
+      void sendToHost({type:'cancelTranslation',jobId:request.jobId}).catch(()=>{});
     }
     if (kind) cooldown.delete(kind);
   }
@@ -293,14 +323,15 @@
     try {
       const message = {...request};
       delete message.accountScope;
-      return await extension.runtime.sendMessage(message);
+      return await sendToHost(message);
     }
     finally { requests.delete(request); syncLight(); }
   }
-  document.addEventListener('visibilitychange', syncLight);
+  document.addEventListener('visibilitychange', syncLight, {signal});
 
   if (typeof tubeLensDraftComposer === 'function') {
     const draftContext = () => {
+      if (!contextAlive()) return '';
       const url = new URL(location.href);
       const info = page(url);
       return (isTop && info.id || info.chat && /^\/live_chat\/?$/.test(url.pathname))
@@ -308,6 +339,7 @@
     };
     const draftReady = () => current.consent && !!current.model && !current.modelBlocked;
     tubeLensDraftComposer({
+      signal,
       config: () => ({
         ready: draftReady(), lang: clientLanguage(videoLabels), target: current.target, context: draftContext(),
       }),
@@ -336,7 +368,7 @@
       },
       errorLabel: (error, delay) => protectionLabel(error) || rateLabel(error, delay),
       configure: () => {
-        if (draftContext()) void extension.runtime.sendMessage({type: 'openDraftSettings'}).catch(() => {});
+        if (draftContext()) void sendToHost({type: 'openDraftSettings'}).catch(() => {});
       },
     });
   }
@@ -344,7 +376,7 @@
   // A completed row or a newly inserted comment should not wait for the player timer.
   let fastFrame = 0;
   function scheduleRows() {
-    if (fastFrame || document.hidden) return;
+    if (signal.aborted || fastFrame || document.hidden) return;
     fastFrame = requestAnimationFrame(() => {
       fastFrame = 0;
       tick();
@@ -352,9 +384,8 @@
   }
 
   function schedule() {
-    if (pendingTick) return;
-    pendingTick = true;
-    setTimeout(() => {
+    if (signal.aborted || pendingTick) return;
+    pendingTick = setTimeout(() => {
       pendingTick = false;
       tick();
     }, Math.max(0, 160 - (Date.now() - lastTick)));
@@ -421,7 +452,7 @@
   let protectionNotice, noticeTimer;
   function showProtection(error) {
     const message = protectionLabel(error);
-    if (!message || document.hidden || !document.body || protectionNotice?.textContent === message) return;
+    if (signal.aborted || !message || document.hidden || !document.body || protectionNotice?.textContent === message) return;
     protectionNotice?.remove();
     clearTimeout(noticeTimer);
     const notice = protectionNotice = makeText('button','tubelens-pc-note',message);
@@ -430,7 +461,7 @@
     Object.assign(notice.style,{position:'fixed',right:'16px',bottom:'16px',zIndex:'2147483646',
       maxWidth:'min(420px, calc(100vw - 32px))',padding:'10px 14px',borderRadius:'8px',
       border:'1px solid #687387',background:'#182335',color:'#fff',cursor:'pointer',textAlign:'start'});
-    notice.addEventListener('click',()=>void extension.runtime.sendMessage({type:'openDraftSettings'}).catch(()=>{}));
+    notice.addEventListener('click',()=>void sendToHost({type:'openDraftSettings'}).catch(()=>{}));
     document.body.append(notice);
     noticeTimer = setTimeout(()=>{notice.remove();protectionNotice=null;},12000);
   }
@@ -440,8 +471,11 @@
   function observeProtection(scope, response, revision) {
     if (revision !== protectionRevision) return;
     const delay = response?.retryAfterMs;
-    if (['rate','quota'].includes(response?.error) && Number.isSafeInteger(delay) && delay > 0)
+    if (['rate','quota'].includes(response?.error) && Number.isSafeInteger(delay) && delay > 0) {
       accountCooldown.set(scope,Math.max(accountCooldown.get(scope) || 0,Date.now() + delay));
+      if (!response.appMinuteLimit)
+        providerCooldown.set(scope,Math.max(providerCooldown.get(scope) || 0,Date.now() + delay));
+    }
     const stop = holdReason(response);
     if (!stop) {
       if (response?.level === 'caution') showProtection('caution');
@@ -450,7 +484,7 @@
     accountStops.set(scope,stop);
     for (const request of requests) {
       if (request.accountScope !== scope) continue;
-      try { extension.runtime.sendMessage({type:'cancelTranslation',jobId:request.jobId}).catch(()=>{}); } catch {}
+      void sendToHost({type:'cancelTranslation',jobId:request.jobId}).catch(()=>{});
     }
     if (accountKey(providerFor('captions')) === scope) releaseLead(true);
     speechControl?.protect(scope,protectionLabel(stop));
@@ -1140,8 +1174,8 @@
       releaseLead(true);
       leadSource=null;
     }
-  },true);
-  document.addEventListener('play',event=>{if(event.target===lead?.video)releaseLead(false);},true);
+  },{capture:true,signal});
+  document.addEventListener('play',event=>{if(event.target===lead?.video)releaseLead(false);},{capture:true,signal});
   function primeTimed(video,id,now,rows,needsLead){
     if(lead&&(!needsLead||lead.video!==video||!current.delayVideo||current.autoStop||
       current.modelBlocked||automaticHeld('captions')||cooldown.get('captions')>Date.now()))releaseLead(true);
@@ -1295,6 +1329,7 @@
       movie = player = undefined;
     }
     function sync() {
+      if (!contextAlive()) return;
       const key = id();
       const video = key && !document.hidden && document.body && active();
       if (!video) { if (movie) hide(); return; }
@@ -1380,18 +1415,20 @@
       if (!frame && (movie || id())) frame = requestAnimationFrame(() => { frame = 0; sync(); });
     };
     for (const event of ['scroll','resize','fullscreenchange','loadedmetadata','durationchange','emptied','yt-navigate-finish'])
-      window.addEventListener(event,queue,{capture:true,passive:true});
-    window.addEventListener('pagehide',hide);
+      window.addEventListener(event,queue,{capture:true,passive:true,signal});
+    window.addEventListener('pagehide',hide,{signal});
+    signal.addEventListener('abort',()=>{cancelAnimationFrame(frame);hide();},{once:true});
     sync.currentVideo=()=>movie;
     return sync;
   }
   const syncShorts = isTop ? shortsScrubber() : null;
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncShorts?.();},{signal});
   const speechControl = isTop && typeof tubeLensSpeech==='function' ?
-    tubeLensSpeech({extension,clientLanguage,page,requestTranslation,chatDelay,accountKey,
+    tubeLensSpeech({extension,clientLanguage,page,requestTranslation,chatDelay,accountKey,contextAlive,sendToHost,signal,
       shortVideo:()=>syncShorts?.currentVideo(),
       getHold: providers => providers.map(provider => {
         const scope = accountKey(provider);
-        const delay = (accountCooldown.get(scope) || 0) - Date.now();
+        const delay = (providerCooldown.get(scope) || 0) - Date.now();
         return accountStops.has(scope) ? {error:accountStops.get(scope)} : delay > 0 ? {error:'rate',retryAfterMs:delay} : null;
       }).find(Boolean),
       onFailure: (providers,response,revision) => {
@@ -1402,6 +1439,7 @@
       errorLabel: (error,delay) => protectionLabel(error) || rateLabel(error,delay)}) : null;
 
   function tick() {
+    if (!contextAlive()) return;
     syncShorts?.();
     lastTick = Date.now();
     const info = page(new URL(location.href));
@@ -1422,7 +1460,7 @@
     else paintCaptions();
   }
 
-  document.addEventListener('tubelens-pc-caption-ready', () => updateCapture(captureOn, true));
+  document.addEventListener('tubelens-pc-caption-ready', () => updateCapture(captureOn, true), {signal});
   function sameLanguage(a, b) {
     if (!a || !b) return false;
     if (a.toLowerCase() === b.toLowerCase()) return true;
@@ -1456,7 +1494,7 @@
         });
       }
     } catch {}
-  });
+  }, {signal});
   document.addEventListener('tubelens-pc-caption-data', event => {
     if (!captureOn || !mode('captions') || document.hidden) return;
     const now = Date.now();
@@ -1481,9 +1519,10 @@
     track = incoming;
     document.dispatchEvent(new CustomEvent('tubelens-pc-caption-loaded', {detail:selectedTrack?.detail}));
     schedule();
-  });
+  }, {signal});
 
   const applySettings = (value, promptChanged = false) => {
+    if (!contextAlive()) return;
     const next = settings(value);
     if (promptChanged) promptRevision++;
     if (!promptChanged && JSON.stringify({...next, dual: current.dual, displayOrder: current.displayOrder, delayChat:current.delayChat,
@@ -1517,19 +1556,20 @@
     let checkingNotes;
     let showedNotes = false;
     function checkNotes() {
-      if (checkingNotes || showedNotes || document.hidden || !document.body || document.fullscreenElement) return;
-      checkingNotes = extension.runtime.sendMessage({type: 'updateNotesClaim'}).then(result => {
-        if (result?.version !== updateNotes.version) return;
+      if (checkingNotes || showedNotes || document.hidden || !document.body || document.fullscreenElement || !contextAlive()) return;
+      checkingNotes = sendToHost({type: 'updateNotesClaim'}).then(result => {
+        if (signal.aborted || result?.version !== updateNotes.version) return;
         const notice = updateNotes.render(document, clientLanguage(videoLabels), {dismiss: () => notice.remove()});
+        signal.addEventListener('abort',()=>notice.remove(),{once:true});
         notice.classList.add('tubelens-pc-update-toast');
         document.body.append(notice);
         showedNotes = true;
       }).catch(() => {}).finally(() => { checkingNotes = undefined; });
     }
-    document.addEventListener('DOMContentLoaded', checkNotes, {once: true});
-    document.addEventListener('visibilitychange', checkNotes);
-    document.addEventListener('fullscreenchange', checkNotes);
-    window.addEventListener('pageshow', checkNotes);
+    document.addEventListener('DOMContentLoaded', checkNotes, {once: true,signal});
+    document.addEventListener('visibilitychange', checkNotes, {signal});
+    document.addEventListener('fullscreenchange', checkNotes, {signal});
+    window.addEventListener('pageshow', checkNotes, {signal});
     extension.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local' || changes.updateNotesState?.newValue?.pending !== updateNotes.version) return;
       if (checkingNotes) void checkingNotes.then(checkNotes);
@@ -1538,6 +1578,7 @@
     checkNotes();
   }
   extension.storage.onChanged.addListener((changes, area) => {
+    if (!contextAlive()) return;
     if (area === 'local' && ('connections' in changes || 'sessionProfile' in changes)) {
       for (const [scope, error] of accountStops) {
         if (['signed_out','key_rejected','quota_exhausted'].includes(error)) accountStops.delete(scope);
@@ -1555,10 +1596,10 @@
     if (!settingsUpdated) applySettings(values.settings);
   }).catch(() => {});
   for (const name of ['DOMContentLoaded', 'yt-navigate-finish', 'scroll', 'timeupdate', 'seeked', 'visibilitychange']) {
-    document.addEventListener(name, schedule, {capture: true, passive: true});
+    document.addEventListener(name, schedule, {capture: true, passive: true,signal});
   }
-  window.addEventListener('pagehide', () => clear(false));
-  window.addEventListener('pageshow', schedule);
+  window.addEventListener('pagehide', () => clear(false),{signal});
+  window.addEventListener('pageshow', schedule,{signal});
   const observeRows = new MutationObserver(records => {
     if (document.hidden || !(mode('comments') || mode('chat'))) return;
     // Ignore the player's animation churn and our own output. Check each batch of DOM changes once.
@@ -1576,6 +1617,17 @@
   });
   observeRows.observe(document, {subtree:true,childList:true,characterData:true,attributes:true,
     attributeFilter:['aria-expanded','expanded','is-expanded','collapsed','hidden']});
-  setInterval(tick, 450);
+  const poll=setInterval(tick, 450);
+  signal.addEventListener('abort',()=>{
+    clearInterval(poll);
+    clearTimeout(pendingTick);
+    clearTimeout(noticeTimer);
+    cancelAnimationFrame(fastFrame);
+    observeRows.disconnect();
+    protectionNotice?.remove();
+    speechControl?.dispose?.();
+    recent.clear();
+    clear();
+  },{once:true});
   tick();
 })();

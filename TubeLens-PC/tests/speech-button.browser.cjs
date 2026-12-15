@@ -74,3 +74,134 @@ test('speech control survives hidden controls, respects uploaded captions and st
   await p.close();
  }
 });
+
+test('speech continues through tab changes, pipelines recognition, and remembers consent only for the current route',async t=>{
+ const browser=await chromium.launch({executablePath:process.env.TL_BROWSER,headless:true,
+   args:['--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND']});
+ t.after(()=>browser.close());
+ const p=await browser.newPage({offline:true});
+ await p.route('**/*',route=>route.fulfill({contentType:'text/html',body:
+   '<div id="movie_player" style="width:780px;position:relative;height:450px"><video></video></div>'}));
+ await p.goto('https://www.youtube.com/watch?v=test');
+ const errors=[];p.on('pageerror',e=>errors.push(e.message));
+ const dir=path.join(__dirname,'..','extension');
+ await p.addScriptTag({path:path.join(dir,'speech-capture.js')});
+ await p.addStyleTag({path:path.join(dir,'content.css')});
+ await p.evaluate(()=>{
+  const video=document.querySelector('video');
+  const dest=new AudioContext().createMediaStreamDestination();
+  video.captureStream=()=>dest.stream.clone();
+  Object.defineProperty(video,'paused',{value:false});
+  window.hidden=false;window.requests=0;window.warnings=0;
+  window.now=-1;window.stops=0;window.confirm=()=>{window.warnings++;return true;};
+  Object.defineProperty(document,'hidden',{get:()=>window.hidden});
+  window.input=5.376;
+  window.tubeLensBuffer=()=>({outputTime:()=>window.now,inputTime:()=>window.input,close(){}});
+  window.MediaStreamTrackProcessor=undefined;
+  window.AudioContext=class {
+    createMediaStreamSource(){return {connect(){},disconnect(){}};}
+    createScriptProcessor(){return window.node={connect(){},disconnect(){}};}
+    async resume(){}
+    async close(){}
+  };
+  window.feed=()=>{
+    const data=new Float32Array(2048).fill(.25);
+    for(let i=0;i<42;i++){
+      node.onaudioprocess({playbackTime:window.stamp,inputBuffer:{getChannelData:()=>data}});
+      if(window.stamp!=null)window.stamp+=.128;
+    }
+  };
+  const speech=tubeLensSpeech({contextAlive:()=>true,clientLanguage:()=> 'en',page:()=>({id:'test'}),
+    sendToHost:async m=>{
+      if(m.type==='speechStop')window.stops++;
+      if(m.type==='speechStart'&&m.background!==true)throw Error('background not disclosed');
+      return {ok:true};
+    },
+    requestTranslation:async m=>{
+      window.requests++;
+      if(window.handoff){
+        return {ok:true,translations:['Wait','Go','Again'],segments:[
+          {speaker:'A',start:0,end:.6},{speaker:'B',start:.7,end:1.3},{speaker:'A',start:1.45,end:2}]};
+      }
+      if(window.lag){
+        // A late first line must not shift later lines in the same audio packet.
+        window.now=7.1;
+        return {ok:true,translations:['Expired','In progress','On time'],segments:[
+          {speaker:'A',start:.2,end:.9},{speaker:'B',start:1,end:2},{speaker:'A',start:3,end:4}]};
+      }
+      if(window.testing){
+        if(window.requests===1){
+          speech.recognized(m);
+          return new Promise(resolve=>{window.done=resolve;});
+        }
+        if(window.requests===2)return {ok:true,translations:['Brief'],segments:[{speaker:'A',start:4.8,end:5.3}]};
+        return {ok:true,translations:[]};
+      }
+      return {ok:true,translations:['First','Second','Third'],segments:[
+        {speaker:'A',start:0,end:3},{speaker:'B',start:1,end:2},{speaker:'A',start:1,end:4}]};
+    }});
+  const prefs=window.prefs={speech:{provider:'api',model:'gpt-6.3-astra'},textRoute:{provider:'chatgpt',model:'test'},
+    target:'en',delayVideo:true,consent:true};
+  window.cover=value=>{
+    window.hidden=value;document.dispatchEvent(new Event('visibilitychange'));speech.sync(prefs,'test');
+  };
+  speech.sync(prefs,'test');
+ });
+ const btn=p.locator('.tubelens-speech-toggle');
+ await btn.click({timeout:2500});
+ assert.deepEqual(errors,[]);
+ await p.waitForSelector('.tubelens-speech-active',{timeout:2500});
+ await p.evaluate(()=>{cover(true);feed();});
+ assert.equal(await p.evaluate(()=>window.requests),1);
+ await p.evaluate(()=>cover(false));
+ assert.equal(await p.evaluate(()=>window.requests),1);
+ for(const [time,expected] of [[.4,['AFirst']],[1.5,['AFirst Third','BSecond']],[2.5,['AFirst Third']],[3.5,['AThird']],[4.2,[]]]){
+   await p.evaluate(time=>window.now=time,time);
+   await p.waitForFunction(expected=>JSON.stringify([...document.querySelectorAll('.tubelens-speech-row')].map(n=>n.textContent))===JSON.stringify(expected),expected,{timeout:2000});
+   if(time===1.5){
+     const positions=await p.locator('.tubelens-speech-row').evaluateAll(rows=>rows.map(n=>n.getBoundingClientRect()));
+     assert.ok(positions[0].bottom<positions[1].top);
+   }
+ }
+ await p.evaluate(()=>{window.input=5.504;window.stamp=100;window.lag=true;feed();});
+ const current=()=>p.locator('.tubelens-speech-row').allTextContents();
+ assert.deepEqual(await current(),['BIn progress']);
+ await p.evaluate(()=>window.now=7.6);
+ await p.waitForTimeout(200);
+ assert.deepEqual(await current(),[]);
+ await p.evaluate(()=>window.now=8.45);
+ await p.waitForTimeout(200);
+ assert.deepEqual(await current(),['AOn time']);
+ // Delivery of the third packet is two seconds late. Its frame timestamps
+ // continue normally, so the next line must still start at 10.752 + 3.
+ await p.evaluate(()=>{window.input=18.128;feed();window.now=13.85;});
+ await p.waitForTimeout(200);
+ assert.deepEqual(await current(),['AOn time']);
+ await p.evaluate(()=>{window.handoff=true;window.lag=false;feed();});
+ // New chunk starts at 16.128. The voices do not physically overlap.
+ for(const [offset,rows] of [[.35,['AWait']],[.92,['AWait','BGo']],[1.55,['BGo','AAgain']],[2.6,[]]]){
+   await p.evaluate(t=>window.now=16.128+t,offset);
+   await p.waitForTimeout(180);
+   assert.deepEqual(await current(),rows);
+ }
+ await p.evaluate(()=>{window.handoff=false;cover(true);cover(false);});
+ assert.equal(await btn.getAttribute('aria-pressed'),'true');
+ assert.equal(await p.evaluate(()=>window.stops),0);
+ await btn.click();
+ await p.evaluate(()=>{prefs.delayVideo=false;cover(false);window.testing=true;window.requests=0;});
+ await btn.click();
+ await p.waitForSelector('.tubelens-speech-active',{timeout:2500});
+ assert.equal(await p.evaluate(()=>window.warnings),1);
+ await p.evaluate(()=>{feed();feed();});
+ assert.equal(await p.evaluate(()=>window.requests),2);
+ await p.evaluate(()=>{window.done({ok:true,translations:['Stale']});});
+ await p.evaluate(()=>feed());
+ await p.waitForTimeout(750);
+ assert.equal(await p.locator('.tubelens-speech-caption').textContent({timeout:1000}),'ABrief');
+ await btn.click();
+ await p.evaluate(()=>{prefs.target='ko';cover(false);});
+ await btn.click();
+ assert.equal(await p.evaluate(()=>window.warnings),2);
+ await btn.click();
+ assert.deepEqual(errors,[]);
+});
