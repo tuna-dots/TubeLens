@@ -506,6 +506,74 @@ test('saved Gemini discovers audio-capable models and transcribes only after con
   }finally{await b.message({...scope,type:'speechStop'},sender);}
 });
 
+const thirdPartySpeech=[
+  ['xai','grok-voice-transcribe-2.0'],
+  ['groq','whisper-large-v3-turbo'],
+  ['deepseek','deepseek-asr'],
+  ['openrouter','openai/whisper-large-v3'],
+  ['qwen','qwen3-asr-flash'],
+  ['glm','glm-asr-2512'],
+  ['minimax','asr-1.0'],
+];
+
+for(const [provider,model] of thirdPartySpeech){
+  test(`saved ${provider} speech uses its own key scope and leaves text routing on Astra`,async()=>{
+    const saved=crypto.randomUUID(),api=crypto.randomUUID(),external=crypto.randomUUID();
+    const stored={sessionProfile:saved,connections:{
+      api:{provider:'api',consent:true,profile:api},
+      [provider]:{provider,consent:true,profile:external},
+    }};
+    const browser=browserFixture({windows:true,stored});
+    browser.setHandler((message,reply)=>{
+      const result={id:message.id,ok:true};
+      if(message.type==='speechInfo'){
+        assert.deepEqual({...message.profiles},{[provider]:external});
+        return reply({...result,api:message.profile===api,local:false,providers:{[provider]:true}});
+      }
+      if(message.type==='speech'){
+        assert.equal(message.provider,provider);
+        assert.equal(message.model,model);
+        assert.equal(message.profile,external);
+        return reply({...result,text:'recognition result',requestCount:1,usage:{inputTokens:3}});
+      }
+      if(message.type==='translate'){
+        assert.equal(message.provider,undefined);
+        assert.equal(message.model,'gpt-6.3-astra');
+        assert.equal(message.audio,undefined);
+        assert.deepEqual(message.texts,['recognition result']);
+        return reply({...result,translations:['번역']});
+      }
+      return reply({...result,models:[{slug:message.provider===provider?'fixt-model': 'gpt-6.3-astra'}]});
+    });
+    const panel=message=>browser.message({...message,provider:'chatgpt',binding:0},settingsSender);
+    const info=await panel({type:'roleInfo'});
+    assert.equal(info.speechStatus,'');
+    assert.ok(info.candidates.some(entry=>entry.provider===provider&&entry.model===model&&entry.roles.includes('speech')));
+    assert.equal(JSON.stringify(info).includes(external),false);
+    const text={provider:'chatgpt',model:'gpt-6.3-astra'};
+    const roles=Object.fromEntries(['caption','chat','comment','draft','metadata'].map(role=>[role,text]));
+    const plan={mode:'quality',roles:{...roles,speech:{provider:'api',model:'gpt-6.3-astra'}}};
+    assert.equal((await panel({type:'roleSave',plan})).ok,true);
+    const custom={mode:'custom',roles:{...roles,speech:{provider,model}}};
+    assert.equal((await panel({type:'roleSave',plan:custom})).ok,true);
+    const sender={...pageSender,tab:{...pageSender.tab,id:14,active:true}};
+    const scope={videoId:'example',token:crypto.randomUUID(),roleRevision:browser.readSettings().roleRevision,provider:'chatgpt'};
+    const request={...scope,type:'speechStart',background:true};
+    const chunk={...scope,type:'speechChunk',audio:'A'.repeat(24000),model:'wrong-model',profile:saved};
+    assert.equal((await browser.message({...request,consent:false},sender)).error,'consent');
+    assert.equal((await browser.message(chunk,sender)).ok,false);
+    assert.equal(browser.requests.some(message=>message.type==='speech'),false);
+    assert.equal((await browser.message({...request,consent:true},sender)).ok,true);
+    try{
+      const translated=await browser.message(chunk,sender);
+      assert.deepEqual(translated.translations,['번역']);
+      assert.equal(stored.apiUsage[provider].requests,1);
+      assert.equal(stored.apiUsage[provider].inputTokens,3);
+      assert.equal(stored.apiUsage.api,undefined);
+    }finally{await browser.message({...scope,type:'speechStop'},sender);}
+  });
+}
+
 test('only delayed API speech can recognize two clips at once, even with forged flags',async()=>{
   for(const delayVideo of [false,true]){
     const stored={sessionProfile:crypto.randomUUID(),connections:{api:{profile:crypto.randomUUID(),provider:'api',consent:true}}};

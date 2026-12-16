@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="speech_settings">語音翻譯</string>
-    <string name="speech_connect_openai">若要使用語音翻譯，請在連線頁面設定 OpenAI 或 Gemini API 金鑰。</string>
+    <string name="speech_connect_provider">請連結支援語音辨識的服務所提供的 API 金鑰。</string>
     <string name="speech_mode">預設</string>
     <string name="speech_realtime">即時</string>
     <string name="speech_balanced">平衡</string>
@@ -18,5 +18,5 @@
     <string name="voice_confirm_title">開始語音翻譯？</string>
     <string name="voice_confirm_body">影片音訊 → %1$s\n辨識出的文字 → %2$s\n\n使用 API 會產生費用。離開應用程式後，如果影片繼續播放，資料可能會繼續傳送。再次點選 TL 即可停止。</string>
     <string name="voice_start">開始</string>
-    <string name="voice_need_setup">請先在設定中設定 OpenAI 或 Gemini API 金鑰與翻譯模型。</string>
+    <string name="voice_need_setup">請在設定中確認語音辨識 API 金鑰和翻譯模型。</string>
 </resources>

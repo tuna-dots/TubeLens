@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.URI;
 import java.net.SocketTimeoutException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -61,16 +62,40 @@ final class SpeechApi {
 
     private SpeechApi() {}
 
+    static List<String> speechModels(ApiProvider provider) {
+        return switch (provider) {
+            case XAI -> List.of("grok-voice-transcribe-2.0");
+            case GROQ -> List.of("whisper-large-v3-turbo", "whisper-large-v3");
+            case DEEPSEEK -> List.of("deepseek-asr");
+            case OPENROUTER -> List.of("openai/whisper-large-v3-turbo", "openai/whisper-large-v3", "openai/whisper-1");
+            case QWEN -> List.of("qwen3-asr-flash", "qwen-audio-3.1-asr-flash");
+            case GLM -> List.of("glm-asr-2512");
+            case MINIMAX -> List.of("asr-1.0");
+            default -> List.of();
+        };
+    }
+
+    static boolean speechModel(String model) {
+        return model != null && (TRANSCRIBE.equals(model) || ASTRA.equals(model) || geminiModel(model)
+            || speechModels(provider(model)).contains(model));
+    }
+
     static boolean geminiModel(String model) {
-        return GEMINI_MODELS.contains(model);
+        return model != null && GEMINI_MODELS.contains(model);
     }
 
     static ApiProvider provider(String model) {
-        return geminiModel(model) ? ApiProvider.GEMINI : ApiProvider.OPENAI;
+        if (geminiModel(model)) return ApiProvider.GEMINI;
+        if (model != null) {
+            for (ApiProvider provider : ApiProvider.values()) {
+                if (speechModels(provider).contains(model)) return provider;
+            }
+        }
+        return ApiProvider.OPENAI;
     }
 
     private static ApiEndpoint endpoint(ApiProvider provider) {
-        return provider == ApiProvider.GEMINI ? GEMINI : OPENAI;
+        return ApiEndpoint.preset(provider);
     }
 
     static boolean available(LensApplication app, ApiProvider provider) {
@@ -101,7 +126,7 @@ final class SpeechApi {
     static JSONObject recognize(LensApplication app, String model, byte[] pcm, boolean uncompressedAudio,
                                 BooleanSupplier valid) throws Exception {
         requireValid(valid);
-        if (!TRANSCRIBE.equals(model) && !ASTRA.equals(model) && !geminiModel(model))
+        if (!speechModel(model))
             throw new IllegalArgumentException("Unsupported speech model");
         if (pcm == null || pcm.length < RATE || pcm.length > 9 * RATE * 2 || (pcm.length & 1) != 0)
             throw new IllegalArgumentException("Invalid speech clip length");
@@ -131,11 +156,16 @@ final class SpeechApi {
     private static JSONObject recognize(ModelGateway gateway, String model, byte[] pcm, boolean uncompressedAudio, String key,
                                         BooleanSupplier encodingValid, BooleanSupplier valid) throws Exception {
         double duration = pcm.length / (double) (RATE * 2);
-        Clip clip = uploadClip(pcm, uncompressedAudio, encodingValid);
+        ApiProvider provider = provider(model);
+        boolean otherProvider = provider != ApiProvider.OPENAI && provider != ApiProvider.GEMINI;
+        // WAV is accepted by every supported endpoint, including the WAV/MP3-only GLM endpoint.
+        Clip clip = uploadClip(pcm, uncompressedAudio || otherProvider, encodingValid);
         requireValid(valid);
         String mime = "audio/" + clip.format();
         JSONObject result;
-        if (geminiModel(model)) {
+        if (otherProvider) {
+            result = recognizeProvider(gateway, provider, key, model, clip, valid);
+        } else if (geminiModel(model)) {
             JSONObject audio = new JSONObject().put("inlineData", new JSONObject().put("mimeType", mime)
                 .put("data", Base64.getEncoder().encodeToString(clip.bytes())));
             JSONObject request = geminiRequest(new JSONArray().put(audio)
@@ -160,9 +190,139 @@ final class SpeechApi {
             result = parseObject(FENCE.matcher(responsesText(response)).replaceAll(""));
         }
         if ("refused".equals(result.optString("status"))) throw new Net.ApiException("model_refused", 200, "");
-        JSONObject transcript = transcript(result, duration);
+        JSONObject transcript = transcript(result, duration, otherProvider);
         requireValid(valid);
         return transcript;
+    }
+
+    private static JSONObject recognizeProvider(ModelGateway gateway, ApiProvider provider, String key,
+                                                String model, Clip clip, BooleanSupplier valid) throws Exception {
+        ApiEndpoint endpoint = endpoint(provider);
+        if (provider == ApiProvider.QWEN) {
+            return recognizeQwen(gateway, endpoint, key, model, clip, valid);
+        }
+        if (provider == ApiProvider.OPENROUTER) {
+            JSONObject audio = new JSONObject().put("data", Base64.getEncoder().encodeToString(clip.bytes()))
+                .put("format", clip.format());
+            JSONObject body = new JSONObject().put("model", model).put("input_audio", audio)
+                .put("response_format", "verbose_json");
+            return post(gateway, endpoint, key, "audio/transcriptions", "application/json", utf8(body.toString()), valid);
+        }
+
+        String path = switch (provider) {
+            case XAI -> "stt";
+            case DEEPSEEK -> "v1/tools/asr";
+            case MINIMAX -> "speech_to_text";
+            case GROQ, GLM -> "audio/transcriptions";
+            default -> throw new IllegalArgumentException("Unsupported speech provider");
+        };
+        String boundary = UUID.randomUUID().toString();
+        StringBuilder head = new StringBuilder();
+        if (provider != ApiProvider.DEEPSEEK) addField(head, boundary, "model", model);
+        switch (provider) {
+            case XAI -> {
+                addField(head, boundary, "diarize", "true");
+                addField(head, boundary, "format", "true");
+            }
+            case GROQ, MINIMAX -> addField(head, boundary, "response_format", "verbose_json");
+            case GLM -> addField(head, boundary, "stream", "false");
+            default -> { }
+        }
+        head.append("--").append(boundary).append("\r\nContent-Disposition: form-data; name=\"file\"; filename=\"clip.")
+            .append(clip.format()).append("\"\r\nContent-Type: audio/").append(clip.format()).append("\r\n\r\n");
+        byte[] bodyHead = utf8(head.toString());
+        byte[] tail = utf8("\r\n--" + boundary + "--\r\n");
+        byte[] body = ByteBuffer.allocate(bodyHead.length + clip.bytes().length + tail.length)
+            .put(bodyHead).put(clip.bytes()).put(tail).array();
+        JSONObject result = post(gateway, endpoint, key, path, "multipart/form-data; boundary=" + boundary, body, valid);
+        if (provider == ApiProvider.XAI) result.put("segments", speakerTurns(result.optJSONArray("words")));
+        if (provider == ApiProvider.MINIMAX) {
+            // MiniMax labels speakers S1, S2, ... while TubeLens uses zero-based anonymous IDs.
+            JSONArray segments = result.optJSONArray("segments");
+            for (int i = 0; segments != null && i < segments.length() && i < MAX_SEGMENTS; i++) {
+                JSONObject segment = segments.optJSONObject(i);
+                if (segment != null && segment.opt("speaker") instanceof String label && label.matches("S[1-9][0-9]?"))
+                    segment.put("speaker", Integer.parseInt(label.substring(1)) - 1);
+            }
+        }
+        return result;
+    }
+
+    private static void addField(StringBuilder head, String boundary, String name, String value) {
+        head.append("--").append(boundary).append("\r\nContent-Disposition: form-data; name=\"")
+            .append(name).append("\"\r\n\r\n").append(value).append("\r\n");
+    }
+
+    private static JSONObject recognizeQwen(ModelGateway gateway, ApiEndpoint endpoint, String key,
+                                            String model, Clip clip, BooleanSupplier valid) throws Exception {
+        String data = "data:audio/wav;base64," + Base64.getEncoder().encodeToString(clip.bytes());
+        JSONObject audio = new JSONObject().put("type", "input_audio")
+            .put("input_audio", new JSONObject().put("data", data));
+        JSONArray messages = new JSONArray().put(new JSONObject().put("role", "user")
+            .put("content", new JSONArray().put(audio)));
+        JSONObject body = new JSONObject().put("model", model);
+        if (model.equals("qwen3-asr-flash")) {
+            body.put("messages", messages).put("stream", false);
+            JSONObject result = post(gateway, endpoint, key, "chat/completions", "application/json", utf8(body.toString()), valid);
+            JSONArray choices = result.optJSONArray("choices");
+            JSONObject first = choices == null ? null : choices.optJSONObject(0);
+            JSONObject message = first == null ? null : first.optJSONObject("message");
+            if (message == null || !(message.opt("content") instanceof String text)) throw responseError();
+            return new JSONObject().put("text", text);
+        }
+        body.put("input", new JSONObject().put("messages", messages)).put("parameters",
+            new JSONObject().put("format", "wav").put("sample_rate", "16000").put("speaker_diarization_enabled", true));
+        JSONObject result = post(gateway, endpoint, key, "native-qwen-asr", "application/json", utf8(body.toString()), valid);
+        JSONObject output = result.optJSONObject("output");
+        if (output == null) throw responseError();
+        JSONArray sentences = output.optJSONArray("sentences");
+        if (sentences == null && output.optJSONObject("sentence") != null)
+            sentences = new JSONArray().put(output.getJSONObject("sentence"));
+        JSONArray rows = new JSONArray();
+        for (int i = 0; sentences != null && i < sentences.length() && i <= MAX_SEGMENTS; i++) {
+            JSONObject sentence = sentences.optJSONObject(i);
+            if (sentence != null && sentence.opt("begin_time") instanceof Number begin
+                && sentence.opt("end_time") instanceof Number end) {
+                rows.put(new JSONObject().put("text", sentence.optString("text"))
+                    .put("start", begin.doubleValue() / 1_000)
+                    .put("end", end.doubleValue() / 1_000)
+                .put("speaker", sentence.opt("speaker_id")));
+            }
+        }
+        return new JSONObject().put("text", output.opt("text")).put("segments", rows);
+    }
+
+    private static JSONArray speakerTurns(JSONArray words) throws JSONException {
+        JSONArray turns = new JSONArray();
+        JSONObject turn = null;
+        for (int i = 0; words != null && i < words.length() && turns.length() <= MAX_SEGMENTS; i++) {
+            JSONObject word = words.optJSONObject(i);
+            if (word == null || !(word.opt("text") instanceof String text) || text.isBlank()
+                || !(word.opt("start") instanceof Number start) || !(word.opt("end") instanceof Number end)) continue;
+            String speaker = anonymousSpeaker(word.opt("speaker"));
+            if (turn != null && java.util.Objects.equals(speaker, turn.opt("speaker"))) {
+                String previous = turn.getString("text");
+                turn.put("text", previous + (needsSpace(previous, text) ? " " : "") + text).put("end", end);
+            } else {
+                turn = new JSONObject().put("text", text).put("start", start).put("end", end).put("speaker", speaker);
+                turns.put(turn);
+            }
+        }
+        return turns;
+    }
+
+    private static boolean needsSpace(String previous, String next) {
+        int left = previous.codePointBefore(previous.length()), right = next.codePointAt(0);
+        if (Character.isWhitespace(left) || Character.isWhitespace(right)
+            || Character.getType(right) == Character.OTHER_PUNCTUATION) return false;
+        return !unspacedScript(left) || !unspacedScript(right);
+    }
+
+    private static boolean unspacedScript(int codePoint) {
+        return switch (Character.UnicodeScript.of(codePoint)) {
+            case HAN, HIRAGANA, KATAKANA, THAI, LAO, KHMER, MYANMAR -> true;
+            default -> false;
+        };
     }
 
     private static String transcriptionInstructions(double duration) {
@@ -285,9 +445,21 @@ final class SpeechApi {
         requireValid(valid);
         gateway.checkRateLimit(endpoint);
         ApiProvider provider = endpoint.provider();
-        HttpURLConnection connection = provider == ApiProvider.GEMINI
-            ? Net.apiConnection(endpoint, modelOrPath, "", key, true)
-            : Net.open(endpoint.base() + modelOrPath, key, null, null);
+        HttpURLConnection connection;
+        if (provider == ApiProvider.GEMINI) {
+            connection = Net.apiConnection(endpoint, modelOrPath, "", key, true);
+        } else if (provider == ApiProvider.OPENAI) {
+            connection = Net.open(endpoint.base() + modelOrPath, key, null, null);
+        } else {
+            // The routes above are fixed vendor paths. No custom API URL can receive audio.
+            boolean nativeQwen = provider == ApiProvider.QWEN && modelOrPath.equals("native-qwen-asr");
+            String url = nativeQwen
+                ? "https://dashscope-intl.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation"
+                : endpoint.base() + modelOrPath;
+            connection = (HttpURLConnection) URI.create(url).toURL().openConnection();
+            connection.setRequestProperty("Authorization", "Bearer " + key);
+            if (nativeQwen) connection.setRequestProperty("X-DashScope-SSE", "disable");
+        }
         long deadline = SystemClock.elapsedRealtime() + TIMEOUT_MS;
         Thread caller = Thread.currentThread();
         ScheduledFuture<?> watch = WATCH.scheduleWithFixedDelay(() -> {
@@ -375,6 +547,10 @@ final class SpeechApi {
     private record Segment(double start, double end, String speaker, String text) {}
 
     static JSONObject transcript(JSONObject response, double duration) throws Exception {
+        return transcript(response, duration, false);
+    }
+
+    private static JSONObject transcript(JSONObject response, double duration, boolean optionalSpeaker) throws Exception {
         ArrayList<Segment> segments = new ArrayList<>();
         JSONArray rows = response.optJSONArray("segments");
         StringJoiner joined = new StringJoiner(" ");
@@ -401,7 +577,8 @@ final class SpeechApi {
             }
             double from = start.doubleValue(), to = end.doubleValue();
             String speaker = anonymousSpeaker(row.opt("speaker"));
-            if (speaker == null || !Double.isFinite(from) || !Double.isFinite(to) || from < 0 || to <= from || to > duration) {
+            if ((speaker == null && !optionalSpeaker) || !Double.isFinite(from) || !Double.isFinite(to)
+                || from < 0 || to <= from || to > duration) {
                 complete = false;
             } else if (complete) segments.add(new Segment(from, to, speaker, text));
         }
@@ -409,8 +586,12 @@ final class SpeechApi {
         JSONArray result = new JSONArray();
         if (complete) {
             segments.sort(Comparator.comparingDouble(Segment::start));
-            for (Segment segment : segments) result.put(new JSONObject().put("start", segment.start()).put("end", segment.end())
-                .put("speaker", segment.speaker()).put("text", segment.text()));
+            for (Segment segment : segments) {
+                JSONObject row = new JSONObject().put("start", segment.start()).put("end", segment.end())
+                    .put("text", segment.text());
+                if (segment.speaker() != null) row.put("speaker", segment.speaker());
+                result.put(row);
+            }
         }
         Object full = response.opt("text");
         String text = full instanceof String raw && raw.length() <= MAX_TEXT ? raw.trim() : "";
@@ -419,6 +600,10 @@ final class SpeechApi {
     }
 
     private static String anonymousSpeaker(Object value) {
+        if (value instanceof Number number) {
+            double index = number.doubleValue();
+            return index >= 0 && index < 26 && index == Math.floor(index) ? String.valueOf((char) ('A' + (int) index)) : null;
+        }
         if (!(value instanceof String label) || label.length() > 16) return null;
         Matcher matcher = SPEAKER.matcher(label.trim());
         if (!matcher.matches()) return null;

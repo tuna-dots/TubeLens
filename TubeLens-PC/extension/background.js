@@ -321,6 +321,7 @@ function sampleSelection(message,settings){
     return 'disabled';
   if(providerOf(settings)==='custom'&&message.baseUrl!==settings.baseUrl)return 'consent';
   if(!compatibleModel(message.model)||!languages.has(message.target))return 'invalid';
+  if(TLRecommend.isSpeechOnlyModel(providerOf(settings),message.model))return 'unsupported_model';
   const selected=message.type==='apiTest'?message.model:message.selectedModel;
   if(selected!==(settings.model||'')||message.target!==settings.target)return 'sample_changed';
 }
@@ -478,6 +479,7 @@ async function changeSettings(message){
     const patch=message.patch;
     if(!patch||typeof patch!=='object')return failure('invalid');
     if(Object.hasOwn(message,'expectedModel')&&message.expectedModel!==(settings.model||''))return failure('sample_changed');
+    if(TLRecommend.isSpeechOnlyModel(providerOf(settings),patch.model))return failure('unsupported_model');
     const next={...settings};
     for(const key of ['enabled','captions','comments','commentAhead','chat','dual','consent','allowAutoCaptions','preferCreatorCaptions','delayVideo','delayChat']){
       if(typeof patch[key]==='boolean')next[key]=patch[key];
@@ -596,10 +598,9 @@ async function speechMessage(m,s,current,profile,watch){
      !languages.has(current.target)||!plan.roles.caption)return failure('disabled');
   const openai=choice.provider==='api';
   const gemini=choice.provider==='gemini';
-  const cloud=openai||gemini;
-  if(!(openai&&['gpt-6.3-astra','gpt-transcribe'].includes(choice.model)||
-       gemini&&TLRecommend.geminiSpeechModel(choice.model)||
-       choice.provider==='local'&&choice.model==='faster-whisper-small'))return failure('invalid');
+  const cloud=TLRecommend.cloudSpeechModel(choice.provider,choice.model);
+  const external=cloud&&!openai&&!gemini;
+  if(!cloud&&!(choice.provider==='local'&&choice.model==='faster-whisper-small'))return failure('invalid');
   const revision=session, accessRevision=credentialRevision;
   if(m.type==='speechStart'){
     if(s.tab.active!==true||m.consent!==true||m.background!==true)return failure('consent');
@@ -610,9 +611,16 @@ async function speechMessage(m,s,current,profile,watch){
     if(gemini){
       const p=await listFor(current,slot);
       if(!p||!portModels.get(p)?.includes(choice.model))return failure('signed_out');
+    }
+    if(gemini||external){
       if(blockedModels(slot).includes(choice.model))return failure('permission');
       const stopped=autoStop({...slot,model:choice.model});
       if(stopped)return failure(stopped);
+    }
+    if(external){
+      const info=await roleProbe('speechInfo',{profiles:{[choice.provider]:credential}},'speech-info');
+      if(!info.ok)return info;
+      if(info.providers?.[choice.provider]!==true)return failure('signed_out');
     }
     const caption=await resolveRole(current,profile,'captions');
     if(!caption?.port||revision!==session||accessRevision!==credentialRevision)return failure(caption?.error||'disabled');
@@ -638,7 +646,7 @@ async function speechMessage(m,s,current,profile,watch){
       ...(delayed?{delayed:true}:{}),
       effort:plan.mode==='quality'?'high':'low',...(cloud?{profile:v.credential}:{})},null,null,v.port);
     job.recognizing=false;
-    const usage=hasUsageCount(rec)?rec:openai&&rec.ok?{requestCount:1}:null;
+    const usage=hasUsageCount(rec)?rec:cloud&&rec.ok?{requestCount:1}:null;
     if(cloud&&usage)void withSettingsWrite(()=>recordUsage(choice.provider,usage)).catch(()=>{});
     if(v!==voice||revision!==session)return failure('disabled');
     if(!rec.ok)return {...failure(rec.error||'response'),level:rec.level,provider:choice.provider,retryAfterMs:rec.retryAfterMs};
@@ -785,6 +793,7 @@ async function dispatch(m,s,job){
   const manual=recovery||draft||job?.speech===true;
   if(!manual&&(!['captions','comments','chat'].includes(m.kind)||settings.enabled!==true||settings[m.kind]!==true))return failure('disabled');
   const routed=!!settings.rolePlan;
+  if(!routed&&TLRecommend.isSpeechOnlyModel(provider,settings.model))return failure('unsupported_model');
   if(!routed&&!recovery&&blockedModels(settings).includes(settings.model))return failure('permission');
   if(!routed&&!recovery&&autoStop(settings))return failure(autoStop(settings));
   if(!routed&&profile&&provider!=='local'&&readyProfile!==profile){

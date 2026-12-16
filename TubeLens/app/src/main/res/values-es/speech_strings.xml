@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="speech_settings">Traducción de voz</string>
-    <string name="speech_connect_openai">Conecta una clave de API de OpenAI o Gemini en la pestaña de conexión para usar la traducción de voz.</string>
+    <string name="speech_connect_provider">Conecta una clave de API de un servicio de reconocimiento de voz.</string>
     <string name="speech_mode">Ajuste preestablecido</string>
     <string name="speech_realtime">Tiempo real</string>
     <string name="speech_balanced">Equilibrado</string>
@@ -18,5 +18,5 @@
     <string name="voice_confirm_title">¿Iniciar la traducción de voz?</string>
     <string name="voice_confirm_body">Audio del vídeo → %1$s\nTexto reconocido → %2$s\n\nEl uso de la API genera cargos. Si la reproducción continúa al salir de la aplicación, el envío de datos puede continuar. Toca TL de nuevo para detenerlo.</string>
     <string name="voice_start">Iniciar</string>
-    <string name="voice_need_setup">Primero conecta una clave de API de OpenAI o Gemini y un modelo de traducción en Ajustes.</string>
+    <string name="voice_need_setup">Comprueba la clave de voz y el modelo de traducción en Ajustes.</string>
 </resources>

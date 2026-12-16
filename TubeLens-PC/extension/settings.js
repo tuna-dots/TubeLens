@@ -616,9 +616,10 @@ async function localRequest(type='localInfo',slug){
 }
 let renderedModels,renderedExtra;
 function renderModels(){
- const extra=state.provider!=='gemini'&&state.model&&!models.some(model=>model.slug===state.model)?state.model:'';
+ const textModel=slug=>!globalThis.TLRecommend?.isSpeechOnlyModel?.(state.provider,slug);
+ const extra=state.provider!=='gemini'&&state.model&&textModel(state.model)&&!models.some(model=>model.slug===state.model)?state.model:'';
  if(models!==renderedModels||extra!==renderedExtra){
-   const options=models.map(m=>new Option(m.name,m.slug));
+   const options=models.filter(m=>textModel(m.slug)).map(m=>new Option(m.name,m.slug));
    if(extra)options.push(new Option(extra,extra));
    el('model').replaceChildren(new Option('—',''),...options);
    renderedModels=models;

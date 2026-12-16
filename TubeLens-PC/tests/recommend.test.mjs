@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import '../extension/recommend.js';
 
-const {recommend, valid} = globalThis.TLRecommend;
+const {recommend, valid, additionalSpeechModels, cloudSpeechModel} = globalThis.TLRecommend;
 const speech = (provider, model) => ({provider, model, roles: ['speech']});
 
 test('preset recommendations use different tradeoffs for live translation and drafts', () => {
@@ -59,7 +59,8 @@ test('quality assigns Astra to every supported role, with audio restricted to th
   const astra={provider:'chatgpt',model:'gpt-6.3-astra'};
   const pool=[speech('api',astra.model),{provider:'api',model:astra.model},astra,
     {provider:'chatgpt',model:'gpt-6.1-mini'},{provider:'anthropic',model:'claude-opus-4'},
-    speech('api','gpt-transcribe'),speech('local','faster-whisper-small')];
+    speech('api','gpt-transcribe'),speech('local','faster-whisper-small'),
+    ...Object.entries(additionalSpeechModels).flatMap(([provider,models])=>models.map(model=>speech(provider,model)))];
   const picks=recommend(pool,'quality');
   assert.equal(Object.keys(picks).length,6);
   for(const [key,pick] of Object.entries(picks))assert.deepEqual(pick,key==='speech'?{...astra,provider:'api'}:astra);
@@ -82,4 +83,16 @@ test('equal scores use stable ordering and yield a provider-model pair', () => {
   const expected = {metadata: {provider: first.provider, model: first.model}};
   assert.deepEqual(recommend([lowerRanked, duplicate, first], 'balanced', ['metadata']), expected);
   assert.deepEqual(recommend([first, duplicate, lowerRanked], 'balanced', ['metadata']), expected);
+});
+
+test('fixed speech-only models are excluded from text roles and arbitrary endpoints', () => {
+  for(const [provider,models] of Object.entries(additionalSpeechModels)){
+    for(const model of models){
+      assert.equal(cloudSpeechModel(provider,model),true);
+      assert.equal(cloudSpeechModel('custom',model),false);
+      assert.equal(valid([{provider,model}],'caption',{provider,model}),false);
+      assert.equal(valid([speech(provider,model)],'speech',{provider,model}),true);
+    }
+    assert.equal(cloudSpeechModel(provider,'unsupported-model'),false);
+  }
 });

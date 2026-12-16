@@ -30,7 +30,6 @@ final class SpeechSettings {
     private static final String GEMINI_FLASH = SpeechApi.GEMINI_FLASH;
     private static final String GEMINI_LITE = SpeechApi.GEMINI_LITE;
     private static final String GEMINI_PRO = SpeechApi.GEMINI_PRO;
-    private static final List<String> SPEECH_MODELS = List.of(TRANSCRIBE, ASTRA);
     private static final List<String> TEXT_MODELS = List.of(ACTIVE, MINI, ASTRA);
 
     private enum Mode {
@@ -71,7 +70,7 @@ final class SpeechSettings {
         this.ui = ui;
         prefs = ui.prefs;
         LinearLayout card = ui.section(parent, ui.text(R.string.speech_settings));
-        connectionNotice = ui.label(card, ui.text(R.string.speech_connect_openai), 14, ui.muted);
+        connectionNotice = ui.label(card, ui.text(R.string.speech_connect_provider), 14, ui.muted);
         protectionStatus = ui.label(card, "", 14, ui.muted);
         protectionStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         protectionReview = ui.label(card, ui.text(R.string.lens_protection_review), 14, ui.muted);
@@ -84,7 +83,7 @@ final class SpeechSettings {
         modelButton = ui.button(card, "", false, this::pickSpeechModel);
         textModelButton = ui.button(card, "", false, this::pickTextModel);
         uncompressedAudio = option(card, R.string.speech_uncompressed_audio, UNCOMPRESSED_AUDIO, false);
-        uncompressedAudio.setVisibility(plan(ui.app).mode() == Mode.QUALITY ? View.VISIBLE : View.GONE);
+        uncompressedAudio.setVisibility(View.GONE);
         option(card, R.string.speech_prefer_creator, PREFER_CREATOR, true);
         ui.label(card, ui.text(R.string.speech_prefer_creator_hint), 14, ui.muted);
         delayVideo = option(card, R.string.speech_delay_video, DELAY_VIDEO, false);
@@ -129,22 +128,51 @@ final class SpeechSettings {
             : preset(app, mode);
     }
 
+    // Prefer an explicitly active voice provider. High quality keeps Astra first
+    // when there is a separate OpenAI key for audio. A preset is never a retry list.
     private static Plan preset(LensApplication app, Mode mode) {
-        if (!SpeechApi.available(app, ApiProvider.OPENAI) && SpeechApi.available(app, ApiProvider.GEMINI)) {
-            String model = mode == Mode.REALTIME ? GEMINI_LITE : mode == Mode.QUALITY ? GEMINI_PRO : GEMINI_FLASH;
-            String preferred = app.provider() == ApiProvider.GEMINI ? app.prefs.model() : "";
-            if (mode == Mode.BALANCED && SpeechApi.geminiModel(preferred)) model = preferred;
-            return new Plan(mode, model, mode == Mode.BALANCED && app.manualReady() ? ACTIVE : model);
+        boolean openAI = SpeechApi.available(app, ApiProvider.OPENAI);
+        if (openAI && mode == Mode.QUALITY) return new Plan(mode, ASTRA, ASTRA);
+        ApiProvider active = app.provider();
+        boolean textReady = app.manualReady();
+        if (active != null && !app.localMode() && !SpeechApi.speechModels(active).isEmpty()
+                && SpeechApi.available(app, active)) {
+            String text = ACTIVE;
+            if (!textReady && openAI) text = MINI;
+            else if (!textReady && SpeechApi.available(app, ApiProvider.GEMINI)) text = GEMINI_FLASH;
+            return new Plan(mode, preferredModel(active, mode), text);
         }
-        String textModel = mode == Mode.BALANCED && !app.manualReady() ? MINI : mode.textModel;
-        return new Plan(mode, mode.model, textModel);
+        if (openAI) return new Plan(mode, mode.model, mode == Mode.BALANCED && !textReady ? MINI : mode.textModel);
+        if (SpeechApi.available(app, ApiProvider.GEMINI)) {
+            String model = mode == Mode.REALTIME ? GEMINI_LITE : mode == Mode.QUALITY ? GEMINI_PRO : GEMINI_FLASH;
+            String preferred = active == ApiProvider.GEMINI ? app.prefs.model() : "";
+            if (mode == Mode.BALANCED && SpeechApi.geminiModel(preferred)) model = preferred;
+            boolean useActive = textReady && (mode == Mode.BALANCED ||
+                mode == Mode.QUALITY && !app.localMode() && ASTRA.equals(app.prefs.model()));
+            return new Plan(mode, model, useActive ? ACTIVE : model);
+        }
+        for (ApiProvider provider : ApiProvider.values()) {
+            if (!SpeechApi.speechModels(provider).isEmpty() && SpeechApi.available(app, provider)) {
+                return new Plan(mode, preferredModel(provider, mode), ACTIVE);
+            }
+        }
+        return new Plan(mode, mode.model, mode.textModel);
+    }
+
+    private static String preferredModel(ApiProvider provider, Mode mode) {
+        List<String> options = SpeechApi.speechModels(provider);
+        if (mode == Mode.QUALITY && provider == ApiProvider.QWEN) return "qwen-audio-3.1-asr-flash";
+        if (mode == Mode.QUALITY && (provider == ApiProvider.GROQ || provider == ApiProvider.OPENROUTER)) {
+            for (String model : options) if (model.endsWith("whisper-large-v3")) return model;
+        }
+        return options.get(0);
     }
 
     private static Plan customPlan(Preferences prefs, Plan fallback) {
         String model = prefs.text(MODEL, fallback.model());
         String textModel = prefs.text(TEXT_MODEL, fallback.textModel());
         return new Plan(Mode.CUSTOM,
-            (SPEECH_MODELS.contains(model) || SpeechApi.geminiModel(model)) ? model : fallback.model(),
+            SpeechApi.speechModel(model) ? model : fallback.model(),
             (TEXT_MODELS.contains(textModel) || SpeechApi.geminiModel(textModel)) ? textModel : fallback.textModel());
     }
 
@@ -179,8 +207,19 @@ final class SpeechSettings {
         });
     }
 
-    private List<String> modelOptions(List<String> defaults, String selected) {
-        ArrayList<String> options = new ArrayList<>(defaults);
+    private List<String> modelOptions(boolean speech, String selected) {
+        ArrayList<String> options = new ArrayList<>();
+        if (!speech) options.add(ACTIVE);
+        if (SpeechApi.available(ui.app, ApiProvider.OPENAI)) {
+            options.add(speech ? TRANSCRIBE : MINI);
+            options.add(ASTRA);
+        }
+        if (speech) {
+            for (ApiProvider provider : ApiProvider.values()) {
+                List<String> supported = SpeechApi.speechModels(provider);
+                if (!supported.isEmpty() && SpeechApi.available(ui.app, provider)) options.addAll(supported);
+            }
+        }
         if (SpeechApi.available(ui.app, ApiProvider.GEMINI)) {
             options.add(GEMINI_FLASH);
             options.add(GEMINI_LITE);
@@ -195,7 +234,7 @@ final class SpeechSettings {
 
     private void pickSpeechModel() {
         Plan current = plan(ui.app);
-        List<String> options = modelOptions(SPEECH_MODELS, current.model());
+        List<String> options = modelOptions(true, current.model());
         String[] labels = options.stream().map(this::modelLabel).toArray(String[]::new);
         ui.choose(ui.text(R.string.speech_recognition_model), labels, options.indexOf(current.model()), index -> {
             String model = options.get(index);
@@ -210,7 +249,7 @@ final class SpeechSettings {
 
     private void pickTextModel() {
         Plan current = plan(ui.app);
-        List<String> options = modelOptions(TEXT_MODELS, current.textModel());
+        List<String> options = modelOptions(false, current.textModel());
         String[] labels = options.stream().map(this::modelLabel).toArray(String[]::new);
         ui.choose(ui.text(R.string.speech_translation_model), labels, options.indexOf(current.textModel()), index -> {
             String model = options.get(index);
@@ -239,7 +278,8 @@ final class SpeechSettings {
         modeButton.setText(choice(R.string.speech_mode, ui.text(plan.mode().label)));
         modelButton.setText(choice(R.string.speech_recognition_model, modelLabel(plan.model())));
         textModelButton.setText(choice(R.string.speech_translation_model, modelLabel(plan.textModel())));
-        uncompressedAudio.setVisibility(plan.mode() == Mode.QUALITY ? View.VISIBLE : View.GONE);
+        boolean supportsCompression = SpeechApi.speechModels(SpeechApi.provider(plan.model())).isEmpty();
+        uncompressedAudio.setVisibility(plan.mode() == Mode.QUALITY && supportsCompression ? View.VISIBLE : View.GONE);
         connectionNotice.setVisibility(ready(ui.app, plan.model(), plan.textModel()) ? View.GONE : View.VISIBLE);
         AccountProtection.ApiAccount account = blockedAccount(plan);
         String code = account == null ? "normal" : ui.app.translator.protection.status(account);

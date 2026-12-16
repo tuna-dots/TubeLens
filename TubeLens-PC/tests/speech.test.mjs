@@ -356,3 +356,119 @@ test('Gemini rejects unsupported models before key access and respects safety, r
   await assert.rejects(speech.run(geminiRequest),{message:'response',requestCount:1});
   assert.equal(calls,3);
 });
+
+
+const providerFixtures = [
+  ['xai', 'grok-voice-transcribe-2.0', 'https://api.x.ai/v1/stt', undefined,
+    {diarize: 'true'},
+    {text: 'こん ばんは', words: [
+      {text: 'こん', speaker: 0, start: 0.01, end: 0.21},
+      {text: 'ばんは', speaker: 1, start: 0.18, end: 0.44}
+    ]}, ['A', 'B']],
+  ['groq', 'whisper-large-v3-turbo', 'https://api.groq.com/openai/v1/audio/transcriptions',
+    'https://api.groq.com/openai/v1', {response_format: 'verbose_json'},
+    {text: 'こんばんは', segments: [{text: 'こんばんは', start: 0.01, end: 0.2}]}, ['A']],
+  ['deepseek', 'deepseek-asr', 'https://api.deepseek.com/v1/tools/asr', 'https://api.deepseek.com', {},
+    {text: 'こんばんは'}, []],
+  ['openrouter', 'openai/whisper-large-v3', 'https://openrouter.ai/api/v1/audio/transcriptions', undefined,
+    null, {text: 'こんばんは', segments: [{text: 'こんばんは', start: 0.02, end: 0.4}],
+      usage: {prompt_tokens: 18, completion_tokens: 5, total_tokens: 23}}, ['A']],
+  ['qwen', 'qwen3-asr-flash', 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions',
+    'https://dashscope-intl.aliyuncs.com/compatible-mode/v1', null,
+    {choices: [{message: {content: 'こんばんは'}}]}, []],
+  ['qwen', 'qwen-audio-3.1-asr-flash',
+    'https://dashscope-intl.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation',
+    'https://dashscope-intl.aliyuncs.com/compatible-mode/v1', null, {output: {sentences: [
+      {speaker_id: 0, text: 'こん', begin_time: 10, end_time: 200},
+      {speaker_id: 1, text: 'ばんは', begin_time: 190, end_time: 430},
+    ]}}, ['A', 'B']],
+  ['glm', 'glm-asr-2512', 'https://api.z.ai/api/paas/v4/audio/transcriptions',
+    'https://api.z.ai/api/paas/v4', {stream: 'false'}, {text: 'こんばんは'}, []],
+  ['minimax', 'asr-1.0', 'https://api.minimax.io/v1/speech_to_text', 'https://api.minimax.io/v1',
+    {response_format: 'verbose_json'}, {text: 'こん ばんは', segments: [
+      {speaker: 'S1', start: 0.01, end: 0.25, text: 'こん'},
+      {speaker: 'S2', start: 0.20, end: 0.42, text: 'ばんは'},
+    ]}, ['A', 'B']],
+];
+
+for (const [provider, model, url, scope, form, reply, speakers] of providerFixtures) {
+  test(provider + ' ' + model + ' uses a guarded request with the exact saved-key scope and provider contract', async () => {
+    let fetched=0, guarded=0;
+    const speech=new Speech('fixture', {
+      windows:true, readConfig:()=>null,
+      vault:{async read(...args){
+        assert.deepEqual(args,scope?[profile,provider,scope]:[profile,provider]);
+        return scope?{key:'fixture-key'}:'fixture-key';
+      }},
+      guard:{async run(metadata, perform){
+        guarded++;
+        assert.equal(metadata.provider,provider);
+        assert.equal(metadata.credential,'fixture-key');
+        assert.equal(metadata.model,model);
+        assert.deepEqual(metadata.texts[0].subarray(44),pcm);
+        return await perform(metadata.signal);
+      }},
+      fetcher:async (actual, request) => {
+        fetched++;
+        assert.equal(actual,url);
+        assert.equal(request.redirect,'error');
+        assert.equal(request.headers.Authorization,'Bearer fixture-key');
+        let wav;
+        if (form) {
+          assert.equal(request.body.get('model'),provider==='deepseek'?null:model);
+          assert.equal([...request.body.keys()].at(-1),'file');
+          for (const [key,value] of Object.entries(form)) assert.equal(request.body.get(key),value);
+          wav=Buffer.from(await request.body.get('file').arrayBuffer());
+        } else {
+          assert.equal(request.headers['Content-Type'],'application/json');
+          const body=JSON.parse(request.body);
+          assert.equal(body.model,model);
+          if (provider==='openrouter') {
+            assert.equal(body.response_format,'verbose_json');
+            assert.equal(body.input_audio.format,'wav');
+            wav=Buffer.from(body.input_audio.data,'base64');
+          } else {
+            const media=(body.input?.messages??body.messages)[0].content[0].input_audio.data;
+            assert.ok(media.startsWith('data:audio/wav;base64,'));
+            wav=Buffer.from(media.split(',')[1],'base64');
+            if (body.input) {
+              assert.equal(body.parameters.speaker_diarization_enabled,true);
+              assert.equal(request.headers['X-DashScope-SSE'],'disable');
+            }
+          }
+        }
+        assert.equal(wav.toString('ascii',0,4),'RIFF');
+        assert.deepEqual(wav.subarray(44),pcm);
+        return Response.json(reply);
+      }
+    });
+    const info=await speech.info(undefined,undefined,{[provider]:profile});
+    assert.equal(info.providers[provider],true);
+    assert.equal(Object.values(info.providers).filter(Boolean).length,1);
+    assert.equal(fetched,0);
+    const result=await speech.run({...base,provider,model,baseUrl:'https://wrong.invalid'});
+    assert.equal(result.requestCount,1);
+    assert.deepEqual(result.segments?.map(segment=>segment.speaker)??[],speakers);
+    assert.equal(result.text.replaceAll(' ',''),'こんばんは');
+    if (provider==='openrouter') assert.equal(result.usage.totalTokens,23);
+    assert.equal(fetched,1);
+    assert.equal(guarded,1);
+  });
+}
+
+test('third-party speech rejects unsupported IDs without vault access and retains provider backoff after dispatch', async () => {
+  let reads=0, calls=0;
+  const speech=new Speech('fixture', {
+    windows:true, vault:{async read(){reads++;return {key:'fixture-key'};}},
+    fetcher:async ()=>{
+      calls++;
+      return Response.json({error:{code:'rate_limit_exceeded'}},{status:429,headers:{'Retry-After':'11'}});
+    },
+  });
+  await assert.rejects(speech.run({...base,provider:'groq',model:'nightly-unknown'}), {message:'invalid'});
+  await assert.rejects(speech.run({...base,provider:'custom',model:'whisper-large-v3'}), {message:'invalid'});
+  assert.equal(reads,0);
+  await assert.rejects(speech.run({...base,provider:'groq',model:'whisper-large-v3'}),
+    {retryAfterMs:11000,requestCount:1,requestFailed:true});
+  assert.equal(calls,1);
+});

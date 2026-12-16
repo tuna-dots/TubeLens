@@ -40,7 +40,7 @@ async function dispatch(m){
     speechPort??=wantsSpeech;
     if(speechPort!==wantsSpeech)throw new Failure('invalid');
     if(wantsSpeech){
-      const result=await (m.type==='speechInfo'?speech.info(m.profile,m.geminiProfile):speech.run(m));
+      const result=await (m.type==='speechInfo'?speech.info(m.profile,m.geminiProfile,m.profiles):speech.run(m));
       return send({id,ok:true,...result});
     }
     // Only a locally staged, one-use reference can be claimed. The secret

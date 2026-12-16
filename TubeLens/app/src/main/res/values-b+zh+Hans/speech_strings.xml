@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="speech_settings">语音翻译</string>
-    <string name="speech_connect_openai">要使用语音翻译，请在连接页面配置 OpenAI 或 Gemini API 密钥。</string>
+    <string name="speech_connect_provider">请连接支持语音识别的服务的 API 密钥。</string>
     <string name="speech_mode">预设</string>
     <string name="speech_realtime">实时</string>
     <string name="speech_balanced">均衡</string>
@@ -18,5 +18,5 @@
     <string name="voice_confirm_title">开始语音翻译？</string>
     <string name="voice_confirm_body">视频音频 → %1$s\n识别出的文本 → %2$s\n\n使用 API 会产生费用。离开应用后，如果视频继续播放，数据可能会继续发送。再次点击 TL 即可停止。</string>
     <string name="voice_start">开始</string>
-    <string name="voice_need_setup">请先在设置中配置 OpenAI 或 Gemini API 密钥和翻译模型。</string>
+    <string name="voice_need_setup">请在设置中检查语音识别 API 密钥和翻译模型。</string>
 </resources>

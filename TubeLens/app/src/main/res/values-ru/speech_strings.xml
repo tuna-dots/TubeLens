@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="speech_settings">Перевод речи</string>
-    <string name="speech_connect_openai">Чтобы использовать перевод речи, подключите ключ API OpenAI или Gemini на вкладке подключения.</string>
+    <string name="speech_connect_provider">Подключите ключ API сервиса распознавания речи.</string>
     <string name="speech_mode">Предустановка</string>
     <string name="speech_realtime">В реальном времени</string>
     <string name="speech_balanced">Баланс</string>
@@ -18,5 +18,5 @@
     <string name="voice_confirm_title">Начать перевод речи?</string>
     <string name="voice_confirm_body">Звук видео → %1$s\nРаспознанный текст → %2$s\n\nЗа использование API взимается плата. Если после выхода из приложения воспроизведение продолжается, данные могут по-прежнему отправляться. Чтобы остановить отправку, снова нажмите TL.</string>
     <string name="voice_start">Начать</string>
-    <string name="voice_need_setup">Сначала подключите ключ API OpenAI или Gemini и модель перевода в настройках.</string>
+    <string name="voice_need_setup">Проверьте ключ API распознавания речи и модель перевода в настройках.</string>
 </resources>

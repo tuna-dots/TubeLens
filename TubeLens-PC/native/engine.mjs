@@ -126,10 +126,13 @@ export function apiUsage(provider,info){
     ...(total===undefined?{}:{totalTokens:total})
   };
 }
+const compatibleTextModel=id=>typeof id==='string'&&compatibleModelPattern.test(id)&&
+  !/(?:^|[-_/])(?:embed(?:ding|dings)?|rerank(?:er)?|whisper|tts|stt|asr|transcri(?:be|ber|ption)|moderation)(?:[-_/.]|$)/i.test(id);
+
 function compatibleModels(info){
   return modelList(info?.data,m=>{
     const id=m?.id;
-    if(typeof id!=='string'||/(?:^|[-_/])(?:embed(?:ding|dings)?|rerank(?:er)?|whisper|tts|stt|moderation)(?:[-_/.]|$)/i.test(id))return;
+    if(!compatibleTextModel(id))return;
     for(const modes of [m.input_modalities,m.output_modalities]){
       if(Array.isArray(modes)&&!modes.includes('text'))return;
     }
@@ -487,18 +490,19 @@ export class Engine{
     if(usingSavedKey)requireValue(this.#compatibleAuth!=='key_rejected','key_rejected');
     if(entering){
       manualModel=msg.model;
-      requireValue(manualModel===undefined||typeof manualModel==='string'&&compatibleModelPattern.test(manualModel));
+      requireValue(manualModel===undefined||compatibleTextModel(manualModel));
     }
     const testModel=testing?msg.model:entering?manualModel:undefined;
     let req,length;
     if(testing||testModel!==undefined){
-      requireValue(typeof testModel==='string'&&compatibleModelPattern.test(testModel));
+      requireValue(compatibleTextModel(testModel),'unsupported_model');
       requireValue(validCompatibleKey(token),'signed_out');
       req=payload({model:testModel,target:msg.target??'ko',kind:'title',
         texts:['The weather is clear today.']},[{slug:testModel}]);
       length=1;
     }else if(translating){
       requireValue(token,'signed_out');
+      requireValue(compatibleTextModel(msg.model),'unsupported_model');
       req=payload(msg,this.models);
       length=msg.texts.length;
     }
@@ -639,7 +643,7 @@ export class Engine{
   }
   async run(msg,openUrl,onRow){
     const {type}=msg;
-    if(type==='update')return releaseStatus(releaseRepo,'0.1.40',this.transport);
+    if(type==='update')return releaseStatus(releaseRepo,'0.1.41',this.transport);
     if(type==='cancel'){this.cancel();return {};}
     if(type==='cancelTranslation'){
       requireValue(Number.isSafeInteger(msg.requestId)&&msg.requestId>0);

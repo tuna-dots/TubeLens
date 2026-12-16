@@ -82,3 +82,70 @@ class AudioChoice {
     rmSync(dir, {recursive: true, force: true});
   }
 });
+
+test('each saved speech API can run alone, quality prefers Astra and custom retains the chosen pair', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tl-speech-choice-'));
+  try {
+    const trial = join(dir,'SpeechChoice.java');
+    const settings = read('SpeechSettings');
+    const api = read('SpeechApi');
+    const models = api.slice(api.indexOf('static List<String> speechModels'), api.indexOf('static boolean speechModel('));
+    const types = settings.slice(settings.indexOf('private static final String TRANSCRIBE'), settings.indexOf('private final AppSettings'));
+    const presets = settings.slice(settings.indexOf('private static Plan preset'), settings.indexOf('private void save('));
+    writeFileSync(trial, `import java.util.*;
+class SpeechChoice {
+  static final String MODEL="model", TEXT_MODEL="text";
+  enum ApiProvider { OPENAI, GEMINI, XAI, GROQ, DEEPSEEK, OPENROUTER, QWEN, GLM, MINIMAX }
+  record Preferences(String model) {
+    String text(String key, String fallback) { return key.equals(MODEL) ? model : "active"; }
+  }
+  static class LensApplication {
+    Preferences prefs = new Preferences("text-model");
+    EnumSet<ApiProvider> saved = EnumSet.noneOf(ApiProvider.class);
+    ApiProvider current;
+    ApiProvider provider() { return current; }
+    boolean localMode() { return false; }
+    boolean manualReady() { return true; }
+  }
+  static class SpeechApi {
+    static final String GEMINI_FLASH="flash", GEMINI_PRO="pro", GEMINI_LITE="lite";
+    static boolean available(LensApplication a, ApiProvider p) { return a.saved.contains(p); }
+    static boolean geminiModel(String m) { return m.equals("flash"); }
+    static boolean speechModel(String m) {
+      for (ApiProvider p : ApiProvider.values()) if (speechModels(p).contains(m)) return true;
+      return false;
+    }
+    ${models}
+  }
+  ${types.replace(/R\.string\.\w+/g,'0')}
+  ${presets}
+  public static void main(String[] args) {
+    int tested = 0;
+    for (ApiProvider provider : ApiProvider.values()) {
+      List<String> options = SpeechApi.speechModels(provider);
+      if (options.isEmpty()) continue;
+      tested++;
+      LensApplication app = new LensApplication();
+      app.current = provider;
+      app.saved.add(provider);
+      for (Mode mode : List.of(Mode.REALTIME, Mode.BALANCED, Mode.QUALITY)) {
+        Plan plan = preset(app,mode);
+        assert options.contains(plan.model()) && plan.textModel().equals(ACTIVE) : plan;
+      }
+      app.saved.add(ApiProvider.OPENAI);
+      app.saved.add(ApiProvider.GEMINI);
+      Plan top = preset(app,Mode.QUALITY);
+      assert top.equals(new Plan(Mode.QUALITY,"gpt-6.3-astra","gpt-6.3-astra"));
+      for (String model : options)
+        assert customPlan(new Preferences(model),top).equals(new Plan(Mode.CUSTOM,model,ACTIVE));
+    }
+    assert tested == 7;
+  }
+}`);
+    const exe = name => process.env.JAVA_HOME ? join(process.env.JAVA_HOME, 'bin', name) : name;
+    execFileSync(exe('javac'), ['-d',dir,trial]);
+    execFileSync(exe('java'), ['-ea','-cp',dir,'SpeechChoice']);
+  } finally {
+    rmSync(dir, {recursive:true,force:true});
+  }
+});

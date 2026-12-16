@@ -21,16 +21,37 @@
   const nonGenerative = /(?:^|[-_./:@])(?:embed(?:ding|dings)?\d*|rerank(?:er)?|moderation|tts\d*|synthesis|imagen\d*|veo\d*|sora\d*|imagegen|sdxl)(?:$|[-_./:@])|(?:dall-e|stable.diffusion|gpt-image|text-to-speech|black-forest-labs\/flux)/i;
   const transcription = /whisper|transcrib|transcription|(?:^|[-_./:@])(?:asr|stt)(?:$|[-_./:@])/i;
 
+  const additionalSpeechModels = Object.freeze({
+    xai: ['grok-voice-transcribe-2.0'],
+    groq: ['whisper-large-v3', 'whisper-large-v3-turbo'],
+    deepseek: ['deepseek-asr'],
+    openrouter: ['openai/whisper-large-v3', 'openai/whisper-large-v3-turbo', 'openai/whisper-1'],
+    qwen: ['qwen-audio-3.1-asr-flash', 'qwen3-asr-flash'],
+    glm: ['glm-asr-2512'],
+    minimax: ['asr-1.0'],
+  });
+
   function geminiSpeechModel(model) {
     return typeof model === 'string' &&
       /^gemini-(?:(?:flash(?:-lite)?|pro)-latest|2\.5-(?:flash(?:-lite)?|pro)|3\.1-pro-preview|3\.5-flash(?:-lite)?|3\.[68]-flash|4-hydrogen)$/.test(model);
+  }
+
+  function cloudSpeechModel(provider, model) {
+    if (provider === 'api') return ['gpt-transcribe', 'gpt-6.3-astra'].includes(model);
+    if (provider === 'gemini') return geminiSpeechModel(model);
+    return Object.hasOwn(additionalSpeechModels, provider) && additionalSpeechModels[provider].includes(model);
+  }
+
+  function isSpeechOnlyModel(provider, model) {
+    return Object.hasOwn(additionalSpeechModels, provider) && additionalSpeechModels[provider].includes(model);
   }
 
   function supports(candidate, role) {
     if (!roles.includes(role) || typeof candidate?.provider !== 'string' || !candidate.provider.trim() ||
         typeof candidate.model !== 'string' || !candidate.model.trim() || nonGenerative.test(candidate.model)) return false;
     if (role === 'speech') return Array.isArray(candidate.roles) && candidate.roles.includes(role);
-    if (transcription.test(candidate.model)||/(?:^|[-_./:@])(?:audio|speech|voice|image|realtime|live|scribe|search|instruct-only|deep-research)(?:$|[-_./:@])/i.test(candidate.model)) return false;
+    if (isSpeechOnlyModel(candidate.provider, candidate.model) ||
+        transcription.test(candidate.model)||/(?:^|[-_./:@])(?:audio|speech|voice|image|realtime|live|scribe|search|instruct-only|deep-research)(?:$|[-_./:@])/i.test(candidate.model)) return false;
     return candidate.roles === undefined || Array.isArray(candidate.roles) && candidate.roles.includes(role);
   }
 
@@ -65,6 +86,8 @@
     }
     if (/astra/.test(model)) return [3, 10, 2];
     if (/scribe|grok-voice-transcribe|gemini-transcribe/.test(model)) return [7, 9, 6];
+    if (provider === 'qwen' || provider === 'minimax') return [6, 9, 6];
+    if (provider === 'glm' || provider === 'deepseek') return [7, 7, 7];
     if (/transcrib/.test(model)) return /mini/.test(model) ? [9, 7, 8] : [8, 8, 6];
     return local ? [5, 5, 9] : [5, 5, 5];
   }
@@ -118,5 +141,5 @@
     return recommendations;
   }
 
-  globalThis.TLRecommend = Object.freeze({recommend, valid, geminiSpeechModel});
+  globalThis.TLRecommend = Object.freeze({recommend, valid, geminiSpeechModel, cloudSpeechModel, isSpeechOnlyModel, additionalSpeechModels});
 })();

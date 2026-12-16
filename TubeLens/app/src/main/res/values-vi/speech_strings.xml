@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="speech_settings">Dịch lời nói</string>
-    <string name="speech_connect_openai">Kết nối khóa API OpenAI hoặc Gemini trong thẻ Kết nối để dùng tính năng dịch lời nói.</string>
+    <string name="speech_connect_provider">Kết nối khóa API của dịch vụ nhận dạng giọng nói.</string>
     <string name="speech_mode">Thiết lập sẵn</string>
     <string name="speech_realtime">Thời gian thực</string>
     <string name="speech_balanced">Cân bằng</string>
@@ -18,5 +18,5 @@
     <string name="voice_confirm_title">Bắt đầu dịch lời nói?</string>
     <string name="voice_confirm_body">Âm thanh của video → %1$s\nVăn bản được nhận dạng → %2$s\n\nViệc sử dụng API sẽ phát sinh phí. Nếu video vẫn phát sau khi bạn rời khỏi ứng dụng, dữ liệu có thể tiếp tục được gửi. Nhấn lại TL để dừng.</string>
     <string name="voice_start">Bắt đầu</string>
-    <string name="voice_need_setup">Trước tiên, hãy kết nối khóa API OpenAI hoặc Gemini và mô hình dịch trong phần Cài đặt.</string>
+    <string name="voice_need_setup">Kiểm tra khóa API giọng nói và mô hình dịch trong phần cài đặt.</string>
 </resources>

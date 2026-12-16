@@ -72,6 +72,19 @@ function zip(entries) {
   return Buffer.concat([...local, directory, end]);
 }
 
+test('0.1.40 can upgrade without the new speech adapters but 0.1.41 requires them', async t => {
+  const {dir,extension}=fixture(t);
+  const previous=activePayload(dir).location;
+  fs.writeFileSync(path.join(extension,'manifest.json'),JSON.stringify({...manifest,version:'0.1.40'}));
+  fs.unlinkSync(path.join(previous,'native','speech-providers.mjs'));
+  assert.equal(activePayload(dir).version,'0.1.40');
+  const update=await runUpdate({type:'updateApply',version:'0.1.40'},{dir,managed:true,...release({version:'0.1.41',tag:'0.1.41'})});
+  assert.equal(update.state,'applied');
+  const updated=activePayload(dir);
+  assert.equal(updated.version,'0.1.41');
+  assert.ok(fs.existsSync(path.join(updated.location,'native','speech-providers.mjs')));
+});
+
 test('a 0.1.4 installation can upgrade to a payload that requires the local model helper modules',async t=>{
   const {dir,extension}=fixture(t);
   const location=activePayload(dir).location;
@@ -86,7 +99,7 @@ test('a 0.1.4 installation can upgrade to a payload that requires the local mode
   for(const name of nativeParts)assert.ok(fs.existsSync(path.join(updated.location,'native',name)));
 });
 
-function release({badSignature = false, signed = true, change = () => {}, version = nextVersion} = {}) {
+function release({badSignature = false, signed = true, change = () => {}, version = nextVersion, tag = nextVersion} = {}) {
   const files = new Map();
   for (const file of nativeParts) {
     files.set('TubeLens-PC/native/' + file, fs.readFileSync(path.join(bundle, 'native', file)));
@@ -96,8 +109,8 @@ function release({badSignature = false, signed = true, change = () => {}, versio
   change(files);
   const archive = zip(files);
   const signature = badSignature ? Buffer.alloc(64) : sign(null, archive, privateKey);
-  const filename = 'TubeLens-PC-' + nextVersion + '.zip';
-  const assetUrl = manualUrl + '/download/desktop-v' + nextVersion + '/' + filename;
+  const filename = 'TubeLens-PC-' + tag + '.zip';
+  const assetUrl = manualUrl + '/download/desktop-v' + tag + '/' + filename;
   const redirect = 'https://release-assets.githubusercontent.com/github-production-release-asset/fixture';
   const requests = [];
   async function request(url, options) {
@@ -108,7 +121,7 @@ function release({badSignature = false, signed = true, change = () => {}, versio
       if (signed) assets.push({name: filename + '.sig', browser_download_url: assetUrl + '.sig'});
       return Response.json([
         {draft: false, prerelease: true, tag_name: 'desktop-v90.0.0'},
-        {draft: false, prerelease: false, tag_name: 'desktop-v' + nextVersion, assets}
+        {draft: false, prerelease: false, tag_name: 'desktop-v' + tag, assets}
       ]);
     }
     if (url === assetUrl + '.sig') return new Response(signature);

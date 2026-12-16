@@ -57,6 +57,7 @@ final class ProviderChecks {
     private static volatile CatalogDelay catalogDelay;
     private static volatile int opened;
     private static boolean voice;
+    private static String voiceModel;
     private static volatile int status = 200;
     private record CatalogDelay(CountDownLatch started,CountDownLatch released) {
         CatalogDelay(){this(new CountDownLatch(1),new CountDownLatch(1));}
@@ -119,6 +120,7 @@ final class ProviderChecks {
             protectionResponses();
             geminiRecovery(app);
             geminiSpeech(app);
+            multiProviderSpeech(app);
             provider=ApiProvider.CUSTOM;
             customProfiles(app);
             app.changeConnection(null,null,true);
@@ -418,6 +420,38 @@ final class ProviderChecks {
         }
     }
 
+    private static void multiProviderSpeech(LensApplication app) throws Exception {
+        ApiEndpoint openai = ApiEndpoint.preset(ApiProvider.OPENAI);
+        try {
+            for (ApiProvider service : List.of(ApiProvider.XAI, ApiProvider.OPENROUTER, ApiProvider.DEEPSEEK,
+                    ApiProvider.GROQ, ApiProvider.GLM, ApiProvider.MINIMAX, ApiProvider.QWEN)) {
+                ApiEndpoint endpoint = ApiEndpoint.preset(service);
+                app.changeConnection(endpoint, credential(service), false);
+                app.changeConnection(openai, credential(ApiProvider.OPENAI), false);
+                provider = service;
+                for (String model : SpeechApi.speechModels(service)) {
+                    voiceModel = model;
+                    assert SpeechApi.speechModel(model) && SpeechApi.provider(model) == service;
+                    var before = app.api.usage(endpoint);
+                    byte[] clip = new byte[32_000];
+                    clip[0] = (byte) model.hashCode();
+                    JSONObject result = SpeechApi.recognize(app, model, clip, false, () -> true);
+                    assert result.getString("text").equals("sample transcript");
+                    if (service == ApiProvider.XAI || service == ApiProvider.MINIMAX ||
+                            model.equals("qwen-audio-3.1-asr-flash")) {
+                        assert result.getJSONArray("segments").getJSONObject(0).getString("speaker").equals("A");
+                    } else if (service == ApiProvider.OPENROUTER || service == ApiProvider.GROQ) {
+                        assert !result.getJSONArray("segments").getJSONObject(0).has("speaker");
+                    }
+                    assert app.api.usage(endpoint).requests() == before.requests() + 1;
+                }
+            }
+        } finally {
+            voiceModel = null;
+            provider = ApiProvider.OPENAI;
+        }
+    }
+
     private static String fixtureText() { return "[\"translated subtitle\"]"; }
 
     private static String voiceResponse(boolean audio) {
@@ -462,7 +496,20 @@ final class ProviderChecks {
             case GEMINI -> "models/"+MODELS.get(provider)+":generateContent";
             default -> "chat/completions";
         };
-        assert models || address.equals(base + inference) : address;
+        if (voiceModel != null) {
+            String speechAddress = switch (provider) {
+                case XAI -> "https://api.x.ai/v1/stt";
+                case DEEPSEEK -> "https://api.deepseek.com/v1/tools/asr";
+                case MINIMAX -> "https://api.minimax.io/v1/speech_to_text";
+                case OPENROUTER, GROQ, GLM -> base + "audio/transcriptions";
+                case QWEN -> voiceModel.equals("qwen3-asr-flash") ? base + "chat/completions"
+                    : "https://dashscope-intl.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation";
+                default -> throw new AssertionError("Unexpected speech provider " + provider);
+            };
+            assert speechAddress.equals(address) : address;
+        } else {
+            assert models || address.equals(base + inference) : address;
+        }
         opened++;
         return new HttpURLConnection(url) {
             final ByteArrayOutputStream body = new ByteArrayOutputStream();
@@ -482,7 +529,9 @@ final class ProviderChecks {
                     assert "2026-10-21".equals(getRequestProperty("anthropic-version"));
                 assert !url.toString().contains(key);
                 assert (models?"GET":"POST").equals(getRequestMethod());
-                if (!models) {
+                if (voiceModel != null) {
+                    verifyMultiProviderRequest(body.toString(StandardCharsets.ISO_8859_1), getRequestProperty("Content-Type"));
+                } else if (!models) {
                     JSONObject request = new JSONObject(body.toString(StandardCharsets.UTF_8));
                     if (voice) verifyVoiceRequest(request);
                     else checkPayload(request);
@@ -499,6 +548,7 @@ final class ProviderChecks {
             }
             public InputStream getInputStream(){
                 String response = models ? modelResponse(address.contains("after_id")).toString()
+                    : voiceModel != null ? multiProviderResponse()
                     : voice ? voiceResponse(hasVoiceAudio(new JSONObject(body.toString(StandardCharsets.UTF_8)))) : translation();
                 return new ByteArrayInputStream(response.getBytes(StandardCharsets.UTF_8));
             }
@@ -517,6 +567,52 @@ final class ProviderChecks {
             public boolean usingProxy(){return false;}
             public void disconnect(){}
         };
+    }
+
+    private static void verifyMultiProviderRequest(String body, String contentType) {
+        if (provider == ApiProvider.OPENROUTER || provider == ApiProvider.QWEN) {
+            assert contentType.equals("application/json");
+            JSONObject request = new JSONObject(body);
+            assert request.getString("model").equals(voiceModel);
+            String audio;
+            if (provider == ApiProvider.OPENROUTER) {
+                assert request.getString("response_format").equals("verbose_json");
+                audio = request.getJSONObject("input_audio").getString("data");
+            } else {
+                JSONObject envelope = voiceModel.equals("qwen3-asr-flash") ? request : request.getJSONObject("input");
+                String data = envelope.getJSONArray("messages").getJSONObject(0).getJSONArray("content").getJSONObject(0)
+                    .getJSONObject("input_audio").getString("data");
+                assert data.startsWith("data:audio/wav;base64,");
+                audio = data.substring(data.indexOf(',') + 1);
+            }
+            assert new String(Base64.getDecoder().decode(audio), 0, 4, StandardCharsets.US_ASCII).equals("RIFF");
+        } else {
+            assert contentType.startsWith("multipart/form-data; boundary=");
+            assert body.contains("name=\"file\"; filename=\"clip.wav\"");
+            assert body.contains("\r\n\r\nRIFF");
+            assert body.contains(voiceModel) == (provider != ApiProvider.DEEPSEEK);
+            if (provider == ApiProvider.XAI) assert body.contains("name=\"diarize\"");
+        }
+    }
+
+    private static String multiProviderResponse() {
+        String transcript = "sample transcript";
+        JSONObject result = new JSONObject().put("text", transcript);
+        JSONObject segment = new JSONObject().put("text", transcript).put("start", 0.1).put("end", 0.9);
+        switch (provider) {
+            case XAI -> result.put("words", array(segment.put("speaker", 0)));
+            case MINIMAX -> result.put("segments", array(segment.put("speaker", "S1")));
+            case OPENROUTER, GROQ -> result.put("segments", array(segment));
+            case QWEN -> {
+                if (voiceModel.equals("qwen3-asr-flash"))
+                    return new JSONObject().put("choices", array(new JSONObject()
+                        .put("message", new JSONObject().put("content", transcript)))).toString();
+                return new JSONObject().put("output", result.put("sentences", array(new JSONObject()
+                    .put("text", transcript).put("speaker_id", 0).put("begin_time", 100).put("end_time", 900)))).toString();
+            }
+            default -> { }
+        }
+        return result.toString();
     }
 
     private static JSONObject modelResponse(boolean nextPage) {

@@ -2,25 +2,25 @@
 'use strict';
 
 globalThis.TubeLensUpdateNotes = (() => {
-  const version = '0.1.40';
+  const version = '0.1.41';
   const translations = {
-    "ko": ["업데이트 안내", "닫기", "이전에 사용한 버전", "Gemini API 키 하나로 영상 음성을 인식하고 자막을 번역할 수 있어요.", "음성 인식과 자막 번역에 Gemini를 선택한 뒤 영상에서 TL을 누르세요. API 사용료가 발생할 수 있어요."],
-    "en": ["What’s new", "Dismiss", "Previous installation", "Use one Gemini API key for speech recognition and subtitle translation.", "Choose Gemini for speech and captions, then press TL on the video. API charges may apply."],
-    "ja": ["更新内容", "閉じる", "更新前のバージョン", "Gemini API キー1つで動画の音声認識と字幕翻訳ができます。", "音声認識と字幕翻訳に Gemini を選び、動画で TL を押してください。API 利用料が発生する場合があります。"],
-    "zh-Hans": ["更新内容", "关闭", "更新前的版本", "只需一个 Gemini API 密钥，即可识别视频语音并翻译字幕。", "将语音识别和字幕翻译都设为 Gemini，然后在视频中点击 TL。使用 API 可能会产生费用。"],
-    "zh-Hant": ["更新內容", "關閉", "更新前的版本", "只需一組 Gemini API 金鑰，即可辨識影片語音並翻譯字幕。", "將語音辨識和字幕翻譯都設為 Gemini，然後在影片中點選 TL。使用 API 可能會產生費用。"],
-    "es": ["Novedades", "Cerrar", "Versión anterior instalada", "Usa una sola clave de la API de Gemini para reconocer la voz y traducir los subtítulos.", "Elige Gemini para voz y subtítulos y pulsa TL en el vídeo. El uso de la API puede tener coste."],
-    "pt": ["Novidades", "Fechar", "Versão instalada anteriormente", "Use uma única chave da API do Gemini para reconhecer a fala e traduzir as legendas.", "Escolha o Gemini para fala e legendas e toque em TL no vídeo. O uso da API pode gerar cobranças."],
-    "de": ["Neuerungen", "Schließen", "Zuvor installiert", "Ein Gemini-API-Schlüssel reicht für Spracherkennung und Untertitelübersetzung.", "Wähle für Sprache und Untertitel Gemini aus und drücke im Video auf TL. Für die API können Kosten anfallen."],
-    "fr": ["Nouveautés", "Fermer", "Version précédente installée", "Une seule clé API Gemini suffit pour reconnaître la parole et traduire les sous-titres.", "Choisissez Gemini pour la voix et les sous-titres, puis appuyez sur TL dans la vidéo. Des frais d’API peuvent s’appliquer."],
-    "ru": ["Что нового", "Закрыть", "Предыдущая установленная версия", "Для распознавания речи и перевода субтитров достаточно одного ключа API Gemini.", "Выберите Gemini для речи и субтитров, затем нажмите TL в видео. За использование API может взиматься плата."],
-    "it": ["Novità", "Chiudi", "Versione installata in precedenza", "Usa una sola chiave API Gemini per riconoscere il parlato e tradurre i sottotitoli.", "Seleziona Gemini per voce e sottotitoli, poi premi TL nel video. L’uso dell’API può comportare costi."],
-    "tr": ["Yenilikler", "Kapat", "Önceki yüklü sürüm", "Konuşmayı tanımak ve altyazıları çevirmek için tek bir Gemini API anahtarı yeterli.", "Konuşma ve altyazılar için Gemini’yi seçip videoda TL’ye basın. API ücreti uygulanabilir."],
-    "ar": ["ما الجديد", "إغلاق", "الإصدار المثبّت سابقًا", "يمكنك التعرّف على الكلام وترجمة الترجمة النصية باستخدام مفتاح Gemini API واحد.", "اختر Gemini للكلام والترجمة النصية، ثم اضغط على TL في الفيديو. قد تُطبَّق رسوم لاستخدام واجهة API."],
-    "vi": ["Tính năng mới", "Đóng", "Phiên bản đã cài trước đó", "Dùng một khóa API Gemini để nhận dạng giọng nói và dịch phụ đề.", "Chọn Gemini cho giọng nói và phụ đề, sau đó nhấn TL trên video. Bạn có thể phải trả phí API."],
-    "id": ["Yang baru", "Tutup", "Versi yang terpasang sebelumnya", "Gunakan satu kunci API Gemini untuk pengenalan ucapan dan terjemahan subtitel.", "Pilih Gemini untuk ucapan dan subtitel, lalu tekan TL pada video. Penggunaan API mungkin dikenai biaya."],
-    "hi": ["नया क्या है", "बंद करें", "पहले इंस्टॉल किया गया संस्करण", "एक ही Gemini API कुंजी से आवाज़ पहचानें और सबटाइटल का अनुवाद करें।", "आवाज़ और सबटाइटल के लिए Gemini चुनें, फिर वीडियो पर TL दबाएँ। API शुल्क लग सकता है।"],
-    "th": ["มีอะไรใหม่", "ปิด", "เวอร์ชันที่ติดตั้งก่อนหน้านี้", "ใช้คีย์ Gemini API เพียงคีย์เดียวเพื่อรู้จำเสียงพูดและแปลคำบรรยาย", "เลือก Gemini สำหรับเสียงพูดและคำบรรยาย แล้วกด TL ในวิดีโอ อาจมีค่าบริการ API"],
+    "ko": ["업데이트 안내", "닫기", "이전에 사용한 버전", "음성 인식에 xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax를 추가했어요.", "고품질은 사용 가능한 GPT-6.3 Astra를 우선해요. 직접 선택한 모델은 커스텀에 유지돼요."],
+    "en": ["What’s new", "Dismiss", "Previous installation", "Speech recognition now supports xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.", "High quality prefers GPT-6.3 Astra when available. Custom keeps your own selections."],
+    "ja": ["更新内容", "閉じる", "更新前のバージョン", "音声認識に xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax を追加しました。", "高品質では利用可能な場合に GPT-6.3 Astra を優先します。手動で選んだモデルはカスタムに保持されます。"],
+    "zh-Hans": ["更新内容", "关闭", "更新前的版本", "语音识别新增支持 xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax。", "高质量模式优先使用可用的 GPT-6.3 Astra。自定义模式保留您手动选择的模型。"],
+    "zh-Hant": ["更新內容", "關閉", "更新前的版本", "語音辨識新增支援 xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax。", "高品質模式優先使用可用的 GPT-6.3 Astra。自訂模式會保留手動選擇的模型。"],
+    "es": ["Novedades", "Cerrar", "Versión anterior instalada", "El reconocimiento de voz ahora admite xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.", "Alta calidad prioriza GPT-6.3 Astra si está disponible. El modo personalizado conserva tus elecciones."],
+    "pt": ["Novidades", "Fechar", "Versão instalada anteriormente", "O reconhecimento de fala agora aceita xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.", "Alta qualidade prioriza o GPT-6.3 Astra quando disponível. O modo personalizado mantém suas escolhas."],
+    "de": ["Neuerungen", "Schließen", "Zuvor installiert", "Die Spracherkennung unterstützt jetzt xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.", "Hohe Qualität bevorzugt GPT-6.3 Astra, wenn verfügbar. Deine eigene Auswahl bleibt im benutzerdefinierten Modus erhalten."],
+    "fr": ["Nouveautés", "Fermer", "Version précédente installée", "La reconnaissance vocale prend désormais en charge xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.", "Le mode haute qualité privilégie GPT-6.3 Astra si disponible. Le mode personnalisé conserve vos choix."],
+    "ru": ["Что нового", "Закрыть", "Предыдущая установленная версия", "Распознавание речи теперь поддерживает xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.", "В режиме высокого качества приоритет у GPT-6.3 Astra, если модель доступна. В ручном режиме сохраняется ваш выбор."],
+    "it": ["Novità", "Chiudi", "Versione installata in precedenza", "Il riconoscimento vocale ora supporta xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.", "Alta qualità preferisce GPT-6.3 Astra quando disponibile. La modalità personalizzata conserva le tue scelte."],
+    "tr": ["Yenilikler", "Kapat", "Önceki yüklü sürüm", "Konuşma tanıma artık şu hizmetleri destekliyor: xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.", "Yüksek kalite, varsa GPT-6.3 Astra modeline öncelik verir. Özel mod seçimlerinizi korur."],
+    "ar": ["ما الجديد", "إغلاق", "الإصدار المثبّت سابقًا", "يدعم التعرّف على الكلام الآن xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.", "يفضّل وضع الجودة العالية GPT-6.3 Astra عند توفّره. يحتفظ الوضع المخصّص باختياراتك."],
+    "vi": ["Tính năng mới", "Đóng", "Phiên bản đã cài trước đó", "Nhận dạng giọng nói hiện hỗ trợ xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.", "Chế độ chất lượng cao ưu tiên GPT-6.3 Astra khi có sẵn. Chế độ tùy chỉnh giữ nguyên lựa chọn của bạn."],
+    "id": ["Yang baru", "Tutup", "Versi yang terpasang sebelumnya", "Pengenalan ucapan kini mendukung xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.", "Kualitas tinggi mengutamakan GPT-6.3 Astra jika tersedia. Mode khusus menyimpan pilihan Anda."],
+    "hi": ["नया क्या है", "बंद करें", "पहले इंस्टॉल किया गया संस्करण", "अब बोली पहचानने के लिए xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax उपलब्ध हैं।", "उच्च गुणवत्ता में उपलब्ध होने पर GPT-6.3 Astra को प्राथमिकता मिलती है। कस्टम मोड में आपके चयन बने रहते हैं।"],
+    "th": ["มีอะไรใหม่", "ปิด", "เวอร์ชันที่ติดตั้งก่อนหน้านี้", "การรู้จำเสียงพูดรองรับ xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax แล้ว", "โหมดคุณภาพสูงจะเลือก GPT-6.3 Astra ก่อนหากใช้ได้ โหมดกำหนดเองจะเก็บโมเดลที่คุณเลือกไว้"],
   };
   function render(document, locale, {dismiss, history = [], from} = {}) {
     const lang = Object.hasOwn(translations, locale) ? locale : 'en';

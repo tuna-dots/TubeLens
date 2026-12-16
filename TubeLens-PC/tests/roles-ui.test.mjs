@@ -229,3 +229,34 @@ test('prepared API connection requires confirmation and reloads the active API p
   assert.equal(p.imports(), 1);
   assert.equal(p.reloads(), 1);
 });
+
+test('new speech providers have their own labels, and quality still selects Astra before custom changes', async () => {
+  const extras = [['xai','grok-voice-transcribe-2.0'],['groq','whisper-large-v3-turbo'],
+    ['deepseek','deepseek-asr'],['qwen','qwen-audio-3.1-asr-flash'],['minimax','asr-1.0'],
+    ['glm','glm-asr-2512'],['openrouter','openai/whisper-large-v3']];
+  const astra = {provider:'api',model:'gpt-6.3-astra'};
+  const p = panel({extraCandidates:[astra,{...astra,roles:['speech']},
+    ...extras.map(([provider,model])=>({provider,model,roles:['speech']}))]});
+  await tick();
+  const select = name => p.el('roleAssignments').children.flatMap(row=>row.children).find(el=>el.id==='roleModel-'+name);
+  const speech = select('speech');
+  const [,,quality,custom]=p.el('roleModes').children;
+  quality.onclick();
+  for (const role of ['speech','caption','comment','chat','metadata','draft']) {
+    const field=select(role);
+    assert.match(field.children.find(item=>item.value===field.value).text,/gpt-6\.3-astra/);
+  }
+  for (const [provider,model] of extras) {
+    const option = speech.children.find(item=>item.text===provider+' · '+model);
+    assert.ok(option,provider);
+    assert.equal(select('caption').children.some(item=>item.text.includes(model)),false);
+    speech.value=option.value;
+    speech.onchange();
+    assert.equal(custom['aria-pressed'],'true');
+  }
+  assert.equal(p.el('roleApply').disabled,true);
+  p.approve();
+  await p.el('roleApply').onclick();
+  assert.equal(p.calls[0][1].roles.speech.provider,'openrouter');
+  assert.equal(p.calls[0][1].roles.caption.model,astra.model);
+});

@@ -66,7 +66,13 @@ enum ApiProvider {
         };
     }
 
+    private static final java.util.regex.Pattern SPEECH_ONLY = java.util.regex.Pattern.compile(
+        "(?:^|[-_./:@])(?:asr|stt|whisper|transcrib[a-z0-9]*|transcription)(?:$|[-_./:@])",
+        java.util.regex.Pattern.CASE_INSENSITIVE);
+
     boolean acceptsModel(String id) {
+        // This is the text catalog and chat route. STT models have separate request formats.
+        if (id == null || SPEECH_ONLY.matcher(id).find()) return false;
         return switch (this) {
             case OPENAI -> id.matches("gpt-[0-9][a-zA-Z0-9._-]{0,110}") &&
                 !id.matches(".*(audio|realtime|transcribe|tts|image|search|codex|deep-research).*");

@@ -4,6 +4,7 @@ import {lstatSync,readFileSync,statSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import {isSessionProfile} from './auth.mjs';
 import {apiUsage} from './engine.mjs';
+import {savedSpeechKey,speechProviders,speechRequest,speechResult,supportsSpeech} from './speech-providers.mjs';
 import {Failure,fetchProvider,isProviderRejection,providerFailure,readProviderJson,transportFailure} from './provider-policy.mjs';
 
 const rate=16000;
@@ -222,17 +223,20 @@ export class Speech{
     this.spawnWorker=spawnWorker;
   }
 
-  async info(profile,geminiProfile){
+  async info(profile,geminiProfile,profiles){
     const local=!!this.getConfig();
     const connected=async(profile,provider)=>{
       if(!this.windows||!isSessionProfile(profile))return false;
-      try{return !!await this.vault.read(profile,provider);}
+      try{return !!await savedSpeechKey(this.vault,profile,provider);}
       catch{return false;}
     };
     const [api,google]=await Promise.all([
       connected(profile,'api'),connected(geminiProfile,'gemini')
     ]);
-    return {local,api,...(geminiProfile===undefined?{}:{gemini:google})};
+    const providers = profiles === undefined ? undefined : Object.fromEntries(await Promise.all(
+      speechProviders.map(async provider => [provider,await connected(profiles?.[provider],provider)])
+    ));
+    return {local,api,...(geminiProfile===undefined?{}:{gemini:google}),...(providers?{providers}:{})};
   }
 
   async run(message){
@@ -242,11 +246,12 @@ export class Speech{
     const api=provider==='api'&&this.windows&&isSessionProfile(profile)&&
       (model==='gpt-transcribe'||model==='gpt-6.3-astra');
     const google=provider==='gemini'&&this.windows&&isSessionProfile(profile)&&geminiSpeechModels.has(model);
-    const concurrent=(api||google)&&delayed===true;
+    const other=this.windows&&isSessionProfile(profile)&&supportsSpeech(provider,model);
+    const concurrent=(api||google||other)&&delayed===true;
     const [running]=this.#jobs;
     if(running&&(this.#jobs.size>=2||!concurrent||!running.concurrent||
       running.provider!==provider||running.model!==model||running.profile!==profile))throw new Failure('busy');
-    if(!(local||api||google)||!['low','high'].includes(effort))throw new Failure('invalid');
+    if(!(local||api||google||other)||!['low','high'].includes(effort))throw new Failure('invalid');
     const pcm=speechPCM(audio);
     const controller=new AbortController();
     const job={controller,provider,model,profile,concurrent};
@@ -264,7 +269,7 @@ export class Speech{
 
   async #request(provider,model,profile,effort,wav,cancel){
     let key;
-    try{key=await this.vault.read(profile,provider);}
+    try{key=await savedSpeechKey(this.vault,profile,provider);}
     catch{throw new Failure('signed_out');}
     if(!key)throw new Failure('signed_out');
     if(cancel.aborted)throw new Failure('disabled');
@@ -277,8 +282,14 @@ export class Speech{
     const duration=(wav.length-44)/(rate*2);
     const google=provider==='gemini';
     const headers=google?{'x-goog-api-key':key}:{Authorization:'Bearer '+key};
+    const other=supportsSpeech(provider,model);
     let url,body;
-    if(google){
+    if(other){
+      const request=speechRequest(provider,model,wav);
+      ({url,body}=request);
+      Object.assign(headers,request.headers);
+      if(request.contentType)headers['Content-Type']=request.contentType;
+    }else if(google){
       url=gemini+encodeURIComponent(model)+':generateContent';
       headers['Content-Type']='application/json';
       body=JSON.stringify({
@@ -314,12 +325,16 @@ export class Speech{
         signal:AbortSignal.any([deadline,cancel])});
       try{result=await readProviderJson(response.body);}
       catch(error){if(response.ok)throw error;}
-      const failure=providerFailure(provider,result,{status:response.status,headers:response.headers});
+      const statusOptions={status:response.status,headers:response.headers};
+      // DashScope exposes provider error codes at the top level.
+      const envelope=provider==='qwen'&&typeof result?.code==='string'?{error:{code:result.code}}:result;
+      const failure=providerFailure(provider,envelope,statusOptions);
       if(failure)throw failure;
       if(!response.ok)throw new Failure('response');
       cancel.throwIfAborted();
-      if(google){
-        const recognized=geminiTranscript(result,duration);
+      if(google||other){
+        const recognized=google?geminiTranscript(result,duration):
+          audioTranscript(speechResult(provider,model,result,duration),duration);
         const usage=apiUsage(provider,result);
         return {...recognized,requestCount:1,...(usage?{usage}:{})};
       }
@@ -327,7 +342,7 @@ export class Speech{
       const failure=isProviderRejection(error)?error:
         cancel.aborted?(cancel.reason instanceof Failure?cancel.reason:new Failure('disabled')):
         deadline.aborted?new Failure('network'):transportFailure(error,cancel);
-      if(google){
+      if(google||other){
         failure.requestCount=1;
         failure.requestFailed=true;
         failure.usage=apiUsage(provider,result);

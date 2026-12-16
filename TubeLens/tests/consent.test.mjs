@@ -123,7 +123,7 @@ public class JSONObject extends java.util.HashMap<String,Object>{
  public long optLong(String k,long fallback){return ((Number)getOrDefault(k,fallback)).longValue();}
  public long getLong(String k){return optLong(k);}
  public JSONArray getJSONArray(String k){return (JSONArray)get(k);}
- public JSONArray optJSONArray(String k){return (JSONArray)get(k);}
+ public JSONArray optJSONArray(String k){Object v=get(k);return v instanceof JSONArray a?a:null;}
  public JSONObject optJSONObject(String k){Object v=get(k);return v instanceof JSONObject o?o:null;}
  public JSONObject getJSONObject(String k){return (JSONObject)get(k);}
  public boolean optBoolean(String k){return Boolean.TRUE.equals(get(k));}

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="speech_settings">Konuşma çevirisi</string>
-    <string name="speech_connect_openai">Konuşma çevirisini kullanmak için bağlantı sekmesinde bir OpenAI veya Gemini API anahtarı bağlayın.</string>
+    <string name="speech_connect_provider">Konuşma tanımayı destekleyen bir hizmetin API anahtarını bağlayın.</string>
     <string name="speech_mode">Ön ayar</string>
     <string name="speech_realtime">Gerçek zamanlı</string>
     <string name="speech_balanced">Dengeli</string>
@@ -18,5 +18,5 @@
     <string name="voice_confirm_title">Konuşma çevirisi başlatılsın mı?</string>
     <string name="voice_confirm_body">Video sesi → %1$s\nTanınan metin → %2$s\n\nAPI kullanımı ücrete tabidir. Uygulamadan çıktıktan sonra oynatma sürerse veri gönderimi devam edebilir. Durdurmak için TL’ye tekrar dokunun.</string>
     <string name="voice_start">Başlat</string>
-    <string name="voice_need_setup">Önce ayarlarda bir OpenAI veya Gemini API anahtarını ve bir çeviri modelini bağlayın.</string>
+    <string name="voice_need_setup">Ayarlarda konuşma API anahtarını ve çeviri modelini kontrol edin.</string>
 </resources>

@@ -101,7 +101,14 @@ async function speechInventory(active,profile,connections){
   if(!windows())return {candidates:[],status:'windows'};
   const api=roleSlot(active,profile,connections,'api');
   const gemini=roleSlot(active,profile,connections,'gemini');
+  const external=new Map();
+  for(const provider of Object.keys(TLRecommend.additionalSpeechModels)){
+    const slot=roleSlot(active,profile,connections,provider);
+    if(slot?.profile)external.set(provider,slot);
+  }
+  const profiles=Object.fromEntries([...external].map(([provider,slot])=>[provider,slot.profile]));
   const info=await roleProbe('speechInfo',{
+    ...(external.size?{profiles}:{}),
     ...(api?.profile?{profile:api.profile}:{}),
     ...(gemini?.profile?{geminiProfile:gemini.profile}:{}),
   },'speech-info');
@@ -111,9 +118,22 @@ async function speechInventory(active,profile,connections){
     candidates.push({provider:'api',model:'gpt-transcribe',roles:['speech']});
     candidates.push({provider:'api',model:'gpt-6.3-astra',roles:['speech']});
   }
+  let externalReady=false;
+  if(info.ok){
+    for(const [provider,slot] of external){
+      if(info.providers?.[provider]!==true)continue;
+      externalReady=true;
+      for(const model of TLRecommend.additionalSpeechModels[provider]){
+        if(!blockedModels(slot).includes(model)&&!autoStop({...slot,model}))
+          candidates.push({provider,model,roles:['speech']});
+      }
+    }
+  }
   const status=!info.ok||api?.profile&&typeof info.api!=='boolean'||
-    gemini?.profile&&typeof info.gemini!=='boolean'?'helper':
-    !api?.profile&&!gemini?.profile?'connect':!info.api&&!info.gemini?'credential':'';
+    gemini?.profile&&typeof info.gemini!=='boolean'||
+    [...external.keys()].some(provider=>typeof info.providers?.[provider]!=='boolean')?'helper':
+    !api?.profile&&!gemini?.profile&&!external.size?'connect':
+    !info.api&&!info.gemini&&!externalReady?'credential':'';
   return {candidates,status,geminiReady:info.ok&&!!gemini?.profile&&info.gemini===true};
 }
 async function availableRoles(active,profile){

@@ -8,7 +8,8 @@ const localParts = [...legacyParts, 'hardware.mjs', 'ollama.mjs'];
 const vaultParts = [...localParts, 'api-vault.mjs'];
 const compatibleParts = [...vaultParts, 'compatible-api.mjs'];
 const speechParts = [...compatibleParts, 'speech.mjs'];
-export const nativeParts = [...speechParts, 'provider-policy.mjs', 'protection.mjs'];
+const protectedParts = [...speechParts, 'provider-policy.mjs', 'protection.mjs'];
+export const nativeParts = [...protectedParts, 'speech-providers.mjs'];
 export const extensionId = 'lhihngininnhkoioglgmgdkkaonffomb';
 export const currentDirectory = 'current';
 const previousDirectory = '.previous-payload';
@@ -60,7 +61,8 @@ export function payloadVersion(directory) {
     compareVersions(version,'0.1.7') < 0 ? localParts :
     compareVersions(version,'0.1.17') < 0 ? vaultParts :
     compareVersions(version,'0.1.24') < 0 ? compatibleParts :
-    compareVersions(version,'0.1.26') < 0 ? speechParts : nativeParts;
+    compareVersions(version,'0.1.26') < 0 ? speechParts :
+    compareVersions(version,'0.1.41') < 0 ? protectedParts : nativeParts;
   if (!parts.every(file => owned(path.join(directory, 'native', file), false))) {
     throw Error('Incomplete managed installation');
   }

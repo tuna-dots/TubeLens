@@ -22,7 +22,7 @@ API 번역과 연결 시험의 요청 횟수 및 제공자가 응답에 포함�
 
 기기 내 번역은 선택 사항입니다. 설치를 누르면 Hugging Face와 해당 CDN에 모델 파일을 요청합니다. 이때 IP 주소와 요청한 모델 등 일반 접속 정보가 전달됩니다. 모델은 파일 크기와 SHA-256을 검사한 후 앱 전용 공간에 저장됩니다. 연결을 해제해도 모델은 남으며 모델 삭제로 제거할 수 있습니다.
 
-기기 내 텍스트 번역은 원문을 기기에서 처리하며 실패해도 같은 원문을 클라우드 번역 서비스로 보내지 않습니다. TL 음성 번역을 별도로 시작하면 인식 단계에 영상 소리를 선택한 Google Gemini 또는 OpenAI API로 보냅니다. YouTube 시청과 앱 업데이트 등은 계속 인터넷을 사용합니다. 모드를 바꾸면 기존 로그인·키와 모델 선택은 유지되고 자동 번역이 꺼집니다.
+기기 내 텍스트 번역은 원문을 기기에서 처리하며 실패해도 같은 원문을 클라우드 번역 서비스로 보내지 않습니다. TL 음성 번역을 별도로 시작하면 인식 단계에 영상 소리를 선택한 음성 인식 API로 보냅니다. YouTube 시청과 앱 업데이트 등은 계속 인터넷을 사용합니다. 모드를 바꾸면 기존 로그인·키와 모델 선택은 유지되고 자동 번역이 꺼집니다.
 
 ### 클라우드 번역에 사용하는 데이터
 
@@ -36,8 +36,8 @@ API 번역과 연결 시험의 요청 횟수 및 제공자가 응답에 포함�
 
 ### TL 음성 번역
 
-- 재생 중 TL을 누르고 확인 화면에서 동의하면, 앱이 해당 영상에서 재생되는 소리를 짧은 클립으로 나누어 텍스트 인식을 위해 선택한 Google Gemini 또는 OpenAI API로 직접 보냅니다. 앱은 재생 중인 영상의 소리를 사용하며 마이크 녹음은 사용하지 않습니다. 확인 화면에 인식 모델과 인식문을 번역할 서비스가 표시됩니다.
-- 음성 인식에는 기기에 저장한 Google Gemini 또는 OpenAI API 키가 필요합니다. ChatGPT나 다른 서비스에 연결했거나 기기 내 번역을 선택했어도 음성 인식 비용은 선택한 API 키의 계정에 청구될 수 있습니다. 인식문은 설정에 따라 선택한 번역 서비스로 보내거나 기기에서 번역합니다. 클라우드에서 번역할 때에는 해당 서비스의 사용량 또는 요금도 적용될 수 있습니다. [OpenAI API 요금](https://developers.openai.com/api/docs/pricing)
+- 재생 중 TL을 누르고 확인 화면에서 동의하면, 앱이 해당 영상에서 재생되는 소리를 짧은 클립으로 나누어 텍스트 인식을 위해 선택한 음성 인식 API로 직접 보냅니다. 앱은 재생 중인 영상의 소리를 사용하며 마이크 녹음은 사용하지 않습니다. 확인 화면에 인식 모델과 인식문을 번역할 서비스가 표시됩니다.
+- 음성 인식에는 기기에 저장한 OpenAI, Google Gemini, xAI, Groq, DeepSeek, OpenRouter, Qwen(싱가포르), Z.ai, MiniMax 중 선택한 서비스의 API 키가 필요합니다. ChatGPT나 다른 서비스에 연결했거나 기기 내 번역을 선택했어도 음성 인식 비용은 선택한 API 키의 계정에 청구될 수 있습니다. 인식문은 설정에 따라 선택한 번역 서비스로 보내거나 기기에서 번역합니다. 클라우드에서 번역할 때에는 해당 서비스의 사용량 또는 요금도 적용될 수 있습니다. [OpenAI API 요금](https://developers.openai.com/api/docs/pricing)
 - 앱은 음성 클립과 인식문을 재생 중 메모리에서 처리하며 파일로 보관하지 않습니다. OpenAI Responses API를 이용할 때에는 응답 저장 옵션을 `store: false`로 지정합니다. 제공자의 처리와 보존에는 해당 서비스 및 계정 설정이 적용됩니다. [OpenAI API 데이터 관리](https://developers.openai.com/api/docs/guides/your-data)
 - 앱을 벗어나도 영상이 계속 재생되면 전송이 이어질 수 있습니다. TL을 다시 눌러 중지하거나 영상을 닫으면 새 전송을 멈춥니다. 이 기기에서 음성 인식을 다시 시작하지 않으려면 **저장된 API 키 삭제**에서 음성 인식에 사용하는 API 키를 삭제하세요. 이미 서비스에 도달한 요청은 처리될 수 있습니다.
 
@@ -79,7 +79,7 @@ For the previous-video button, the player keeps up to 30 recent watch links in Y
 
 On-device translation is optional. When you install a model, Hugging Face and its CDN receive a request for that model and connection information such as your IP address. TubeLens checks the file size and SHA-256 before installation in private app storage. Disconnecting keeps the file. Use Delete to remove it.
 
-On-device text translation processes the original text on your device. If it fails, the text stays on your device. If you separately start TL speech translation, its recognition step sends video audio to the selected Google Gemini or OpenAI API. YouTube playback and app updates still use the internet. Switching modes keeps saved credentials and model choices and disables automatic translation.
+On-device text translation processes the original text on your device. If it fails, the text stays on your device. If you separately start TL speech translation, its recognition step sends video audio to the selected speech recognition API. YouTube playback and app updates still use the internet. Switching modes keeps saved credentials and model choices and disables automatic translation.
 
 ### Data used for cloud translation
 
@@ -93,8 +93,8 @@ On-device text translation processes the original text on your device. If it fai
 
 ### TL speech translation
 
-- When you tap TL during playback and approve the prompt, TubeLens sends short audio clips from the current video directly to the selected Google Gemini or OpenAI API for transcription. TubeLens uses the video's playback audio and does not record the microphone. The prompt shows the transcription model and where recognized text will be translated.
-- Transcription requires a Google Gemini or OpenAI API key saved on your device. The account associated with that key may be billed for transcription even if you are connected to ChatGPT or another service or use on-device translation. TubeLens sends the transcript to your chosen translation service or translates it on your device, depending on your settings. A cloud translation service may also count the requests toward usage or charges. [OpenAI API pricing](https://developers.openai.com/api/docs/pricing)
+- When you tap TL during playback and approve the prompt, TubeLens sends short audio clips from the current video directly to the selected speech recognition API for transcription. TubeLens uses the video's playback audio and does not record the microphone. The prompt shows the transcription model and where recognized text will be translated.
+- Transcription requires a key saved on your device for OpenAI, Google Gemini, xAI, Groq, DeepSeek, OpenRouter, Qwen (Singapore), Z.ai or MiniMax. The account associated with that key may be billed for transcription even if you are connected to ChatGPT or another service or use on-device translation. TubeLens sends the transcript to your chosen translation service or translates it on your device, depending on your settings. A cloud translation service may also count the requests toward usage or charges. [OpenAI API pricing](https://developers.openai.com/api/docs/pricing)
 - TubeLens processes audio clips and transcripts in memory during playback and does not keep them as files. TubeLens sets `store: false` when it calls the OpenAI Responses API. Providers' data handling and retention depend on the service and your account settings. [OpenAI API data controls](https://developers.openai.com/api/docs/guides/your-data)
 - If video playback continues after you leave the app, audio transmission can continue. Tap TL again or close the video to stop new sends. To prevent future speech recognition on this device, remove the API key used for transcription using **Delete saved API key**. A service may still process requests it has already received.
 
