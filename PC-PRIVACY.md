@@ -8,9 +8,9 @@
 
 동영상 지연을 켜고 TL 음성 인식을 사용하면 영상과 소리를 브라우저 메모리에 잠시 보관합니다. 지연용 영상은 외부에 전송하거나 파일로 저장하지 않습니다. 채팅 동기화에는 재생 시점과 메시지 도착 시점을 사용합니다. 선택한 음성 인식 및 번역 서비스에는 아래와 같이 데이터가 전송될 수 있습니다.
 
-**선택형 음성 인식** — 플레이어에서 TL을 누르고 해당 영상에 동의하면 영상의 오디오 트랙을 짧게 나눠 처리합니다. 마이크나 다른 탭의 소리는 입력으로 쓰지 않습니다. 로컬 Whisper를 선택하면 음성은 이 PC에서 처리하며 OpenAI API를 선택하면 오디오 조각이 해당 API로 전송됩니다. 인식 결과는 별도로 선택한 자막 번역 제공자에게 보냅니다. 두 과정에서 각각 사용량이 발생할 수 있습니다. 원본 소리와 받아쓰기는 파일로 남기지 않습니다. 반복 재생을 위해 현재 영상의 번역 자막을 메모리에만 보관합니다. 음성 번역을 끄거나 영상을 바꾸면 삭제합니다. 중지해도 이미 제출한 요청은 회수할 수 없습니다. 다른 탭을 보는 동안에도 승인한 영상의 처리가 계속되며 API 요금이 발생할 수 있습니다. TL을 다시 누르면 중지합니다. 승인 정보는 현재 탭의 해당 영상과 번역 설정에 한해 메모리에 보관하며 새로고침하면 초기화됩니다.
+**선택형 음성 인식** — 플레이어에서 TL을 누르고 해당 영상에 동의하면 영상의 오디오 트랙을 짧게 나눠 처리합니다. 마이크나 다른 탭의 소리는 입력으로 쓰지 않습니다. 로컬 Whisper를 선택하면 음성은 이 PC에서 처리하며 OpenAI API를 선택하면 오디오 조각이 해당 API로 전송됩니다. 인식 결과는 별도로 선택한 자막 번역 제공자에게 보냅니다. 두 과정에서 각각 사용량이 발생할 수 있습니다. 원본 소리와 받아쓰기는 파일로 남기지 않습니다. 현재 영상의 번역 자막과 채팅 일부는 되감기와 반복 재생을 위해 메모리에만 보관하며, TL을 껐다 켜도 재사용할 수 있습니다. 다른 영상으로 이동하거나 페이지를 새로고침하면 초기화됩니다. 중지해도 이미 제출한 요청은 회수할 수 없습니다. 다른 탭을 보는 동안에도 승인한 영상의 처리가 계속되며 API 요금이 발생할 수 있습니다. TL을 다시 누르면 중지합니다. 승인 정보는 현재 탭의 해당 영상과 번역 설정에 한해 메모리에 보관하며 새로고침하면 초기화됩니다.
 
-시행일 **2026-12-16** · TubeLens Desktop 0.1.34
+시행일 **2026-12-17** · TubeLens Desktop 0.1.38
 
 API 번역과 연결 시험의 요청 횟수 및 제공자가 응답에 포함한 토큰 수를 브라우저의 로컬 저장소에 집계합니다. 이 통계에는 API 키와 번역 원문을 저장하지 않습니다. 시험은 선택한 서비스에 예문을 보내며 비용이 발생할 수 있습니다.
 
@@ -42,7 +42,7 @@ API 번역과 연결 시험의 요청 횟수 및 제공자가 응답에 포함�
 
 - 로컬 번역으로 전환하면 이전 클라우드 연결과 동의, 모델 선택을 보관합니다. 해당 클라우드 서비스를 다시 선택하면 보관한 연결을 복원합니다. macOS와 Linux에서 인증 정보는 연결 프로그램이 실행 중일 때만 유지됩니다. 다른 클라우드로 전환해도 연결별로 보관합니다. 연결을 지우려면 해당 서비스에서 로그아웃하거나 키를 삭제하세요. 번역 방식을 바꿀 때마다 자동 번역은 꺼집니다.
 - **연결 해제 및 동의 철회**를 선택하면 추가 전송을 중지하고 자동 번역과 모델 선택을 초기화합니다. Windows에서는 해당 프로필에 저장된 ChatGPT 연결도 삭제합니다. 갱신 토큰을 가져올 수 있으면 OpenAI에 원격 폐기를 요청합니다. 원격 폐기를 확인할 수 없으면 ChatGPT 설정에서 TubeLens 연결을 확인하세요. 이미 보낸 요청은 처리될 수 있습니다. [ChatGPT 사용량 설정](https://chatgpt.com/settings/usage)
-- **API 키 삭제**는 기기의 복사본을 지우고 동의를 철회합니다. 키 자체를 폐기하려면 발급한 공급자의 계정에서 삭제하세요. TubeLens를 제거하려면 연결했던 클라우드 서비스를 선택해 연결을 해제한 뒤 확장과 연결 프로그램을 제거하세요. Windows에서 확장만 제거하면 암호화된 인증 정보 파일이 남을 수 있습니다. 공유 호스트의 마지막 등록을 제거하면 남은 인증 정보 파일이 삭제됩니다. 두 ChatGPT 등록 파일은 연결 해제나 제거 후에도 남으므로, 같은 OS 사용자에서 더 이상 TubeLens를 사용하지 않을 때 직접 삭제할 수 있습니다. [설치 및 제거](PC.md?v=0.1.34#제거)
+- **API 키 삭제**는 기기의 복사본을 지우고 동의를 철회합니다. 키 자체를 폐기하려면 발급한 공급자의 계정에서 삭제하세요. TubeLens를 제거하려면 연결했던 클라우드 서비스를 선택해 연결을 해제한 뒤 확장과 연결 프로그램을 제거하세요. Windows에서 확장만 제거하면 암호화된 인증 정보 파일이 남을 수 있습니다. 공유 호스트의 마지막 등록을 제거하면 남은 인증 정보 파일이 삭제됩니다. 두 ChatGPT 등록 파일은 연결 해제나 제거 후에도 남으므로, 같은 OS 사용자에서 더 이상 TubeLens를 사용하지 않을 때 직접 삭제할 수 있습니다. [설치 및 제거](PC.md?v=0.1.38#제거)
 - TubeLens에서 로컬 번역 동의를 철회하거나 TubeLens를 제거해도 Ollama에 설치된 모델은 남습니다.
 
 ### 업데이트와 문의
@@ -57,9 +57,9 @@ API 번역과 연결 시험의 요청 횟수 및 제공자가 응답에 포함�
 
 With video delay enabled, TL speech recognition temporarily buffers audio and video in browser memory. TubeLens does not upload the buffered video or save it as a file. Chat synchronization uses playback and message arrival times. The selected speech and translation providers may still receive data as described below.
 
-**Optional speech recognition** — Press TL and confirm for the current video to process short audio chunks from its media track. The extension does not access the microphone or other tabs. Local Whisper processes audio on this PC. Selecting OpenAI API sends the audio chunks to OpenAI. The assigned caption provider receives the transcript. Both stages can incur usage charges. TubeLens does not save audio or transcripts to disk. Translated lines for repeat playback stay in memory until you stop voice translation or change videos. Stopping cannot recall a submitted request. Processing and any associated API charges continue for the selected video when you switch tabs. Press TL again to stop. Confirmation is remembered in memory for this document, video and translation route only. Reloading the page clears it.
+**Optional speech recognition** — Press TL and confirm for the current video to process short audio chunks from its media track. The extension does not access the microphone or other tabs. Local Whisper processes audio on this PC. Selecting OpenAI API sends the audio chunks to OpenAI. The assigned caption provider receives the transcript. Both stages can incur usage charges. TubeLens does not save audio or transcripts to disk. A bounded cache of translated captions and chat stays in memory for seeking and replay. It can survive toggling TL and resets on video change or page reload. Stopping cannot recall a submitted request. Processing and any associated API charges continue for the selected video when you switch tabs. Press TL again to stop. Confirmation is remembered in memory for this document, video and translation route only. Reloading the page clears it.
 
-Effective date **2026-12-16** · TubeLens Desktop 0.1.34
+Effective date **2026-12-17** · TubeLens Desktop 0.1.38
 
 TubeLens counts API translation and sample requests and records token counts supplied by the provider in local browser storage. These counters contain no API keys or source text. A connection test sends a sample to your selected provider and may incur charges.
 
@@ -91,7 +91,7 @@ TubeLens counts API translation and sample requests and records token counts sup
 
 - Switching to local translation keeps the previous cloud connection, consent and model selection. Select that cloud service again to restore the connection. On macOS and Linux, credentials are available while the helper is still running. Switching cloud services also keeps separate connections. To remove one, select that service and sign out or delete its key. Automatic translation turns off each time you switch services.
 - Select **Disconnect and withdraw consent** to stop new sends and reset automatic translation and model selection. On Windows, this also deletes the saved ChatGPT connection for that profile. If the helper can obtain a refresh token, it requests revocation from OpenAI. If revocation cannot be confirmed, check the TubeLens connection in ChatGPT settings. Requests already sent can still complete. [ChatGPT usage settings](https://chatgpt.com/settings/usage)
-- Select **Delete API key** to clear the local copy and withdraw consent. Revoke the key with its issuer to invalidate it. To uninstall TubeLens, select the cloud service you connected to and disconnect before removing the extension and helper. Removing only the extension on Windows can leave encrypted credential files behind. Removing the last registration for a shared host deletes any remaining credential files. The two ChatGPT registration files survive disconnection and uninstallation. You can delete them when that OS user no longer uses TubeLens. [Install and uninstall](PC.md?v=0.1.34#uninstall)
+- Select **Delete API key** to clear the local copy and withdraw consent. Revoke the key with its issuer to invalidate it. To uninstall TubeLens, select the cloud service you connected to and disconnect before removing the extension and helper. Removing only the extension on Windows can leave encrypted credential files behind. Removing the last registration for a shared host deletes any remaining credential files. The two ChatGPT registration files survive disconnection and uninstallation. You can delete them when that OS user no longer uses TubeLens. [Install and uninstall](PC.md?v=0.1.38#uninstall)
 - Withdrawing local translation consent or uninstalling TubeLens leaves the installed models in Ollama.
 
 ### Updates and contact
