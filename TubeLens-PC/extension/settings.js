@@ -279,6 +279,27 @@ function renderProtection(){
  el('protectionClear').hidden=!hasEvents;
  el('protectionClear').disabled=protectionBusy||!protectionAvailable;
 }
+const helperHelp={
+  "ko": "PC 연결 프로그램이 이 요청을 지원하지 않는 것 같아요. 최신 TubeLens PC 설치 프로그램에서 사용하는 브라우저를 다시 등록한 뒤 브라우저를 완전히 종료하고 다시 열어 주세요.",
+  "en": "The desktop helper may not support this request. Register your browser again with the latest TubeLens desktop installer, then fully quit and reopen the browser.",
+  "ja": "PC 連携プログラムがこの操作に対応していない可能性があります。最新版の TubeLens PC インストーラーでブラウザを再登録し、ブラウザを完全に終了して開き直してください。",
+  "zh-Hans": "桌面助手可能不支持此请求。请用最新版 TubeLens 桌面安装程序重新注册浏览器，然后完全退出并重新打开浏览器。",
+  "zh-Hant": "桌面輔助程式可能不支援這項要求。請使用最新版 TubeLens 桌面安裝程式重新註冊瀏覽器，再完全結束並重新開啟瀏覽器。",
+  "es": "Es posible que el asistente no admita esta solicitud. Vuelve a registrar tu navegador con el instalador de escritorio más reciente de TubeLens, ciérralo por completo y ábrelo de nuevo.",
+  "pt": "O auxiliar pode não aceitar esta solicitação. Registre o navegador novamente com o instalador mais recente do TubeLens para computador, feche o navegador por completo e abra-o novamente.",
+  "de": "Die Desktop-Hilfe unterstützt diese Anfrage möglicherweise nicht. Registriere deinen Browser erneut mit dem aktuellen TubeLens-Installationsprogramm, beende den Browser vollständig und öffne ihn wieder.",
+  "fr": "Le programme compagnon ne prend peut-être pas cette demande en charge. Réenregistrez votre navigateur avec le dernier programme d’installation de TubeLens pour ordinateur, puis quittez complètement le navigateur et relancez-le.",
+  "ru": "Возможно, приложение-помощник не поддерживает этот запрос. Заново зарегистрируйте браузер в последней версии установщика TubeLens для ПК, полностью закройте браузер и откройте его снова.",
+  "it": "L’assistente desktop potrebbe non supportare questa richiesta. Registra nuovamente il browser con l’ultimo programma di installazione di TubeLens per desktop, chiudi del tutto il browser e riaprilo.",
+  "tr": "Masaüstü yardımcısı bu isteği desteklemiyor olabilir. En son TubeLens masaüstü yükleyicisiyle tarayıcınızı yeniden kaydedin, ardından tarayıcıyı tamamen kapatıp tekrar açın.",
+  "ar": "قد لا يدعم مساعد سطح المكتب هذا الطلب. أعد تسجيل متصفحك باستخدام أحدث برنامج تثبيت لسطح المكتب من TubeLens، ثم أغلق المتصفح بالكامل وافتحه مجددًا.",
+  "vi": "Trình trợ giúp có thể không hỗ trợ yêu cầu này. Hãy đăng ký lại trình duyệt bằng bộ cài TubeLens cho máy tính mới nhất, thoát hoàn toàn trình duyệt rồi mở lại.",
+  "id": "Aplikasi pendamping mungkin tidak mendukung permintaan ini. Daftarkan ulang browser dengan penginstal desktop TubeLens terbaru, lalu tutup sepenuhnya dan buka kembali browser.",
+  "hi": "हो सकता है कि डेस्कटॉप सहायक इस अनुरोध का समर्थन न करता हो। नए TubeLens डेस्कटॉप इंस्टॉलर में ब्राउज़र को फिर से रजिस्टर करें, फिर ब्राउज़र पूरी तरह बंद करके दोबारा खोलें।",
+  "th": "โปรแกรมช่วยบนเดสก์ท็อปอาจไม่รองรับคำขอนี้ โปรดลงทะเบียนเบราว์เซอร์อีกครั้งด้วยตัวติดตั้ง TubeLens สำหรับคอมพิวเตอร์รุ่นล่าสุด แล้วปิดเบราว์เซอร์ให้สนิทและเปิดใหม่"
+};
+const helperMessage=helperHelp[language]??helperHelp.en;
+let unsupportedProtection=false;
 async function refreshProtection(){
  const generation=++protectionQuery;
  const result=await extApi.runtime.sendMessage({type:'protectionStatus'}).catch(()=>null);
@@ -286,8 +307,9 @@ async function refreshProtection(){
  protectionAvailable=result?.ok===true&&Array.isArray(result.protections);
  if(protectionAvailable)protections=result.protections;
  const feedback=el('protectionFeedback');
- if(!protectionAvailable)feedback.textContent=unavailableProtection;
- else if(feedback.textContent===unavailableProtection)feedback.textContent='';
+ unsupportedProtection=result?.error==='invalid';
+ if(!protectionAvailable)feedback.textContent=unsupportedProtection?helperMessage:unavailableProtection;
+ else if([unavailableProtection,helperMessage].includes(feedback.textContent))feedback.textContent='';
  renderProtection();
 }
 async function changeProtection(type,scope){
@@ -383,7 +405,9 @@ function readSettings(settings={}){
      ?cleanPrompt(settings.translationPrompt):'',
    captionPriority:readCaptionPriority(settings.captionPriority),allowAutoCaptions:settings.allowAutoCaptions===true,
    rolePlan:settings.rolePlan&&typeof settings.rolePlan==='object'?settings.rolePlan:null,
-   roleRevision:JSON.stringify([settings.rolePlan,settings.roleRevision,settings.blockedModels,settings.consent,settings.model])};
+   roleRevision:JSON.stringify([settings.rolePlan,settings.roleRevision,settings.blockedModels,settings.consent,settings.model,
+     // Only eligibility changes require a new role inventory, not each failed attempt.
+     Object.keys(settings.autoFailures||{}).filter(id=>['bad_request','paused','unsupported_model'].includes(settings.autoFailures[id]?.reason))])};
 }
 let displayedPrompt='',promptSaving=false;
 function renderTranslationPrompt(){
@@ -685,7 +709,8 @@ function render(){
  el('model').disabled=!connected||working;
  el('commentAhead').disabled=working||!state.comments;
  for(const k of ['target','dual','comments','captions','chat'])el(k).disabled=working;
- rolePanel?.sync({scope:scope(),busy:working||selectionWrites>0,catalog:models,revision:state.roleRevision+connected});
+ rolePanel?.sync({scope:scope(),busy:working||selectionWrites>0,catalog:models,revision:state.roleRevision+connected,
+   unavailableReason:unsupportedProtection?helperMessage:connected&&(modelBlocked()?ui.permission:ui[state.autoStop])});
  renderAutomatic();
 }
 async function request(type,choice){
@@ -738,7 +763,9 @@ async function request(type,choice){
    }
    if(result.error==='sample_changed'||msg.model===state.model&&msg.target===state.target&&
       !['key_rejected','signed_out','permission'].includes(result.error)){
-     report(success?ui.compat_test_passed+' '+sample.slice(0,300):protectionErrors.get(result.error)??ui[result.error]??ui.compat_test_failed);
+     const unsupported=result.error==='invalid'&&unsupportedProtection;
+     report(success?ui.compat_test_passed+' '+sample.slice(0,300):
+       unsupported?helperMessage:protectionErrors.get(result.error)??ui[result.error]??ui.compat_test_failed);
    }
    render();return;
  }

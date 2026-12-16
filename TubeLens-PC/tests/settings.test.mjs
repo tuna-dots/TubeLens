@@ -93,6 +93,10 @@ async function panel({settings, apiUsage, language = 'en', userAgent = '', respo
   const element = id => document.getElementById(id);
   return {
     element, messages, saves, document,
+    protectionChanged:async()=>{
+      storageListener({protectionChanged:{newValue:1}},'local');
+      await new Promise(resolve=>setImmediate(resolve));
+    },
     change: async (id, key, value) => {
       element(id)[key] = value;
       await element(id).onchange();
@@ -647,6 +651,24 @@ test('Gemini clears a stale non-text selection and requires a text-model choice 
  await click('apiTest');
  assert.deepEqual(messages.at(-1),{type:'apiTest',...scope,model:'gemini-text',target:'ko'});
  assert.match(element('apiReport').textContent,/Test translation/);
+});
+
+test('an incompatible helper gives repair instructions without treating a Gemini key as invalid',async()=>{
+ let legacy=true;
+ const {element,click,messages,protectionChanged}=await panel({language:'ko',
+   settings:{provider:'gemini',binding:1,consent:true,consentProvider:'gemini',model:'fixture',target:'ko'},
+   respond:m=>m.type==='apiTest'||legacy&&m.type==='protectionStatus'?{ok:false,error:'invalid'}:undefined});
+ assert.match(element('protectionFeedback').textContent,/PC 연결 프로그램/);
+ assert.ok(!messages.some(m=>m.type==='apiTest'));
+ await click('apiTest');
+ assert.match(element('apiReport').textContent,/다시 등록/);
+ assert.equal(messages.filter(m=>m.type==='apiTest').length,1);
+ assert.equal(element('key').hidden,true);
+ legacy=false;
+ await protectionChanged();
+ assert.equal(element('protectionFeedback').textContent,'');
+ await click('apiTest');
+ assert.equal(element('apiReport').textContent,strings.ko.compat_test_failed);
 });
 
 test('API usage displays actual requests and distinguishes reported zero from unavailable tokens',async()=>{

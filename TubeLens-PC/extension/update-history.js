@@ -4,6 +4,25 @@
 // Loaded only in the background and settings, never in each YouTube frame.
 globalThis.TubeLensHistory = (() => {
   const entries = [
+    ["0.1.38", {
+      "ko": ["업데이트 안내와 설정에서 아래로 스크롤하면 이전 버전의 변경 사항도 볼 수 있어요.", "지연 재생 중 짧게 앞뒤로 이동할 때 자막을 다시 준비하는 경우를 줄였어요."],
+      "en": ["Scroll through this notice or the update section in Settings to see earlier changes.", "Short jumps back and forth during delayed playback restart subtitle preparation less often."],
+      "ja": ["このお知らせや設定の更新欄を下にスクロールすると、過去の変更点も確認できます。", "遅延再生中に少し前後に移動したとき、字幕の準備がやり直しになることを減らしました。"],
+      "zh-Hans": ["向下滚动本通知或设置中的更新区域，即可查看以前版本的更新内容。", "延迟播放时，短距离前后跳转更少需要重新准备字幕。"],
+      "zh-Hant": ["向下捲動此通知或設定中的更新區域，即可查看舊版的更新內容。", "延遲播放時，短距離快轉或倒轉較少需要重新準備字幕。"],
+      "es": ["Desplázate por este aviso o por la sección de actualizaciones en Ajustes para ver los cambios anteriores.", "Los saltos cortos al reproducir con retardo reinician la preparación de subtítulos con menos frecuencia."],
+      "pt": ["Role este aviso ou a seção de atualizações nas configurações para ver as alterações anteriores.", "Pequenos saltos na reprodução com atraso reiniciam o preparo das legendas com menos frequência."],
+      "de": ["Scrolle in diesem Hinweis oder im Update-Bereich der Einstellungen nach unten, um ältere Änderungen zu sehen.", "Bei kurzen Sprüngen in der verzögerten Wiedergabe werden Untertitel seltener neu vorbereitet."],
+      "fr": ["Faites défiler cet avis ou la section des mises à jour des paramètres pour consulter les changements précédents.", "Les petits sauts en lecture différée relancent moins souvent la préparation des sous-titres."],
+      "ru": ["Прокрутите это уведомление или раздел обновлений в настройках, чтобы увидеть изменения в прошлых версиях.", "При короткой перемотке в режиме задержки субтитры реже готовятся заново."],
+      "it": ["Scorri questo avviso o la sezione aggiornamenti nelle impostazioni per vedere le modifiche precedenti.", "I brevi salti durante la riproduzione ritardata riavviano meno spesso la preparazione dei sottotitoli."],
+      "tr": ["Önceki değişiklikleri görmek için bu bildirimi veya ayarlardaki güncellemeler bölümünü aşağı kaydırın.", "Gecikmeli oynatmada kısa ileri ve geri atlamalar altyazı hazırlığını daha az sıfırlar."],
+      "ar": ["مرّر لأسفل في هذا الإشعار أو في قسم التحديثات بالإعدادات للاطّلاع على التغييرات السابقة.", "عند التقديم أو الترجيع قليلًا أثناء التشغيل المؤخّر، تقل الحاجة إلى إعادة تحضير الترجمة."],
+      "vi": ["Cuộn xuống trong thông báo này hoặc mục cập nhật trong phần cài đặt để xem những thay đổi trước đây.", "Khi phát có độ trễ, tua tới hoặc lui một đoạn ngắn ít khiến phụ đề phải chuẩn bị lại hơn."],
+      "id": ["Gulir pemberitahuan ini atau bagian pembaruan di setelan untuk melihat perubahan sebelumnya.", "Saat pemutaran ditunda, melompat sedikit maju atau mundur lebih jarang memulai ulang penyiapan subtitel."],
+      "hi": ["पुराने बदलाव देखने के लिए इस सूचना या सेटिंग के अपडेट अनुभाग में नीचे स्क्रॉल करें।", "विलंबित प्लेबैक में थोड़ा आगे या पीछे जाने पर सबटाइटल दोबारा तैयार करने की ज़रूरत कम होती है।"],
+      "th": ["เลื่อนลงในประกาศนี้หรือส่วนอัปเดตในการตั้งค่าเพื่อดูการเปลี่ยนแปลงก่อนหน้า", "เมื่อเล่นแบบหน่วงเวลา การเลื่อนไปข้างหน้าหรือย้อนกลับเล็กน้อยจะทำให้ต้องเตรียมคำบรรยายใหม่น้อยลง"],
+    }],
     ["0.1.37", {
       "ko": ["되감으면 이 영상에서 번역한 음성 자막과 채팅을 다시 사용해요."],
       "en": ["Rewinding reuses translated speech captions and chat from this video."],

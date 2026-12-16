@@ -485,7 +485,7 @@ globalThis.TLRoleSettings = (() => {
       el('roleImport').disabled = !ready;
       const speechStatus = speechStatuses[info?.speechStatus];
       el('roleSpeechNote').textContent = speechStatus ? `${speechStatus} ${speechNote}` : speechNote;
-      const message = notice || problem || (refreshing ? strings.loading : !candidates.length ? strings.none :
+      const message = notice || problem || (refreshing ? strings.loading : !candidates.length ? context?.unavailableReason || strings.none :
         plan && !complete(plan) ? strings.invalid : '');
       if (el('roleStatus').textContent !== message) el('roleStatus').textContent = message;
       onReadinessChange();

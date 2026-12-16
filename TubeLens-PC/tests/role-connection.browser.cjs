@@ -6,7 +6,9 @@ const path = require('node:path');
 const {chromium} = require('playwright');
 const folder = path.resolve(__dirname, '..', 'extension');
 
-test('a new Windows OpenAI connection populates the role settings without enabling paid speech', {timeout: 20000}, async t => {
+for(const recovering of [false,true])test(recovering?
+  'a successful Gemini test restores text roles without a reload or an audio provider':
+  'a new Windows OpenAI connection populates the role settings without enabling paid speech', {timeout: 20000}, async t => {
   const browser = await chromium.launch({executablePath: process.env.TL_BROWSER, headless: true});
   t.after(() => browser.close());
   const page = await browser.newPage({locale:'ko-KR',userAgent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/138.0.0.0'});
@@ -21,14 +23,21 @@ test('a new Windows OpenAI connection populates the role settings without enabli
     return route.fulfill({path:path.join(folder,u.pathname.slice(1))});
   });
   await page.goto('https://fixture.test/');
-  await page.evaluate(()=>{
+  await page.evaluate(recovering=>{
     const hook=()=>{const all=[];return {addListener:fn=>all.push(fn),emit:(...args)=>all.forEach(fn=>fn(...args))}};
     const onChanged=hook(),onMessage=hook();
     const store=window.saved={settings:{provider:'api',binding:1,target:'ko',consent:true,consentProvider:'api',enabled:false}};
     const models=[{slug:'gpt-6.3-astra',name:'Astra'},{slug:'gpt-5.4-mini',name:'Mini'}];
+    if(recovering){
+      window.connected=true;
+      store.sessionProfile=crypto.randomUUID();
+      const model='gemini-flash-latest';
+      Object.assign(store.settings,{provider:'gemini',consentProvider:'gemini',model,autoFailures:{[model]:{reason:'paused',count:3}}});
+      models.splice(0,models.length,{slug:model,name:'Gemini Flash Latest'});
+    }
     window.calls=[];
     const runtime={
-      onInstalled:hook(),onStartup:hook(),onMessage,id:'test',getURL:n=>location.origin+'/'+n,getManifest:()=>({version:'0.1.38'}),
+      onInstalled:hook(),onStartup:hook(),onMessage,id:'test',getURL:n=>location.origin+'/'+n,getManifest:()=>({version:'0.1.39'}),
       sendMessage:m=>new Promise(resolve=>onMessage.emit(structuredClone(m),{id:'test',url:runtime.getURL('settings.html')},reply=>resolve(structuredClone(reply)))),
       connectNative:()=>{
         const result=hook(),drop=hook();
@@ -36,6 +45,7 @@ test('a new Windows OpenAI connection populates the role settings without enabli
           const {id,type}=m;
           window.calls.push(type);
           let response={ok:true};
+          if(type==='apiTest')response={ok:true,translations:['도시 산책'],requestCount:1};
           if(type==='apiConnect') {window.connected=true; response.models=models;}
           if(type==='models')response=window.connected?{ok:true,models}:{ok:false,error:'signed_out'};
           if(type==='speechInfo') response={ok:true,local:false,api:!!(window.connected && m.profile && m.profile===store.sessionProfile)};
@@ -51,12 +61,24 @@ test('a new Windows OpenAI connection populates the role settings without enabli
       setTimeout(()=>onChanged.emit(structuredClone(change),'local'),0);
     }};
     window.browser={runtime,action:{onClicked:hook(),setBadgeText:async()=>{}},tabs:{},storage:{local,onChanged}};
-  });
+  },recovering);
   for(const f of ['compatible','update-notes-state','update-history','recommend','role-router','background'])
     await page.addScriptTag({path:path.join(folder,f+'.js')});
   await page.addInitScript(()=>{if(top!==window)window.browser=top.browser});
   await page.evaluate(()=>{const f=document.createElement('iframe');f.src='/settings.html';document.body.append(f)});
   const ui=page.frameLocator('iframe');
+  if(recovering){
+    await ui.locator('#apiTest:enabled').waitFor();
+    await ui.locator('#roleStatus').filter({hasText:'3회'}).waitFor({state:'attached'});
+    assert.equal(await ui.locator('#roleModel-caption').isDisabled(),true);
+    await ui.locator('#apiTest').click();
+    await ui.locator('#roleModel-caption:enabled').waitFor({state:'attached'});
+    assert.equal(await ui.locator('#roleModel-speech').isDisabled(),true);
+    assert.equal(await page.evaluate(()=>calls.filter(t=>t==='apiTest').length),1);
+    assert.equal(await page.evaluate(()=>calls.some(t=>t==='speech'||t==='translate')||saved.settings.enabled),false);
+    assert.deepEqual(errors,[]);
+    return;
+  }
   const key=ui.locator('#key');
   await key.fill('mock-connection-credential-not-valid');
   await ui.locator('#useKey').click();
