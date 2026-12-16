@@ -1,8 +1,8 @@
-a497be2e5dc5db6aa077cc28586db62b961fdb12ea2b384efd346ad11dda907e  TubeLens-PC-0.1.40.zip
-e0f4fe17692f2f72f2ffb6af6ea1ffe87f761b19d3d48d9cc7884f9c73f1c2e6  TubeLens-PC-0.1.40.zip.sig
-de772f1baba1ca4f883e0d5122c3797cea368f850d5a8266fb5b4c9697aa1dde  TubeLens-PC-Setup-0.1.40-darwin-arm64.zip
-1a67546725e8f0fcefe921601c606b3b8302f019a770f49d62034e6c011b0cc1  TubeLens-PC-Setup-0.1.40-darwin-x64.zip
-9b93db3ac5ba2bcc9645374bf17a9517aefc4f6c48f77e029b3654cc4fae3792  TubeLens-PC-Setup-0.1.40-linux-arm64.tar.gz
-2284d5d14aa0139bb85c602c99c0122cf4bb9a864e81e9b05a558005ede91c84  TubeLens-PC-Setup-0.1.40-linux-x64.tar.gz
-60979d6c1271f10029f8768e1bff4417c31009ac3f6b83c880acdc175a7e333c  TubeLens-PC-Setup-0.1.40-win-arm64.zip
-5c7f7a2a5121030fe3190f955aa8705d569208feecd481d41f72d19b6ce86717  TubeLens-PC-Setup-0.1.40-win-x64.zip
+a32c924311612bdba613c75f8349595f3e2ff40e881a9cab53b226c63cf5fcf2  TubeLens-PC-0.1.41.zip
+8226abcc8db3f5210ecde58def4283fa6e1addbd7ae2f284a997318bcd1df462  TubeLens-PC-0.1.41.zip.sig
+1bccb7624f91446464aecb7a29b5b3789199d81aa1da4f0fd72700e75a4922da  TubeLens-PC-Setup-0.1.41-darwin-arm64.zip
+e7b5bff39fbfc26e50df2fcc04a7b82ec67371f8c0201735397a5be09f55f181  TubeLens-PC-Setup-0.1.41-darwin-x64.zip
+ff2d2efd7843148d85ed228473bd62f582fbaa3369f643f9a8f78ec356c02afb  TubeLens-PC-Setup-0.1.41-linux-arm64.tar.gz
+e934e0fdec20b64598aa1c79af1a19d23be549ae7005cea8c505661658626980  TubeLens-PC-Setup-0.1.41-linux-x64.tar.gz
+02594bc1b0d9a945f7522751b9563d9902fa15e3def94ecbfb058ce617009c5f  TubeLens-PC-Setup-0.1.41-win-arm64.zip
+56987cb391842e2cfa05e1bc038e0230f072923572229721c12998a75d1f4147  TubeLens-PC-Setup-0.1.41-win-x64.zip
