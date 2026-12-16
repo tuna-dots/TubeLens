@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "TubeLens",
-  "version": "1.12.34",
+  "version": "1.12.45",
   "browser_specific_settings": {
     "gecko": {
       "id": "mobile@tubelens.local"
@@ -23,15 +23,19 @@
   "content_scripts": [
     {
       "matches": [
-        "https://m.youtube.com/*",
-        "https://www.youtube.com/*"
+        "https://m.youtube.com/*"
       ],
       "exclude_matches": [
-        "https://m.youtube.com/signin*", "https://www.youtube.com/signin*",
-        "https://m.youtube.com/login*", "https://www.youtube.com/login*",
-        "https://m.youtube.com/accounts*", "https://www.youtube.com/accounts*",
-        "https://m.youtube.com/consent*", "https://www.youtube.com/consent*",
-        "https://m.youtube.com/logout*", "https://www.youtube.com/logout*"
+        "https://m.youtube.com/signin*",
+        "https://www.youtube.com/signin*",
+        "https://m.youtube.com/login*",
+        "https://www.youtube.com/login*",
+        "https://m.youtube.com/accounts*",
+        "https://www.youtube.com/accounts*",
+        "https://m.youtube.com/consent*",
+        "https://www.youtube.com/consent*",
+        "https://m.youtube.com/logout*",
+        "https://www.youtube.com/logout*"
       ],
       "js": [
         "page.js",
@@ -43,15 +47,42 @@
     },
     {
       "matches": [
-        "https://m.youtube.com/*",
         "https://www.youtube.com/*"
       ],
       "exclude_matches": [
-        "https://m.youtube.com/signin*", "https://www.youtube.com/signin*",
-        "https://m.youtube.com/login*", "https://www.youtube.com/login*",
-        "https://m.youtube.com/accounts*", "https://www.youtube.com/accounts*",
-        "https://m.youtube.com/consent*", "https://www.youtube.com/consent*",
-        "https://m.youtube.com/logout*", "https://www.youtube.com/logout*"
+        "https://m.youtube.com/signin*",
+        "https://www.youtube.com/signin*",
+        "https://m.youtube.com/login*",
+        "https://www.youtube.com/login*",
+        "https://m.youtube.com/accounts*",
+        "https://www.youtube.com/accounts*",
+        "https://m.youtube.com/consent*",
+        "https://www.youtube.com/consent*",
+        "https://m.youtube.com/logout*",
+        "https://www.youtube.com/logout*"
+      ],
+      "js": [
+        "page.js"
+      ],
+      "all_frames": false,
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://m.youtube.com/*"
+      ],
+      "exclude_matches": [
+        "https://m.youtube.com/signin*",
+        "https://www.youtube.com/signin*",
+        "https://m.youtube.com/login*",
+        "https://www.youtube.com/login*",
+        "https://m.youtube.com/accounts*",
+        "https://www.youtube.com/accounts*",
+        "https://m.youtube.com/consent*",
+        "https://www.youtube.com/consent*",
+        "https://m.youtube.com/logout*",
+        "https://www.youtube.com/logout*"
       ],
       "js": [
         "common.js",
@@ -67,8 +98,45 @@
         "reel-seek.js",
         "translate.js",
         "navigation.js",
+        "browse.js"
+      ],
+      "css": [
+        "mobile.css",
+        "manual.css",
+        "tablet.css",
+        "shorts.css"
+      ],
+      "all_frames": false,
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "exclude_matches": [
+        "https://m.youtube.com/signin*",
+        "https://www.youtube.com/signin*",
+        "https://m.youtube.com/login*",
+        "https://www.youtube.com/login*",
+        "https://m.youtube.com/accounts*",
+        "https://www.youtube.com/accounts*",
+        "https://m.youtube.com/consent*",
+        "https://www.youtube.com/consent*",
+        "https://m.youtube.com/logout*",
+        "https://www.youtube.com/logout*"
+      ],
+      "js": [
+        "common.js",
+        "player-labels.js",
+        "gestures.js",
+        "captions.js",
+        "shield.js",
+        "track.js",
+        "quality.js",
+        "composer.js",
+        "manual.js",
+        "translate.js",
         "adjacent.js",
-        "browse.js",
         "player-gestures.js",
         "controls.js",
         "watch.js"
@@ -77,7 +145,6 @@
         "mobile.css",
         "manual.css",
         "tablet.css",
-        "shorts.css",
         "player-gestures.css"
       ],
       "all_frames": false,

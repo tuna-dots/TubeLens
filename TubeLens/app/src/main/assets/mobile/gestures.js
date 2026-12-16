@@ -55,7 +55,7 @@ const LensGestures=(()=>{
     }else if(!closing&&!canPull(e))return;
     drag={video,closing,x:t.clientX,y:t.clientY,id:t.identifier,direction:0,
       lastAt:e.timeStamp,lastY:t.clientY,speed:0,
-      threshold:video?Math.max(44,Math.min(68,player.layer.clientHeight*.23)):78};
+      threshold:video?0:78};
     window.addEventListener('touchmove',move,{capture:true,passive:false});
   }
   function track(t,at){
@@ -81,6 +81,8 @@ const LensGestures=(()=>{
       return distance>=drag.slide.threshold&&drag.speed>-.45||distance>=40&&drag.speed>.65;
     }
     if(drag.video?!player.canSwipe():!top()||panelOpen())return cancel();
+    // A stationary tap never needs a layout read for swipe distance.
+    if(!drag.threshold)drag.threshold=Math.max(44,Math.min(68,player.layer.clientHeight*.23));
     const fraction=distance/drag.threshold;
     const action=drag.video?(dy<0?'expand':player.full()?'shrink':'mini'):fraction>=1?'ready':'pull';
     if(distance>12)progress(action,fraction);else if(hint)hint.hidden=true;

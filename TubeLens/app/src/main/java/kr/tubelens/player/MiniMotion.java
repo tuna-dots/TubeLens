@@ -16,12 +16,17 @@ final class MiniMotion {
     private final Rect source=new Rect(),clip=new Rect();
     private float fraction,radius;
     private float scale,targetX,targetY,travel,anchor=-1,offset,opacity=1,corner;
-    private float input,displayed;
+    private float input,displayed,pullOrigin;
     private long lastFrame,lastInput;
     private boolean following,departing,pendingFrame,zooming,exiting,webZoom;
     private final Rect normal=new Rect();
     private ValueAnimator animator,sideAnimation;
     private BrowserPane view;
+    private boolean waitingForLayout,targetLandscape;
+    private final Runnable rotationTimeout=this::finishRotation;
+    private final View.OnLayoutChangeListener rotationLayout=(pane,l,t,r,b,ol,ot,or,ob)->{
+        if(pane==view&&waitingForLayout&&hasShape(r-l,b-t,targetLandscape))finishRotation();
+    };
     private final ViewOutlineProvider outline=new ViewOutlineProvider(){
         @Override public void getOutline(View v,Outline o){
             o.setRoundRect(clip,radius);
@@ -97,6 +102,7 @@ final class MiniMotion {
         input=displayed=0;
     }
     void cancel(){
+        finishRotation();
         stopFrames(false);
         stop(animator);animator=null;
         stop(sideAnimation);sideAnimation=null;
@@ -161,14 +167,19 @@ final class MiniMotion {
     void screenDrag(float dy){
         if(zooming&&animator==null)sample(Math.min(travel,Math.max(0,exiting?dy:-dy)));
     }
+    private void applyClip(int width,int height,float cornerRadius){
+        if(view.getClipToOutline()&&clip.right==width&&clip.bottom==height&&radius==cornerRadius)return;
+        clip.set(0,0,width,height);
+        radius=cornerRadius;
+        view.setClipToOutline(true);
+        view.invalidateOutline();
+    }
     private void renderZoom(){
         if(webZoom){view.screenFrame(exiting,fraction);return;}
         float t=fraction,s=1f+(scale-1f)*t;
         float crop=MiniKinetics.smooth(t*1.8f);
         int w=view.getWidth(),h=view.getHeight();
-        clip.set(0,0,Math.round(w+(source.right-w)*crop),Math.round(h+(source.bottom-h)*crop));
-        radius=0;
-        view.setClipToOutline(true);view.invalidateOutline();
+        applyClip(Math.round(w+(source.right-w)*crop),Math.round(h+(source.bottom-h)*crop),0);
         view.setScaleX(s);view.setScaleY(s);
         view.setTranslationX(targetX*t);view.setTranslationY(targetY*t);
     }
@@ -178,7 +189,25 @@ final class MiniMotion {
         float toward=exiting?vy:-vy;
         boolean change=button||(!cancelled&&MiniKinetics.switchScreen(exiting?dy:-dy,toward,travel,density()));
         float end=change?1:0,gap=Math.abs(fraction-end);
-        Runnable finish=()->{endZoom(change&&webZoom);if(change)commit.run();};
+        Runnable finish=()->{
+            // Only entry requests a specific orientation. On exit Android may
+            // keep the current orientation indefinitely, even after a portrait start.
+            if(change&&!exiting&&!webZoom&&host.visible&&!host.isInMultiWindowMode()&&!host.tools.pip
+                    &&ValueAnimator.areAnimatorsEnabled()&&fraction==1f
+                    &&hasShape(view.getWidth(),view.getHeight(),!host.landscapeVideo())){
+                targetLandscape=host.landscapeVideo();
+                waitingForLayout=true;
+                zooming=false;
+                fraction=0;
+                view.addOnLayoutChangeListener(rotationLayout);
+                // Only the final visual transform survives the gesture. Never
+                // hold input or accessibility while the window manager decides.
+                view.blockContent(false);
+                view.send("drag",0);
+                host.main.postDelayed(rotationTimeout,180);
+            }else endZoom(change&&webZoom);
+            if(change)commit.run();
+        };
         if(gap==0||!host.visible||!ValueAnimator.areAnimatorsEnabled()){finish.run();return;}
         animator=ValueAnimator.ofFloat(fraction,end);
         animator.setDuration(MiniKinetics.settleMillis(gap,travel,change?toward:-toward,density()));
@@ -189,6 +218,21 @@ final class MiniMotion {
         });
         animator.start();
     }
+    private static boolean hasShape(int w,int h,boolean landscape){
+        return w>0&&h>0&&w!=h&&(w>h)==landscape;
+    }
+    boolean awaitingRotation(){return waitingForLayout;}
+    void finishRotation(){
+        if(!waitingForLayout)return;
+        waitingForLayout=false;
+        view.removeOnLayoutChangeListener(rotationLayout);
+        host.main.removeCallbacks(rotationTimeout);
+        // Configuration changes can arrive before this pane (and its Gecko
+        // child) has changed size. Publish fullscreen and size together here.
+        host.publishRotatedPane(view);
+        endZoom(true);
+        host.getWindow().getDecorView().requestApplyInsets();
+    }
     private void endZoom(boolean handoff){
         zooming=webZoom=false;fraction=0;
         restoreView();
@@ -197,15 +241,18 @@ final class MiniMotion {
     }
     void abortScreen(){if(zooming)cancel();}
     void grab(BrowserPane pane,float x,float y){
+        boolean reversing=animator!=null&&!zooming&&pane==view;
+        float grip=reversing?anchor:x;
         cancel();attach(pane);
-        following=true;anchor=x;fraction=0;
+        following=true;anchor=grip;
+        if(!reversing){fraction=0;bar.setAlpha(0);}
         geometry();
         rate.pulse(pane);
         travel=MiniKinetics.travel(y,targetY,scale,density());
-        bar.setAlpha(0);
+        pullOrigin=displayed=input=fraction*travel;
     }
     void pull(float dy){
-        if(following)sample(Math.max(0,Math.min(travel,dy)));
+        if(following)sample(Math.max(0,Math.min(travel,pullOrigin+dy)));
     }
     boolean shouldDock(float dy,float speed){
         return MiniKinetics.shouldDock(dy,speed,travel,density());
@@ -273,9 +320,7 @@ final class MiniMotion {
         // Fold the metadata into the video edge. Keep the actual frame in
         // the same compositor throughout the gesture and settling animation.
         float crop=MiniKinetics.smooth(fraction*3.6f);
-        clip.set(0,0,Math.round(w+(source.right-w)*crop),Math.round(h+(source.bottom-h)*crop));
-        radius=corner*fraction/s;
-        view.setClipToOutline(true);view.invalidateOutline();
+        applyClip(Math.round(w+(source.right-w)*crop),Math.round(h+(source.bottom-h)*crop),corner*fraction/s);
         view.setScaleX(s);view.setScaleY(s);
         view.setTranslationX(x+offset);view.setTranslationY(targetY*fraction);
         bar.setAlpha(MiniKinetics.smooth((fraction-.49f)/.47f)*opacity);

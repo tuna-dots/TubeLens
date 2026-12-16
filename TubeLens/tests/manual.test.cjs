@@ -56,6 +56,55 @@ async function fixture(t,{on=true,linked=true,width=408,size=1,dual=true,origina
   return page;
 }
 const msgs=p=>p.evaluate(()=>messages),btn=(p,kind)=>p.locator('[data-tl-slot='+kind+'] .tl-translate');
+test('phone fullscreen skips hidden recommendation layout and resumes on exit',async t=>{
+  const p=await fixture(t);
+  await p.evaluate(()=>{
+    const card=document.createElement('yt-lockup-view-model');
+    card.style.display='block';
+    card.innerHTML='<div><h3><a href="/watch?v=abcdefghij4">Another clip</a></h3></div>';
+    document.getElementById('related').replaceChildren(card);
+    window.measurements=0;
+    const bounds=card.getBoundingClientRect.bind(card);
+    card.getBoundingClientRect=()=>{measurements++;return bounds();};
+    document.documentElement.setAttribute('data-tubelens-full','');
+    reply({op:'full',value:1});
+    window.dispatchEvent(new Event('scroll'));
+  });
+  await p.waitForTimeout(270);
+  assert.equal(await p.evaluate(()=>measurements),0);
+  await p.evaluate(()=>{
+    document.documentElement.removeAttribute('data-tubelens-full');
+    reply({op:'full',value:0});
+  });
+  await btn(p,'list').waitFor({timeout:1200});
+  assert.equal(await p.evaluate(()=>measurements),1);
+});
+test('related videos are measured before adding buttons and mounted rows skip geometry checks',async t=>{
+  const p=await fixture(t);
+  await p.evaluate(()=>{
+    const related=document.getElementById('related');
+    related.replaceChildren();
+    window.measured=[];
+    for(let i=0;i<6;i++){
+      const card=document.createElement('yt-lockup-view-model');
+      card.style.display='block';
+      card.innerHTML='<div><h3><a href="/watch?v=abcdefghij'+i+'">Video '+i+'</a></h3></div>';
+      const rect=card.getBoundingClientRect.bind(card);
+      card.getBoundingClientRect=()=>{
+        measured.push(related.querySelectorAll('.tl-translate').length);
+        return rect();
+      };
+      related.append(card);
+    }
+    window.dispatchEvent(new Event('scroll'));
+  });
+  await p.waitForFunction(()=>document.querySelectorAll('#related .tl-translate').length===6);
+  assert.deepEqual(await p.evaluate(()=>measured),[0,0,0,0,0,0]);
+  await p.evaluate(()=>window.dispatchEvent(new Event('scroll')));
+  await p.waitForTimeout(250);
+  assert.equal(await p.evaluate(()=>measured.length),6);
+  assert.equal((await msgs(p)).length,0);
+});
 test('long button labels remain accessible without obscuring the title on narrow screens',async t=>{
   const p=await fixture(t,{width:320});
   for(const lang of ['de','ko','en','ar','fr','zh-Hant','ja','ru','es','tr','id','vi','th','it','hi','zh-Hans','pt']){

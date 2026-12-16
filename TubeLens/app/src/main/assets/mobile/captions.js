@@ -120,7 +120,13 @@ const Captions=(()=>{
     function state(){
       return {video:activeId,tracks,enabled,selected:selected||key(tracks[0]),revision,label,player,videoElement};
     }
+    let indicator,indicatorChanged;
     function updateSelection(){
+      const current=enabled?'on':tracks.length?'off':'none';
+      if(indicator!==current){
+        indicator=current;
+        indicatorChanged?.();
+      }
       const choice=selected||key(tracks[0]);
       const next=JSON.stringify([activeId,choice]);
       if(next!==selection){
@@ -192,7 +198,7 @@ const Captions=(()=>{
       selected=track==='off'?'off':key(track);tries=0;last=0;
       update();setTimeout(update,540);setTimeout(update,1400);
     }
-    return {state,update,select,key,onSelection(fn){changed=fn;if(activeId)fn(state());}};
+    return {state,update,select,key,onIndicator(fn){indicatorChanged=fn;},onSelection(fn){changed=fn;if(activeId)fn(state());}};
   }
   return {lang,language,id,manual,allowed,generated,sorted,create,resolve,selectedTrack};
 })();

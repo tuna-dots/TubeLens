@@ -31,6 +31,7 @@ const TubeLens=(()=>{
   function apply(){
     const de=document.documentElement;if(!de)return;
     de.dataset.tubelensMode=watch?'watch':'feed';
+    if(watch&&options.full!==undefined)de.toggleAttribute('data-tubelens-full',options.full);
     de.dataset.tubelensTheme=options.dark?'dark':'light';
     de.toggleAttribute('data-tubelens-tablet',!!options.tablet);
     const font=Math.max(.85,Math.min(2,options.scale||1));
@@ -41,6 +42,10 @@ const TubeLens=(()=>{
   port.onMessage.addListener(msg=>{
     if(!msg?.op)return;
     if(msg.op==='screenFrame'){screenFrame?.(msg);return;}
+    if(watch&&(msg.op==='full'||msg.op==='init'&&'full' in msg)){
+      options.full=!!(msg.op==='full'?msg.value:msg.full);
+      document.documentElement?.toggleAttribute('data-tubelens-full',options.full);
+    }
     if(msg.op==='init'){debug=msg.value===1;initialized=true;options.seekSeconds=msg.seekSeconds;}
     if(msg.op==='init'||msg.op==='playerTools'){
       options.sleepUntil=Date.now()+Math.max(0,Number(msg.sleepLeft)||0);
@@ -82,8 +87,11 @@ const TubeLens=(()=>{
     const a=e.composedPath().find(n=>n?.localName==='a'&&n.hasAttribute('href'));
     const url=destination(a);
     if(!url||a.closest('.ytp-ad-module,.ytp-ad-overlay-container'))return;
-    if(mediaUrl(url)||watch&&/^\/(?:shorts\/|@|channel\/|results|playlist|feed\/)/.test(url.pathname)){
-      e.preventDefault();e.stopImmediatePropagation();send('route',{url:url.href});
+    if(mediaUrl(url)||watch&&/^\/(?:$|shorts\/|@|channel\/|results|playlist|feed\/)/.test(url.pathname)){
+      e.preventDefault();e.stopImmediatePropagation();
+      const keepFull=watch&&mediaUrl(url)&&document.documentElement.hasAttribute('data-tubelens-full');
+      if(watch)document.dispatchEvent(new Event('tubelens-watch-leave'));
+      send('route',keepFull?{url:url.href,keepFull:true}:{url:url.href});
     }
   },true);
   return {watch,send,on,onScreenFrame:fn=>{screenFrame=fn},log,live,video,rect,ready,options,mediaUrl,destination,get debug(){return debug},get initialized(){return initialized}};

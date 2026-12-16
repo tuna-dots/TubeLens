@@ -40,11 +40,16 @@ final class BrowserPane extends FrameLayout {
     private String readyVideo;
     private JSONObject resumeOnce;
     private int resumeNavigation;
+    private JSONObject watchSample;
+    private boolean displaced;
+    private long lastRepair;
+    private final Runnable repairWatch=this::restoreWatch;
     private volatile WebExtension.Port port;
     private volatile boolean disposed;
     private boolean pendingComments;
     private final Runnable expireComments=()->commentPending(false);
     private int lastRevision=-1;
+    private long reserved=-1;
     private boolean lastOriginalFirst;
     private String lastLanguage="";
     private String lastQuality="";
@@ -85,16 +90,20 @@ final class BrowserPane extends FrameLayout {
             @Override public void onConnect(WebExtension.Port p){
                 URI origin=Routes.parse(p.sender.url);
                 if(disposed || p.sender.session!=web || !"mobile".equals(p.name) || !p.sender.isTopLevel()
-                   || !Routes.youtube(origin) || Routes.loginDocument(origin)
+                   || !Routes.youtube(origin) || Routes.loginDocument(origin) || (watch&&Routes.watch(origin)==null)
                    || !(watch?"www.youtube.com":"m.youtube.com").equals(origin.getHost())){
                     p.disconnect();return;
                 }
                 commentPending(false);
-                port=p;leaveDocument();lastRevision=-1;lastQuality="";shortsComments=false;
+                port=p;reserved=-1;leaveDocument();lastRevision=-1;lastQuality="";shortsComments=false;
                 if(watch&&!java.util.Objects.equals(readyVideo,Routes.id(origin,false)))dragBottom=0;
                 p.setDelegate(new WebExtension.PortDelegate(){
                     @Override public void onPortMessage(Object msg,WebExtension.Port from){
-                        if(disposed||port!=from||!(msg instanceof JSONObject data))return;
+                        if(disposed||port!=from||displaced||!(msg instanceof JSONObject data))return;
+                        if(watch&&"media".equals(data.optString("kind"))){
+                            if(!data.optString("id").equals(Routes.id(Routes.parse(address),false)))return;
+                            if(!data.optBoolean("ad")&&data.optInt("ready")>=1)watchSample=data;
+                        }
                         if(preview!=null&&"watchReady".equals(data.optString("kind"))){
                             String id=data.optString("id");
                             if(id.equals(Routes.id(Routes.parse(address),false)))readyVideo=id;
@@ -140,7 +149,6 @@ final class BrowserPane extends FrameLayout {
                 if(watch){
                     host.tools.resetTouch();
                     if(host.tools.pip)send("pip",1);
-                    if(host.fullscreen||host.tools.pip)send("full",1);
                 }
                 if(watch&&host.minimized())send("show",0);
                 if(!watch)host.refreshDock();
@@ -213,6 +221,7 @@ final class BrowserPane extends FrameLayout {
             }
             @Override public void onLocationChange(GeckoSession s,String url,List<GeckoSession.PermissionDelegate.ContentPermission> perms,Boolean gesture){
                 if(disposed)return;
+                cancelRepair();
                 if(!java.util.Objects.equals(address,url))commentPending(false);
                 if(BuildConfig.DEBUG)MainActivity.trace("nav location "+pageKind(url));
                 URI u=Routes.navigation(url);
@@ -229,15 +238,30 @@ final class BrowserPane extends FrameLayout {
                 if(account||!Routes.youtube(u))return;
                 boolean isVideo=Routes.watch(u)!=null;
                 if(isVideo!=watch){
-                    if(!watch)send("silence",0);
+                    if(watch){
+                        // The desktop site's own miniplayer can push "/" without
+                        // leaving the document. Never reuse that page as a player.
+                        String id=Routes.id(Routes.parse(address),false);
+                        if(id==null)return;
+                        displaced=true;
+                        preview.begin(id);
+                        postDelayed(repairWatch,250);
+                        // Explicit home links already go through common.js. A
+                        // delayed pushState("/") must not undo a recent expand.
+                        if(!"/".equals(u.getPath()))host.route(u);
+                        return;
+                    }
+                    send("silence",0);
+                    int at=navigation;
                     host.main.post(()->{
-                        if(disposed)return;
+                        if(disposed||at!=navigation)return;
                         host.route(u);
-                        if(!watch){
-                            if(canBack)web.goBack();else load(Routes.HOME);
-                        }
+                        if(canBack)web.goBack();else load(Routes.HOME);
                     });
                     return;
+                }
+                if(watch&&!java.util.Objects.equals(Routes.id(Routes.parse(address),false),Routes.id(u,false))){
+                    watchSample=null;lastRepair=0;
                 }
                 updateAddress(url);
                 if(!u.getPath().startsWith("/shorts"))shortsComments=false;
@@ -294,6 +318,7 @@ final class BrowserPane extends FrameLayout {
             @Override public void onPageStart(GeckoSession s,String url){
                 if(disposed)return;
                 if(BuildConfig.DEBUG)MainActivity.trace("nav start "+pageKind(url));
+                cancelRepair();
                 navigation++;
                 shortsComments=false;
                 boolean signingIn=Routes.loginDocument(Routes.navigation(url));
@@ -427,19 +452,24 @@ final class BrowserPane extends FrameLayout {
     }
     void send(String op,long value){
         if(port==null||disposed)return;
+        if("reserve".equals(op)&&reserved==value)return;
         try{
             JSONObject message=new JSONObject().put("op",op).put("value",value).put("dark",host.dark())
                 .put("inline",watch&&host.inlineVideo())
                 .put("textScale",getResources().getConfiguration().fontScale)
                 .put("tablet",getResources().getConfiguration().smallestScreenWidthDp>=600)
                 .put("width",Math.round(getWidth()/getResources().getDisplayMetrics().density));
-            if(watch&&"init".equals(op))message.put("seekSeconds",host.app.prefs.number("seekSeconds",10));
+            if(watch&&"init".equals(op)){
+                message.put("seekSeconds",host.app.prefs.number("seekSeconds",10));
+                message.put("full",host.fullscreen||host.tools.pip?1:0);
+            }
             if(watch&&("init".equals(op)||"playerTools".equals(op)))host.tools.init(message);
-            if(watch&&host.fullscreen&&("full".equals(op)||"resize".equals(op))){
+            if(watch&&host.fullscreen&&("init".equals(op)||"full".equals(op)||"resize".equals(op))){
                 message.put("systemEdge",Math.ceil(PlayerStack.systemEdge(host,getRootWindowInsets())
                         /getResources().getDisplayMetrics().density));
             }
             port.postMessage(message);
+            if("reserve".equals(op))reserved=value;
         }catch(Exception ignored){}
     }
     void videoBounds(Rect result){
@@ -449,7 +479,7 @@ final class BrowserPane extends FrameLayout {
         result.set(0,0,Math.round(stageWidth*scale),Math.round(stageHeight*getHeight()/(float)viewportHeight));
     }
     boolean canGrab(float x,float y){
-        if(!watch||blocked||disposed||login.active()||error!=null||(port==null&&readyVideo==null)||dragBottom<=0
+        if(!watch||(blocked&&!host.expandingCard())||disposed||displaced||login.active()||error!=null||(port==null&&readyVideo==null)||dragBottom<=0
                 ||dragFull!=host.fullscreen||dragWidth<=0||dragHeight<=0||preview.getVisibility()==VISIBLE)return false;
         float scale=getWidth()/(float)dragWidth;
         if(dragFull)return Math.abs(getHeight()-scale*dragHeight)<=host.dp(5)
@@ -566,6 +596,43 @@ final class BrowserPane extends FrameLayout {
     }
     // Only reload the current top-level YouTube page. A watch position belongs to
     // one reload of one ID and never goes into site storage or browser history.
+    private void cancelRepair(){
+        if(!displaced)return;
+        displaced=false;
+        removeCallbacks(repairWatch);
+        if(preview!=null)preview.clear();
+    }
+    private void restoreWatch(){
+        if(!displaced||disposed||login.active()||error!=null)return;
+        String url=Routes.watch(Routes.parse(address));
+        if(url==null)return;
+        long now=android.os.SystemClock.elapsedRealtime();
+        if(lastRepair!=0&&now-lastRepair<10000){
+            cancelRepair();
+            detachContent();
+            showError(host.getString(R.string.system_load));
+            return;
+        }
+        JSONObject saved=watchSample;
+        detachContent();
+        readyVideo=null;dragBottom=0;
+        load(url);
+        lastRepair=now;
+        if(saved!=null)prepareResume(saved,true);
+    }
+    private void prepareResume(JSONObject request,boolean sample){
+        String id=Routes.id(Routes.parse(address),false);
+        if(id==null||!id.equals(request.optString("id")))return;
+        double rate=request.optDouble("rate",1);
+        try{
+            resumeOnce=new JSONObject().put("op","restore").put("id",id)
+                .put("paused",sample?!request.optBoolean("playing"):request.optBoolean("paused"))
+                .put("muted",request.optBoolean("muted"))
+                .put("rate",rate>=.25&&rate<=2?rate:1).put("repeat",request.optBoolean("repeat"))
+                .put("time",Math.max(0L,Math.min(604800000L,request.optLong(sample?"t":"time"))));
+            resumeNavigation=navigation+1;
+        }catch(org.json.JSONException invalid){resumeOnce=null;}
+    }
     void refresh(JSONObject request){
         if(disposed||login.active()||error!=null||port==null||!isShown())return;
         URI current=Routes.parse(address);
@@ -573,14 +640,7 @@ final class BrowserPane extends FrameLayout {
         if(watch){
             String id=Routes.id(current,false);
             if(id==null||!id.equals(request.optString("id")))return;
-            double rate=request.optDouble("rate",1);
-            try{
-                resumeOnce=new JSONObject().put("op","restore").put("id",id)
-                    .put("paused",request.optBoolean("paused")).put("muted",request.optBoolean("muted"))
-                    .put("rate",rate>=.25&&rate<=2?rate:1).put("repeat",request.optBoolean("repeat"))
-                    .put("time",Math.max(0L,Math.min(604800000L,request.optLong("time"))));
-                resumeNavigation=navigation+1;
-            }catch(org.json.JSONException invalid){resumeOnce=null;return;}
+            prepareResume(request,false);
         }
         MainActivity.trace("pull refresh watch="+watch);
         if(preview!=null)preview.begin(Routes.id(current,false));
@@ -588,9 +648,19 @@ final class BrowserPane extends FrameLayout {
     }
     void load(String url){
         if(disposed||url==null)return;
+        cancelRepair();
+        watchSample=null;lastRepair=0;
         url=Routes.displayUrl(url,host.uiLanguage());
         commentPending(false);
-        if(watch)media=null;
+        if(watch){
+            media=null;
+            String next=Routes.id(Routes.parse(url),false);
+            if(next!=null&&!next.equals(Routes.id(Routes.parse(address),false))){
+                detachContent();
+                readyVideo=null;
+                dragBottom=0;
+            }
+        }
         resumeOnce=null;
         login.start(Routes.loginDocument(Routes.navigation(url)));
         if(!login.active())updateAddress(url);
@@ -605,6 +675,7 @@ final class BrowserPane extends FrameLayout {
     void destroy(){
         if(disposed)return;
         disposed=true;
+        cancelRepair();
         commentPending(false);
         login.start(false);
         if(preview!=null)preview.clear();

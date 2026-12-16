@@ -34,8 +34,11 @@ async function setup(t,{width=1333,height=776,tablet=true,live=false,scale=1.1,s
     window.commands=[];
     window.native=msg=>handlers.forEach(fn=>fn(msg));
     window.browser={runtime:{connectNative:()=>({onMessage:{addListener:fn=>handlers.push(fn)},postMessage:m=>commands.push(m)})}};
-    const state=()=>({enabled:false,tracks:[]});
-    window.Captions={create:()=>({state,update:state})};
+    const track={id:'test-track'};
+    const state=()=>({enabled:!!window.captionEnabled,tracks:window.captionEnabled===undefined?[]:[track],selected:track.id});
+    window.Captions={create:()=>({state,update:state,key:track=>track.id,
+      onIndicator:fn=>{window.indicatorChanged=fn;},
+      select:track=>{window.selectedCaption=track;}})};
     window.TubeLensTranslate={bind(){}};
     document.querySelector('#movie_player').wrappedJSObject={getVideoData:()=>({isLive:live})};
   },{live});
@@ -43,6 +46,111 @@ async function setup(t,{width=1333,height=776,tablet=true,live=false,scale=1.1,s
   await page.evaluate(({tablet,scale})=>native({op:'init',tablet,textScale:scale,dark:true}),{tablet,scale});
   return page;
 }
+
+test('desktop miniplayer cannot leave watch controls or media samples on the home feed',async t=>{
+  const p=await setup(t);
+  await p.evaluate(()=>{
+    const movie=document.querySelector('#movie_player');
+    movie.classList.add('ytp-player-minimized');
+    commands.length=0;
+    native({op:'sample'});
+    history.pushState({},'','/');
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+    movie.classList.remove('ytp-player-minimized');
+    document.querySelector('video').dispatchEvent(new Event('playing'));
+    native({op:'sample'});
+  });
+  await p.waitForTimeout(200);
+  for(const id of ['#tubelens-controls','#tubelens-rail'])assert.equal(await p.locator(id).isVisible(),false);
+  assert.equal(await p.evaluate(()=>commands.some(m=>m.kind==='media')),false);
+  await p.evaluate(()=>{
+    history.replaceState({},'','/watch?v=abcdefghij1');
+    window.dispatchEvent(new Event('popstate'));
+    native({op:'sample'});
+  });
+  assert.equal(await p.locator('#tubelens-rail').isVisible(),true);
+  assert.equal(await p.evaluate(()=>commands.find(m=>m.kind==='media').id),'abcdefghij1');
+});
+
+test('rapid dock and expand keep a single working player and route deliberate home taps',async t=>{
+  const p=await setup(t);
+  const result=await p.evaluate(()=>{
+    const v=document.querySelector('video');
+    commands.length=0;
+    for(let i=0;i<12;i++){
+      native({op:'show',value:0});
+      native({op:'show',value:1});
+    }
+    const link=document.createElement('a');
+    link.href='/';link.textContent='Home';link.id='home-test';
+    link.style.cssText='position:fixed;inset:8px auto auto 8px;z-index:9999999';
+    document.body.append(link);
+    return [v===document.querySelector('video'),document.querySelectorAll('#tubelens-controls').length,
+      document.documentElement.hasAttribute('data-tubelens-mini'),commands.some(m=>m.kind==='route')];
+  });
+  assert.deepEqual(result,[true,1,false,false]);
+  await p.locator('#home-test').tap();
+  assert.deepEqual(await p.evaluate(()=>commands.filter(m=>m.kind==='route').map(m=>m.url)),['https://www.youtube.com/']);
+  assert.equal(new URL(p.url()).pathname,'/watch');
+});
+
+test('hidden playback only advances the progress line without rescanning adjacent videos',async t=>{
+  const p=await setup(t);
+  const result=await p.evaluate(()=>{
+    const video=document.querySelector('video');
+    Object.defineProperty(video,'duration',{value:120,configurable:true});
+    Object.defineProperty(video,'currentTime',{value:60,configurable:true});
+    let scans=0;
+    window.TubeLensAdjacent={available(){scans++;return true;}};
+    const layer=document.querySelector('#tubelens-controls');
+    layer.removeAttribute('data-open');
+    for(let i=0;i<12;i++)video.dispatchEvent(new Event('timeupdate'));
+    const hidden=scans;
+    video.dispatchEvent(new Event('pause'));
+    return [hidden,scans,layer.querySelector('.tubelens-base i').style.transform,layer.querySelector('input').value];
+  });
+  assert.deepEqual(result,[0,2,'scaleX(0.5)','5000']);
+});
+
+test('visible playback updates the captions button when a track change takes effect',async t=>{
+  const p=await setup(t);
+  await p.evaluate(()=>{
+    const video=document.querySelector('video');
+    Object.defineProperties(video,{duration:{value:120},paused:{value:false}});
+    window.captionEnabled=true;
+    native({op:'config'});
+  });
+  const captions=p.locator('#tubelens-controls button[data-cc="on"]');
+  await captions.tap();
+  const result=await p.evaluate(()=>{
+    const video=document.querySelector('video');
+    const button=document.querySelector('#tubelens-controls button[data-cc]');
+    const before=button.getAttribute('aria-pressed');
+    window.captionEnabled=false;
+    window.indicatorChanged();
+    const immediate=button.getAttribute('aria-pressed');
+    Object.defineProperty(video,'currentTime',{value:60});
+    video.dispatchEvent(new Event('timeupdate'));
+    return [window.selectedCaption,before,immediate,button.dataset.cc,button.getAttribute('aria-pressed'),
+      document.querySelector('#tubelens-controls input').value];
+  });
+  assert.deepEqual(result,['off','true','false','off','false','5000']);
+});
+
+test('a language change on a playback tick preserves the current play and mute action names',async t=>{
+  const p=await setup(t);
+  const result=await p.evaluate(()=>{
+    const video=document.querySelector('video');
+    Object.defineProperties(video,{duration:{value:120},paused:{value:false},muted:{value:true}});
+    native({op:'config'});
+    native({op:'uiLanguage',uiLanguage:'ja'});
+    video.dispatchEvent(new Event('timeupdate'));
+    const layer=document.querySelector('#tubelens-controls');
+    return [...layer.querySelectorAll('button[data-icon="pause"],button[data-icon="muted"]')]
+      .map(button=>button.getAttribute('aria-label'));
+  });
+  assert.deepEqual(result,await p.evaluate(()=>['pause','unmute'].map(TubeLensPlayerText.get)));
+});
 
 const box=(p,selector)=>p.locator(selector).boundingBox();
 const topAt=(p,x,y,selector)=>p.evaluate(([x,y,s])=>!!document.elementFromPoint(x,y)?.closest(s),[x,y,selector]);
@@ -74,6 +182,27 @@ for(const [device,opts] of [['phone',{width:412,height:835,tablet:false}],['tabl
     assert.ok(slider&&slider.y<stage.height);
     await p.waitForFunction(y=>commands.filter(m=>m.kind==='dragRegion').at(-1)?.bottom===Math.floor(y),slider.y);
     assert.equal(await region(),Math.floor(slider.y));
+    const taps=await p.evaluate(async()=>{
+      const layer=document.querySelector('#tubelens-controls');
+      const nextPaint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      await nextPaint();
+      let reads=0;
+      const slider=layer.querySelector('input[type=range]');
+      for(const node of [layer,slider]){
+        const rect=node.getBoundingClientRect.bind(node);
+        node.getBoundingClientRect=()=>{reads++;return rect();};
+      }
+      const limits=[];
+      for(const open of [false,true,false,true]){
+        layer.toggleAttribute('data-open',open);
+        await nextPaint();
+        limits.push(commands.findLast(m=>m.kind==='dragRegion').bottom);
+      }
+      for(const node of [layer,slider])delete node.getBoundingClientRect;
+      return {reads,limits};
+    });
+    assert.deepEqual(taps.limits,[stage.y+stage.height,slider.y,stage.y+stage.height,slider.y].map(Math.floor));
+    assert.equal(taps.reads,0);
     await p.evaluate(()=>native({op:'drag',value:1}));
     assert.equal(await p.locator('#tubelens-controls').evaluate(n=>getComputedStyle(n).opacity),'0');
     assert.deepEqual(await box(p,'#tubelens-controls'),stage);

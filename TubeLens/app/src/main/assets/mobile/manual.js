@@ -199,6 +199,9 @@
   function scan(){
     scheduled=0;
     if(!active())return;
+    // Fullscreen has a separate recommendation sheet. Its hidden watch
+    // metadata and cards don't need geometry reads during playback or rotation.
+    if(TubeLens.watch&&!opts.tablet&&document.documentElement.hasAttribute('data-tubelens-full'))return;
     const path=location.pathname+location.search;
     for(const s of live.values()){
       if(currentPath!==path||!valid(s))restore(s,true);
@@ -222,13 +225,16 @@
         mount(sheet.querySelector('ytm-expandable-video-description-body-renderer .expandable-video-description-container'),'description');
       }
     }else{
+      // Finish geometry reads before button insertion can invalidate the next row's layout.
+      const pendingCards=[];
       for(const card of document.querySelectorAll(listSelector)){
-        const r=card.getBoundingClientRect();
-        if(!r.width||r.top>innerHeight*2||r.bottom<-innerHeight)continue;
         const h=card.querySelector(heading);
-        if(!h||h.getBoundingClientRect().width<120)continue;
-        mount(h,'list',card);
+        if(!h||live.has(h))continue;
+        const r=card.getBoundingClientRect();
+        if(!r.width||r.top>innerHeight*2||r.bottom<-innerHeight||h.getBoundingClientRect().width<120)continue;
+        pendingCards.push([h,card]);
       }
+      for(const [h,card] of pendingCards)mount(h,'list',card);
     }
     if(TubeLens.debug&&Date.now()-lastLog>5300){
       lastLog=Date.now();
@@ -306,7 +312,7 @@
     if(m.op==='config'||!reading||!shown)for(const s of live.values()){
       if(m.op==='config'||s.mode==='busy')restore(s);
     }
-    if(['config','resize','reading','show'].includes(m.op))schedule();
+    if(['config','resize','reading','show','full'].includes(m.op))schedule();
   });
   TubeLens.ready(()=>{schedule();setInterval(schedule,1750);});
   window.addEventListener('scroll',schedule,{passive:true});

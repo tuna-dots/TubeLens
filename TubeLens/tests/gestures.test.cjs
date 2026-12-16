@@ -62,6 +62,78 @@ async function setup(t,watch=true,{viewport={width:390,height:840},tablet=false}
   const actions=()=>page.evaluate(()=>actions.splice(0));
   return {page,drag,emit,actions};
 }
+test('side taps show controls synchronously and a repeated tap over a new button seeks',async t=>{
+  const {page,actions}=await setup(t);
+  const full=page.locator('.tubelens-foot button').last();
+  const b=await full.boundingBox();
+  const x=b.x+b.width/2,y=b.y+b.height/2;
+  await page.evaluate(()=>{
+    ui.show(false);
+    document.addEventListener('click',()=>{
+      window.openOnTap=document.querySelector('#tubelens-controls').hasAttribute('data-open');
+    },{once:true});
+  });
+  await page.touchscreen.tap(x,y);
+  assert.equal(await page.evaluate(()=>window.openOnTap),true);
+  await page.touchscreen.tap(x,y);
+  assert.equal(await page.evaluate(()=>vid.currentTime),47.25);
+  assert.equal((await actions()).some(m=>m.kind==='full'),false);
+  await page.touchscreen.tap(55,75);
+  await full.tap();
+  assert.equal((await actions()).some(m=>m.kind==='full'),true);
+});
+test('the seek tap area expires and clock ticks skip recommendations and active drag work',async t=>{
+  const {page,actions}=await setup(t);
+  const full=page.locator('.tubelens-foot button').last();
+  const b=await full.boundingBox();
+  await page.evaluate(()=>ui.show(false));
+  await page.touchscreen.tap(b.x+b.width/2,b.y+b.height/2);
+  await page.waitForFunction(()=>!document.querySelector('[data-tl-repeat]'));
+  await full.tap();
+  assert.equal((await actions()).some(m=>m.kind==='full'),true);
+  const readings=await page.evaluate(()=>{
+    let checks=0;
+    window.TubeLensAdjacent={available(){checks++;return true;}};
+    const range=document.querySelector('#tubelens-controls input[type=range]');
+    vid.currentTime=17;ui.render(true);
+    const first=[checks,range.value];
+    document.documentElement.setAttribute('data-tubelens-dragging','');
+    vid.currentTime=34;ui.render(true);
+    const middle=[checks,range.value];
+    document.documentElement.removeAttribute('data-tubelens-dragging');
+    ui.render();
+    return [first,middle,[checks,range.value]];
+  });
+  assert.deepEqual(readings,[[0,'1000'],[0,'1000'],[2,'2000']]);
+});
+test('visible clock ticks update time without rebuilding captions or ignoring a media change',async t=>{
+  const {page}=await setup(t);
+  const state=await page.evaluate(()=>{
+    let reads=0;
+    Object.defineProperty(window,'captionTracks',{get(){reads++;return [];}});
+    vid.currentTime=85;ui.render(true);
+    const first=[reads,document.querySelector('#tubelens-controls input[type=range]').value];
+    window.vid={...vid,currentTime:34};ui.render(true);
+    return [first,reads,document.querySelector('#tubelens-controls input[type=range]').value];
+  });
+  assert.deepEqual(state,[[0,'5000'],1,'2000']);
+});
+test('a tap opens controls without synchronous gesture sizing or playlist scans',async t=>{
+  const {page}=await setup(t);
+  await page.evaluate(()=>{
+    const layer=document.getElementById('tubelens-controls');
+    let scans=0,heights=0;
+    Object.defineProperty(layer,'clientHeight',{get(){heights++;return 220;}});
+    window.TubeLensAdjacent={available(){scans++;return true;}};
+    ui.show(false);
+    document.addEventListener('click',()=>{
+      window.tapped=[layer.hasAttribute('data-open'),heights,scans];
+    },{once:true});
+  });
+  await page.touchscreen.tap(68,74);
+  assert.deepEqual(await page.evaluate(()=>window.tapped),[true,0,0]);
+  await page.waitForFunction(()=>!document.querySelector('.tubelens-mid button').disabled);
+});
 async function localButton(page,root,key,value){
   const name=await page.evaluate(([k,v])=>TubeLensPlayerText.get(k,v??undefined),[key,value]);
   return page.locator(root).getByRole('button',{name,exact:true});

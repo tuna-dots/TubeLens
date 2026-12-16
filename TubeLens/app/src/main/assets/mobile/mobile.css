@@ -5,6 +5,7 @@ html[data-tubelens-mode=feed][data-tl-reserved]{scroll-padding-bottom:calc(var(-
 html[data-tubelens-mode=feed][data-tl-reserved] body:not(.page-shorts)::after{
   display:block;content:"";height:var(--tl-reserve);pointer-events:none
 }
+html[data-tubelens-ready][data-tl-off-watch] :is(#tubelens-controls,#tubelens-rail,#tubelens-sheet,#tubelens-reader,#tubelens-row,#tubelens-subtitle){display:none!important}
 /* Keep the original video and captions live. The mini card handles transport. */
 html[data-tubelens-ready][data-tubelens-dragging] :is(#tubelens-controls,#tubelens-message,#tl-gesture){
   opacity:0!important;pointer-events:none!important
@@ -140,6 +141,10 @@ html[data-tubelens-full][data-tubelens-reader=chat] [data-tubelens-chat]{
   user-select:none;color:white!important;touch-action:manipulation;overflow:hidden;pointer-events:none}
 #tubelens-controls:not([data-ad]){touch-action:pinch-zoom}
 #tubelens-controls .tubelens-strike{pointer-events:auto;position:absolute;inset:0;touch-action:pinch-zoom;cursor:pointer}
+#tubelens-controls[data-open] .tubelens-strike[data-tl-repeat]::after{
+  content:'';position:absolute;z-index:1;pointer-events:auto;width:48px;height:48px;
+  left:var(--tl-tap-x);top:var(--tl-tap-y);transform:translate(-50%,-50%);border-radius:50%
+}
 #tl-gesture{
   position:fixed;left:50%;top:calc(var(--tubelens-h) * .23);z-index:6700;pointer-events:none;
   display:flex;align-items:center;gap:7px;max-width:88vw;white-space:nowrap;
@@ -162,7 +167,8 @@ html[data-tubelens-mode=watch] #tl-gesture:is([data-action=pull],[data-action=re
   #tl-gesture[data-action=refresh]::before{animation:tl-spin .75s linear infinite}
   @keyframes tl-spin{to{transform:rotate(325deg)}}
 }
-#tubelens-controls .tubelens-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0009,#0004 40%,#0004 60%,#000a);opacity:0;transition:opacity 165ms ease}
+/* Switch the contrast layer with the buttons in a single paint. */
+#tubelens-controls .tubelens-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0009,#0004 40%,#0004 60%,#000a);opacity:0}
 #tubelens-controls .tubelens-buttons{position:absolute;inset:0;opacity:0;visibility:hidden}
 #tubelens-controls[data-open] .tubelens-shade,#tubelens-controls[data-open] .tubelens-buttons{opacity:1;visibility:visible}
 #tubelens-controls .tubelens-buttons button,#tubelens-controls .tubelens-buttons input{pointer-events:auto}
@@ -184,18 +190,64 @@ html[data-tubelens-mode=watch] #tl-gesture:is([data-action=pull],[data-action=re
 #tubelens-controls .tubelens-mid button.tubelens-play{background:#000a!important;width:58px;height:58px}
 #tubelens-controls .tubelens-mid button:active{background:#000d!important}
 #tubelens-controls .tubelens-mid button:disabled{opacity:.38;cursor:default}
-/* Give the native next-up card the video area, while keeping replay available. */
-html[data-tubelens-ready]:has(#movie_player:not(.ad-showing,.ad-interrupting) video[data-tubelens-ended]):has(#movie_player .ytp-autonav-endscreen:not([hidden],[aria-hidden=true],[style*="display: none"],[style*="display:none"])) #tubelens-controls{
-  .tubelens-strike{pointer-events:none}
-  .tubelens-shade{opacity:0}
-  .tubelens-mid{top:4px;left:50%;right:auto;transform:translateX(-50%);gap:2px}
-  .tubelens-mid button{width:40px;min-width:40px;height:40px;min-height:40px}
-  .tubelens-mid button.tubelens-play{width:46px;min-width:46px;height:46px}
+/* End cards can mount late, with or without YouTube's native timer.
+   Only the compact corner controls should receive taps over the grid. */
+#tubelens-controls[data-ended] :is(.tubelens-strike,.tubelens-shade,.tubelens-base,input[type=range]),
+#tubelens-controls[data-ended] .tubelens-mid button:not(.tubelens-play),
+#tubelens-controls[data-ended] .tubelens-head button:not(:first-child),
+#tubelens-controls[data-ended] .tubelens-foot > :not(:last-child){display:none!important}
+#tubelens-controls[data-ended] .tubelens-mid{
+  top:4px!important;left:54px;right:auto;transform:none
 }
+#tubelens-controls[data-ended] .tubelens-mid button.tubelens-play{width:46px;height:46px}
+#tubelens-controls[data-ended] .tubelens-head{left:4px!important;right:auto;top:4px!important}
+#tubelens-controls[data-ended] .tubelens-foot{bottom:4px!important;left:auto!important;right:4px!important}
+/* Size against the player, including portrait phones and the tablet split view. */
+#tubelens-controls .tubelens-countdown{
+  position:absolute;inset:0;display:grid;place-items:center;container-type:size;
+  z-index:2;pointer-events:auto;color:#fff;background:#101012;line-height:1.3
+}
+#tubelens-controls .tl-next-card{
+  width:min(90cqw,640px,156cqh);display:grid;align-items:center;
+  grid-template-columns:43% minmax(0,1fr);gap:clamp(8px,4cqh,20px) clamp(12px,3cqw,22px)
+}
+#tubelens-controls .tl-next-time{
+  grid-column:1/-1;font-size:clamp(13px,3cqw,18px);font-weight:600;font-variant-numeric:tabular-nums
+}
+#tubelens-controls .tl-next-cover{
+  position:relative;aspect-ratio:16/9;border-radius:clamp(7px,1.6cqw,14px);overflow:hidden;
+  display:grid;place-items:center;background:#29292d;color:#999
+}
+#tubelens-controls .tl-next-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#tubelens-controls .tl-next-title{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+  font-weight:650;font-size:clamp(14px,min(4cqw,8cqh),24px);overflow-wrap:anywhere
+}
+#tubelens-controls .tl-next-channel{
+  margin-top:5px;font-size:clamp(12px,3cqw,17px);color:#c0c0c5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+#tubelens-controls .tl-next-actions{grid-column:1/-1;display:flex;gap:12px}
+html[data-tubelens-mode=watch] #tubelens-controls .tl-next-actions button{
+  flex:1;min-width:0;min-height:clamp(42px,13cqh,52px);padding:5px 10px;
+  font-size:clamp(13px,3.5cqw,17px);font-weight:600;background:#343438;color:#fff;
+  line-height:1.2;pointer-events:auto
+}
+html[data-tubelens-mode=watch] #tubelens-controls .tl-next-actions button:last-child{background:#fff;color:#111}
+html[data-tubelens-mode=watch] #tubelens-controls .tl-next-actions button:active{opacity:.78}
+html[data-tubelens-mode=watch] #tubelens-controls .tl-next-actions svg{width:18px;height:18px;filter:none}
+#tubelens-controls:has(.tubelens-countdown:not([hidden])) .tubelens-buttons{visibility:hidden!important}
+@container (max-height:175px){
+  #tubelens-controls .tl-next-card{width:92cqw;gap:5px 12px;grid-template-columns:min(34cqw,50cqh) minmax(0,1fr)}
+  #tubelens-controls .tl-next-cover{grid-row:1/3;grid-column:1}
+  #tubelens-controls .tl-next-time{grid-column:2;font-size:12px}
+  #tubelens-controls .tl-next-title{-webkit-line-clamp:1}
+  #tubelens-controls .tl-next-channel{margin-top:2px}
+}
+#tubelens-controls:not([data-ended]) .tubelens-countdown{display:none!important}
 #tubelens-controls button svg{filter:drop-shadow(0 1px 2px #0009)}
 #tubelens-controls .tubelens-mid button.tubelens-play svg{width:31px;height:31px}
 #tubelens-controls .tubelens-base{height:3px;background:#ffffff55;position:absolute;bottom:0;width:100%;pointer-events:none}
-#tubelens-controls .tubelens-base i{height:100%;display:block;background:var(--tubelens-danger);width:var(--tubelens-progress,0%)}
+#tubelens-controls .tubelens-base i{height:100%;display:block;background:var(--tubelens-danger);width:100%;transform-origin:left;transform:scaleX(0)}
 #tubelens-controls[data-open] .tubelens-base{visibility:hidden}
 #tubelens-controls input[type=range]{position:absolute;left:13px;bottom:-14px;width:calc(100% - 26px);height:45px;appearance:none;
    border:0;margin:0;padding:0;background:transparent;cursor:pointer;touch-action:none}
@@ -351,8 +403,8 @@ html[data-tubelens-mode] :is(ytd-comment-view-model,ytd-comment-renderer,ytm-com
 /* Leave a separate caption strip between the transport and progress controls. */
 html[data-tubelens-controls]:not([data-tubelens-full]) #tubelens-subtitle{top:calc(var(--tubelens-h) - 49px)}
 html[data-tubelens-controls]:not([data-tubelens-full]) #tubelens-subtitle>div{font-size:clamp(13px,3.65vw,19px);line-height:1.3}
-html[data-tubelens-controls][data-tubelens-translated]:not([data-tubelens-full]) #tubelens-controls .tubelens-mid,
-html[data-tubelens-controls]:not([data-tubelens-full]):has(#movie_player .ytp-caption-segment) #tubelens-controls .tubelens-mid{
+html[data-tubelens-translated]:not([data-tubelens-full]) #tubelens-controls[data-open] .tubelens-mid,
+html:not([data-tubelens-full]):has(#movie_player .ytp-caption-segment) #tubelens-controls[data-open] .tubelens-mid{
   top:40%
 }
 html[data-tubelens-ready][data-tubelens-controls]:not([data-tubelens-full]) #movie_player .caption-window{bottom:50px!important}

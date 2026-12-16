@@ -2,10 +2,22 @@
   if(!TubeLens.watch)return;
   const cc=Captions.create();
   TubeLensTranslate.bind(cc);
-  let ui,player,hooked,prevMeta='',prevAt=0,fullscreen=false;
+  let ui,player,hooked,prevMeta='',prevAt=0,fullscreen=!!TubeLens.options.full;
+  const delayFor=video=>globalThis.TLMobileDelay?.current(video);
   let reported='',pendingPaint=false,paintAttempts=0;
+  // A desktop YouTube miniplayer may keep the same video and document
+  // alive on the home route. Only the watch page owns these controls.
+  function onWatchPage(){
+    return /^\/(?:watch\/?$|live\/|embed\/)/.test(location.pathname);
+  }
+  function syncRoute(){
+    const away=!onWatchPage();
+    html()?.toggleAttribute('data-tl-off-watch',away);
+    if(away){cancelAutoplay();nextEnd=null;}
+    return !away;
+  }
   function reportPaint(){
-    if(reported||pendingPaint||document.hidden||!ui)return;
+    if(reported||pendingPaint||document.hidden||!ui||!onWatchPage())return;
     const id=new URL(location.href).searchParams.get('v');
     if(!id)return;
     pendingPaint=true;
@@ -15,23 +27,25 @@
       pendingPaint=false;
       if(document.hidden||!player?.isConnected||!hooked?.isConnected||
          id!==new URL(location.href).searchParams.get('v'))return;
-      const controls=document.getElementById('tubelens-controls');
-      const title=document.querySelector('#above-the-fold #title h1,ytd-watch-metadata h1');
-      const visiblePlayer=player.getBoundingClientRect();
-      const layout=controls?.clientWidth&&controls.clientHeight&&visiblePlayer.height>0&&
-        visiblePlayer.top>=-2&&visiblePlayer.top<innerHeight&&player.contains(hooked);
       // The initial skeleton can have a sized but empty player. A decoded
       // frame, the real title or an error UI distinguishes the watch page.
-      if(!layout||document.readyState==='loading'||!(hooked.readyState>=2||title?.textContent?.trim()||
-          player.querySelector('.ytp-error-content-wrap,.ytp-error-message-renderer'))){
-        if(++paintAttempts<45){
-          pendingPaint=true;
-          setTimeout(()=>{pendingPaint=false;reportPaint()},85);
+      // A painted video should not wait for unrelated sidebar HTML to finish.
+      const decoded=hooked.readyState>=2;
+      if(player.contains(hooked)&&(decoded||document.readyState!=='loading'&&(
+          document.querySelector('#above-the-fold #title h1,ytd-watch-metadata h1')?.textContent?.trim()||
+          player.querySelector('.ytp-error-content-wrap,.ytp-error-message-renderer')))){
+        const controls=document.getElementById('tubelens-controls');
+        const bounds=player.getBoundingClientRect();
+        if(controls?.clientWidth&&controls.clientHeight&&bounds.height>0&&bounds.top>=-2&&bounds.top<innerHeight){
+          reported=id;
+          TubeLens.send('watchReady',{id});
+          return;
         }
-        return;
       }
-      reported=id;
-      TubeLens.send('watchReady',{id});
+      if(++paintAttempts<45){
+        pendingPaint=true;
+        setTimeout(()=>{pendingPaint=false;reportPaint()},85);
+      }
     }));
   }
   let resumeOnce=null;
@@ -43,20 +57,130 @@
     if((resumeOnce.muted||resumeOnce.paused)&&!hooked.muted)hooked.muted=true;
     if(player.matches('.ad-showing,.ad-interrupting')||hooked.readyState<1)return;
     const saved=resumeOnce;resumeOnce=null;
+    delayFor(hooked)?.stop(false);
     ui.resume(saved);
     TubeLens.log('restored paused='+saved.paused+' time='+saved.time);
   }
   const html=()=>document.documentElement;
+  html()?.toggleAttribute('data-tubelens-full',fullscreen);
+  const autoplaySeconds=8;
+  const nativeCancelSelector='.ytp-autonav-endscreen-cancel-button,.ytp-autonav-endscreen-upnext-cancel-button';
+  let nextEnd,autoplayTimer;
+  function cancelAutoplay(){
+    clearTimeout(autoplayTimer);
+    if(!nextEnd||nextEnd.done)return;
+    nextEnd.done=true;
+    if(nextEnd.seconds!=null){ui?.setCountdown?.(null);nextEnd.seconds=null;}
+  }
+  function visibleNativeCancel(movie){
+    const card=movie.querySelector('.ytp-autonav-endscreen:not([hidden],[aria-hidden=true])');
+    const button=card?.querySelector(nativeCancelSelector);
+    if(button?.getClientRects().length&&!button.matches('[disabled],[aria-disabled=true]')&&
+       getComputedStyle(button).visibility==='visible')return button;
+  }
+  function nativeCountdown(movie){
+    try{
+      const api=movie.wrappedJSObject||movie;
+      return api.getAutonavState?.()===3;
+    }catch{}
+    return false;
+  }
+  function updateAutoplay(playNow=false){
+    clearTimeout(autoplayTimer);
+    const end=nextEnd;
+    if(!end||end.done)return;
+    const {video,movie}=end;
+    const adjacent=window.TubeLensAdjacent;
+    if(location.href!==end.href||TubeLens.video()!==video||video.currentSrc!==end.src||!video.ended||video.seeking||
+       video.loop||!movie.isConnected||!movie.contains(video)||movie.matches('.ad-showing,.ad-interrupting,.ytp-player-minimized')||
+       document.hidden||html().matches('[data-tubelens-mini],[data-tl-pip]')||TubeLens.live()||!adjacent){
+      cancelAutoplay();return;
+    }
+    const nativeCancel=visibleNativeCancel(movie);
+    if(!adjacent.autoplayEnabled()){
+      if(end.seconds!=null){ui?.setCountdown?.(null);end.seconds=null;}
+      if(nativeCancel){cancelAutoplay();nativeCancel.click();return;}
+      // The original player often builds its end screen just after HTML media ends.
+      end.disabledAt??=Date.now();
+      if(Date.now()-end.disabledAt>=3000){cancelAutoplay();return;}
+      autoplayTimer=setTimeout(updateAutoplay,250);
+      return;
+    }
+    if(end.disabledAt!=null||nativeCancel||nativeCountdown(movie)){
+      cancelAutoplay();return;
+    }
+    if(!delayFor(video)){
+      const now=Date.now();
+      end.readyAt??=now;
+      // Pin the original destination. The recommendation rail can reorder while
+      // the counter is running, and metadata often arrives after the first frame.
+      if(!end.target&&ui?.setCountdown)end.target=adjacent.autoplayTarget();
+      if(!end.target){
+        if(now-end.readyAt>=3000){cancelAutoplay();return;}
+      }else{
+        end.until??=now+autoplaySeconds*1000;
+        const seconds=Math.ceil((end.until-now)/1000);
+        if(playNow===true||seconds<=0){
+          cancelAutoplay();
+          end.target.play();
+          return;
+        }
+        if(end.seconds!==seconds){
+          if(end.seconds!=null&&(!end.target.title||!end.target.channel)){
+            const meta=adjacent.autoplayTarget();
+            if(meta?.id===end.target.id){
+              end.target.title||=meta.title;
+              end.target.channel||=meta.channel;
+            }
+          }
+          end.seconds=seconds;
+          ui.setCountdown(seconds,cancelAutoplay,end.target,()=>{
+            if(nextEnd===end&&!end.done)updateAutoplay(true);
+          });
+        }
+      }
+    }
+    autoplayTimer=setTimeout(updateAutoplay,250);
+  }
+  function startAutoplay(video){
+    const movie=document.getElementById('movie_player');
+    if(!video.ended||!movie?.contains(video))return;
+    if(nextEnd?.video===video&&nextEnd.href===location.href&&nextEnd.src===video.currentSrc)return;
+    cancelAutoplay();
+    nextEnd={video,movie,href:location.href,src:video.currentSrc};
+    updateAutoplay();
+  }
+  document.addEventListener('tubelens-autoplay-change',()=>{
+    if(nextEnd?.done&&!window.TubeLensAdjacent?.autoplayEnabled()){
+      nextEnd.done=false;
+      nextEnd.disabledAt=Date.now();
+    }
+    updateAutoplay();
+  });
+  document.addEventListener('tubelens-watch-leave',cancelAutoplay);
+  document.addEventListener('click',e=>{
+    if(e.target.closest?.(nativeCancelSelector+',.ytp-autonav-endscreen-upnext-play-button,.ytp-next-button,.ytp-prev-button'))
+      cancelAutoplay();
+  },true);
+  let delayedEndCheck;
   function syncEnded(video){
     // Mark only this media element so a reused player cannot hide its next video.
-    video.toggleAttribute('data-tubelens-ended',video.ended);
+    clearTimeout(delayedEndCheck);
+    const tail=video.ended&&!!delayFor(video);
+    video.toggleAttribute('data-tubelens-ended',video.ended&&!tail);
+    if(tail&&!document.hidden)delayedEndCheck=setTimeout(()=>{
+      if(video!==hooked)return;
+      syncEnded(video);
+      const now=Date.now();
+      if(!delayFor(video)||now-prevAt>2200){prevAt=now;sample();}
+    },250);
   }
   // The compositor follows MotionEvents in Android's stationary parent.
   // Report only region changes, never per-move coordinates or DOM contents.
   function observeDragRegion(){
     const layer=document.getElementById('tubelens-controls'),seek=layer.querySelector('input[type=range]');
     const sheet=document.getElementById('tubelens-sheet');
-    let previous='',queued=false;
+    let previous='',queued=false,metrics=null;
     function syncRail(){
       const root=html();
       const open=fullscreen&&layer.hasAttribute('data-open')&&root.hasAttribute('data-tubelens-tapped')&&
@@ -66,30 +190,42 @@
     }
     function measure(){
       queued=false;
+      // Opening the controls only changes visibility. Reuse the two drag
+      // limits rather than flushing layout after every tap.
+      if(!metrics)metrics={width:innerWidth,height:innerHeight};
+      const {width,height}=metrics;
       let bottom=0;
       if(!layer.hasAttribute('data-ad')&&sheet.hidden&&!document.hidden&&
           (window.visualViewport?.scale||1)<=1.03){
-        bottom=layer.getBoundingClientRect().bottom;
-        if(layer.hasAttribute('data-open')&&!seek.hidden)
-          bottom=Math.min(bottom,seek.getBoundingClientRect().top);
+        bottom=metrics.bottom??=layer.getBoundingClientRect().bottom;
+        if(layer.hasAttribute('data-open')&&!seek.hidden){
+          const top=metrics.seekTop??=seek.getBoundingClientRect().top;
+          bottom=Math.min(bottom,top);
+        }
       }
       bottom=Math.max(0,Math.floor(bottom));
-      const width=innerWidth,height=innerHeight;
       const key=[fullscreen,width,height,bottom].join('/');
       if(key!==previous){previous=key;TubeLens.send('dragRegion',{bottom,full:fullscreen,width,height});}
     }
     function schedule(){if(!queued){queued=true;requestAnimationFrame(measure);}}
-    const observer=new MutationObserver(()=>{syncRail();schedule()});
-    observer.observe(layer,{attributes:true,attributeFilter:['data-open','data-ad','data-live']});
+    function invalidate(){metrics=null;schedule();}
+    const observer=new MutationObserver(records=>{
+      syncRail();
+      if(records.some(r=>r.attributeName!=='data-open'&&r.attributeName!=='data-tubelens-tapped'))invalidate();
+      else schedule();
+    });
+    observer.observe(layer,{attributes:true,attributeFilter:['data-open','data-ad','data-live','data-ended']});
     observer.observe(seek,{attributes:true,attributeFilter:['hidden']});
     observer.observe(sheet,{attributes:true,attributeFilter:['hidden']});
     observer.observe(html(),{attributes:true,attributeFilter:[
       'data-tubelens-full','data-tubelens-tapped','data-tubelens-mini','data-tubelens-dragging','data-tubelens-reader'
     ]});
-    new ResizeObserver(schedule).observe(layer);
-    window.visualViewport?.addEventListener('resize',schedule);
-    document.addEventListener('visibilitychange',()=>{syncRail();schedule()});
-    TubeLens.on(m=>{if(['init','show','full','resize'].includes(m.op))schedule();});
+    const sizes=new ResizeObserver(invalidate);
+    sizes.observe(layer);sizes.observe(seek);
+    window.addEventListener('resize',invalidate);
+    window.visualViewport?.addEventListener('resize',invalidate);
+    document.addEventListener('visibilitychange',()=>{syncRail();invalidate()});
+    TubeLens.on(m=>{if(['init','show','full','resize'].includes(m.op))invalidate();});
     syncRail();
     schedule();
   }
@@ -103,15 +239,16 @@
   }
   const obs=new MutationObserver(()=>{if(document.head){viewport();obs.disconnect();}});
   obs.observe(document,{childList:true,subtree:true});
+  let lastOffsetX,lastOffsetY;
   function align(){
     const vp=window.visualViewport;
     if(!vp||!html())return;
     const x=vp.scale<=1.01?Math.round(vp.offsetLeft):0;
     const y=vp.scale<=1.01?Math.round(vp.offsetTop):0;
-    html().style.setProperty('--tubelens-ox',x+'px');
-    html().style.setProperty('--tubelens-oy',y+'px');
+    if(x!==lastOffsetX){lastOffsetX=x;html().style.setProperty('--tubelens-ox',x+'px');}
+    if(y!==lastOffsetY){lastOffsetY=y;html().style.setProperty('--tubelens-oy',y+'px');}
   }
-  let lastBounds='',geometry,dragging=false;
+  let lastBounds='',lastLayout='',geometry,dragging=false;
   // A single live layer follows the gesture. Commit layout and remove the
   // transform together so no paint can show the old size or a frozen cover.
   const clearZoom=()=>{
@@ -148,10 +285,13 @@
     const width=vp?.scale<=1.01?Math.min(w,Math.round(vp.width)):w;
     if(!width||!h)return;
     align();
+    const layoutKey=[width,h,fullscreen,!!TubeLens.options.tablet].join('/');
+    if(layoutKey===lastLayout)return;
+    lastLayout=layoutKey;
     html().style.setProperty('--tubelens-vw',width+'px');
     html().style.setProperty('--tubelens-vh',h+'px');
     // Use the available app window, not the physical display (split screen, keyboard).
-    const split=TubeLens.options.tablet&&width>=900&&width>h&&h>=300;
+    const split=!!TubeLens.options.tablet&&width>=900&&width>h&&h>=300;
     const normalW=width-(split?Math.min(510,Math.max(360,Math.round(width*.34))):0);
     const normalH=Math.round(Math.max(Math.min(182,h*.75),Math.min(Math.round(normalW*9/16),Math.round(h*(split ? .70 : .54)))));
     geometry={normalW,normalH,width,h};
@@ -177,11 +317,16 @@
     }
   }
   function sample(){
+    if(!onWatchPage())return;
     const v=TubeLens.video();
-    if(!v)return;
+    if(!v||v.closest('.ytp-player-minimized,ytd-miniplayer'))return;
     const ad=!!document.querySelector('#movie_player.ad-showing,#movie_player.ad-interrupting');
-    TubeLens.send('media',{ad,t:Math.round(v.currentTime*1000),d:!TubeLens.live()&&Number.isFinite(v.duration)?Math.round(v.duration*1000):0,
-      playing:!v.paused&&!v.ended,ready:v.readyState,hidden:document.hidden,w:v.videoWidth,h:v.videoHeight,rate:v.playbackRate});
+    const delay=ad?null:delayFor(v);
+    TubeLens.send('media',{ad,id:new URL(location.href).searchParams.get('v'),
+      muted:delay?.muted??v.muted,repeat:v.loop,t:Math.round((delay?.time()??v.currentTime)*1000),
+      d:!TubeLens.live()&&Number.isFinite(v.duration)?Math.round(v.duration*1000):0,
+      playing:delay?!delay.paused:!v.paused&&!v.ended,ready:v.readyState,
+      hidden:document.hidden,w:v.videoWidth,h:v.videoHeight,rate:v.playbackRate});
   }
   function diagnose(){
     if(!TubeLens.debug||document.hidden)return;
@@ -202,11 +347,13 @@
       ' cc='+cap.tracks.length+'/'+cap.enabled+'/'+cap.selected+' quality='+q+' body='+TubeLens.rect(document.body)+' '+names);
   }
   function enable(){
+    if(!onWatchPage())return;
     const movie=document.querySelector('#movie_player');
     const v=TubeLens.video();
     if(!movie||!v||!document.body||!movie.contains(v))return;
     syncEnded(v);
-    if(player!==movie||hooked!==v||!ui){
+    const mounted=player!==movie||hooked!==v||!ui;
+    if(mounted){
       if(hooked!==v)hooked?.removeAttribute('data-tubelens-ended');
       hooked=v;player=movie;
       for(let parent=movie.parentElement;parent&&parent.tagName!=='YTD-WATCH-FLEXY';parent=parent.parentElement){
@@ -215,31 +362,48 @@
       }
       if(!ui){ui=TouchPlayer.make(cc);observeDragRegion();}
       html().setAttribute('data-tubelens-ready','');
-      dimensions();metadata();ui.layout();ui.onFull(fullscreen);ui.render();
-      TubeLens.log('ready parents '+[...document.querySelectorAll('.tubelens-player-parent')].map(e=>e.tagName+'#'+e.id).join('/'));
+      dimensions();metadata();ui.layout();ui.onFull(fullscreen,false);
+      if(TubeLens.debug)TubeLens.log('ready parents '+[...document.querySelectorAll('.tubelens-player-parent')].map(e=>e.tagName+'#'+e.id).join('/'));
     }
     reportPaint();
     restore();
+    return mounted;
   }
   function refresh(){
-    if(document.hidden)return;
-    try{enable();}catch(e){TubeLens.log('mount '+e.name+' '+e.lineNumber);return;}
+    if(!syncRoute()||document.hidden)return;
+    let mounted;
+    try{mounted=enable();}catch(e){TubeLens.log('mount '+e.name+' '+e.lineNumber);return;}
     if(!ui)return;
-    metadata();ui.layout();cc.update();LensQuality.apply();ui.render();
+    if(!mounted){metadata();ui.layout();}
+    cc.update();LensQuality.apply();ui.render();
   }
-  let resizeTask;
+  let resizeTask,settledRefresh,routeRefresh,resizeQueued=false;
   function resize(){
     if(TubeLens.options.tablet&&ui)dimensions();
+    else if(ui&&!resizeQueued&&!document.hidden){
+      // Window and visualViewport often report the same rotation. Fit the
+      // video on the next frame and let the rest of the page settle separately.
+      resizeQueued=true;
+      requestAnimationFrame(()=>{resizeQueued=false;if(!document.hidden)dimensions();});
+    }
     clearTimeout(resizeTask);
     resizeTask=setTimeout(()=>{dimensions();refresh();if(TubeLens.debug)diagnose();},130);
+  }
+  function setFull(value){
+    html()?.toggleAttribute('data-tubelens-full',value);
+    if(fullscreen===value)return;
+    fullscreen=value;
+    clearZoom();ui?.onFull(fullscreen);dimensions();resize();
   }
   window.addEventListener('resize',resize);
   window.visualViewport?.addEventListener('resize',resize);
   window.visualViewport?.addEventListener('scroll',align,{passive:true});
   TubeLens.on(m=>{
     const v=TubeLens.video();
+    const delay=delayFor(v);
     switch(m.op){
       case 'init':
+        if('full' in m)setFull(!!m.full);
         dimensions();
         if(TubeLens.debug)setInterval(diagnose,9000);
         break;
@@ -248,6 +412,7 @@
         resumeOnce={...m,until:Date.now()+90000};restore();
         break;
       case 'resize':resize();break;
+      case 'uiLanguage':
       case 'config':ui?.render();break;
       case 'drag':
         if(!m.value)clearZoom();
@@ -258,55 +423,87 @@
         html()?.toggleAttribute('data-tubelens-mini',!m.value);
         if(m.value){resize();ui?.show();}
         else {
+          cancelAutoplay();
           if(ui?.panel)ui.dismiss();
           ui?.show(false);
         }
         break;
       case 'pip':
         html()?.toggleAttribute('data-tl-pip',!!m.value);
-        if(m.value&&ui?.panel)ui.dismiss();
+        if(m.value){cancelAutoplay();if(ui?.panel)ui.dismiss();}
         break;
       case 'full':
-        fullscreen=!!m.value;
-        clearZoom();ui?.onFull(fullscreen);dimensions();resize();
+        setFull(!!m.value);
         break;
-      case 'play':v?.play().catch(()=>{});break;
-      case 'pause':v?.pause();break;
+      case 'play':
+        (delay||v)?.play().catch(()=>{});
+        if(delay&&v.ended)sample();
+        break;
+      case 'pause':
+        cancelAutoplay();
+        (delay||v)?.pause();
+        if(delay&&v.ended)sample();
+        break;
+      case 'silence':cancelAutoplay();delay?.pause();break;
       case 'seek':if(v)v.currentTime=m.value/1000;break;
       case 'jump':
         if(v&&Number.isFinite(v.duration)&&!TubeLens.live()&&Math.abs(m.value)===10&&
            !document.querySelector('#movie_player.ad-showing,#movie_player.ad-interrupting')){
-          v.currentTime=Math.max(0,Math.min(v.duration,v.currentTime+m.value));
+          const position=delay?.time()??v.currentTime;
+          v.currentTime=Math.max(0,Math.min(v.duration,position+m.value));
         }
         break;
       case 'dismiss':ui?.dismiss();break;
     }
   });
   document.addEventListener('timeupdate',e=>{
-    if(e.target!==hooked)return;
+    if(e.target!==hooked||!onWatchPage())return;
     syncEnded(hooked);
     if(document.hidden)return;
     const now=Date.now();
     if(now-prevAt>2200){prevAt=now;sample();}
-    ui?.render();
+    ui?.render(true);
   },true);
   for(const evt of ['playing','pause','play','seeked','loadedmetadata','ended','ratechange','volumechange']){
     document.addEventListener(evt,e=>{
-      if(e.target!==TubeLens.video())return;
+      if(e.target!==TubeLens.video()||!onWatchPage())return;
+      if(nextEnd&&!e.target.ended){cancelAutoplay();nextEnd=null;}
       syncEnded(e.target);
       if(!document.hidden){
-        enable();ui?.render();
+        if(evt==='loadedmetadata'||evt==='playing'){
+          refresh();clearTimeout(settledRefresh);settledRefresh=setTimeout(refresh,640);
+        }else{enable();ui?.render();}
         if(evt==='playing'||evt==='pause'||evt==='ended')ui?.show();
-        if(evt==='loadedmetadata'||evt==='playing'){refresh();setTimeout(refresh,640);}
       }
+      if(evt==='ended')startAutoplay(e.target);
       sample();
     },true);
   }
-  for(const evt of ['emptied','loadstart'])document.addEventListener(evt,e=>{
-    if(e.target===TubeLens.video())syncEnded(e.target);
+  for(const evt of ['emptied','loadstart','seeking'])document.addEventListener(evt,e=>{
+    if(e.target!==TubeLens.video())return;
+    cancelAutoplay();
+    if(evt!=='seeking'){nextEnd=null;syncEnded(e.target);}
   },true);
-  document.addEventListener('visibilitychange',()=>{sample();if(!document.hidden){resize();refresh();}});
-  for(const evt of ['yt-page-data-updated','yt-navigate-finish','ytd-watch-player-data-changed'])document.addEventListener(evt,()=>setTimeout(refresh,120));
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)cancelAutoplay();
+    else {resize();refresh();}
+    sample();
+  });
+  window.addEventListener('popstate',syncRoute);
+  for(const evt of ['yt-page-data-updated','yt-navigate-finish','ytd-watch-player-data-changed'])document.addEventListener(evt,()=>{
+    syncRoute();
+    if(!routeRefresh)routeRefresh=setTimeout(()=>{routeRefresh=0;refresh();},120);
+  });
+  // Android owns gestures while the card moves. A late touch must not
+  // reach the website's drag-to-minimize or long-press menu underneath.
+  window.addEventListener('touchstart',e=>{
+    if(!html()?.matches('[data-tubelens-mini],[data-tubelens-dragging]'))return;
+    e.stopImmediatePropagation();
+  },{capture:true,passive:true});
+  window.addEventListener('contextmenu',e=>{
+    if(!e.target.closest?.('#tubelens-controls,#movie_player video'))return;
+    e.preventDefault();e.stopImmediatePropagation();
+  },true);
   TubeLens.ready(()=>{
     viewport();dimensions();refresh();sample();
     for(const t of [300,900,1800,3000,5600,9100])setTimeout(refresh,t);

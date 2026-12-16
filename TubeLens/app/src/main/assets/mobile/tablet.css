@@ -194,7 +194,16 @@ html[data-tl-zoom][data-tubelens-ready][data-tubelens-tablet] #tubelens-subtitle
 
 /* The YouTube watch page owns the right-side menu, including its handlers.
    Keep the separate TubeLens tablet tabs in the two-column layout only. */
-html[data-tubelens-full] #tubelens-rail{display:none!important}
+/* Keep the normal layout mounted for fast return, but never above a fullscreen player. */
+html[data-tubelens-full] :is(#tubelens-rail,#tubelens-row){display:none!important}
+html[data-tubelens-full][data-tubelens-mode=watch]:not([data-tubelens-reader])
+  :is(#below,#secondary,#related,#comments,#above-the-fold,[data-tubelens-side],[data-tubelens-chat]):not(:has(#movie_player)){
+  visibility:hidden!important;pointer-events:none!important
+}
+html[data-tubelens-full][data-tubelens-mode=watch] #movie_player,
+html[data-tubelens-full][data-tubelens-mode=watch] #tubelens-controls{
+  width:var(--tubelens-vw)!important;height:var(--tubelens-vh,100dvh)!important
+}
 html[data-tubelens-full] ytd-watch-flexy #fixed-side-menu{
   translate:calc(100% + 24px) 0!important;
   opacity:0!important;visibility:hidden!important;pointer-events:none!important;

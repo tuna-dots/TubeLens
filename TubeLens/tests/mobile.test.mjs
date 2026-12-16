@@ -41,10 +41,17 @@ for(const shorts of [false,true])test('live caption preferences switch the playe
   const cc=vm.runInNewContext(source('captions.js')+'\nCaptions.create('+shorts+')',
     {URL,location,document,innerWidth:360,innerHeight:720,
       getComputedStyle:()=>({visibility:'visible'}),TubeLens:{options,log:msg=>assert.fail(msg)},setTimeout(){}});
+  const states=[];
+  cc.onIndicator(()=>states.push(cc.state().enabled));
   cc.update();assert.equal(on,false);
   options.allowAutoCaptions=true;
   cc.update();assert.equal(current.kind,'asr');
   assert.equal(cc.update().enabled,true);
+  assert.equal(states.at(-1),true);
+  const events=states.length;
+  cc.update();assert.equal(states.length,events);
+  cc.select('off');assert.equal(states.at(-1),false);
+  cc.select(generated);
   tracks=[generated,manual('ko'),manual('ja')];
   options.captionPriority=['ja','es'];
   cc.update();assert.equal(current.languageCode,'ja');
@@ -435,8 +442,18 @@ test('filter ignores other websites, navigations and sign-in traffic and tracks 
 test('extension privileges restricted, no account-page content script',()=>{
   const m=JSON.parse(source('manifest.json'));
   assert.ok(!m.permissions.some(permission=>/<all_urls>|accounts\.|consent\./.test(permission)));
+  for(const host of ['m','www']){
+    const matched=m.content_scripts.filter(s=>s.matches.includes('https://'+host+'.youtube.com/*'));
+    assert.equal(matched.length,2);
+    assert.equal(matched.filter(s=>s.world==='MAIN').length,1);
+    const files=matched.flatMap(s=>s.js);
+    assert.equal(files.filter(f=>f==='common.js').length,1);
+    for(const name of ['watch.js','controls.js','adjacent.js','player-gestures.js'])assert.equal(files.includes(name),host==='www');
+    for(const name of ['browse.js','shorts.js','reel-seek.js','shorts-gif.js','navigation.js'])assert.equal(files.includes(name),host==='m');
+  }
   for(const script of m.content_scripts){
-    assert.deepEqual(script.matches,['https://m.youtube.com/*','https://www.youtube.com/*']);
+    assert.equal(script.matches.length,1);
+    assert.ok(['https://m.youtube.com/*','https://www.youtube.com/*'].includes(script.matches[0]));
     for(const sub of ['www','m'])for(const location of ['signin*','login*','logout*','accounts*','consent*']){
       assert.ok(script.exclude_matches.includes('https://'+sub+'.youtube.com/'+location));
     }

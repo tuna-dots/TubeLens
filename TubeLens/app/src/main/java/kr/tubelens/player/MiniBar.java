@@ -116,8 +116,9 @@ final class MiniBar extends FrameLayout {
             toggle.setContentDescription(label);
             toggle.setImageResource(playing?R.drawable.mini_pause:R.drawable.mini_play);
         }
-        progress=dur>0?Math.max(0f,Math.min(1f,(float)pos/dur)):0;
-        invalidate();
+        float next=dur>0?Math.max(0f,Math.min(1f,(float)pos/dur)):0;
+        if(Math.round(getWidth()*next)!=Math.round(getWidth()*progress))invalidate();
+        progress=next;
     }
     @Override public boolean performClick(){
         super.performClick();

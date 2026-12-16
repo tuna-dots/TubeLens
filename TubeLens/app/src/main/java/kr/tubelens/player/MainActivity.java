@@ -50,6 +50,16 @@ public final class MainActivity extends Activity {
     String title="",artist="";
     Bitmap cover;
     private int restoreOrientation=ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+    private Boolean screenRequest;
+    private boolean pageOwnsFullscreen;
+    private int screenRevision;
+    boolean landscapeVideo(){return sourceHeight<=sourceWidth;}
+    void finishPendingRotation(){motion.finishRotation();}
+    void publishRotatedPane(BrowserPane pane){
+        if(closing||pane!=player)return;
+        pane.send("full",fullscreen||tools.pip?1:0);
+        pane.send("resize",0);
+    }
     private int sourceWidth,sourceHeight;
     private URI pending;
     private long lastPrint;
@@ -101,6 +111,9 @@ public final class MainActivity extends Activity {
         root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
         root.setLayoutDirection(getResources().getConfiguration().getLayoutDirection());
         root.setOnApplyWindowInsetsListener((v,wi)->{
+            // Do not resize a portrait surface for a landscape inset change
+            // just before Android sends the actual rotated window size.
+            if(motion!=null&&motion.awaitingRotation())return wi;
             android.graphics.Insets x=wi.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
             if(immersive())v.setPadding(0,0,0,wi.getInsets(WindowInsets.Type.ime()).bottom);
             else v.setPadding(x.left,x.top,x.right,x.bottom);
@@ -133,9 +146,11 @@ public final class MainActivity extends Activity {
             if(closing)return;
             extension=ext;
             stack.removeView(logo);
-            createFeed();
-            if(openPreferences)openSettings();
+            // A direct link needs only its destination. Starting a second
+            // Gecko document here competes with the first video decode.
             if(pending!=null){route(pending);pending=null;}
+            if(player==null&&feed==null)ensureFeed().load(Routes.HOME);
+            if(openPreferences)openSettings();
         },problem->{
             if(closing)return;
             trace("extension error "+problem.getClass().getSimpleName());
@@ -143,17 +158,19 @@ public final class MainActivity extends Activity {
               .setPositiveButton(R.string.lens_close,(d,k)->finish()).setOnCancelListener(d->finish()).show();
         });
     }
-    private void createFeed(){
-        feed=new BrowserPane(this,false);
-        stack.addView(feed,0,new FrameLayout.LayoutParams(-1,-1));
-        feed.load(Routes.HOME);
+    private BrowserPane ensureFeed(){
+        if(feed==null){
+            feed=new BrowserPane(this,false);
+            stack.addView(feed,0,new FrameLayout.LayoutParams(-1,-1));
+        }
+        return feed;
     }
     @Override public void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);intent(i);}
     private void intent(Intent i){
         if(i==null)return;
         if(Intent.ACTION_VIEW.equals(i.getAction())&&("tubelens-community://login-return".equals(i.getDataString())||
              "tubelens-community://login-return/".equals(i.getDataString()))){
-            if(feed==null)openPreferences=true;else openSettings();
+            if(extension==null)openPreferences=true;else openSettings();
             return;
         }
         if("kr.tubelens.community.EXPAND".equals(i.getAction())){expand();return;}
@@ -166,17 +183,18 @@ public final class MainActivity extends Activity {
         if(Routes.id(uri,true)==null){
             Toast.makeText(this,getString(R.string.system_missing),Toast.LENGTH_SHORT).show();return;
         }
-        if(feed==null)pending=uri;else route(uri);
+        if(extension==null)pending=uri;else route(uri);
     }
     void route(URI uri){route(uri,false);}
     private void route(URI uri,boolean keepFull){
-        if(closing || feed==null || !Routes.youtube(uri))return;
-        stack.abort();motion.abortScreen();
+        if(closing || extension==null || !Routes.youtube(uri))return;
+        abortScreenMotion();
         if(motion.departing())closeVideo();
         String video=Routes.watch(uri);
         if(video==null){
             String url=Routes.mobile(uri);
             if(url==null)return;
+            ensureFeed();
             if(player!=null)minimize();
             if(uri.getRawPath().startsWith("/shorts"))pauseForShorts();
             feed.load(url);return;
@@ -185,11 +203,17 @@ public final class MainActivity extends Activity {
         if(prev!=null&&prev.equals(Routes.id(uri,false))&&!video.contains("&t=")){
             expand();return;
         }
-        if(fullscreen&&!keepFull)fullscreen(false);
+        if(fullscreen){
+            if(!keepFull)fullscreen(false);
+            else{
+                // The Activity keeps fullscreen after Gecko leaves this document.
+                pageOwnsFullscreen=false;
+                if(player.contentFullscreen)player.web.exitFullScreen();
+            }
+        }
         if(feedFull){feed.web.exitFullScreen();feedFull=false;bars();}
         InputMethodManager imm=getSystemService(InputMethodManager.class);
         imm.hideSoftInputFromWindow(root.getWindowToken(),0);
-        feed.send("silence",0);
         if(player==null){
             player=new BrowserPane(this,true);
             stack.addView(player,new FrameLayout.LayoutParams(-1,-1));
@@ -201,9 +225,9 @@ public final class MainActivity extends Activity {
         // Keep the last orientation until the next video's dimensions arrive.
         if(!fullscreen){sourceWidth=0;sourceHeight=0;}
         overlay=false;
+        player.load(video);
         expand(false);
         PlayerService.connect(this);
-        player.load(video);
         startPoll();
     }
     private void startPoll(){
@@ -213,33 +237,75 @@ public final class MainActivity extends Activity {
     boolean minimized(){return minimized;}
     boolean inlineVideo(){return minimized&&mini.getVisibility()==View.VISIBLE;}
     boolean leavingCard(){return motion!=null&&motion.departing();}
+    boolean expandingCard(){return !minimized&&player!=null&&mini.getVisibility()==View.VISIBLE;}
+    boolean dockingCard(){return inlineVideo()&&!motion.docked();}
+    boolean cardTarget(float x,float y){return inlineVideo()&&mini.slot.contains((int)x,(int)y);}
     boolean cardAt(float x,float y){
         return !closing&&inlineVideo()&&motion.docked()&&x>=mini.getX()&&x<mini.getX()+mini.getWidth()
                 &&y>=mini.getY()&&y<mini.getY()+mini.getHeight();
     }
     boolean videoAt(float x,float y){
         if(tools.locked||tools.zoomed||tools.pip)return false;
-        return !closing&&visible&&!minimized&&!feedFull&&settings==null&&!ad&&player!=null&&feed!=null
+        return !closing&&visible&&!minimized&&!feedFull&&settings==null&&!ad&&player!=null
                 &&(!fullscreen||!overlay)&&player.canGrab(x,y);
     }
     void screenBackdrop(boolean on){stack.setBackgroundColor(on?Color.BLACK:Color.TRANSPARENT);}
-    void beginScreenDrag(){motion.grabScreen(player,sourceWidth,sourceHeight);}
+    private void abortScreenMotion(){
+        screenRequest=null;
+        stack.abort();
+        motion.abortScreen();
+    }
+    void beginScreenDrag(){
+        screenRequest=null;
+        motion.grabScreen(player,sourceWidth,sourceHeight);
+    }
     void screenDragBy(float dy){motion.screenDrag(dy);}
     void finishScreenDrag(float dy,float vy,boolean cancelled){
         boolean destination=!fullscreen;
         motion.finishScreen(dy,vy,cancelled,false,()->fullscreen(destination));
     }
     private void requestScreen(boolean on){
-        if(closing||player==null||minimized||fullscreen==on||motion.following())return;
+        if(closing||player==null||minimized)return;
+        if(motion.awaitingRotation()){
+            // Back can arrive after the gesture commits but before the new
+            // layout. Supersede it without publishing the stale entry first.
+            if(on!=fullscreen)fullscreen(on);
+            return;
+        }
+        if(motion.zooming()){
+            if(screenRequest!=null&&screenRequest==on)return;
+            abortScreenMotion();
+        }
+        if(fullscreen==on||motion.following())return;
         if(!visible||player.getWidth()==0||player.getHeight()==0||player.contentFullscreen){
             fullscreen(on);return;
         }
         beginScreenDrag();
+        screenRequest=on;
         motion.finishScreen(0,0,false,true,()->fullscreen(on));
     }
-    void beginPull(float x,float y){
+    // Tablets benefit from keeping the feed surface around for rapid reversals.
+    // Retire it immediately on phones to avoid composing two surfaces at 120 Hz.
+    private final Runnable retireFeed=()->{
+        if(feed!=null&&player!=null&&!minimized&&!expandingCard())feed.setVisibility(View.GONE);
+    };
+    private void revealFeed(){
+        main.removeCallbacks(retireFeed);
+        if(feed==null)ensureFeed().load(Routes.HOME);
+        feed.blockContent(false);
         feed.setVisibility(View.VISIBLE);
         feed.send("show",1);
+    }
+    private void hideFeed(boolean reversing){
+        if(feed==null)return;
+        main.removeCallbacks(retireFeed);
+        if(reversing&&visible&&getResources().getConfiguration().smallestScreenWidthDp>=600){
+            feed.blockContent(true);
+            main.postDelayed(retireFeed,1400);
+        }else feed.setVisibility(View.GONE);
+    }
+    void beginPull(float x,float y){
+        if(!expandingCard())revealFeed();
         mini.place(stack.getWidth(),stack.getHeight(),feed.navigationInset());
         mini.update(title,artist,playing,position,duration);
         mini.setVisibility(View.VISIBLE);
@@ -257,8 +323,8 @@ public final class MainActivity extends Activity {
         // Keep the reader, pause state and playhead exactly as they were.
         motion.move(player,false,visible,vy,()->{
             if(closing||minimized||player==null)return;
-            mini.setVisibility(View.GONE);
-            if(feed!=null){feed.send("silence",0);feed.setVisibility(View.GONE);}
+            mini.setVisibility(View.INVISIBLE);
+            if(feed!=null){feed.send("silence",0);hideFeed(true);}
             player.send("drag",0);
         });
         trace("mini pull return");
@@ -273,21 +339,28 @@ public final class MainActivity extends Activity {
     void expand(){expand(true);}
     private void expand(boolean animate){
         if(closing||player==null)return;
+        boolean transformed=minimized||expandingCard()||motion.following();
         boolean grow=animate&&inlineVideo();
-        if(feed!=null){feed.send("silence",0);feed.send("reserve",0);}
+        // Keep the bottom space in the covered feed while the same video
+        // is open. Removing and adding it on each reversal relayouts the list
+        // and can change the scroll position. Closing or hiding the card clears it.
+        if(feed!=null)feed.send("silence",0);
         minimized=false;
         tools.resetTouch();tools.update();
         syncRing();
         player.setVisibility(View.VISIBLE);
         player.browser.setKeepScreenOn(playing);
-        motion.move(player,false,grow,()->{
-            if(closing||minimized||player==null)return;
-            if(feed!=null)feed.setVisibility(View.GONE);
-            mini.setVisibility(View.GONE);
-            player.browser.requestFocus();
-            player.send("show",1);
-        });
+        // Only a card or a gesture can leave a transform to undo.
+        if(transformed)motion.move(player,false,grow,()->finishExpand(grow));
+        else finishExpand(false);
         trace("expanded");
+    }
+    private void finishExpand(boolean grow){
+        if(closing||minimized||player==null)return;
+        mini.setVisibility(View.INVISIBLE);
+        hideFeed(grow);
+        player.browser.requestFocus();
+        player.send("show",1);
     }
     private void minimize(){minimize(0);}
     private void minimize(float speed){
@@ -297,8 +370,7 @@ public final class MainActivity extends Activity {
         minimized=true;overlay=false;
         tools.resetTouch();tools.update();
         syncRing();
-        feed.setVisibility(View.VISIBLE);
-        feed.send("show",1);
+        if(!motion.following())revealFeed();
         refreshBar();
         dock(animate,speed);
         feed.browser.requestFocus();
@@ -329,7 +401,7 @@ public final class MainActivity extends Activity {
     void pauseForShorts(){if(minimized && playing)transport(false);}
     void closeVideo(){
         if(player==null)return;
-        stack.abort();
+        abortScreenMotion();
         motion.release();
         if(fullscreen)fullscreen(false);
         main.removeCallbacks(poll);
@@ -341,7 +413,7 @@ public final class MainActivity extends Activity {
         PlayerService.detach(this);
         former.destroy();stack.removeView(former);
         mini.setVisibility(View.GONE);
-        if(feed!=null&&!closing){feed.send("reserve",0);feed.setVisibility(View.VISIBLE);feed.browser.requestFocus();}
+        if(!closing){revealFeed();feed.send("reserve",0);feed.browser.requestFocus();}
         trace("closed");
     }
     private void refreshBar(){if(minimized)mini.update(title,artist,playing,position,duration);}
@@ -471,8 +543,9 @@ public final class MainActivity extends Activity {
                     sourceWidth=w;sourceHeight=h;
                     if(fullscreen && before!=(h>w))orientation();
                 }
-                playState(msg.optBoolean("playing"));
-                refreshBar();PlayerService.publishFrom(this);
+                boolean active=msg.optBoolean("playing");
+                if(active!=playing)playState(active);
+                else {refreshBar();PlayerService.publishFrom(this);}
                 if(BuildConfig.DEBUG && SystemClock.elapsedRealtime()-lastPrint>2500){
                     trace("sample pos="+position+" duration="+duration+" playing="+playing+" hidden="+msg.optBoolean("hidden")+
                           " ad="+ad+" source="+w+"x"+h+" ready="+msg.optInt("ready"));
@@ -505,8 +578,12 @@ public final class MainActivity extends Activity {
         }
     }
     void pageFullscreen(BrowserPane pane,boolean on){
-        if(pane==player&&!minimized)fullscreen(on);
-        else if(pane==feed&&(player==null||minimized)){
+        if(pane==player&&!minimized){
+            if(on&&!fullscreen){
+                fullscreen(true);
+                pageOwnsFullscreen=true;
+            }else if(!on&&pageOwnsFullscreen)fullscreen(false);
+        }else if(pane==feed&&(player==null||minimized)){
             feedFull=on;
             refreshDock();bars();
         }
@@ -538,7 +615,7 @@ public final class MainActivity extends Activity {
     }
     void openSettings(){
         if(settings!=null||closing||isFinishing())return;
-        stack.abort();motion.abortScreen();
+        abortScreenMotion();
         openPreferences=false;
         if(player!=null)player.send("reading",0);
         if(feed!=null)feed.send("reading",0);
@@ -576,7 +653,7 @@ public final class MainActivity extends Activity {
         app.changed();
     }
     private void orientation(){
-        int desired=sourceHeight>sourceWidth?ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT:ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
+        int desired=landscapeVideo()?ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE:ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT;
         if(!isInMultiWindowMode() && getRequestedOrientation()!=desired)setRequestedOrientation(desired);
     }
     private void bars(){
@@ -596,18 +673,24 @@ public final class MainActivity extends Activity {
     }
     private void fullscreen(boolean on){
         if(player==null||on==fullscreen||closing)return;
-        stack.abort();motion.abortScreen();
+        abortScreenMotion();
+        pageOwnsFullscreen=false;
+        BrowserPane pane=player;
+        int revision=++screenRevision;
         fullscreen=on;
         if(!on&&player.contentFullscreen)player.web.exitFullScreen();
         if(on)restoreOrientation=getRequestedOrientation();
-        player.send("full",on?1:0);
-        if(on)root.setPadding(0,0,0,0);
+        // A pending animation owns the fullscreen message until the pane is laid out.
+        // An immediate reversal supersedes that message with the current state.
+        if(!motion.awaitingRotation())player.send("full",on?1:0);
+        else if(!on)motion.finishRotation();
+        if(on&&!motion.awaitingRotation())root.setPadding(0,0,0,0);
         bars();
         if(on)orientation();else setRequestedOrientation(restoreOrientation);
         main.postDelayed(()->{
-            if(!closing && player!=null && fullscreen==on){
-                bars();player.send("resize",0);
-                trace("full="+on+" screen="+root.getWidth()+"x"+root.getHeight()+" player="+player.getWidth()+"x"+player.getHeight()+
+            if(!closing && player==pane && screenRevision==revision){
+                bars();pane.send("resize",0);
+                trace("full="+on+" screen="+root.getWidth()+"x"+root.getHeight()+" player="+pane.getWidth()+"x"+pane.getHeight()+
                     " bars="+(root.getRootWindowInsets()!=null&&root.getRootWindowInsets().isVisible(WindowInsets.Type.statusBars())));
             }
         },850);
@@ -621,7 +704,10 @@ public final class MainActivity extends Activity {
         // behind a dialog must not consume that screen's Back action.
         if(inlineVideo()){closeVideo();return;}
         if(stack.abort())return;
-        if(motion.zooming()){motion.abortScreen();return;}
+        if(motion.zooming()){
+            if(!Boolean.FALSE.equals(screenRequest))abortScreenMotion();
+            return;
+        }
         if(player!=null&&!minimized){
             if(player.leaveLoginError())return;
             if(overlay){player.send("dismiss",0);overlay=false;}
@@ -651,8 +737,8 @@ public final class MainActivity extends Activity {
             if(closing)return;
             if(pane==player){closeVideo();Toast.makeText(this,R.string.system_load,Toast.LENGTH_LONG).show();}
             else if(pane==feed){
-                feed.destroy();stack.removeView(feed);createFeed();
-                if(player!=null&&!minimized)feed.setVisibility(View.GONE);
+                feed.destroy();stack.removeView(feed);feed=null;feedFull=false;
+                if(player==null||minimized)ensureFeed().load(Routes.HOME);
             }
         });
     }
@@ -665,21 +751,23 @@ public final class MainActivity extends Activity {
         if(tools==null||closing)return;
         tools.pip=active;
         tools.resetTouch();
-        stack.abort();motion.abortScreen();
-        if(player!=null){
-            player.send("pip",active?1:0);
-            player.send("full",active||fullscreen?1:0);
-            player.send("resize",0);
-        }
+        abortScreenMotion();
+        if(player!=null)player.send("pip",active?1:0);
+        if(motion.awaitingRotation())motion.finishRotation();
+        else if(player!=null)publishRotatedPane(player);
         bars();tools.update();
     }
     @Override public void onConfigurationChanged(Configuration cfg){
-        super.onConfigurationChanged(cfg);stack.abort();motion.abortScreen();bars();mini.scheme(dark());
+        super.onConfigurationChanged(cfg);
+        Boolean requested=screenRequest;
+        abortScreenMotion();
+        if(requested!=null)fullscreen(requested);
+        bars();mini.scheme(dark());
         refreshAppLanguage();
         if(motion.departing())closeVideo();
         stack.post(this::refreshDock);
         if(settings!=null)settings.scheme();
-        if(player!=null)player.send("resize",0);
+        if(player!=null&&!motion.awaitingRotation())player.send("resize",0);
         if(feed!=null)feed.send("resize",0);
     }
     @Override public void onWindowFocusChanged(boolean focused){
@@ -718,7 +806,8 @@ public final class MainActivity extends Activity {
         visible=false;
         syncRing();
         ReleaseCheck.stopped(this);
-        stack.abort();motion.abortScreen();
+        abortScreenMotion();
+        motion.finishRotation();
         if(motion.departing())closeVideo();
         if(player!=null)player.send("background",1);
         if(player!=null)player.send("reading",0);

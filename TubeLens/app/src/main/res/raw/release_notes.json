@@ -1,56 +1,90 @@
 {
-  "tag": "android-v0.1.47",
+  "tag": "android-v0.1.55",
   "notes": {
     "ko": [
-      "계정 보호 상태를 설정에서 확인하세요. 거부된 문구는 다시 전송하지 않고, 반복 차단이나 계정 경고가 있으면 자동 번역을 중단합니다."
+      "컨트롤을 누르거나 전체 화면과 미니 플레이어 사이를 전환할 때 불필요한 처리를 줄였어요.",
+      "다음 동영상이 있으면 자동 재생 전에 미리 보여 주고, 지금 재생하거나 취소할 수 있어요.",
+      "CC 버튼이 자막 켜짐 여부를 보여 줘요. 앱 언어를 바꿔도 화면 읽기 프로그램에서 재생 및 소리 컨트롤을 올바르게 안내해요."
     ],
     "en": [
-      "Review account protection in Settings. Refused text is not resent. Repeated policy blocks or an account warning pause automatic translation."
+      "Reduced unnecessary work when tapping controls and switching between full screen and the mini player.",
+      "When a next video is available, autoplay previews it and offers Play now and Cancel.",
+      "The CC button reflects whether captions are on. Screen reader labels for playback and sound stay correct when you change the app language."
     ],
     "ja": [
-      "設定でアカウント保護の状態を確認できます。拒否された原文は再送せず、ポリシーによるブロックの繰り返しやアカウント警告で自動翻訳を停止します。"
+      "操作ボタンをタップしたときや、全画面とミニプレーヤーを切り替えたときの不要な処理を減らしました。",
+      "次の動画があるときは、自動再生の前にプレビューが表示され、すぐに再生するかキャンセルするかを選べます。",
+      "CC ボタンで字幕のオン・オフが分かります。アプリの言語を変更しても、スクリーンリーダーは再生と音声の操作を正しく読み上げます。"
     ],
     "zh-Hans": [
-      "可在设置中查看账号保护状态。拒绝翻译的内容不会重发，多次触发政策限制或收到账号警告时会暂停自动翻译。"
+      "减少了点击控件及在全屏和迷你播放器之间切换时的不必要处理。",
+      "有下一部视频时，自动播放会先显示预览，你可以立即播放或取消。",
+      "CC 按钮会显示字幕是否开启。更改应用语言后，屏幕阅读器仍会正确读出播放和声音控件的标签。"
     ],
     "zh-Hant": [
-      "可在設定中查看帳號保護狀態。拒絕翻譯的內容不會重送，多次觸發政策限制或收到帳號警告時會暫停自動翻譯。"
+      "減少了點按控制項及在全螢幕與迷你播放器之間切換時的不必要處理。",
+      "有下一部影片時，自動播放會先顯示預覽，你可以立即播放或取消。",
+      "CC 按鈕會顯示字幕是否開啟。變更應用程式語言後，螢幕閱讀器仍會正確讀出播放與音訊控制項的標籤。"
     ],
     "es": [
-      "Consulta la protección de la cuenta en Ajustes. No se reenvía el texto rechazado. Los bloqueos reiterados o un aviso de cuenta pausan la traducción automática."
+      "Se redujo el procesamiento innecesario al tocar los controles y al cambiar entre la pantalla completa y el minirreproductor.",
+      "Si hay otro vídeo disponible, la reproducción automática muestra una vista previa con las opciones Reproducir ahora y Cancelar.",
+      "El botón CC indica si los subtítulos están activados. Al cambiar el idioma de la aplicación, el lector de pantalla sigue anunciando correctamente los controles de reproducción y sonido."
     ],
     "pt": [
-      "Confira a proteção da conta nas configurações. Textos recusados não são reenviados. Bloqueios repetidos ou um aviso de conta pausam a tradução automática."
+      "Reduzimos o processamento desnecessário ao tocar nos controles e alternar entre a tela cheia e o miniplayer.",
+      "Quando há um próximo vídeo, a reprodução automática mostra uma prévia com as opções Reproduzir agora e Cancelar.",
+      "O botão CC indica se as legendas estão ativadas. Ao mudar o idioma do app, o leitor de tela continua identificando corretamente os controles de reprodução e som."
     ],
     "de": [
-      "Der Kontoschutz ist in den Einstellungen sichtbar. Abgelehnte Texte werden nicht erneut gesendet. Wiederholte Sperren oder eine Kontowarnung pausieren die automatische Übersetzung."
+      "Beim Antippen der Bedienelemente und beim Wechsel zwischen Vollbild und Miniplayer fallen weniger unnötige Verarbeitungsschritte an.",
+      "Wenn ein weiteres Video verfügbar ist, zeigt die automatische Wiedergabe eine Vorschau mit den Optionen Jetzt abspielen und Abbrechen.",
+      "Die CC-Schaltfläche zeigt an, ob Untertitel eingeschaltet sind. Auch nach einem Wechsel der App-Sprache liest der Screenreader die Beschriftungen der Wiedergabe- und Tonsteuerung korrekt vor."
     ],
     "fr": [
-      "Consultez la protection du compte dans les paramètres. Les textes refusés ne sont pas renvoyés. La traduction automatique est suspendue après plusieurs blocages ou un avertissement de compte."
+      "Moins de traitements inutiles quand vous touchez les commandes ou passez du plein écran au mini-lecteur et inversement.",
+      "Si une vidéo suivante est disponible, la lecture automatique en affiche un aperçu avec les options Lire maintenant et Annuler.",
+      "Le bouton CC indique si les sous-titres sont activés. Après un changement de langue de l’application, le lecteur d’écran annonce toujours correctement les commandes de lecture et de son."
     ],
     "ru": [
-      "Статус защиты аккаунта доступен в настройках. Отклонённый текст не отправляется повторно. При повторных блокировках или предупреждении автоперевод приостанавливается."
+      "Сократили лишние операции при нажатии на элементы управления и при переключении между полноэкранным режимом и мини-плеером.",
+      "Если доступно следующее видео, перед автовоспроизведением появится его предпросмотр с кнопками «Смотреть сейчас» и «Отмена».",
+      "Кнопка CC показывает, включены ли субтитры. После смены языка приложения программа чтения с экрана по-прежнему правильно озвучивает элементы управления воспроизведением и звуком."
     ],
     "it": [
-      "Controlla la protezione nelle impostazioni. I testi rifiutati non vengono reinviati. Blocchi ripetuti o un avviso per l’account sospendono la traduzione automatica."
+      "Abbiamo ridotto le operazioni superflue quando tocchi i comandi o passi tra lo schermo intero e il mini player.",
+      "Se c’è un altro video disponibile, la riproduzione automatica ne mostra un’anteprima con le opzioni Riproduci ora e Annulla.",
+      "Il pulsante CC indica se i sottotitoli sono attivi. Quando cambi la lingua dell’app, lo screen reader continua a leggere correttamente le etichette dei comandi di riproduzione e audio."
     ],
     "tr": [
-      "Hesap korumasını ayarlarda görebilirsiniz. Reddedilen metin yeniden gönderilmez. Tekrarlanan engeller veya hesap uyarısı otomatik çeviriyi duraklatır."
+      "Kontrollere dokunurken ve tam ekran ile mini oynatıcı arasında geçiş yaparken gereksiz işlemler azaltıldı.",
+      "Sıradaki video varsa otomatik oynatma, videonun önizlemesini Şimdi oynat ve İptal seçenekleriyle gösterir.",
+      "CC düğmesi altyazıların açık olup olmadığını gösterir. Uygulama dilini değiştirdiğinizde ekran okuyucu, oynatma ve ses kontrollerini doğru şekilde okumaya devam eder."
     ],
     "ar": [
-      "راجع حماية الحساب في الإعدادات. لا يُعاد إرسال النص المرفوض، وتتوقف الترجمة التلقائية عند تكرار الحظر أو تلقي تحذير للحساب."
+      "قلّلنا المعالجة غير الضرورية عند الضغط على عناصر التحكّم أو التبديل بين ملء الشاشة والمشغّل المصغّر.",
+      "عند توفّر فيديو تالٍ، يعرض التشغيل التلقائي معاينة له مع خياري التشغيل الآن والإلغاء.",
+      "يوضّح زر CC ما إذا كانت الترجمة النصية مفعّلة. عند تغيير لغة التطبيق، يواصل قارئ الشاشة قراءة تسميات عناصر التحكّم في التشغيل والصوت بشكل صحيح."
     ],
     "vi": [
-      "Kiểm tra bảo vệ tài khoản trong cài đặt. Văn bản bị từ chối sẽ không được gửi lại. Tự động dịch sẽ tạm dừng nếu bị chặn nhiều lần hoặc tài khoản nhận cảnh báo."
+      "Giảm tác vụ xử lý không cần thiết khi chạm vào nút điều khiển và khi chuyển giữa chế độ toàn màn hình và trình phát thu nhỏ.",
+      "Khi có video tiếp theo, tính năng tự động phát hiển thị bản xem trước cùng hai lựa chọn Phát ngay và Hủy.",
+      "Nút CC cho biết phụ đề có đang bật hay không. Khi đổi ngôn ngữ ứng dụng, trình đọc màn hình vẫn đọc đúng nhãn của các nút điều khiển phát và âm thanh."
     ],
     "id": [
-      "Lihat perlindungan akun di setelan. Teks yang ditolak tidak dikirim ulang. Pemblokiran berulang atau peringatan akun menjeda terjemahan otomatis."
+      "Mengurangi pemrosesan yang tidak perlu saat mengetuk kontrol dan beralih antara layar penuh dan pemutar mini.",
+      "Jika ada video berikutnya, putar otomatis menampilkan pratinjau dengan pilihan Putar sekarang dan Batal.",
+      "Tombol CC menunjukkan apakah subtitel aktif. Saat bahasa aplikasi diubah, pembaca layar tetap membacakan label kontrol pemutaran dan suara dengan benar."
     ],
     "hi": [
-      "सेटिंग में खाते की सुरक्षा देखें। अस्वीकृत पाठ फिर नहीं भेजा जाता। बार-बार रोक लगने या खाते की चेतावनी मिलने पर अनुवाद अपने आप रुक जाता है।"
+      "कंट्रोल पर टैप करते समय और फ़ुल स्क्रीन व मिनी प्लेयर के बीच स्विच करते समय अनावश्यक प्रोसेसिंग घटाई गई है।",
+      "अगला वीडियो उपलब्ध होने पर, ऑटोप्ले उसकी झलक दिखाता है और अभी चलाएँ या रद्द करें का विकल्प देता है।",
+      "CC बटन दिखाता है कि सबटाइटल चालू हैं या नहीं। ऐप की भाषा बदलने पर भी स्क्रीन रीडर प्लेबैक और आवाज़ के कंट्रोल के लेबल सही पढ़ता है।"
     ],
     "th": [
-      "ดูการป้องกันบัญชีในการตั้งค่า ไม่มีการส่งข้อความที่ถูกปฏิเสธซ้ำ การแปลอัตโนมัติจะหยุดชั่วคราวเมื่อถูกบล็อกซ้ำหรือบัญชีได้รับคำเตือน"
+      "ลดการประมวลผลที่ไม่จำเป็นเมื่อแตะปุ่มควบคุมหรือสลับระหว่างเต็มหน้าจอกับโปรแกรมเล่นขนาดเล็ก",
+      "เมื่อมีวิดีโอถัดไป การเล่นอัตโนมัติจะแสดงตัวอย่างพร้อมตัวเลือกเล่นเลยหรือยกเลิก",
+      "ปุ่ม CC แสดงว่าเปิดคำบรรยายอยู่หรือไม่ เมื่อเปลี่ยนภาษาของแอป โปรแกรมอ่านหน้าจอยังคงอ่านป้ายกำกับปุ่มควบคุมการเล่นและเสียงได้ถูกต้อง"
     ]
   }
 }

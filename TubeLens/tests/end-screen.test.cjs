@@ -162,3 +162,110 @@ test('the black player backdrop applies to the ended frame and clears for replay
   });
   assert.equal(await opacity(video),'1');
 });
+
+test('tablet grid receives center taps after repeated fullscreen transitions and routes once',async t=>{
+  const p=await setup(t,{width:1280,height:800,tablet:true});
+  await p.evaluate(()=>{
+    for(let i=0;i<12;i++)native({op:'full',value:i%2});
+    const movie=document.getElementById('movie_player');
+    const link=document.createElement('a');
+    link.href='/watch?v=abcdefghij2';
+    link.className='ytp-videowall-still';
+    link.textContent='Grid recommendation';
+    link.style.cssText='position:absolute;inset:42% 40%;z-index:10;display:block';
+    movie.append(link);
+    const v=movie.querySelector('video');
+    Object.defineProperty(v,'ended',{value:true,configurable:true});
+    v.dispatchEvent(new Event('ended'));
+  });
+  assert.equal(await p.locator('#tubelens-rail').isVisible(),false);
+  assert.equal(await p.locator('#above-the-fold').isVisible(),false);
+  assert.equal(await p.locator('.tubelens-countdown').isVisible(),true);
+  assert.equal(await p.locator('.tubelens-strike').isVisible(),false);
+  assert.equal(await p.locator('.tubelens-play').isVisible(),false);
+  await p.getByRole('button',{name:'자동 재생 취소'}).tap();
+  await p.touchscreen.tap(640,400);
+  assert.equal(await p.locator('.tubelens-countdown').isVisible(),false);
+  const routes=await p.evaluate(()=>commands.filter(m=>m.kind==='route'));
+  assert.equal(routes.length,1);
+  assert.equal(routes[0].keepFull,true);
+  assert.ok(routes[0].url.endsWith('v=abcdefghij2'));
+  await p.evaluate(()=>native({op:'full',value:0}));
+  assert.equal(await p.locator('#tubelens-rail').isVisible(),true);
+  assert.equal(await p.locator('#above-the-fold').isVisible(),true);
+});
+
+test('end screen without native timer offers cancellation and advances once on replay',async t=>{
+  const p=await setup(t,{width:1280,height:800,tablet:true});
+  await p.evaluate(()=>{
+    const movie=document.getElementById('movie_player');
+    movie.insertAdjacentHTML('beforeend','<a class="ytp-videowall-still" href="/watch?v=abcdefghij1">Same</a><a class="ytp-videowall-still" href="/watch?v=abcdefghij3">Next</a>');
+    const v=movie.querySelector('video');
+    Object.defineProperty(v,'ended',{value:true,writable:true});
+    v.dispatchEvent(new Event('ended'));
+  });
+  await p.getByRole('button',{name:'자동 재생 취소'}).tap();
+  assert.equal(await p.locator('.tubelens-countdown').isVisible(),false);
+  await p.evaluate(()=>{
+    const v=document.querySelector('video');
+    v.ended=false;v.dispatchEvent(new Event('playing'));
+    v.ended=true;v.dispatchEvent(new Event('ended'));
+    v.dispatchEvent(new Event('ended'));
+  });
+  await p.waitForFunction(()=>commands.some(m=>m.kind==='route'),null,{timeout:10500});
+  const urls=await p.evaluate(()=>commands.filter(m=>m.kind==='route').map(m=>m.url));
+  assert.deepEqual(urls,['https://www.youtube.com/watch?v=abcdefghij3']);
+});
+
+for(const options of [{width:360,height:740},{width:640,height:340},{width:1280,height:800,tablet:true}]){
+  test('preview fits the player and plays the displayed video even after reorder at '+options.width,async t=>{
+    const page=await setup(t,options);
+    await page.evaluate(()=>{
+      const movie=document.getElementById('movie_player');
+      movie.insertAdjacentHTML('beforeend','<a class="ytp-next-button" href="/watch?v=abcdefghij2"></a>');
+      document.querySelector('#secondary').insertAdjacentHTML('beforeend',
+        '<div id="related"><ytd-compact-video-renderer><a id="video-title" href="/watch?v=abcdefghij2">First &amp; second</a><div id="byline">Creator</div></ytd-compact-video-renderer></div>');
+      const v=movie.querySelector('video');
+      Object.defineProperty(v,'ended',{value:true,configurable:true});
+      v.dispatchEvent(new Event('ended'));
+    });
+    const preview=page.locator('.tubelens-countdown');
+    await preview.waitFor();
+    assert.equal(await preview.locator('.tl-next-title').textContent(),'First & second');
+    assert.equal(await preview.locator('.tl-next-channel').textContent(),'Creator');
+    assert.match(await preview.locator('img').getAttribute('src'),/\/abcdefghij2\//);
+    const contained=await preview.evaluate(box=>{
+      const b=box.getBoundingClientRect();
+      return [...box.querySelectorAll('.tl-next-title,.tl-next-channel,.tl-next-cover,.tl-next-time,button')].every(el=>{
+        const r=el.getBoundingClientRect();
+        return r.width>0&&r.height>0&&r.left>=b.left-1&&r.right<=b.right+1&&r.top>=b.top-1&&r.bottom<=b.bottom+1;
+      });
+    });
+    assert.ok(contained);
+    await page.locator('.ytp-next-button').evaluate(el=>el.href='/watch?v=abcdefghij3');
+    await page.getByRole('button',{name:'지금 재생'}).tap();
+    assert.deepEqual(await page.evaluate(()=>commands.filter(m=>m.kind==='route').map(m=>m.url)),['https://www.youtube.com/watch?v=abcdefghij2']);
+    assert.equal(await preview.isVisible(),false);
+  });
+}
+
+test('missing creator is filled only for the pinned preview, without credentials',async t=>{
+  const p=await setup(t,{width:375,height:800});
+  await p.evaluate(()=>{
+    window.requests=[];
+    window.fetch=async(url,options)=>{
+      requests.push({id:new URL(url).searchParams.get('url'),credentials:options.credentials,referrer:options.referrerPolicy});
+      return {ok:true,json:async()=>({title:'Other title',author_name:'Channel name'})};
+    };
+    const movie=document.querySelector('#movie_player');
+    movie.insertAdjacentHTML('beforeend','<a class="ytp-videowall-still" href="/watch?v=abcdefghij2"><span class="ytp-videowall-still-info-title">Shown title</span></a>');
+    const v=movie.querySelector('video');
+    Object.defineProperty(v,'ended',{value:true,configurable:true});
+    v.dispatchEvent(new Event('ended'));
+  });
+  await p.getByText('Channel name',{exact:true}).waitFor();
+  assert.equal(await p.locator('.tl-next-title').textContent(),'Shown title');
+  assert.deepEqual(await p.evaluate(()=>requests),[{id:'https://www.youtube.com/watch?v=abcdefghij2',credentials:'omit',referrer:'no-referrer'}]);
+  await p.getByRole('button',{name:'자동 재생 취소'}).tap();
+  assert.equal(await p.locator('.tubelens-countdown').isVisible(),false);
+});

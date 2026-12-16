@@ -35,6 +35,13 @@ final class MotionRate {
         if(pane==view)return;
         if(pane!=null)release();
         pane=view;
+        // Android 15+ accepts per-view hints. Avoid two window relayouts
+        // (request and restore) for every gesture on high-refresh displays.
+        if(Build.VERSION.SDK_INT>=35){
+            hint(View.REQUESTED_FRAME_RATE_CATEGORY_HIGH);
+            host.main.postDelayed(idle,230);
+            return;
+        }
         Window window=host.getWindow();
         Display display=view.getDisplay();
         WindowManager.LayoutParams params=window.getAttributes();
@@ -52,7 +59,6 @@ final class MotionRate {
                 window.setAttributes(params);
             }
         }
-        if(Build.VERSION.SDK_INT>=35)hint(View.REQUESTED_FRAME_RATE_CATEGORY_HIGH);
         host.main.postDelayed(idle,230);
     }
     void release(){
