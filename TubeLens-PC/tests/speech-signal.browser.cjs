@@ -77,7 +77,9 @@ test('delayed playback keeps a continuous tone across recording pause and resume
         const draw=canvas.getContext('2d');
         const stream=canvas.captureStream(25);
         setInterval(()=>{
-          draw.fillStyle='#182039';
+          // Encode the capture clock in a corner, away from the moving bar.
+          const level=Math.round(8*Math.min(30,state.session?.inputTime()||0));
+          draw.fillStyle='rgb('+level+','+level+','+level+')';
           draw.fillRect(0,0,320,180);
           draw.fillStyle='#fee081';
           draw.fillRect(performance.now()/15%300,80,20,20);
@@ -98,6 +100,17 @@ test('delayed playback keeps a continuous tone across recording pause and resume
         state.session=tubeLensBuffer({video,player,stream:video.captureStream(),
           ready:()=>true,fail:reason=>state.failures.push(reason)});
         const output=state.outputRoot.querySelector('video');
+        const view=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+        state.drifts=[];
+        const check=(now,meta)=>{
+          if(meta.mediaTime>0.5){
+            view.drawImage(output,0,0,20,20,0,0,1,1);
+            const stamp=view.getImageData(0,0,1,1).data[0]/8;
+            state.drifts.push(stamp-meta.mediaTime);
+          }
+          output.requestVideoFrameCallback(check);
+        };
+        output.requestVideoFrameCallback(check);
         output.addEventListener('seeking',()=>state.seeks.push(output.currentTime));
         const monitor=new AudioWorkletNode(monitorContext,'tone-monitor');
         // Probe the delayed element's decoded PCM. The worklet's output is silent.
@@ -128,7 +141,9 @@ test('delayed playback keeps a continuous tone across recording pause and resume
       const signal=windows.filter(window=>window.time>=0.5&&window.time<=20);
       const spliceWindows=signal.filter(window=>Math.abs(window.time-boundary)<=0.5);
       const ranges=window.fixture.outputRoot.querySelector('video').buffered;
-      return {ranges:Array.from({length:ranges.length},(_,i)=>[ranges.start(i),ranges.end(i)]),
+      const drift=window.fixture.drifts;
+      const median=data=>data.sort((a,b)=>a-b)[Math.floor(data.length/2)];
+      return {first:median(drift.slice(0,50)),last:median(drift.slice(-50)),ranges:Array.from({length:ranges.length},(_,i)=>[ranges.start(i),ranges.end(i)]),
         outputTime:session.outputTime(),failures,seeks,windows:signal.length,spliceWindows:spliceWindows.length,
         quiet:signal.filter(window=>window.quietMs>15),
         pops:signal.filter(window=>window.residual>0.12),
@@ -139,6 +154,8 @@ test('delayed playback keeps a continuous tone across recording pause and resume
     assert.ok(report.outputTime>=20);
     assert.ok(report.windows>=187&&report.spliceWindows>=8,'Expected PCM measurements through the pause boundary');
     assert.deepEqual(report.seeks,[]);
+    assert.ok(Math.abs(report.first)<0.25 && Math.abs(report.last)<0.25,
+      'Video frames must stay on the capture clock through pause and buffer eviction');
     assert.deepEqual(report.quiet,[],'Delayed audio contains a silence longer than 15 ms');
     assert.deepEqual(report.pops,[],'Delayed audio contains a waveform discontinuity');
     assert.ok(report.weakest>0.08,'The tone must remain audible through the measurement');

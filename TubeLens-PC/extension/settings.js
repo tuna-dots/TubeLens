@@ -859,8 +859,10 @@ async function start(){
  el('commentCheck').onclick=commentReport;
  el('captionCheck').textContent=language==='ko'?'자막 진단':ui.captions+' · Diagnostics';
  el('captionCheck').onclick=captionReport;
- if(globalThis.TubeLensUpdateNotes)el('releaseHistory').append(globalThis.TubeLensUpdateNotes.render(document,language));
- const {settings={},apiUsage:storedUsage={}}=await extApi.storage.local.get(['settings','apiUsage']);
+ const {settings={},apiUsage:storedUsage={},updateNotesState}=await extApi.storage.local.get(['settings','apiUsage','updateNotesState']);
+ if(globalThis.TubeLensUpdateNotes)el('releaseHistory').replaceChildren(globalThis.TubeLensUpdateNotes.render(document,language,{
+   history:globalThis.TubeLensHistory(language),from:updateNotesState?.from
+ }));
  state=readSettings(settings);
  apiUsage=storedUsage;
  el('protectionHeading').textContent=protectionHeading;

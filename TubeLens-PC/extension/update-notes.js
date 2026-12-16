@@ -2,136 +2,73 @@
 'use strict';
 
 globalThis.TubeLensUpdateNotes = (() => {
-  const version = '0.1.34';
+  const version = '0.1.38';
   const translations = {
-    "ko": [
-      "업데이트 안내",
-      "닫기",
-      "영상 지연, 채팅 동기화, 채팅 자동 번역을 함께 켜면 도착한 채팅을 미리 번역해 영상에 맞춰 보여 줘요.",
-      "채팅이 표시되기 전에 영상을 닫아도 이미 보낸 요청은 사용량에 포함될 수 있어요."
-    ],
-    "en": [
-      "What’s new",
-      "Dismiss",
-      "With video delay, chat sync and automatic chat translation enabled, incoming messages are translated ahead of display and shown in sync with playback.",
-      "Requests already sent may count toward usage even if you leave before seeing the messages."
-    ],
-    "ja": [
-      "更新内容",
-      "閉じる",
-      "動画の遅延、チャット同期、チャットの自動翻訳を有効にすると、届いたメッセージを先に翻訳し、再生に合わせて表示します。",
-      "表示前に動画を閉じても、送信済みのリクエストは利用量に含まれる場合があります。"
-    ],
-    "zh-Hans": [
-      "更新内容",
-      "关闭",
-      "同时开启视频延迟、聊天同步和聊天自动翻译后，收到的消息会提前翻译，随播放进度显示。",
-      "即使在消息显示前关闭视频，已发送的请求也可能计入用量。"
-    ],
-    "zh-Hant": [
-      "更新內容",
-      "關閉",
-      "同時開啟影片延遲、聊天室同步和聊天自動翻譯後，收到的訊息會預先翻譯，配合播放進度顯示。",
-      "即使在訊息顯示前關閉影片，已送出的請求仍可能計入用量。"
-    ],
-    "es": [
-      "Novedades",
-      "Cerrar",
-      "Con el retardo de vídeo, la sincronización del chat y la traducción automática del chat activos, los mensajes se traducen al llegar y se muestran al ritmo del vídeo.",
-      "Las solicitudes enviadas pueden consumir cuota aunque cierres el vídeo antes de ver los mensajes."
-    ],
-    "pt": [
-      "Novidades",
-      "Fechar",
-      "Com o atraso do vídeo, a sincronização do chat e a tradução automática do chat ativados, as mensagens são traduzidas com antecedência e exibidas em sincronia com o vídeo.",
-      "Os pedidos enviados podem contar para o consumo mesmo se você sair antes de ver as mensagens."
-    ],
-    "de": [
-      "Neuerungen",
-      "Schließen",
-      "Wenn Videoverzögerung, Chatsynchronisierung und automatische Chatübersetzung aktiv sind, werden eingehende Nachrichten vorab übersetzt und passend zum Video angezeigt.",
-      "Bereits gesendete Anfragen können auch dann zählen, wenn du das Video vor der Anzeige schließt."
-    ],
-    "fr": [
-      "Nouveautés",
-      "Fermer",
-      "Si le décalage vidéo, la synchronisation du chat et sa traduction automatique sont activés, les messages reçus sont traduits à l’avance et affichés au rythme de la vidéo.",
-      "Les requêtes envoyées peuvent être décomptées même si vous quittez la vidéo avant de voir les messages."
-    ],
-    "ru": [
-      "Что нового",
-      "Закрыть",
-      "Если включены задержка видео, синхронизация и автоперевод чата, поступившие сообщения переводятся заранее и показываются в нужный момент видео.",
-      "Отправленные запросы могут учитываться в расходах, даже если закрыть видео до показа сообщений."
-    ],
-    "it": [
-      "Novità",
-      "Chiudi",
-      "Con ritardo video, sincronizzazione della chat e traduzione automatica della chat attivi, i messaggi ricevuti vengono tradotti in anticipo e mostrati in sincronia con il video.",
-      "Le richieste inviate possono essere conteggiate anche se chiudi il video prima di vedere i messaggi."
-    ],
-    "tr": [
-      "Yenilikler",
-      "Kapat",
-      "Video gecikmesi, sohbet eşitleme ve otomatik sohbet çevirisi açıkken gelen mesajlar önceden çevrilir ve videoyla eş zamanlı gösterilir.",
-      "Mesajları görmeden videoyu kapatsanız da gönderilen istekler kullanıma sayılabilir."
-    ],
-    "ar": [
-      "ما الجديد",
-      "إغلاق",
-      "عند تفعيل تأخير الفيديو ومزامنة الدردشة وترجمتها تلقائيًا، تُترجم الرسائل الواردة مسبقًا وتظهر في وقتها مع الفيديو.",
-      "قد تُحتسب الطلبات المرسلة حتى لو أغلقت الفيديو قبل ظهور الرسائل."
-    ],
-    "vi": [
-      "Tính năng mới",
-      "Đóng",
-      "Khi bật độ trễ video, đồng bộ và tự động dịch cuộc trò chuyện, tin nhắn đến sẽ được dịch trước và hiển thị đúng lúc trong video.",
-      "Yêu cầu đã gửi có thể được tính vào mức sử dụng dù bạn đóng video trước khi thấy tin nhắn."
-    ],
-    "id": [
-      "Yang baru",
-      "Tutup",
-      "Jika penundaan video, sinkronisasi chat, dan terjemahan chat otomatis aktif, pesan masuk diterjemahkan lebih awal dan ditampilkan sesuai waktu video.",
-      "Permintaan terkirim bisa tetap dihitung meski video ditutup sebelum pesan terlihat."
-    ],
-    "hi": [
-      "नया क्या है",
-      "बंद करें",
-      "वीडियो में देरी, चैट सिंक और चैट का अपने आप अनुवाद चालू होने पर आने वाले मैसेज पहले ही अनुवाद हो जाते हैं और वीडियो के साथ सही समय पर दिखते हैं।",
-      "मैसेज दिखने से पहले वीडियो बंद करने पर भी भेजे गए अनुरोध उपयोग में गिने जा सकते हैं।"
-    ],
-    "th": [
-      "มีอะไรใหม่",
-      "ปิด",
-      "เมื่อเปิดการหน่วงวิดีโอ การซิงค์แชต และการแปลแชตอัตโนมัติ ระบบจะแปลข้อความที่ได้รับล่วงหน้าและแสดงให้ตรงกับวิดีโอ",
-      "คำขอที่ส่งไปแล้วอาจถูกนับเป็นการใช้งานแม้จะปิดวิดีโอก่อนเห็นข้อความ"
-    ]
+    "ko": ["업데이트 안내", "닫기", "이전에 사용한 버전", "업데이트 안내와 설정에서 아래로 스크롤하면 이전 버전의 변경 사항도 볼 수 있어요.", "지연 재생 중 짧게 앞뒤로 이동할 때 자막을 다시 준비하는 경우를 줄였어요."],
+    "en": ["What’s new", "Dismiss", "Previous installation", "Scroll through this notice or the update section in Settings to see earlier changes.", "Short jumps back and forth during delayed playback restart subtitle preparation less often."],
+    "ja": ["更新内容", "閉じる", "更新前のバージョン", "このお知らせや設定の更新欄を下にスクロールすると、過去の変更点も確認できます。", "遅延再生中に少し前後に移動したとき、字幕の準備がやり直しになることを減らしました。"],
+    "zh-Hans": ["更新内容", "关闭", "更新前的版本", "向下滚动本通知或设置中的更新区域，即可查看以前版本的更新内容。", "延迟播放时，短距离前后跳转更少需要重新准备字幕。"],
+    "zh-Hant": ["更新內容", "關閉", "更新前的版本", "向下捲動此通知或設定中的更新區域，即可查看舊版的更新內容。", "延遲播放時，短距離快轉或倒轉較少需要重新準備字幕。"],
+    "es": ["Novedades", "Cerrar", "Versión anterior instalada", "Desplázate por este aviso o por la sección de actualizaciones en Ajustes para ver los cambios anteriores.", "Los saltos cortos al reproducir con retardo reinician la preparación de subtítulos con menos frecuencia."],
+    "pt": ["Novidades", "Fechar", "Versão instalada anteriormente", "Role este aviso ou a seção de atualizações nas configurações para ver as alterações anteriores.", "Pequenos saltos na reprodução com atraso reiniciam o preparo das legendas com menos frequência."],
+    "de": ["Neuerungen", "Schließen", "Zuvor installiert", "Scrolle in diesem Hinweis oder im Update-Bereich der Einstellungen nach unten, um ältere Änderungen zu sehen.", "Bei kurzen Sprüngen in der verzögerten Wiedergabe werden Untertitel seltener neu vorbereitet."],
+    "fr": ["Nouveautés", "Fermer", "Version précédente installée", "Faites défiler cet avis ou la section des mises à jour des paramètres pour consulter les changements précédents.", "Les petits sauts en lecture différée relancent moins souvent la préparation des sous-titres."],
+    "ru": ["Что нового", "Закрыть", "Предыдущая установленная версия", "Прокрутите это уведомление или раздел обновлений в настройках, чтобы увидеть изменения в прошлых версиях.", "При короткой перемотке в режиме задержки субтитры реже готовятся заново."],
+    "it": ["Novità", "Chiudi", "Versione installata in precedenza", "Scorri questo avviso o la sezione aggiornamenti nelle impostazioni per vedere le modifiche precedenti.", "I brevi salti durante la riproduzione ritardata riavviano meno spesso la preparazione dei sottotitoli."],
+    "tr": ["Yenilikler", "Kapat", "Önceki yüklü sürüm", "Önceki değişiklikleri görmek için bu bildirimi veya ayarlardaki güncellemeler bölümünü aşağı kaydırın.", "Gecikmeli oynatmada kısa ileri ve geri atlamalar altyazı hazırlığını daha az sıfırlar."],
+    "ar": ["ما الجديد", "إغلاق", "الإصدار المثبّت سابقًا", "مرّر لأسفل في هذا الإشعار أو في قسم التحديثات بالإعدادات للاطّلاع على التغييرات السابقة.", "عند التقديم أو الترجيع قليلًا أثناء التشغيل المؤخّر، تقل الحاجة إلى إعادة تحضير الترجمة."],
+    "vi": ["Tính năng mới", "Đóng", "Phiên bản đã cài trước đó", "Cuộn xuống trong thông báo này hoặc mục cập nhật trong phần cài đặt để xem những thay đổi trước đây.", "Khi phát có độ trễ, tua tới hoặc lui một đoạn ngắn ít khiến phụ đề phải chuẩn bị lại hơn."],
+    "id": ["Yang baru", "Tutup", "Versi yang terpasang sebelumnya", "Gulir pemberitahuan ini atau bagian pembaruan di setelan untuk melihat perubahan sebelumnya.", "Saat pemutaran ditunda, melompat sedikit maju atau mundur lebih jarang memulai ulang penyiapan subtitel."],
+    "hi": ["नया क्या है", "बंद करें", "पहले इंस्टॉल किया गया संस्करण", "पुराने बदलाव देखने के लिए इस सूचना या सेटिंग के अपडेट अनुभाग में नीचे स्क्रॉल करें।", "विलंबित प्लेबैक में थोड़ा आगे या पीछे जाने पर सबटाइटल दोबारा तैयार करने की ज़रूरत कम होती है।"],
+    "th": ["มีอะไรใหม่", "ปิด", "เวอร์ชันที่ติดตั้งก่อนหน้านี้", "เลื่อนลงในประกาศนี้หรือส่วนอัปเดตในการตั้งค่าเพื่อดูการเปลี่ยนแปลงก่อนหน้า", "เมื่อเล่นแบบหน่วงเวลา การเลื่อนไปข้างหน้าหรือย้อนกลับเล็กน้อยจะทำให้ต้องเตรียมคำบรรยายใหม่น้อยลง"],
   };
-  function render(document, locale, {dismiss} = {}) {
+  function render(document, locale, {dismiss, history = [], from} = {}) {
     const lang = Object.hasOwn(translations, locale) ? locale : 'en';
-    const [title, close, ...notes] = translations[lang];
+    const [title, close, previous, ...notes] = translations[lang];
     const section = document.createElement('section');
     section.className = 'tubelens-pc-update-notes';
     section.lang = lang;
     section.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    const header = document.createElement('div');
+    header.className = 'tl-notes-header';
     const heading = document.createElement('h3');
-    const release = document.createElement('bdi');
-    release.textContent = `TubeLens ${version}`;
-    heading.append(release, ` · ${title}`);
-    const list = document.createElement('ul');
-    for (const note of notes) {
-      const item = document.createElement('li');
-      item.textContent = note;
-      list.append(item);
-    }
-    section.append(heading, list);
+    heading.textContent = title;
+    header.append(heading);
     if (dismiss) {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = close;
       button.addEventListener('click', dismiss);
-      section.append(button);
+      header.append(button);
     }
+    const scroll = document.createElement('div');
+    scroll.className = 'tl-notes-scroll';
+    scroll.tabIndex = 0;
+    scroll.setAttribute('role', 'region');
+    scroll.setAttribute('aria-label', title);
+    for (const [tag, lines] of [[version, notes], ...history]) {
+      const entry = document.createElement('div');
+      entry.className = 'tl-release';
+      const label = document.createElement('h4');
+      const number = document.createElement('bdi');
+      number.dir = 'ltr';
+      number.textContent = tag === version ? 'TubeLens ' + version : tag;
+      label.append(number);
+      if (from && tag !== version && tag.split(' – ').includes(from)) {
+        const marker = document.createElement('span');
+        marker.textContent = previous;
+        label.append(marker);
+      }
+      const list = document.createElement('ul');
+      for (const line of lines) {
+        const item = document.createElement('li');
+        item.textContent = line;
+        list.append(item);
+      }
+      entry.append(label, list);
+      scroll.append(entry);
+    }
+    section.append(header, scroll);
     return section;
   }
 

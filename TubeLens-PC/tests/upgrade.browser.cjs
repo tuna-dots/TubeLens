@@ -13,9 +13,10 @@ test('an upgraded YouTube tab displays localized notes even before translation i
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.route('**/*',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html><body>TubeLens</body></html>'}));
   await p.goto('https://www.youtube.com/');
+  await p.addScriptTag({path:path.join(dir,'update-history.js')});
   await p.evaluate(version=>{
    globalThis.browser={runtime:{id:'test',onMessage:{addListener(){}},sendMessage:async m=>{
-     if(m.type==='updateNotesClaim')return {ok:true,version};
+     if(m.type==='updateNotesClaim')return {ok:true,version,from:'0.1.22',history:TubeLensHistory(m.locale)};
      return {ok:false};
    }},storage:{local:{get:async()=>({})},onChanged:{addListener(){}}}};
   },manifest.version);
@@ -28,6 +29,16 @@ test('an upgraded YouTube tab displays localized notes even before translation i
   assert.match(await note.innerText(),/업데이트/);
   const bounds=await note.boundingBox();
   assert.ok(bounds.x>=0&&bounds.x+bounds.width<=361&&bounds.y>=0);
+  const scroll=note.locator('.tl-notes-scroll');
+  assert.ok(await scroll.evaluate(n=>n.scrollHeight>n.clientHeight && n.scrollWidth<=n.clientWidth+1));
+  assert.equal(await note.locator('h4 span').textContent(),'이전에 사용한 버전');
+  assert.equal(await note.locator('h4 bdi').first().textContent(),'TubeLens '+manifest.version);
+  const rect=await note.locator('button').boundingBox();
+  await scroll.focus();
+  await p.keyboard.press('End');
+  await p.waitForFunction(()=>{const n=document.querySelector('.tl-notes-scroll');return n.scrollTop+n.clientHeight>=n.scrollHeight-2;},null,{timeout:2500});
+  assert.equal(await note.locator('h4 bdi').last().textContent(),'0.1.1');
+  assert.deepEqual(await note.locator('button').boundingBox(),rect);
   await note.locator('button').click();
   await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
   assert.equal(await note.count(),0);

@@ -29,4 +29,7 @@
     <string name="system_closeplayer">Tutup pemutar</string>
     <string name="system_sharevideo">Bagikan video</string>
     <string name="system_again">Ulangi</string>
+    <string name="dist_update_history">Riwayat pembaruan</string>
+    <string name="dist_update_previous">Versi yang terpasang sebelumnya</string>
+    <string name="dist_update_scroll">Gulir ke bawah untuk melihat catatan versi sebelumnya.</string>
 </resources>

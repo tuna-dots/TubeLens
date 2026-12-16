@@ -1,90 +1,56 @@
 {
-  "tag": "android-v0.1.56",
+  "tag": "android-v0.1.58",
   "notes": {
     "ko": [
-      "TL로 영상 음성을 자막으로 번역할 수 있어요. 음성은 확인 후 OpenAI로 전송되며 API 키와 별도 요금이 필요해요.",
-      "영상 지연, 채팅 동기화, 채팅 자동 번역을 함께 켜면 도착한 채팅을 미리 번역해 영상에 맞춰 보여 줘요.",
-      "채팅이 표시되기 전에 영상을 닫아도 이미 보낸 요청은 사용량에 포함될 수 있어요."
+      "업데이트 안내와 설정의 업데이트 내역에서 아래로 스크롤하면 이전 버전의 변경 사항도 볼 수 있어요."
     ],
     "en": [
-      "Tap TL to translate video audio into subtitles. Once you confirm, audio goes to OpenAI. An API key and separate charges apply.",
-      "With video delay, chat sync and automatic chat translation enabled, incoming messages are translated ahead of display and shown in sync with playback.",
-      "Requests already sent may count toward usage even if you leave before seeing the messages."
+      "Scroll through the update notice or Update history in Settings to see earlier changes."
     ],
     "ja": [
-      "TL で動画の音声を翻訳字幕にできます。確認後に音声が OpenAI に送信されます。API キーが必要で、別途料金がかかります。",
-      "動画の遅延、チャット同期、チャットの自動翻訳を有効にすると、届いたメッセージを先に翻訳し、再生に合わせて表示します。",
-      "表示前に動画を閉じても、送信済みのリクエストは利用量に含まれる場合があります。"
+      "更新のお知らせや設定の更新履歴を下にスクロールすると、以前の変更点も確認できます。"
     ],
     "zh-Hans": [
-      "轻点 TL 即可将视频语音译成字幕。确认后音频会发送给 OpenAI，需提供 API 密钥并另行付费。",
-      "同时开启视频延迟、聊天同步和聊天自动翻译后，收到的消息会提前翻译，随播放进度显示。",
-      "即使在消息显示前关闭视频，已发送的请求也可能计入用量。"
+      "下滚更新通知或设置中的更新历史，可以查看以前版本的改动。"
     ],
     "zh-Hant": [
-      "輕觸 TL 即可將影片語音翻譯成字幕。確認後音訊會傳送給 OpenAI，需提供 API 金鑰並另行付費。",
-      "同時開啟影片延遲、聊天室同步和聊天自動翻譯後，收到的訊息會預先翻譯，配合播放進度顯示。",
-      "即使在訊息顯示前關閉影片，已送出的請求仍可能計入用量。"
+      "向下捲動更新通知或設定中的更新紀錄，即可查看舊版變更。"
     ],
     "es": [
-      "Pulsa TL para traducir el audio del vídeo en subtítulos. Tras confirmar, se envía el audio a OpenAI. Se requiere una clave de API y hay cargos adicionales.",
-      "Con el retardo de vídeo, la sincronización del chat y la traducción automática del chat activos, los mensajes se traducen al llegar y se muestran al ritmo del vídeo.",
-      "Las solicitudes enviadas pueden consumir cuota aunque cierres el vídeo antes de ver los mensajes."
+      "Desplázate por el aviso o el historial de actualizaciones en Ajustes para ver cambios anteriores."
     ],
     "pt": [
-      "Toque em TL para traduzir o áudio do vídeo em legendas. Após a confirmação, o áudio é enviado à OpenAI. É preciso ter uma chave de API e há cobrança à parte.",
-      "Com o atraso do vídeo, a sincronização do chat e a tradução automática do chat ativados, as mensagens são traduzidas com antecedência e exibidas em sincronia com o vídeo.",
-      "Os pedidos enviados podem contar para o consumo mesmo se você sair antes de ver as mensagens."
+      "Role o aviso ou o histórico de atualizações nas configurações para ver as alterações anteriores."
     ],
     "de": [
-      "Tippe auf TL, um den Videoton als Untertitel zu übersetzen. Nach Bestätigung geht der Ton an OpenAI. Ein API-Schlüssel ist nötig, es fallen separate Kosten an.",
-      "Wenn Videoverzögerung, Chatsynchronisierung und automatische Chatübersetzung aktiv sind, werden eingehende Nachrichten vorab übersetzt und passend zum Video angezeigt.",
-      "Bereits gesendete Anfragen können auch dann zählen, wenn du das Video vor der Anzeige schließt."
+      "Scrolle im Update-Hinweis oder im Updateverlauf der Einstellungen nach unten, um ältere Änderungen zu sehen."
     ],
     "fr": [
-      "Touchez TL pour traduire le son en sous-titres. Après confirmation, le son est envoyé à OpenAI. Une clé API est requise et des frais distincts s’appliquent.",
-      "Si le décalage vidéo, la synchronisation du chat et sa traduction automatique sont activés, les messages reçus sont traduits à l’avance et affichés au rythme de la vidéo.",
-      "Les requêtes envoyées peuvent être décomptées même si vous quittez la vidéo avant de voir les messages."
+      "Faites défiler l’avis de mise à jour ou l’historique dans les paramètres pour consulter les changements précédents."
     ],
     "ru": [
-      "Нажмите TL, чтобы перевести речь в субтитры. После подтверждения звук отправляется в OpenAI. Нужен ключ API, услуга оплачивается отдельно.",
-      "Если включены задержка видео, синхронизация и автоперевод чата, поступившие сообщения переводятся заранее и показываются в нужный момент видео.",
-      "Отправленные запросы могут учитываться в расходах, даже если закрыть видео до показа сообщений."
+      "Прокрутите уведомление об обновлении или историю в настройках, чтобы увидеть предыдущие изменения."
     ],
     "it": [
-      "Tocca TL per tradurre l’audio in sottotitoli. Dopo la conferma, l’audio viene inviato a OpenAI. Serve una chiave API e si applicano costi separati.",
-      "Con ritardo video, sincronizzazione della chat e traduzione automatica della chat attivi, i messaggi ricevuti vengono tradotti in anticipo e mostrati in sincronia con il video.",
-      "Le richieste inviate possono essere conteggiate anche se chiudi il video prima di vedere i messaggi."
+      "Scorri l’avviso di aggiornamento o la cronologia nelle impostazioni per vedere le modifiche precedenti."
     ],
     "tr": [
-      "Videodaki konuşmayı altyazıya çevirmek için TL’ye dokunun. Onayınızla ses OpenAI’a gönderilir. API anahtarı gerekir ve ayrıca ücret alınır.",
-      "Video gecikmesi, sohbet eşitleme ve otomatik sohbet çevirisi açıkken gelen mesajlar önceden çevrilir ve videoyla eş zamanlı gösterilir.",
-      "Mesajları görmeden videoyu kapatsanız da gönderilen istekler kullanıma sayılabilir."
+      "Önceki değişiklikleri görmek için güncelleme bildirimini veya Ayarlar’daki güncelleme geçmişini aşağı kaydırın."
     ],
     "ar": [
-      "اضغط على TL لترجمة صوت الفيديو إلى نص على الشاشة. بعد التأكيد يُرسل الصوت إلى OpenAI. يلزم مفتاح API وتُطبّق رسوم منفصلة.",
-      "عند تفعيل تأخير الفيديو ومزامنة الدردشة وترجمتها تلقائيًا، تُترجم الرسائل الواردة مسبقًا وتظهر في وقتها مع الفيديو.",
-      "قد تُحتسب الطلبات المرسلة حتى لو أغلقت الفيديو قبل ظهور الرسائل."
+      "مرّر لأسفل في إشعار التحديث أو سجل التحديثات في الإعدادات للاطّلاع على التغييرات السابقة."
     ],
     "vi": [
-      "Nhấn TL để dịch lời thoại thành phụ đề. Sau khi bạn xác nhận, âm thanh được gửi đến OpenAI. Cần khóa API và có phí riêng.",
-      "Khi bật độ trễ video, đồng bộ và tự động dịch cuộc trò chuyện, tin nhắn đến sẽ được dịch trước và hiển thị đúng lúc trong video.",
-      "Yêu cầu đã gửi có thể được tính vào mức sử dụng dù bạn đóng video trước khi thấy tin nhắn."
+      "Cuộn xuống trong thông báo cập nhật hoặc lịch sử cập nhật trong Cài đặt để xem những thay đổi trước đây."
     ],
     "id": [
-      "Ketuk TL untuk menerjemahkan audio video menjadi takarir. Setelah dikonfirmasi, audio dikirim ke OpenAI. Diperlukan kunci API dan ada biaya terpisah.",
-      "Jika penundaan video, sinkronisasi chat, dan terjemahan chat otomatis aktif, pesan masuk diterjemahkan lebih awal dan ditampilkan sesuai waktu video.",
-      "Permintaan terkirim bisa tetap dihitung meski video ditutup sebelum pesan terlihat."
+      "Gulir pemberitahuan pembaruan atau riwayat pembaruan di Setelan untuk melihat perubahan sebelumnya."
     ],
     "hi": [
-      "वीडियो की आवाज़ का अनुवाद सबटाइटल में देखने के लिए TL दबाएँ। पुष्टि के बाद ऑडियो OpenAI को भेजा जाता है। API कुंजी चाहिए और अलग शुल्क लगता है।",
-      "वीडियो में देरी, चैट सिंक और चैट का अपने आप अनुवाद चालू होने पर आने वाले मैसेज पहले ही अनुवाद हो जाते हैं और वीडियो के साथ सही समय पर दिखते हैं।",
-      "मैसेज दिखने से पहले वीडियो बंद करने पर भी भेजे गए अनुरोध उपयोग में गिने जा सकते हैं।"
+      "पुराने बदलाव देखने के लिए अपडेट सूचना या सेटिंग में अपडेट इतिहास को नीचे स्क्रॉल करें।"
     ],
     "th": [
-      "แตะ TL เพื่อแปลเสียงวิดีโอเป็นคำบรรยาย เมื่อยืนยันแล้วระบบจะส่งเสียงไปยัง OpenAI ต้องใช้คีย์ API และมีค่าใช้จ่ายแยกต่างหาก",
-      "เมื่อเปิดการหน่วงวิดีโอ การซิงค์แชต และการแปลแชตอัตโนมัติ ระบบจะแปลข้อความที่ได้รับล่วงหน้าและแสดงให้ตรงกับวิดีโอ",
-      "คำขอที่ส่งไปแล้วอาจถูกนับเป็นการใช้งานแม้จะปิดวิดีโอก่อนเห็นข้อความ"
+      "เลื่อนลงในประกาศอัปเดตหรือประวัติการอัปเดตในการตั้งค่าเพื่อดูการเปลี่ยนแปลงก่อนหน้า"
     ]
   }
 }

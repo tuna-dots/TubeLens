@@ -7,7 +7,7 @@ const {chromium}=require('playwright');
 
 // Drive the actual capture scheduler with a deterministic 128ms audio clock.
 // Each synthetic packet carries continuous speech. No live API or native host.
-for(const jitter of [false,true])test('delayed Astra keeps continuous speech covered with '+(jitter?'out-of-order responses':'slow recognition'),async t=>{
+for(const jitter of ['slow','uneven','surge','heavy','stall'])test('delayed Astra keeps continuous speech covered with '+jitter+' recognition',async t=>{
   const browser=await chromium.launch({executablePath:process.env.TL_BROWSER,headless:true,
     args:['--mute-audio','--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND']});
   t.after(()=>browser.close());
@@ -22,14 +22,14 @@ for(const jitter of [false,true])test('delayed Astra keeps continuous speech cov
     video.captureStream=()=>dest.stream.clone();
     window.confirm=()=>true;
     const step=.128;
-    let clock=0,output=-1,pulse,processor,ready,launch,maxPending=0,maxRecognizing=0,missing=0,wrong=0,seconds=0;
+    let lost=0,clock=0,output=-1,pulse,processor,ready,launch,maxPending=0,maxRecognizing=0,missing=0,wrong=0,seconds=0;
     const jobs=[],packets=[];
     Object.defineProperties(video,{paused:{value:false},currentTime:{get:()=>clock},duration:{value:600}});
     performance.now=()=>clock*1000;
     window.setInterval=fn=>{pulse=fn;return 1;};
     window.tubeLensBuffer=opts=>{
       ready=opts.ready;
-      return {outputTime:()=>output,inputTime:()=>clock,close(){}};
+      return {outputTime:()=>output,inputTime:()=>clock+lost,close(){}};
     };
     window.MediaStreamTrackProcessor=undefined;
     window.AudioContext=class {
@@ -45,7 +45,8 @@ for(const jitter of [false,true])test('delayed Astra keeps continuous speech cov
         const start=seconds;
         seconds+=duration;
         packets.push({duration,start});
-        const recognition=jitter?(n%2?2:12):10;
+        // A quick warm-up must not set the entire replay's delay budget.
+        const recognition=jitter==='surge'?(n<3?1:10):jitter==='heavy'?12:jitter==='uneven'?(n%2?2:12):10;
         jobs.push({m,n,resolve,recognized:false,asr:clock+recognition,done:clock+recognition+3});
         maxPending=Math.max(maxPending,jobs.length);
         maxRecognizing=Math.max(maxRecognizing,jobs.filter(j=>!j.recognized).length);
@@ -55,8 +56,13 @@ for(const jitter of [false,true])test('delayed Astra keeps continuous speech cov
     window.simulate=async()=>{
       const samples=new Float32Array(2048).fill(.25);
       for(let i=1;i<=1407;i++){
+        if(jitter==='stall'&&i===109){
+          video.dispatchEvent(new Event('waiting'));
+          lost=4;
+          video.dispatchEvent(new Event('playing'));
+        }
         clock=i*step;
-        processor.onaudioprocess({playbackTime:clock,inputBuffer:{getChannelData:()=>samples}});
+        processor.onaudioprocess({playbackTime:clock+lost,inputBuffer:{getChannelData:()=>samples}});
         for(const job of [...jobs]){
           if(!job.recognized&&clock>=job.asr){job.recognized=true;speech.recognized(job.m);}
           if(clock<job.done)continue;
@@ -68,6 +74,7 @@ for(const jitter of [false,true])test('delayed Astra keeps continuous speech cov
         if(!launch&&(ready()||clock>=26))launch=clock;
         if(!launch)continue;
         output=clock-launch+.001;
+        if(jitter==='stall'&&clock>=120&&clock<135)output-=10;
         pulse();
         const expected=packets.findIndex(x=>x.start<=output&&output<x.start+x.duration);
         const row=document.querySelector('.tubelens-speech-row span');

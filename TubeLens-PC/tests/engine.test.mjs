@@ -557,6 +557,26 @@ test('concurrency and minute limits stop requests before transport', async () =>
   assert.equal(jobs.length, 2);
 });
 
+test('native protection busy before transport leaves the provider minute budget available', async () => {
+  let blocked=true,sent=0;
+  const guard={async run({signal},perform){
+    if(blocked)throw Object.assign(new Error('busy'),{retryAfterMs:1000});
+    return perform(signal);
+  }};
+  const engine=new Engine(account(),async()=>{
+    sent++;
+    return new Response(fixtureStream([{id:0,text:'one'},{id:1,text:'two'}]));
+  },undefined,{guard});
+  engine.models=models;
+  const req={...message,rpm:1};
+  await assert.rejects(engine.run(req),{message:'busy',retryAfterMs:1000});
+  assert.equal(sent,0);
+  blocked=false;
+  assert.deepEqual(await engine.run(req),{translations:['one','two']});
+  await assert.rejects(engine.run(req),error=>error.message==='busy'&&error.retryAfterMs>0);
+  assert.equal(sent,1);
+});
+
 test('speech captions skip RPM accounting and retain concurrency and provider cooldown', async () => {
   const jobs=[];
   const engine=new Engine(account(),()=>new Promise(resolve=>jobs.push(resolve)));

@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package kr.tubelens.player;
 
+import android.app.AlertDialog;
+import android.graphics.Typeface;
+import android.util.TypedValue;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.*;
 import java.io.IOException;
 import java.net.URL;
 import javax.net.ssl.HttpsURLConnection;
 import java.util.ArrayList;
+import java.util.TreeMap;
 import java.util.function.Consumer;
 import org.json.*;
 
@@ -17,11 +22,16 @@ final class ReleaseCheck {
     private static String source(MainActivity host) { return host.getString(R.string.dist_repository); }
 
     private static final String NOTES = "releaseNotes";
+    private static final String RECENT_NOTES = "pendingReleaseHistory";
+    private static final String INSTALLED = "releaseInstalled";
+    private static final String PREVIOUS = "releasePreviousInstalled";
+    private static String installedTag() { return "android-v" + BuildConfig.VERSION_NAME; }
     private static final String SEEN = "releaseNoticeSeen";
     private static long lastForegroundCheck = -1;
 
     static void onOpen(MainActivity host) {
         Preferences prefs = host.app.prefs;
+        rememberInstalled(prefs);
         AutoUpdate update = AutoUpdate.supported(host) ? AutoUpdate.get(host.app) : null;
         if (update != null) update.started(host);
         if (source(host).isEmpty()) return;
@@ -56,22 +66,8 @@ final class ReleaseCheck {
             } catch (android.content.pm.PackageManager.NameNotFoundException ignored) { return; }
         }
         if (!ReleaseNotes.unseen(tag, prefs.text(SEEN, ""), BuildConfig.VERSION_NAME, upgraded)) return;
-        String json = prefs.text(NOTES, "");
-        if (!fresh) {
-            try (var stream = host.getResources().openRawResource(R.raw.release_notes)) {
-                JSONObject bundled = new JSONObject(Net.read(stream, 24000));
-                if (!tag.equals(bundled.optString("tag"))) return;
-                json = bundled.getJSONObject("notes").toString();
-            } catch (Exception invalid) { return; }
-        }
-        String language = LanguageRules.deviceDefault(host.getResources().getConfiguration().getLocales().get(0));
-        String message = ReleaseNotes.localized(json, language);
-        if (message.isEmpty()) message = host.getString(R.string.dist_update_summary);
-        String version = tag.substring("android-v".length());
         String title = fresh ? host.getString(R.string.dist_update_available) : host.getString(R.string.app_name);
-        var dialog = new android.app.AlertDialog.Builder(host, host.dark()
-                ? android.R.style.Theme_Material_Dialog_Alert : android.R.style.Theme_Material_Light_Dialog_Alert)
-                .setTitle(host.getString(R.string.dist_version, title, version)).setMessage(message);
+        var dialog = releaseDialog(host, host.getString(R.string.dist_version, title, ReleaseNotes.version(tag)), fresh);
         if (fresh && AutoUpdate.supported(host) && cachedAsset(prefs) != null) {
             dialog.setNegativeButton(R.string.dist_update_later, null)
                   .setPositiveButton(R.string.dist_update_now, (d, i) -> host.openUpdate());
@@ -81,6 +77,103 @@ final class ReleaseCheck {
         } else dialog.setPositiveButton(R.string.lens_close, null);
         dialog.show();
         prefs.putText(SEEN, tag);
+    }
+
+    private static void rememberInstalled(Preferences prefs) {
+        String current = installedTag();
+        String installed = prefs.text(INSTALLED, "");
+        if (current.equals(installed)) return;
+        String previous = ReleaseNotes.previousInstalled(current, installed, prefs.text(PREVIOUS, ""), prefs.text(SEEN, ""));
+        prefs.store.edit().putString(INSTALLED, current).putString(PREVIOUS, previous).apply();
+    }
+
+    private static JSONObject readNotes(MainActivity host, int resource, int limit) {
+        try (var stream = host.getResources().openRawResource(resource)) {
+            return new JSONObject(Net.read(stream, limit));
+        } catch (Exception invalid) {
+            return new JSONObject();
+        }
+    }
+
+    private static void addNote(TreeMap<String, String> notes, JSONObject entry, String language) {
+        if (entry == null) return;
+        String tag = entry.optString("tag");
+        JSONObject values = entry.optJSONObject("notes");
+        if (!ReleaseNotes.validTag(tag) || values == null) return;
+        String body = localized(values.toString(), language);
+        if (!body.isEmpty()) notes.putIfAbsent(tag, body);
+    }
+
+    private static void addHistory(TreeMap<String, String> notes, JSONArray history, String language) {
+        for (int i = 0; i < Math.min(80, history.length()); i++)
+            addNote(notes, history.optJSONObject(i), language);
+    }
+
+    private static String localized(String json, String language) {
+        String text = ReleaseNotes.localized(json, language);
+        return text.isEmpty() ? ReleaseNotes.localized(json, "en") : text;
+    }
+
+    private static AlertDialog.Builder releaseDialog(MainActivity host, String title, boolean fresh) {
+        var dialog = new AlertDialog.Builder(host, host.dark()
+                ? android.R.style.Theme_Material_Dialog_Alert : android.R.style.Theme_Material_Light_Dialog_Alert);
+        Preferences prefs = host.app.prefs;
+        String language = prefs.uiLanguage();
+        String current = installedTag();
+        String previous = prefs.text(PREVIOUS, "");
+        TreeMap<String, String> notes = new TreeMap<>(ReleaseNotes::newestFirst);
+        // Prefer the built-in copies for installed releases. The server can
+        // supply intervening changes when several newer releases are available.
+        addNote(notes, readNotes(host, R.raw.release_notes, 24000), language);
+        try (var stream = host.getResources().openRawResource(R.raw.release_history)) {
+            addHistory(notes, new JSONArray(Net.read(stream, 512000)), language);
+        } catch (Exception invalid) { /* Keep the current release even if history cannot be read. */ }
+        if (fresh) {
+            try {
+                addHistory(notes, new JSONArray(prefs.text(RECENT_NOTES, "[]")), language);
+            } catch (JSONException invalid) { /* Old settings have no history yet. */ }
+            String latest = prefs.text("releaseTag", "");
+            if (ReleaseNotes.validTag(latest)) {
+                String body = localized(prefs.text(NOTES, ""), language);
+                notes.putIfAbsent(latest, body.isEmpty() ? host.getString(R.string.dist_update_summary) : body);
+            }
+        }
+        notes.putIfAbsent(current, host.getString(R.string.dist_update_summary));
+
+        ScrollView scroll = new ScrollView(dialog.getContext());
+        scroll.setFocusable(true);
+        LinearLayout rows = new LinearLayout(dialog.getContext());
+        rows.setOrientation(LinearLayout.VERTICAL);
+        rows.setPaddingRelative(dp(host, 24), dp(host, 12), dp(host, 24), dp(host, 20));
+        scroll.addView(rows, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (notes.size() > 1) addText(rows, host.getString(R.string.dist_update_scroll), 14, false);
+        for (var item : notes.entrySet()) {
+            String tag = item.getKey();
+            String version = ReleaseNotes.version(tag);
+            if (tag.equals(fresh ? current : previous))
+                version = host.getString(R.string.dist_version, version, host.getString(R.string.dist_update_previous));
+            TextView heading = addText(rows, version, 17, true);
+            heading.setPaddingRelative(0, dp(host, 18), 0, dp(host, 5));
+            addText(rows, item.getValue(), 15, false);
+        }
+        return dialog.setTitle(title).setView(scroll);
+    }
+
+    private static TextView addText(LinearLayout rows, String value, int size, boolean heading) {
+        TextView text = new TextView(rows.getContext());
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, size);
+        text.setText(value);
+        if (heading) {
+            text.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+            text.setAccessibilityHeading(true);
+        }
+        rows.addView(text);
+        return text;
+    }
+
+    private static int dp(MainActivity host, int value) {
+        return Math.round(value * host.getResources().getDisplayMetrics().density);
     }
 
     static void resumed(MainActivity host) {
@@ -160,6 +253,12 @@ final class ReleaseCheck {
         daily.setOnCheckedChangeListener((view, value) -> d.prefs.putFlag("releaseDaily", value));
         parent.addView(daily);
 
+        d.button(parent, d.text(R.string.dist_update_history), false, () -> {
+            rememberInstalled(d.prefs);
+            releaseDialog(d.host, d.text(R.string.dist_update_history),
+                    ReleaseVersion.newer(d.prefs.text("releaseTag", ""), BuildConfig.VERSION_NAME))
+                    .setPositiveButton(R.string.lens_close, null).show();
+        });
         if (updater == null) return;
         AutoUpdate automatic = updater;
         CheckBox auto = new CheckBox(d.host);
@@ -202,6 +301,7 @@ final class ReleaseCheck {
             try {
                 Release release = query(repo);
                 prefs.store.edit().putString("releaseTag", release.tag()).putString(NOTES, release.notes())
+                        .putString(RECENT_NOTES, release.history())
                         .putString(ASSET_CACHE, release.json() == null ? "" : release.json().toString()).apply();
                 result = release.tag();
             } catch (Exception ignored) { }
@@ -217,7 +317,7 @@ final class ReleaseCheck {
         });
     }
 
-    private record Release(String tag, JSONObject json, String notes) {}
+    private record Release(String tag, JSONObject json, String notes, String history) {}
 
     private static Release query(String repo) throws Exception {
         HttpsURLConnection connection = (HttpsURLConnection) new URL("https://api.github.com/repos/" + repo + "/releases?per_page=30").openConnection();
@@ -231,18 +331,27 @@ final class ReleaseCheck {
             JSONArray list = new JSONArray(Net.read(connection.getInputStream(), 2_000_000));
             String best = BuildConfig.VERSION_NAME, tag = "";
             JSONObject found = null;
+            JSONArray history = new JSONArray();
             for (int i = 0; i < list.length(); i++) {
                 JSONObject release = list.getJSONObject(i);
                 String candidate = release.optString("tag_name", "");
                 if (Boolean.FALSE.equals(release.opt("draft")) && Boolean.FALSE.equals(release.opt("prerelease"))
-                        && ReleaseVersion.newer(candidate, best)) {
-                    found = release;
-                    tag = candidate;
-                    best = tag.substring("android-v".length());
+                        && ReleaseVersion.newer(candidate, BuildConfig.VERSION_NAME)) {
+                    if (ReleaseVersion.newer(candidate, best)) {
+                        found = release;
+                        tag = candidate;
+                        best = ReleaseNotes.version(tag);
+                    }
+                    String embedded = ReleaseNotes.extract(release.optString("body", ""));
+                    if (!embedded.isEmpty()) {
+                        try {
+                            history.put(new JSONObject().put("tag", candidate).put("notes", new JSONObject(embedded)));
+                        } catch (JSONException invalid) { /* Ignore an invalid changelog without losing the update. */ }
+                    }
                 }
             }
             return new Release(tag, ReleaseAsset.REPOSITORY.equals(repo) ? assetJson(found, tag) : null,
-                    found == null ? "" : ReleaseNotes.extract(found.optString("body", "")));
+                    found == null ? "" : ReleaseNotes.extract(found.optString("body", "")), history.toString());
         } finally {
             connection.disconnect();
         }

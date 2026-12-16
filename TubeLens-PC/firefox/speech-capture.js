@@ -67,9 +67,21 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
     if(ms)timer=setTimeout(()=>draw(''),ms);
   }
   function presentRows(a,time){
-    if(!a.replay)a.cues=a.cues.filter(row=>row.until>time);
+    const archived=a.replay||a.revisit;
+    // Backward jumps in the local player do not move the recognition head.
+    if(!archived)a.cues=a.cues.filter(row=>row.until>time-(a.buffer?22:0));
+    const list=archived?a.history:a.cues;
+    let first=0,last=list.length;
+    if(archived){
+      // A packet spans at most nine seconds before playback-rate scaling.
+      while(first<last){
+        const mid=(first+last)>>>1;
+        if(list[mid].start<time-a.maxSpan)first=mid+1;else last=mid;
+      }
+    }
     const lines=new Map();
-    for(const cue of a.replay?a.history:a.cues){
+    for(let i=first;i<list.length;i++){
+      const cue=list[i];
       if(cue.start>time)break;
       if(cue.until<=time)continue;
       const previous=lines.get(cue.speaker);
@@ -85,7 +97,7 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
     // voice through a quick handoff, never through the same voice's next line.
     for(let i=0;i<cues.length;i++){
       const row=cues[i];
-      if(!row.speaker)continue;
+      if(!row.speaker||row.late)continue;
       let nextVoice,cutoff=Infinity;
       for(let j=i+1;j<cues.length;j++){
         const next=cues[j];
@@ -101,8 +113,28 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
       row.until=Math.max(row.end,Math.min(cutoff,row.end+1.6,nextVoice.start+hold));
     }
   }
+  // Session-only, keyed by the active video/route. Store text and the full
+  // processed interval, including silence between cues, never audio samples.
+  function cover(a,start,end){
+    if(!(end>start&&Number.isFinite(a.duration)))return;
+    const ranges=a.ranges;
+    let i=ranges.length;
+    while(i&&ranges[i-1].end>=start-.12)i--;
+    let j=i;
+    while(j<ranges.length&&ranges[j].start<=end+.12){
+      start=Math.min(start,ranges[j].start);
+      end=Math.max(end,ranges[j++].end);
+    }
+    ranges.splice(i,j-i,{start,end});
+    if(ranges.length>4096)ranges.shift();
+  }
+  function cachedUntil(a,time){
+    const range=a.ranges.find(r=>r.start<=time+.08&&time<r.end);
+    return range?.end;
+  }
   function remember(a,lines,segments,packet){
     if(!Number.isFinite(a.duration))return;
+    cover(a,packet.mediaStart,packet.mediaStart+packet.length*packet.rate);
     const added=[];
     for(const [i,line] of lines.entries()){
       if(!line?.trim())continue;
@@ -110,20 +142,32 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
       const start=packet.mediaStart+(seg?.start||0)*packet.rate;
       const end=Math.min(a.duration,packet.mediaStart+(seg?.end??packet.length)*packet.rate);
       if(end<=start)continue;
+      a.maxSpan=Math.max(a.maxSpan,end-start+2);
       a.chars+=line.length;
       added.push({speaker:seg?.speaker||'',line,start,end,until:end});
     }
+    if(!added.length)return;
+    added.sort((x,y)=>x.start-y.start);
+    const outOfOrder=a.history.length&&added[0].start<a.history[a.history.length-1].start;
     a.history.push(...added);
-    a.history.sort((x,y)=>x.start-y.start);
-    while(a.history.length>6000||a.chars>400000)a.chars-=a.history.shift().line.length;
+    if(outOfOrder)a.history.sort((x,y)=>x.start-y.start);
+    if(a.history.length>50000||a.chars>2000000){
+      let cut=0;
+      while(a.history.length-cut>48000||a.chars>1900000)a.chars-=a.history[cut++].line.length;
+      a.history.splice(0,cut);
+      const floor=a.history[0]?.start??Infinity;
+      a.ranges=a.ranges.filter(r=>r.end>floor);
+      if(a.ranges.length)a.ranges[0].start=Math.max(floor,a.ranges[0].start);
+    }
   }
   function schedule(a,reply,packet,sequence){
     const {start,end}=packet;
     const lines=reply.translations||[];
-    if(!lines.some(line=>line?.trim())){a.empty++;return;}
+
     const timed=reply.segments?.length===lines.length;
     // Archive before filtering late results. Only translated rows, never PCM.
     remember(a,lines,timed?reply.segments:null,packet);
+    if(!lines.some(line=>line?.trim())){a.empty++;return;}
     if(a.replay){
       overlapTurns(a.history);
       presentRows(a,video.currentTime);
@@ -156,8 +200,8 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
         const seconds=Math.min(8.8,Math.max(lines.length===1?3.7:1.45,line.length*.135));
         until=Math.max(until,Math.min(from+seconds,next?base+next.start:Infinity));
       }
-      if(until>now)fresh.push({speaker:segment?.speaker||'',line,start:from,end:until,until});
-      else if(a.buffer)a.expired++;
+      if(until>now-(a.buffer?22:0))fresh.push({speaker:segment?.speaker||'',line,start:from,end:until,until,late:until<=now});
+      if(a.buffer&&until<=now)a.expired++;
     });
     a.cues.push(...fresh);
     a.cues.sort((l,r)=>l.start-r.start);
@@ -195,14 +239,18 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
     if(a.startSent&&available())void sendToHost({...a.scope,type:'speechStop'}).catch(()=>{});
     a.startSent=false;
   }
-  function stop(reason){
+  let retained;
+  function stop(reason,preserve=false){
     const a=active;
-    // On terminal failures restore a seekable recording at the frame the
+    // On manual stop or terminal failures restore a seekable recording at the frame the
     // viewer was watching, not at the capture head. Never undo a user's seek.
-    if(a?.buffer&&reason&&reason!==reasons[1]&&live(a)&&!a.looping&&!video.seeking&&
+    if(a?.buffer&&(reason||preserve)&&reason!==reasons[1]&&live(a)&&!a.looping&&!video.seeking&&
        !video.ended&&Number.isFinite(video.duration)&&video.seekable?.length){
-      const lag=Math.max(0,a.buffer.inputTime()-Math.max(0,a.buffer.outputTime(),a.lastOutput||0));
-      const position=Math.max(a.initialTime,video.currentTime-lag*video.playbackRate);
+      const output=a.buffer.outputTime();
+      const displayed=Math.max(0,output>=0?output:a.lastOutput||0);
+      const lag=Math.max(0,a.buffer.inputTime()-displayed);
+      const position=a.mediaClock&&video.playbackRate===1?a.initialTime+displayed:
+        Math.max(a.initialTime,video.currentTime-lag*video.playbackRate);
       for(let i=0;i<video.seekable.length;i++){
         if(position>=video.seekable.start(i)&&position<=video.seekable.end(i)&&position<video.currentTime){
           try{video.currentTime=position;}catch{}
@@ -214,7 +262,11 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
     if(a){
       a.events.abort();clearTimeout(a.idle);clearInterval(a.pulse);clearTimeout(a.wake);
       a.buffer?.close();chatDelay?.reset();
-      a.queue.length=a.cues.length=a.history.length=0;
+      if(preserve&&accepted&&a.history.length&&Number.isFinite(a.duration)){
+        const {history,ranges,chars,maxSpan}=a;
+        retained={history,ranges,chars,maxSpan};
+      }
+      a.queue.length=a.cues.length=0;
       releaseCapture(a);releaseHost(a);
       button.textContent='TL · '+buttonText;
       player?.classList.remove('tubelens-speech-active');
@@ -222,7 +274,7 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
     state();draw(reason||'',4800);
   }
   function dispose(){
-    listeners.abort();stop();
+    retained=null;listeners.abort();stop();
     button?.remove();button=player=video=null;
     settings={};
   }
@@ -320,7 +372,15 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
       const reply=await result;
       if(!live(a))return;
       if(!reply?.ok)onFailure?.(a.providers,reply,a.protectionRevision);
-      if(!live(a)||a.epoch!==epoch)return;
+      if(!live(a))return;
+      if(a.epoch!==epoch){
+        // A seek can race a successful, already billed request.
+        if(reply?.ok){
+          const lines=reply.translations||[];
+          remember(a,lines,reply.segments?.length===lines.length?reply.segments:null,packet);
+        }
+        return;
+      }
       if(!reply?.ok){
         a.failed++;
         if(reply?.error==='speech_video_changed')return stop();
@@ -359,11 +419,17 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
       const start=Math.max(0,end-a.size/16000);
       if(a.queue.length>=(a.buffer?6:1))discard(a);
       const length=a.size/16000,rate=video.playbackRate||1;
-      const mediaEnd=a.looping?a.duration:video.currentTime;
+      const mediaEnd=a.looping?a.duration:(a.sampleTime??video.currentTime);
       const mediaStart=Math.max(0,mediaEnd-length*rate);
       a.queue.push({pcm:a.pcm.slice(0,a.size),epoch:a.epoch,start,end,mediaStart,length,rate});
       void drain(a);
-    }else if(a.buffer&&!a.pending&&!a.queue.length)a.readyUntil=a.buffer.inputTime();
+    }else{
+      if(a.size&&a.voiced<1600){
+        const end=a.sampleTime??video.currentTime;
+        cover(a,Math.max(0,end-a.size/16000*(video.playbackRate||1)),end);
+      }
+      if(a.buffer&&!a.pending&&!a.queue.length)a.readyUntil=a.audioEnd??a.buffer.inputTime();
+    }
     a.size=a.voiced=a.quiet=0;
     // A slow round trip should consume fewer requests per minute. With
     // two slots, aim to cover half a round trip plus a small safety margin.
@@ -378,13 +444,31 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
   function process(a,block,stamp){
     if(!live(a)){if(active===a)stop();return;}
     if(a.ending||a.released||video.seeking||video.paused||video.ended)return;
+    if(a.waiting||a.restoreSource!=null)return;
+    if(a.revisit){
+      revisit(a);
+      if(a.revisit||!live(a))return;
+    }
+    const timed=Number.isFinite(stamp);
+    if(timed&&a.lastStamp!=null&&(stamp<=a.lastStamp||stamp-a.lastStamp>.55)){
+      if(a.size)flush(a);
+      a.origin=null;
+    }
     if(a.size+block.length>a.pcm.length)flush(a);
+    a.sampleTime=video.currentTime;
     if(a.buffer){
       // Map audio frame timestamps (not main-thread delivery times) onto the
       // recorder timeline. Re-anchor on a pause or a capture clock reset.
-      const current=a.buffer.inputTime();
+      // On seekable VOD, wall time advances through a network stall but
+      // the media position does not. Anchor subsequent samples to the video.
+      const mediaTime=video.currentTime-a.initialTime;
+      const current=a.mediaClock&&mediaTime>=0?mediaTime:a.buffer.inputTime();
       if(Number.isFinite(stamp)){
-        if(a.origin==null||stamp<=a.lastStamp)a.origin=current-stamp;
+        if(a.origin==null)a.origin=current-stamp;
+        // Correct gradual sample-clock skew without following individual
+        // main-thread stalls. Hard discontinuities are split above.
+        const drift=current-(a.origin+stamp);
+        if(Math.abs(drift)>.04&&Math.abs(drift)<.4)a.origin+=Math.sign(drift)*.002;
         a.audioEnd=a.origin+stamp;
         a.lastStamp=stamp;
       }else a.audioEnd=current;
@@ -477,6 +561,7 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
   }
   function present(a){
     if(!live(a)){if(active===a)stop();return;}
+    if(a.revisit)return revisit(a);
     if(a.replay){presentRows(a,video.currentTime);return;}
     const output=a.buffer.outputTime();
     timingTitle(a,output);
@@ -495,9 +580,59 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
     }
     presentRows(a,output);
   }
+  function startDelay(a){
+    a.elapsed=a.paused=undefined;
+    a.initialTime=video.currentTime;
+    a.mediaClock=false;
+    a.lastOutput=-1;
+    // Reserve space for a slower round trip after a quick warm-up.
+    // Only gate the initial play. End-of-stream and the 26s cap still win.
+    const quality=settings.voiceMode==='quality';
+    const startLead=a.parallel?(quality?22:18):0;
+    a.buffer=tubeLensBuffer({video,player,stream:a.stream,
+      seekPast:offset=>{
+        if(!live(a)||!Number.isFinite(a.duration)||video.playbackRate!==1)return false;
+        const time=Math.max(0,a.initialTime+offset);
+        if(cachedUntil(a,time)==null)return false;
+        for(let i=0;i<video.seekable.length;i++){
+          if(time<video.seekable.start(i)||time>video.seekable.end(i))continue;
+          try{video.currentTime=time;return true;}catch{return false;}
+        }
+        return false;
+      },
+      ready:()=>a.readyUntil>=(quality?12:10)&&(!startLead||a.buffer.inputTime()>=startLead),
+      fail:reason=>{
+        if(active!==a)return;
+        if(reason==='ended'&&a.looping)return replay(a);
+        stop(reason==='ended'?null:messages[1]);
+      }});
+    present(a);
+    a.pulse=setInterval(()=>present(a),80);
+  }
+  function revisit(a){
+    if(!live(a)){if(active===a)stop();return;}
+    if(video.seeking)return;
+    const time=video.currentTime;
+    const end=cachedUntil(a,time);
+    if(end!=null||video.paused||video.ended||a.ending){
+      presentRows(a,time);
+      // Refresh only this local host session during long cached playback.
+      if(a.startSent&&Date.now()-a.keptAt>30000){
+        a.keptAt=Date.now();
+        void sendToHost({...a.scope,type:'speechKeep'}).catch(()=>{});
+      }
+      return;
+    }
+    a.revisit=false;
+    clearInterval(a.pulse);
+    a.shown=null;draw('');
+    if(settings.delayVideo){
+      try{startDelay(a);}catch{stop(messages[1]);}
+    }
+  }
   function replay(a){
     if(!live(a)){if(active===a)stop();return;}
-    clearTimeout(a.idle);clearInterval(a.pulse);
+    a.revisit=false;clearTimeout(a.idle);clearInterval(a.pulse);
     const parked=!!a.buffer;
     a.buffer=null;
     a.replay=true;
@@ -519,7 +654,7 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
   function toggle(event){
     if(!event.isTrusted||!available())return;
     event.preventDefault();event.stopPropagation();
-    if(active){stop();return;}
+    if(active){stop(null,true);return;}
     if(document.hidden||id!==here()||ad()||!video)return;
     if(onShort()&&shortVideo?.()!==video)return;
     if(preferCaptions())return draw(creatorNotice);
@@ -539,35 +674,49 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
     const a=active={pending:0,sequence:0,lastShown:0,scope:{token:crypto.randomUUID(),binding:settings.binding,provider:settings.provider,
       roleRevision:settings.roleRevision,videoId:id},events:new AbortController(),epoch:0,pcm:new Int16Array(144000),
       providers,protectionRevision:protectionRevision?.(),queue:[],cues:[],readyUntil:0,completed:new Map(),coverage:0,authorized:false,
-      history:[],chars:0,url:video.currentSrc,duration:video.duration,lastTime:video.currentTime,initialTime:video.currentTime,
+      history:[],ranges:[],maxSpan:12,chars:0,url:video.currentSrc,duration:video.duration,lastTime:video.currentTime,initialTime:video.currentTime,
       parallel:settings.delayVideo&&speech.provider==='api',baseBlocks:settings.voiceMode==='quality'?54:42,
       lastTitle:-Infinity,expired:0,dropped:0,failed:0,empty:0,
       size:0,voiced:0,quiet:0,frames:0,minimum:80000,limit:settings.voiceMode==='quality'?110000:86000};
+    if(retained){Object.assign(a,retained);retained=null;}
     state();
     try{
       const capture=video.captureStream||video.mozCaptureStream;
       a.stream=capture.call(video);
       const track=a.stream.getAudioTracks()[0];
       if(!track||track.readyState==='ended')throw Error();
-      if(settings.delayVideo){
-        a.buffer=tubeLensBuffer({video,player,stream:a.stream,ready:()=>a.readyUntil>=(settings.voiceMode==='quality'?12:10),
-          fail:reason=>{
-            if(active!==a)return;
-            if(reason==='ended'&&a.looping)return replay(a);
-            stop(reason==='ended'?null:messages[1]);
-          }});
-        present(a);
+      if(!settings.delayVideo)a.stream.getVideoTracks().forEach(v=>v.stop());
+      if(cachedUntil(a,video.currentTime)!=null){
+        a.revisit=true;
+        a.keptAt=Date.now();
+        overlapTurns(a.history);
+        presentRows(a,video.currentTime);
         a.pulse=setInterval(()=>present(a),80);
-      }else{
-        a.stream.getVideoTracks().forEach(v=>v.stop());
-        if(video.paused&&video.readyState>=2)video.play().catch(()=>{if(active===a&&video.paused)stop(t[9]);});
-      }
+      }else if(settings.delayVideo)startDelay(a);
+      if(!a.buffer&&video.paused&&video.readyState>=2)
+        video.play().catch(()=>{if(active===a&&video.paused)stop(t[9]);});
       const options={signal:a.events.signal};
       const reset=()=>{
-        if(a.buffer){stop(reasons[1]);return;}
+        const cached=cachedUntil(a,video.currentTime)!=null;
+        if(a.buffer&&!cached){stop(reasons[1],true);return;}
+        clearInterval(a.pulse);
+        if(a.buffer){
+          a.buffer.close();a.buffer=null;
+          chatDelay?.reset();a.chat=false;
+        }
         a.resetAudio?.();
-        clearInterval(a.pulse);a.cues.length=a.history.length=a.chars=0;
-        a.epoch++;a.queue.length=0;a.size=a.voiced=a.quiet=a.frames=0;draw('');
+        a.epoch++;a.queue.length=a.cues.length=0;
+        a.size=a.voiced=a.quiet=a.frames=0;
+        a.origin=a.audioEnd=a.lastStamp=a.sampleTime=null;
+        a.completed.clear();a.coverage=a.sequence;a.readyUntil=0;
+        a.shown=null;a.waiting=false;draw('');
+        a.revisit=cached||settings.delayVideo;
+        if(a.revisit){
+          overlapTurns(a.history);
+          a.keptAt=Date.now();
+          presentRows(a,video.currentTime);
+          a.pulse=setInterval(()=>present(a),80);
+        }
       };
       const finish=()=>{if(active===a)stop();};
       const end=()=>{
@@ -576,6 +725,34 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
         if(a.buffer)a.buffer.finish();
         if(!a.pending&&!a.queue.length&&a.authorized)void drain(a);
       };
+      function restoreNearSeek(){
+        const head=a.restoreSource??Math.max(a.lastTime,a.sampleTime??0);
+        const requested=video.currentTime;
+        if(a.restoreSource!=null&&Math.abs(requested-head)<.05)return true;
+        if(!a.buffer?.seekTo||video.playbackRate!==1||!Number.isFinite(a.duration))return false;
+        const displayed=a.buffer.outputTime();
+        if(displayed<0||Math.abs(requested-(a.initialTime+displayed))>20)return false;
+        if(!video.seekable?.length)return false;
+        let restorable=false;
+        for(let i=0;i<video.seekable.length;i++){
+          if(head>=video.seekable.start(i)&&head<=video.seekable.end(i)){restorable=true;break;}
+        }
+        if(!restorable||!a.buffer.seekTo(requested-a.initialTime))return false;
+        a.restoreSource=head;
+        a.buffer.pauseSourceCapture?.();
+        if(active!==a)return true;
+        try{
+          video.currentTime=head;
+        }catch{
+          a.restoreSource=null;
+          a.buffer.resumeSourceCapture?.();
+          return false;
+        }
+        a.origin=a.lastStamp=null;
+        a.resetAudio?.();
+        present(a);
+        return true;
+      }
       function seek(){
         if(!live(a))return finish();
         if(a.replay)return present(a);
@@ -585,6 +762,8 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
           (a.sawEnd||a.lastTime>=duration-edge)&&video.currentTime<=Math.min(.5,edge);
         if(!wrapped){
           if(a.ending)return finish();
+          if(restoreNearSeek())return;
+          a.restoreSource=null;
           a.lastTime=video.currentTime;
           return reset();
         }
@@ -601,19 +780,38 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
       for(const name of ['emptied','abort'])video.addEventListener(name,finish,options);
       video.addEventListener('timeupdate',()=>{
         if(!live(a))return finish();
-        if(!video.seeking&&!a.ending){
+        if(!video.seeking&&a.restoreSource==null&&!a.ending){
           if(!Number.isFinite(a.duration))a.duration=video.duration;
           a.lastTime=video.currentTime;
         }
       },options);
       video.addEventListener('ended',()=>{a.sawEnd=true;end();},options);
       video.addEventListener('seeking',seek,options);
+      video.addEventListener('seeked',()=>{
+        if(a.restoreSource!=null){
+          a.restoreSource=null;
+          a.waiting=false;
+          a.buffer?.resumeSourceCapture?.();
+          if(active===a&&a.buffer)present(a);
+        }else if(a.revisit)present(a);
+      },options);
+      const split=()=>{
+        if(!a.ending&&!a.replay&&!a.revisit&&!video.seeking&&a.size)flush(a);
+        a.origin=a.lastStamp=null;
+        a.resetAudio?.();
+      };
+      video.addEventListener('waiting',()=>{
+        if(video.seeking||a.restoreSource!=null||a.revisit||a.replay||a.ending||!a.frames)return;
+        split();a.waiting=true;
+        if(Number.isFinite(a.duration)&&video.playbackRate===1)a.mediaClock=true;
+      },options);
       video.addEventListener('pause',()=>{
         if(a.looping||!video.paused)return;
-        a.origin=null;a.resetAudio?.();clearTimeout(a.idle);a.idle=setTimeout(finish,60000);
+        split();clearTimeout(a.idle);a.idle=setTimeout(()=>{if(active===a)stop(null,true);},60000);
       },options);
       video.addEventListener('play',()=>clearTimeout(a.idle),options);
       video.addEventListener('playing',()=>{
+        a.waiting=false;
         if(!live(a))return finish();
         if(a.replay)return;
         if(a.looping)return video.pause();
@@ -622,7 +820,7 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
       },options);
       // Collect locally during setup. Only an authorized session can drain audio.
       const resumed=openAudio(a,track);
-      if(!a.buffer)draw(t[2],10000);
+      if(!a.buffer&&!a.revisit)draw(t[2],10000);
       a.startSent=true;
       Promise.all([resumed,sendToHost({...a.scope,type:'speechStart',consent:true,background:true})])
         .then(([,reply])=>{
@@ -643,7 +841,7 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
   }
   function sync(next,videoId){
     if(!available()){dispose();return;}
-    if(accepted&&scopeKey(next,videoId)!==accepted){accepted=null;if(active)stop();}
+    if(accepted&&scopeKey(next,videoId)!==accepted){retained=null;accepted=null;if(active)stop();}
     if(active&&document.hidden&&videoId===id&&live(active)&&next.delayVideo===settings.delayVideo){
       settings=next;return;
     }
@@ -691,13 +889,13 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
     if(!a||document.hidden)return;
     if(!live(a))return stop();
     resumeAudio(a);
-    if(a.buffer||a.replay)present(a);
+    if(a.buffer||a.replay||a.revisit)present(a);
     else if(a.cues.length)presentRows(a,performance.now()/1000);
   }
-  window.addEventListener('pagehide',()=>{accepted=null;stop();},{signal:listeners.signal});
+  window.addEventListener('pagehide',()=>{retained=null;accepted=null;stop();},{signal:listeners.signal});
   window.addEventListener('focus',()=>resumeAudio(active),{signal:listeners.signal});
   document.addEventListener('visibilitychange',visibility,{signal:listeners.signal});
-  return {sync,dispose,active:()=>!!active,recognized:({token,sequence})=>{
+  return {sync,dispose,clearHistory(){retained=null;if(active)stop();},active:()=>!!active,recognized:({token,sequence})=>{
     const a=active;
     if(a&&token===a.scope.token&&sequence===a.recognizing){
       a.recognizing=0;void drain(a);

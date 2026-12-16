@@ -29,4 +29,7 @@
     <string name="system_closeplayer">إغلاق المشغّل</string>
     <string name="system_sharevideo">مشاركة الفيديو</string>
     <string name="system_again">إعادة</string>
+    <string name="dist_update_history">سجل التحديثات</string>
+    <string name="dist_update_previous">الإصدار المثبّت سابقًا</string>
+    <string name="dist_update_scroll">مرّر لأسفل لقراءة ملاحظات الإصدارات السابقة.</string>
 </resources>

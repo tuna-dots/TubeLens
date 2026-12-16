@@ -2,8 +2,9 @@
 'use strict';
 
 const TubeLensTrack = (() => {
-  const MAX_TRACK_BYTES = 6 * 1024 * 1024;
-  const MAX_ROWS = 40_000;
+  const MAX_TRACK_BYTES = 16 * 1024 * 1024;
+  const MAX_ROWS = 80_000;
+  const MAX_CUE_DURATION = 120;
   const MAX_LINE_LENGTH = 2000;
   const DEFAULT_DURATION = 5;
   const LIVE_CHAT_ROWS = 'yt-live-chat-text-message-renderer,yt-live-chat-paid-message-renderer,yt-live-chat-membership-item-renderer';
@@ -169,6 +170,28 @@ const TubeLensTrack = (() => {
     return rows.sort((left, right) => left.start - right.start);
   }
 
+  function cueLowerBound(rows, time) {
+    let first = 0;
+    let last = rows.length;
+    while (first < last) {
+      const middle = first + Math.floor((last - first) / 2);
+      if (rows[middle].start < time) first = middle + 1;
+      else last = middle;
+    }
+    return first;
+  }
+
+  // Callers keep cues sorted and discard durations over MAX_CUE_DURATION.
+  function cueWindow(rows, now, ahead) {
+    const result = [];
+    for (let i = cueLowerBound(rows, now - MAX_CUE_DURATION); i < rows.length; i++) {
+      const row = rows[i];
+      if (row.start > now + ahead) break;
+      if (row.end > now) result.push(row);
+    }
+    return result;
+  }
+
   function videoId(input) {
     try {
       const url = new URL(input, 'https://www.youtube.com/');
@@ -191,8 +214,9 @@ const TubeLensTrack = (() => {
 
   function nativeRows(track) {
     const rows = [];
-    for (const cue of Array.from(track?.cues || [])) {
-      if (rows.length === MAX_ROWS) break;
+    const cues = track?.cues;
+    for (let i = 0; cues && i < cues.length && rows.length < MAX_ROWS; i++) {
+      const cue = cues[i];
       if (typeof cue.text !== 'string') continue;
       const start = time(cue.startTime);
       addRows(rows, start, time(cue.endTime) - start, plainCueText(cue.text));
@@ -451,7 +475,7 @@ const TubeLensTrack = (() => {
     return output.join(/^(ja|zh)/.test(target)?'':' ');
   }
 
-  return { sentenceRows, translatedCue, splitCaptionText, decodeTrack, videoId, nativeTrack, nativeRows, normalizeText, LIVE_CHAT_ROWS, visibleChat, sensitiveSocialText };
+  return { MAX_TRACK_BYTES, MAX_ROWS, MAX_CUE_DURATION, cueLowerBound, cueWindow, sentenceRows, translatedCue, splitCaptionText, decodeTrack, videoId, nativeTrack, nativeRows, normalizeText, LIVE_CHAT_ROWS, visibleChat, sensitiveSocialText };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = TubeLensTrack;

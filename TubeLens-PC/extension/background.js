@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 'use strict';
-if(typeof importScripts==='function')importScripts('compatible.js','update-notes-state.js','recommend.js','role-router.js');
+if(typeof importScripts==='function')importScripts('compatible.js','update-notes-state.js','update-history.js','recommend.js','role-router.js');
 const parked=new Map(),cancelledUsage=new Map();
 const extApi=globalThis.browser??globalThis.chrome;
 const host='kr.tubelens.translate', pending=new Map();
@@ -251,6 +251,7 @@ function request(type,data={},progress,job,selectedPort){
     if(job)job.nativeId=id;
     const finish=answer=>{pending.delete(id);clearTimeout(timer);resolve(answer);};
     const timer=setTimeout(()=>finish(failure('timeout')),type==='login'?710000:
+      ['speechInfo','hasPrepared'].includes(type)?8000:
       data.provider==='local'&&type==='translate'?315000:70000);
     try{
       const route=selectedPort||connection();
@@ -540,6 +541,11 @@ function cancelTranslation(id){
   }
   current.finish(failure('disabled'));
 }
+function cancelJob(job){
+  job.cancelled=true;
+  job.cancelRoleWait?.();
+  cancelTranslation(job.nativeId);
+}
 async function routeMessage(m,s){
   if(s.id!==extApi.runtime.id||!['translate','cancelTranslation'].includes(m?.type)||m.jobId===undefined)
     return dispatch(m,s);
@@ -548,10 +554,7 @@ async function routeMessage(m,s){
   const key=JSON.stringify([s.tab.id,s.frameId,s.documentId,m.jobId]);
   if(m.type==='cancelTranslation'){
     const job=jobs.get(key);
-    if(job&&!job.cancelled){
-      job.cancelled=true;
-      cancelTranslation(job.nativeId);
-    }
+    if(job&&!job.cancelled)cancelJob(job);
     return {ok:true};
   }
   if(jobs.has(key))return failure('invalid');
@@ -567,7 +570,7 @@ function stopVoice(v=voice){
   if(!v||v!==voice)return;
   voice=undefined;
   clearTimeout(v.timer);
-  for(const job of v.jobs){job.cancelled=true;cancelTranslation(job.nativeId);}
+  for(const job of v.jobs)cancelJob(job);
   for(const wait of pending.values())if(wait.port===v.port)wait.finish(failure('disabled'));
   parked.delete('speech-stream');
   try{v.port.disconnect();}catch{}
@@ -610,6 +613,7 @@ async function speechMessage(m,s,current,profile,watch){
   }
   const v=voice;
   if(!v||v.owner!==owner||v.watch!==watch||v.revision!==session)return failure('disabled');
+  if(m.type==='speechKeep'){keepVoice(v);return {ok:true};}
   if(typeof m.audio!=='string'||m.audio.length<21334||m.audio.length>384000)return failure('invalid');
   const delayed=v.delayed&&current.delayVideo===true;
   if(v.jobs.size>=2||(!delayed&&[...v.jobs].some(job=>job.recognizing)))return failure('busy');
@@ -662,7 +666,8 @@ async function dispatch(m,s,job){
   }
   if(m.type==='updateNotesClaim'){
     if(!panel&&(s.frameId!==0||s.tab?.incognito||!/^https:\/\/(?:www|m)\.youtube\.com\//i.test(s.url||'')))return failure('invalid');
-    return {ok:true,version:await updateNotes?.claim()};
+    const notice=await updateNotes?.claim();
+    return notice ? {ok:true,...notice,history:globalThis.TubeLensHistory(m.locale)} : {ok:true,version:null};
   }
   if(m.type==='commentStatus'||m.type==='captionStatus'){
     if(!panel||sourceTab===undefined)return failure('invalid');
@@ -733,7 +738,7 @@ async function dispatch(m,s,job){
   // Chrome retains the URL at content-script injection in sender.url across
   // pushState, but sender.tab.url tracks the playing video. Use the latter
   // for the top-level speech session and its internal caption dispatch only.
-  const speech=['speechStart','speechChunk','speechStop'].includes(m.type);
+  const speech=['speechStart','speechChunk','speechStop','speechKeep'].includes(m.type);
   let url=new URL(s.url);
   if((speech||job?.speech)&&s.frameId===0&&s.tab?.url){
     const currentUrl=new URL(s.tab.url);
@@ -789,24 +794,34 @@ async function dispatch(m,s,job){
     }:null;
   const selected=routed?await resolveRole(settings,profile,m.kind):null;
   if(routed&&!selected?.port)return failure(selected?.error||'signed_out');
-  const started=await withSettingsWrite(async()=>{
-    const {settings:current={}}=await extApi.storage.local.get('settings');
-    if(job?.cancelled||signingOut||before!==session||!matchesBinding(m,current)||!hasConsent(current)||
-       current.model!==settings.model||current.roleRevision!==settings.roleRevision||!matchesTarget(current)||
-       !manual&&(current.enabled!==true||current[m.kind]!==true))return failure('disabled');
-    if(routed)return sendRole(current,selected,m,progress,job,recovery);
-    if(!recovery&&blockedModels(current).includes(current.model))return failure('permission');
-    if(!recovery&&autoStop(current))return failure(autoStop(current));
-    if(provider!=='local'&&(!port||signingIn))return failure('signed_out');
-    const translationPrompt=normalizeTranslationPrompt(current.translationPrompt);
-    return startModelRequest(current,'translate',{kind:m.kind,texts:m.texts,target:m.target,model:current.model,
-      ...destination(current),...(progress?{streamRows:true}:{}),
-      ...(translationPrompt?{translationPrompt}:{}),
-      ...(Number.isInteger(current.rpm)?{rpm:current.rpm}:{}),...(provider==='chatgpt'?{}:{provider})},progress,job,recovery);
-  });
-  const reply=await (started.result??started);
-  if(before===session&&!reply.ok&&reply.level)return {...reply,provider:selected?.provider??provider};
-  return before===session?reply:failure('disabled');
+  let turn;
+  if(routed){
+    const kind=job?.speech?'speech':m.kind;
+    turn=await acquireRoleTurn(selected.port,kind,job);
+    if(!turn.release)return before===session?turn:failure('disabled');
+  }
+  // Waiting for a native slot never holds the settings queue. Revalidate the
+  // current consent, route and job right before the native send.
+  try{
+    const started=await withSettingsWrite(async()=>{
+      const {settings:current={}}=await extApi.storage.local.get('settings');
+      if(job?.cancelled||signingOut||before!==session||!matchesBinding(m,current)||!hasConsent(current)||
+         current.model!==settings.model||current.roleRevision!==settings.roleRevision||!matchesTarget(current)||
+         !manual&&(current.enabled!==true||current[m.kind]!==true))return failure('disabled');
+      if(routed)return sendRole(current,selected,m,progress,job,recovery);
+      if(!recovery&&blockedModels(current).includes(current.model))return failure('permission');
+      if(!recovery&&autoStop(current))return failure(autoStop(current));
+      if(provider!=='local'&&(!port||signingIn))return failure('signed_out');
+      const translationPrompt=normalizeTranslationPrompt(current.translationPrompt);
+      return startModelRequest(current,'translate',{kind:m.kind,texts:m.texts,target:m.target,model:current.model,
+        ...destination(current),...(progress?{streamRows:true}:{}),
+        ...(translationPrompt?{translationPrompt}:{}),
+        ...(Number.isInteger(current.rpm)?{rpm:current.rpm}:{}),...(provider==='chatgpt'?{}:{provider})},progress,job,recovery);
+    });
+    const reply=await (started.result??started);
+    if(before===session&&!reply.ok&&reply.level)return {...reply,provider:selected?.provider??provider};
+    return before===session?reply:failure('disabled');
+  }finally{turn?.release();}
 }
 extApi.runtime.onMessage.addListener((msg,sender,reply)=>{
   routeMessage(msg,sender).then(reply,()=>reply(failure('invalid')));return true;

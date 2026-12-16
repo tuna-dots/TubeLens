@@ -29,4 +29,7 @@
     <string name="system_closeplayer">关闭播放器</string>
     <string name="system_sharevideo">分享视频</string>
     <string name="system_again">重试</string>
+    <string name="dist_update_history">更新历史</string>
+    <string name="dist_update_previous">上次安装的版本</string>
+    <string name="dist_update_scroll">向下滚动即可查看以前版本的更新说明。</string>
 </resources>

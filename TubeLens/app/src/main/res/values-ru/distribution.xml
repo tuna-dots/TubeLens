@@ -29,4 +29,7 @@
     <string name="system_closeplayer">Закрыть плеер</string>
     <string name="system_sharevideo">Поделиться видео</string>
     <string name="system_again">Повторить</string>
+    <string name="dist_update_history">История обновлений</string>
+    <string name="dist_update_previous">Ранее установленная версия</string>
+    <string name="dist_update_scroll">Прокрутите вниз, чтобы прочитать о предыдущих версиях.</string>
 </resources>

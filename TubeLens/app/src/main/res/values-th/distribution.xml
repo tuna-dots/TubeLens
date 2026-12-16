@@ -29,4 +29,7 @@
     <string name="system_closeplayer">ปิดโปรแกรมเล่น</string>
     <string name="system_sharevideo">แชร์วิดีโอ</string>
     <string name="system_again">ลองใหม่</string>
+    <string name="dist_update_history">ประวัติการอัปเดต</string>
+    <string name="dist_update_previous">เวอร์ชันที่ติดตั้งก่อนหน้านี้</string>
+    <string name="dist_update_scroll">เลื่อนลงเพื่อดูบันทึกประจำรุ่นก่อนหน้า</string>
 </resources>

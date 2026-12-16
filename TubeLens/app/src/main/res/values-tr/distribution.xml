@@ -29,4 +29,7 @@
     <string name="system_closeplayer">Oynatıcıyı kapat</string>
     <string name="system_sharevideo">Videoyu paylaş</string>
     <string name="system_again">Tekrar</string>
+    <string name="dist_update_history">Güncelleme geçmişi</string>
+    <string name="dist_update_previous">Önceki yüklü sürüm</string>
+    <string name="dist_update_scroll">Önceki sürüm notlarını görmek için aşağı kaydırın.</string>
 </resources>

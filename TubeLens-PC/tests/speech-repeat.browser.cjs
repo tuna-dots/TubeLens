@@ -9,7 +9,7 @@ const title='First-pass subtitle';
 const caption='.tubelens-speech-caption';
 const button='.tubelens-speech-toggle';
 
-async function fixture(browser,build,{short,delayed}){
+async function fixture(browser,build,{short,delayed,longRecording=false,localSeek=false}){
   const page=await browser.newPage({offline:true});
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
@@ -17,16 +17,18 @@ async function fixture(browser,build,{short,delayed}){
     '<div id="movie_player" style="width:640px;height:360px;position:relative"><video></video></div>'}));
   await page.goto('https://www.youtube.com'+(short?'/shorts/fixture':'/watch?v=fixture'));
   await page.addScriptTag({path:path.join(__dirname,'..',build,'speech-capture.js')});
-  await page.evaluate(({delayed,title})=>{
+  await page.evaluate(({delayed,title,longRecording,localSeek})=>{
     const video=document.querySelector('video');
     const media={time:0,paused:false,seeking:false,ended:false};
     const calls={start:0,chunk:0,stop:0,finish:0,close:0};
     let output=-1,processor,bufferFail;
+    const requestsAt=[], localSeeks=[];
+    const duration=longRecording?45:5.376;
     const emit=name=>video.dispatchEvent(new Event(name));
     Object.defineProperties(video,{
       currentTime:{get:()=>media.time,set:value=>{media.time=value;}},
-      duration:{value:5.376},
-      seekable:{value:{length:1,start:()=>0,end:()=>5.376}},
+      duration:{value:duration},
+      seekable:{value:{length:1,start:()=>0,end:()=>duration}},
       paused:{get:()=>media.paused},
       seeking:{get:()=>media.seeking},
       ended:{get:()=>media.ended},
@@ -48,8 +50,14 @@ async function fixture(browser,build,{short,delayed}){
     window.tubeLensBuffer=({fail})=>{
       bufferFail=fail;
       return {
-        inputTime:()=>5.376,outputTime:()=>output,
-        finish:()=>{calls.finish++;},close:()=>{calls.close++;}
+        inputTime:()=>longRecording?media.time:5.376,outputTime:()=>output,
+        finish:()=>{calls.finish++;},close:()=>{calls.close++;},
+        seekTo(position){
+          if(!localSeek)return false;
+          localSeeks.push(position);
+          output=position;
+          return true;
+        }
       };
     };
     window.MediaStreamTrackProcessor=undefined;
@@ -71,8 +79,9 @@ async function fixture(browser,build,{short,delayed}){
       },
       requestTranslation:async()=>{
         calls.chunk++;
+        requestsAt.push(media.time);
         if(window.problem)return window.problem;
-        return {ok:true,translations:[title],segments:[{speaker:'',start:.25,end:1.3}]};
+        return {ok:true,translations:[localSeek?title+' '+calls.chunk:title],segments:[{speaker:'',start:.25,end:1.3}]};
       }
     });
     speech.sync(prefs,'fixture');
@@ -81,12 +90,21 @@ async function fixture(browser,build,{short,delayed}){
       emit('timeupdate');
     };
     window.fixture={
-      calls,media,time,
+      calls,media,time,requestsAt,localSeeks,watched:()=>output,
       feed(firstPass=false){
         const data=new Float32Array(2048).fill(.25);
         for(let i=0;i<42;i++){
           if(firstPass)time(5.35*(i+1)/42);
           processor?.onaudioprocess?.({inputBuffer:{getChannelData:()=>data}});
+        }
+      },
+      playCachedRange(from,to){
+        const data=new Float32Array(2048).fill(.25);
+        const count=Math.floor((to-from)/.128+1e-8);
+        for(let i=1;i<=count;i++){
+          const at=from+i*.128;
+          time(at);
+          processor?.onaudioprocess?.({playbackTime:at,inputBuffer:{getChannelData:()=>data}});
         }
       },
       output(value){output=value;},
@@ -101,6 +119,7 @@ async function fixture(browser,build,{short,delayed}){
         video.currentTime=value;
         media.seeking=true;
         emit('seeking');
+        if(localSeek&&media.time!==value)emit('seeking'); // Async seeking fired for the capture restoration.
         media.seeking=false;
         emit('seeked');emit('timeupdate');
       },
@@ -111,14 +130,14 @@ async function fixture(browser,build,{short,delayed}){
         speech.sync(prefs,'another');
       }
     };
-  },{delayed,title});
+  },{delayed,title,longRecording,localSeek});
   await page.locator(button).click();
   await page.waitForSelector('.tubelens-speech-active');
   return {page,errors};
 }
 
-async function assertCaption(page){
-  await page.waitForFunction(([selector,text])=>document.querySelector(selector)?.textContent===text,[caption,title]);
+async function assertCaption(page,text=title){
+  await page.waitForFunction(([selector,expected])=>document.querySelector(selector)?.textContent===expected,[caption,text]);
 }
 
 async function assertSilentNavigation(page){
@@ -167,6 +186,118 @@ test('speech loops reuse the current video subtitles without sending audio again
         });
       }
     }
+    for(const delayed of [true,false]){
+      await t.test(build+' manual rewind reuses timeline captions in '+(delayed?'delayed':'direct')+' playback',async t=>{
+        const {page,errors}=await fixture(browser,build,{short:false,delayed});
+        t.after(()=>page.close());
+        await page.evaluate(delayed=>{
+          if(delayed)fixture.output(.6);
+          fixture.feed(true);
+        },delayed);
+        await assertCaption(page);
+        await page.evaluate(delayed=>{
+          if(delayed)fixture.output(4.8);
+          fixture.time(4.8);
+          fixture.seek(.6);
+        },delayed);
+        await assertCaption(page);
+        assert.equal(await page.locator(button).getAttribute('aria-pressed'),'true');
+        assert.equal(await page.evaluate(()=>fixture.calls.close),delayed?1:0);
+
+        // Two passes together carry enough audio to trigger a new request if
+        // already translated playback is accidentally fed to recognition.
+        for(let i=0;i<2;i++){
+          await page.evaluate(()=>fixture.playCachedRange(.6,4.2));
+          await page.waitForFunction(selector=>!document.querySelector(selector),caption);
+          assert.equal(await page.evaluate(()=>fixture.calls.chunk),1);
+          await page.evaluate(()=>fixture.seek(.6));
+          await assertCaption(page);
+        }
+        await assertSilentNavigation(page);
+        assert.deepEqual(errors,[]);
+      });
+    }
+    for(const delayed of [true,false]){
+      await t.test(build+' manual rewind resumes recognition only after cached coverage in '+(delayed?'delayed':'direct')+' playback',async t=>{
+        const {page,errors}=await fixture(browser,build,{short:false,delayed,longRecording:true});
+        t.after(()=>page.close());
+        const packet=42*.128;
+        const coveredUntil=3*packet;
+        for(let i=0;i<3;i++){
+          await page.evaluate(({i,packet,delayed})=>{
+            if(delayed)fixture.output(i*packet+.6);
+            fixture.playCachedRange(i*packet,(i+1)*packet);
+          },{i,packet,delayed});
+          await page.waitForFunction(count=>fixture.calls.chunk===count,i+1);
+          await assertCaption(page);
+        }
+
+        const from=.6;
+        const nearBoundary=from+120*.128;
+        await page.evaluate(({from,delayed})=>{
+          if(delayed)fixture.output(14);
+          fixture.seek(from);
+        },{from,delayed});
+        await assertCaption(page);
+        await page.evaluate(({from,nearBoundary})=>fixture.playCachedRange(from,nearBoundary),{from,nearBoundary});
+        assert.equal(await page.evaluate(()=>fixture.calls.chunk),3);
+        assert.equal(await page.locator(button).getAttribute('aria-pressed'),'true');
+
+        await page.evaluate(nearBoundary=>fixture.playCachedRange(nearBoundary,23.8),nearBoundary);
+        await page.waitForFunction(()=>fixture.calls.chunk===4);
+        const {chunk}=await page.evaluate(()=>fixture.calls);
+        const sentAt=await page.evaluate(()=>fixture.requestsAt.at(-1));
+        assert.equal(chunk,4);
+        assert.ok(sentAt>=coveredUntil+packet-.256,'Expected uncached audio, request at '+sentAt+'s');
+        assert.deepEqual(errors,[]);
+      });
+    }
+    await t.test(build+' repeated five-second source seeks preserve delayed playback and caption offsets',async t=>{
+      const {page,errors}=await fixture(browser,build,{short:false,delayed:true,longRecording:true,localSeek:true});
+      t.after(()=>page.close());
+      const packet=42*.128;
+      const watched=packet+.6; // Falls within the second packet's caption.
+      const capture=4*packet;
+      await page.evaluate(async({packet,watched})=>{
+        for(let i=0;i<4;i++){
+          fixture.output(i<2?-1:watched);
+          fixture.playCachedRange(i*packet,(i+1)*packet);
+          await Promise.resolve();
+        }
+      },{packet,watched});
+      await page.waitForFunction(()=>fixture.calls.chunk===4,null,{timeout:2000});
+      await assertCaption(page,title+' 2');
+      for(let i=0;i<3;i++){
+        await page.evaluate(target=>fixture.seek(target),watched-5);
+        await assertCaption(page,title+' 1');
+        await page.evaluate(target=>fixture.seek(target),watched);
+        await assertCaption(page,title+' 2');
+      }
+      const result=await page.evaluate(()=>({calls:fixture.calls,localSeeks:fixture.localSeeks,
+        mediaTime:fixture.media.time,watched:fixture.watched()}));
+      assert.deepEqual(result.calls,{start:1,chunk:4,stop:0,finish:0,close:0});
+      assert.equal(result.localSeeks.length,6);
+      assert.ok(Math.abs(result.mediaTime-capture)<.07);
+      assert.ok(Math.abs(result.watched-watched)<.07);
+      await page.evaluate(({capture,packet})=>fixture.playCachedRange(capture,capture+packet),{capture,packet});
+      await page.waitForFunction(()=>fixture.calls.chunk===5);
+      assert.equal(await page.locator(button).getAttribute('aria-pressed'),'true');
+      assert.deepEqual(errors,[]);
+    });
+    await t.test(build+' toggling TL preserves the viewed frame and already paid captions',async t=>{
+      const {page,errors}=await fixture(browser,build,{short:false,delayed:true,longRecording:true});
+      t.after(()=>page.close());
+      await page.evaluate(()=>{fixture.output(.6);fixture.feed(true);});
+      await assertCaption(page);
+      await page.locator(button).click();
+      assert.ok(Math.abs(await page.evaluate(()=>fixture.media.time)-.6)<.05);
+      await page.locator(button).click();
+      await page.waitForSelector('.tubelens-speech-active');
+      await assertCaption(page);
+      await page.evaluate(()=>fixture.playCachedRange(.6,4.9));
+      assert.equal(await page.evaluate(()=>fixture.calls.chunk),1);
+      assert.deepEqual(errors,[]);
+    });
     await t.test(build+' terminal quota failure returns to the watched frame without retry',async t=>{
       const {page,errors}=await fixture(browser,build,{short:false,delayed:true});
       t.after(()=>page.close());

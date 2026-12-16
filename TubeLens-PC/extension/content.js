@@ -4,8 +4,6 @@
 (() => {
   const LANGUAGES = new Set(['ko', 'en', 'ja', 'es', 'zh-Hans', 'zh-Hant', 'pt', 'fr', 'de', 'it', 'ru', 'hi', 'id', 'vi', 'th', 'ar', 'tr']);
   const HOSTS = new Set(['www.youtube.com', 'm.youtube.com']);
-  const MAX_TRACK = 2 * 1024 * 1024;
-  const MAX_CUES = 8000;
   const MAX_TEXT = 6000;
   const MAX_LINES = 12;
   const normalize = text => typeof text === 'string' ? text.normalize('NFC').replace(/[\u200b\ufeff]/g, '').replace(/\s+/g, ' ').trim() : '';
@@ -75,25 +73,45 @@
   }
 
   const reader = typeof module !== 'undefined' && module.exports ? require('./track.js') : TubeLensTrack;
+  // Segmented responses can accumulate more text than any single response.
+  function fitCaptionRows(rows, now) {
+    let textLength = 0;
+    for (const row of rows) textLength += row.value.length;
+    if (rows.length <= reader.MAX_ROWS && textLength <= reader.MAX_TRACK_BYTES) return rows;
+
+    let first = reader.cueLowerBound(rows, now);
+    let last = first;
+    textLength = 0;
+    while (last - first < reader.MAX_ROWS && (first > 0 || last < rows.length)) {
+      const before = rows[first - 1];
+      const after = rows[last];
+      const takeBefore = before && (!after || Math.max(0, now - before.end) <= after.start - now);
+      const value = takeBefore ? before.value : after.value;
+      if (textLength + value.length > reader.MAX_TRACK_BYTES) break;
+      textLength += value.length;
+      if (takeBefore) first--;
+      else last++;
+    }
+    return rows.slice(first, last);
+  }
+
   function decodeTrack(raw) {
-    if (typeof raw !== 'string' || !raw.length || raw.length > MAX_TRACK) return [];
     const rows = [];
     for (const {start, end, source} of reader.decodeTrack(raw)) {
-      if (start > 7 * 86400 || end - start > 120 || source.length > 1000) continue;
+      if (start > 7 * 86400 || end - start > reader.MAX_CUE_DURATION || source.length > 1000) continue;
       rows.push({start, end, value: source});
-      if (rows.length === MAX_CUES) break;
     }
     return rows;
   }
 
   function parseCapture(detail, id) {
-    if (!id || typeof detail !== 'string' || detail.length > MAX_TRACK * 2 + 4096) return;
+    if (!id || typeof detail !== 'string' || detail.length > reader.MAX_TRACK_BYTES * 2 + 4096) return;
     try {
       const track = JSON.parse(detail);
       if (track?.id !== id || typeof track.lang !== 'string' ||
           !/^[a-z]{2,3}(?:-[a-z0-9]{1,8}){0,3}$/i.test(track.lang)) return;
       const rows = decodeTrack(track.body);
-      if (rows.length) return {lang: track.lang, auto: track.auto === true, rows,
+      if (rows.length) return {id, lang: track.lang, auto: track.auto === true, rows,
         ...(track.trackId ? {trackId: captionTrackId(track.trackId)} : {})};
     } catch {}
   }
@@ -176,7 +194,40 @@
   const mounted = new Map();
   const manual = new Map();
   const cache = new Map();
+  const chatCache = new Map();
   const delayedChatResults = new Map();
+  const MAX_CHAT_ROWS = 120000;
+  const MAX_CHAT_TEXT_UNITS = 8000000;
+  let chatTextUnits = 0;
+
+  function deleteChatTranslation(id) {
+    const text = chatCache.get(id);
+    if (text !== undefined) chatTextUnits -= id.length + text.length;
+    chatCache.delete(id);
+    delayedChatResults.delete(id);
+  }
+
+  function saveChatTranslation(id, text, delayed) {
+    deleteChatTranslation(id);
+    if (delayed) delayedChatResults.set(id, delayed);
+    chatCache.set(id, text);
+    chatTextUnits += id.length + text.length;
+    // Only keep text for this chat. Bound both Map overhead and string storage.
+    while (chatCache.size > MAX_CHAT_ROWS || chatTextUnits > MAX_CHAT_TEXT_UNITS) {
+      deleteChatTranslation(chatCache.keys().next().value);
+    }
+  }
+
+  function chatRoute(url) {
+    if (isTop) return url.href;
+    try {
+      const owner = new URL(window.top.location.href);
+      const video = page(owner).id;
+      // Replay can change its continuation URL while the same video is open.
+      if (video) return `${url.origin}${url.pathname}:${video}`;
+    } catch { /* Fall back to the exact frame URL when the parent is cross-origin. */ }
+    return url.href;
+  }
   const streams = new Map();
   const started = new Set();
   const recent = new Map();
@@ -505,6 +556,18 @@
       if (error === 'policy' || error === 'safety' || error === 'refusal') rememberFailure(scope,batch,error);
       return;
     }
+    if (error === 'busy' && (response.admissionBusy === true || !retryAfterMs) && !response.level) {
+      if (response.requestCount || response.requestFailed === true) {
+        rememberFailure(scope,batch,error);
+        return;
+      }
+      // Local admission can be full while another role is busy. Scan the
+      // currently eligible rows again after a short delay.
+      const until = Date.now() + Math.max(2000,retryAfterMs);
+      cooldown.set(kind,until);
+      if (kind === 'comments') commentRetryUntil = until;
+      return;
+    }
     if (['busy','rate','quota','network','server'].includes(error)) {
       const limit = error === 'busy' ? 6 : error === 'network' || error === 'server' ? 2 : 1;
       let wait = 0;
@@ -543,7 +606,8 @@
     if (!stillRequested && (current.modelBlocked || current.autoStop || busy.has(kind) ||
         (cooldown.get(kind) ?? 0) > Date.now())) return false;
     const social = kind === 'comments' || kind === 'chat';
-    const batch = uniqueBatch(values.filter(value => !cache.has(key(kind, value)) && !pending.has(key(kind, value)) && (stillRequested || !failedItem(kind,value))));
+    const translations = kind === 'chat' ? chatCache : cache;
+    const batch = uniqueBatch(values.filter(value => !translations.has(kind === 'chat' ? value : key(kind, value)) && !pending.has(key(kind, value)) && (stillRequested || !failedItem(kind,value))));
     const starter = social && !started.has(kind) && batch.length > 3;
     if (starter) batch.splice(3);
     let handedOff = false;
@@ -555,10 +619,11 @@
     const obsolete = () => saved !== generation || locationKey !== route ||
       (kind === 'captions' && revision !== captionRevision);
     function saveTranslation(value, text) {
-      const delayed = delayedChat?.get(value);
-      if (delayed) {
-        if (!current.delayChat || !chatDelay.valid(delayed.row, delayed.entry)) return;
-        delayedChatResults.set(value, delayed);
+      if (kind === 'chat') {
+        const delayed = delayedChat?.get(value);
+        if (delayed && (!current.delayChat || !chatDelay.valid(delayed.row, delayed.entry))) return;
+        saveChatTranslation(value, text, delayed);
+        return;
       }
       cache.set(key(kind, value), text);
       if (cache.size > 1600) cache.delete(cache.keys().next().value);
@@ -779,6 +844,8 @@
     updateCapture(false);
     removeOverlay();
     cache.clear();
+    chatCache.clear();
+    chatTextUnits = 0;
     delayedChatResults.clear();
     pending.clear();
     requests.clear();
@@ -1060,31 +1127,55 @@
     return value.length <= 1800 && !reader.sensitiveSocialText(value) ? value : '';
   }
 
-  function addHeldChat(candidates) {
+  function heldChatCandidates(visibleValues) {
     const delayed = new Map();
     let ahead = 0;
     for (const [row, entry] of chatDelay?.heldRows?.() || []) {
-      if (ahead >= 6 || candidates.size >= MAX_LINES) break;
+      if (ahead >= 6) break;
       if (!row.matches(chatRows) || row.closest(closedThread) || !chatDelay.valid(row, entry)) continue;
       const source = row.querySelector('#message');
       const value = source && !source.closest(closedThread) && chatText(source);
       if (!value) continue;
       // Keep the same window while it is held, even when all six are cached.
       ahead++;
-      if (candidates.has(value) || cache.has(key('chat', value)) || pending.has(key('chat', value)) || failedItem('chat', value)) continue;
-      candidates.add(value);
+      if (visibleValues.has(value) || delayed.has(value) || chatCache.has(value) ||
+          pending.has(key('chat', value)) || failedItem('chat', value)) continue;
       delayed.set(value, {row, entry});
     }
     return delayed;
+  }
+
+  function chatBatch(candidates, delayed) {
+    const visibleValues = [...candidates];
+    const held = [...(delayed?.keys() || [])];
+    // Keep the newest text responsive while reserving places for a visible
+    // older row and a row about to be released by delayed playback.
+    const batch = [];
+    let oldest = 0;
+    let newest = visibleValues.length - 1;
+    const addNewest = () => { if (oldest <= newest) batch.push(visibleValues[newest--]); };
+    const addOldest = () => { if (oldest <= newest) batch.push(visibleValues[oldest++]); };
+    const addHeld = () => { if (held.length) batch.push(held.shift()); };
+    addNewest();
+    addOldest();
+    addHeld();
+    addNewest();
+    addNewest();
+    addOldest();
+    addHeld();
+    while (oldest <= newest && batch.length < MAX_LINES) {
+      addNewest();
+      addNewest();
+      addOldest();
+    }
+    return batch.concat(held).slice(0, MAX_LINES);
   }
 
   function scanSocial(kind) {
     const chat = kind === 'chat';
     if (chat) {
       for (const [value, {row, entry}] of delayedChatResults) {
-        if (current.delayChat && cache.has(key(kind, value)) && chatDelay.valid(row, entry)) continue;
-        delayedChatResults.delete(value);
-        cache.delete(key(kind, value));
+        if (!current.delayChat || !chatDelay.valid(row, entry)) deleteChatTranslation(value);
       }
     }
     for (const [source, entry] of mounted) {
@@ -1092,6 +1183,7 @@
           (chat && (!source.matches(selectors.chat) || source.closest(deletedChat) ||
             chatDelay?.isHeld?.(source.closest(chatRows)) ||
             (chatOriginalFirst() ? source.nextElementSibling : source.previousElementSibling) !== entry.node)))) {
+        if (chat && source.closest(deletedChat)) deleteChatTranslation(entry.value);
         releaseSocial(source, entry);
         mounted.delete(source);
       }
@@ -1134,21 +1226,21 @@
       if (source.closest('.tubelens-pc-result')) continue;
       if (chat) {
         const row = source.closest(chatRows);
-        if (source.closest(deletedChat) || chatDelay?.isHeld?.(row) || !visible(row || source)) continue;
+        if (source.closest(deletedChat) || chatDelay?.isHeld?.(row) || !reader.visibleChat(row || source)) continue;
       } else if (!visibleComment(source)) continue;
       if (!chat) stats.visible++;
       const value = chat ? chatText(source) : commentText(source);
       const parts = chat ? (value ? [value] : []) : commentParts(value);
       if (!parts.length || parts.some(part => failedItem(kind,part))) continue;
-      const missing = parts.filter(part => !cache.has(key(kind, part)));
+      const missing = parts.filter(part => chat ? !chatCache.has(part) : !cache.has(key(kind, part)));
       if (missing.length) {
         for (const part of missing) {
-          if (candidates.size >= (chat ? MAX_LINES : commentBatch)) break;
+          if (!chat && candidates.size >= commentBatch) break;
           if (chat ? !pending.has(key(kind, part)) : !(deferred.get(part) > Date.now())) candidates.add(part);
         }
         continue;
       }
-      const translation = parts.map(part => cache.get(key(kind, part))).join(' ');
+      const translation = chat ? chatCache.get(value) : parts.map(part => cache.get(key(kind, part))).join(' ');
       if (chat) delayedChatResults.delete(value);
       if (!translation || translation === value) continue;
       const node = chat ? makeText('span', 'tubelens-pc-result tubelens-pc-chat-result', translation) : resultBlock(translation);
@@ -1164,7 +1256,7 @@
       if (!chat) { stats.shown++; stats.visible--; }
     }
     if (lookAhead) addUpcoming(sources, active, candidates);
-    const delayedChat = chat && current.delayChat ? addHeldChat(candidates) : null;
+    const delayedChat = chat && current.delayChat ? heldChatCandidates(candidates) : null;
     if (!chat) {
       // Keep a single light between batches until the next DOM pass
       // actually mounts the result. Long failures and quotas are not work.
@@ -1172,9 +1264,10 @@
       commentWork = candidates.size > 0 && !automaticHeld(kind) && (until <= Date.now() || until === commentRetryUntil);
       syncLight();
     }
-    if (candidates.size) {
+    const values = chat ? chatBatch(candidates, delayedChat) : [...candidates];
+    if (values.length) {
       const retry = !chat && [...candidates].find(value => echoed.has(value));
-      void translate(kind, retry ? [retry] : [...candidates], null, delayedChat);
+      void translate(kind, retry ? [retry] : values, null, delayedChat);
     }
   }
 
@@ -1189,12 +1282,12 @@
       const cues = native.cues;
       if(nativeSchedule?.source!==native || nativeSchedule.length!==cues.length ||
           nativeSchedule.last!==cues[cues.length-1] || nativeSchedule.first!==cues[0]){
-        const raw=reader.nativeRows(native).filter(r=>r.end-r.start<=120&&r.source.length<=1000)
+        const raw=reader.nativeRows(native).filter(r=>r.end-r.start<=reader.MAX_CUE_DURATION&&r.source.length<=1000)
           .map(({start,end,source})=>({start,end,value:source}));
         nativeSchedule={source:native,length:cues.length,last:cues[cues.length-1],first:cues[0],
           rows:reader.sentenceRows(raw,native.language)};
       }
-      const rows=nativeSchedule.rows.filter(row=>row.end>now&&row.start<=now+60);
+      const rows=reader.cueWindow(nativeSchedule.rows,now,60);
       if (rows.length) return rows;
     }
     // CC overlays may be marked aria-hidden to avoid speaking the captions
@@ -1271,7 +1364,7 @@
       return removeOverlay();
     }
     const now = video.currentTime;
-    const windowRows = track ? track.timed.filter(row => row.end > now && row.start <= now + 60) : [];
+    const windowRows = track ? reader.cueWindow(track.timed, now, 60) : [];
     ccStats.source = track ? 'timed' : source.confirmed ? 'waiting' : 'selecting';
     if (!windowRows.some(row => row.start <= now && now < row.end) && selectedTrack?.confirmed) {
       const fallback = playerCues(player, video, now);
@@ -1492,8 +1585,9 @@
     if (!contextAlive()) return;
     syncShorts?.();
     lastTick = Date.now();
-    const info = page(new URL(location.href));
-    const nextRoute = info.chat ? location.href : info.id ? `${location.pathname}:${info.id}` : '';
+    const url = new URL(location.href);
+    const info = page(url);
+    const nextRoute = info.chat ? chatRoute(url) : info.id ? `${location.pathname}:${info.id}` : '';
     if (route !== nextRoute) {
       leaveVideo(nextRoute);
       route = nextRoute;
@@ -1518,7 +1612,7 @@
     // two explicit variants such as pt-PT and pt-BR, or Hans and Hant.
     return (!a.includes('-') || !b.includes('-')) && !!language(a) && language(a) === language(b);
   }
-  const matchesSelected = item => sameLanguage(item.lang, selectedTrack.lang) && item.auto === selectedTrack.auto &&
+  const matchesSelected = item => item.id === selectedTrack.id && sameLanguage(item.lang, selectedTrack.lang) && item.auto === selectedTrack.auto &&
     (item.trackId || '') === selectedTrack.trackId;
   document.addEventListener('tubelens-pc-caption-selected', event => {
     if (!captureOn) return;
@@ -1526,9 +1620,10 @@
       const value = JSON.parse(event.detail);
       if (value.id !== page(new URL(location.href)).id || typeof value.lang !== 'string') return;
       if (value.lang && !/^[a-z]{2,3}(?:-[a-z0-9]{1,8}){0,3}$/i.test(value.lang)) return;
-      const next = {lang: value.lang.toLowerCase(), auto: value.auto === true, confirmed: value.confirmed === true,
+      const next = {id: value.id, lang: value.lang.toLowerCase(), auto: value.auto === true, confirmed: value.confirmed === true,
         trackId: captionTrackId(value.trackId), ambiguous: value.ambiguous === true, detail:event.detail};
-      if (selectedTrack?.trackId !== next.trackId || selectedTrack.lang !== next.lang || selectedTrack.auto !== next.auto) {
+      if (selectedTrack?.id !== next.id || selectedTrack.trackId !== next.trackId ||
+          selectedTrack.lang !== next.lang || selectedTrack.auto !== next.auto) {
         captionRevision++;
         cancelRows('captions');
       }
@@ -1559,11 +1654,29 @@
     const incoming = parseCapture(detail, page(new URL(location.href)).id);
     if (!incoming || (incoming.auto && !current.allowAutoCaptions)) return;
     const score = t => rank(t.lang, current.captionPriority, t.auto);
-    if (selectedTrack ? !matchesSelected(incoming) : incoming.trackId || track && score(incoming) > score(track)) return;
-    if (track?.lang === incoming.lang && track.auto === incoming.auto && track.trackId === incoming.trackId && incoming.rows.length < 250) {
-      const rows = new Map(track.rows.map(row => [`${row.start}|${row.value}`, row]));
-      for (const row of incoming.rows) rows.set(`${row.start}|${row.value}`, row);
-      incoming.rows = [...rows.values()].sort((a, b) => a.start - b.start).slice(-MAX_CUES);
+    if (selectedTrack?.id === incoming.id ? !matchesSelected(incoming) :
+      incoming.trackId || track?.id === incoming.id && score(incoming) > score(track)) return;
+    if (track?.id === incoming.id && track.lang === incoming.lang && track.auto === incoming.auto &&
+        track.trackId === incoming.trackId) {
+      const first = incoming.rows[0].start;
+      const last = incoming.rows.at(-1).start;
+      const before = reader.cueLowerBound(track.rows, first);
+      let after = reader.cueLowerBound(track.rows, last);
+      while (track.rows[after]?.start === last) after++;
+      if (incoming.rows.length < 250) {
+        const rows = new Map(track.rows.slice(before, after).map(row => [`${row.start}|${row.value}`, row]));
+        for (const row of incoming.rows) rows.set(`${row.start}|${row.value}`, row);
+        incoming.rows = [...rows.values()].sort((a, b) => a.start - b.start);
+      }
+      if (before > 0 || after < track.rows.length) {
+        // A large response may cover a single seek range in an archived stream.
+        incoming.rows = track.rows.slice(0, before).concat(incoming.rows, track.rows.slice(after));
+      }
+      if (incoming.rows.length > 250) {
+        const video = document.querySelector('[data-tubelens-pc-caption-video] video') ||
+          document.querySelector('#movie_player video');
+        incoming.rows = fitCaptionRows(incoming.rows, video?.currentTime ?? first);
+      }
     }
     incoming.timed=reader.sentenceRows(incoming.rows,incoming.lang);
     track = incoming;
@@ -1574,7 +1687,7 @@
   const applySettings = (value, promptChanged = false) => {
     if (!contextAlive()) return;
     const next = settings(value);
-    if (promptChanged) promptRevision++;
+    if (promptChanged) { promptRevision++; speechControl?.clearHistory?.(); }
     if (!promptChanged && JSON.stringify({...next, dual: current.dual, displayOrder: current.displayOrder, delayChat:current.delayChat,
       modelBlocked: current.modelBlocked, autoStop: current.autoStop}) === JSON.stringify(current)) {
       const recovered = current.modelBlocked && !next.modelBlocked || current.autoStop && !next.autoStop;
@@ -1607,9 +1720,10 @@
     let showedNotes = false;
     function checkNotes() {
       if (checkingNotes || showedNotes || document.hidden || !document.body || document.fullscreenElement || !contextAlive()) return;
-      checkingNotes = sendToHost({type: 'updateNotesClaim'}).then(result => {
+      const locale = clientLanguage(videoLabels);
+      checkingNotes = sendToHost({type: 'updateNotesClaim', locale}).then(result => {
         if (signal.aborted || result?.version !== updateNotes.version) return;
-        const notice = updateNotes.render(document, clientLanguage(videoLabels), {dismiss: () => notice.remove()});
+        const notice = updateNotes.render(document, locale, {history: result.history, from: result.from, dismiss: () => notice.remove()});
         signal.addEventListener('abort',()=>notice.remove(),{once:true});
         notice.classList.add('tubelens-pc-update-toast');
         document.body.append(notice);
@@ -1630,10 +1744,12 @@
   extension.storage.onChanged.addListener((changes, area) => {
     if (!contextAlive()) return;
     if (area === 'local' && ('connections' in changes || 'sessionProfile' in changes)) {
+      speechControl?.clearHistory?.();
       for (const [scope, error] of accountStops) {
         if (['signed_out','key_rejected','quota_exhausted'].includes(error)) accountStops.delete(scope);
       }
       cooldown.clear();
+      if (page(new URL(location.href)).chat) clear(false);
       scheduleRows();
     }
     if (area === 'local' && Object.hasOwn(changes, 'settings')) {
@@ -1666,7 +1782,7 @@
     }
   });
   observeRows.observe(document, {subtree:true,childList:true,characterData:true,attributes:true,
-    attributeFilter:['aria-expanded','expanded','is-expanded','collapsed','hidden']});
+    attributeFilter:['aria-expanded','expanded','is-expanded','collapsed','hidden','is-deleted','deleted']});
   const poll=setInterval(tick, 450);
   signal.addEventListener('abort',()=>{
     clearInterval(poll);

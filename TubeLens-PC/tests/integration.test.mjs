@@ -44,7 +44,7 @@ test('role assignments are panel-only, scoped to a connection and routed concurr
       assert.equal(seen.get(p),provider);
       assert.equal(m.model,modelByProvider[provider]);
       respond({id:m.id,ok:true,translations:[provider],...(provider==='api'?{requestCount:1}:{})});
-    }else respond({id:m.id,ok:true});
+    }else respond({id:m.id,ok:true,...(m.type==='speechInfo'?{api:m.profile===profile}:{})});
   });
   const scope={provider:'chatgpt',binding:0};
   const panel=(type,data={})=>b.message({type,...scope,...data},settingsSender);
@@ -72,6 +72,75 @@ test('role assignments are panel-only, scoped to a connection and routed concurr
   assert.equal((await panel('roleSave',{plan:null})).ok,true);
   assert.equal(b.readSettings().rolePlan,undefined);
   assert.equal((await panel('roleInfo')).custom.chat.model,'qwen3:4b');
+});
+
+test('OpenAI text roles survive speech discovery failure and a cold helper restores eligible speech',async()=>{
+  const saved={};
+  const model='gpt-5-mini';
+  const provider='api';
+  const scope={provider,binding:1};
+  const panel=(b,type,data={})=>b.message({type,...scope,...data},settingsSender);
+  const settings={...scope,consent:false,target:'ko'};
+  const first=browserFixture({windows:true,stored:saved});
+  let speechPortUp=false;
+  first.setSettings(settings,true);
+  first.setHandler((m,reply)=>{
+    assert.ok(['apiConnect','models','speechInfo'].includes(m.type));
+    if(m.type==='speechInfo'){
+      assert.equal(m.profile,saved.sessionProfile);
+      return reply({id:m.id,ok:false,error:'invalid'});
+    }
+    reply({id:m.id,ok:true,models:[{slug:model}]});
+  });
+  let inventory=await panel(first,'roleInfo');
+  assert.deepEqual(inventory.candidates,[]);
+  assert.equal(inventory.speechStatus,'helper');
+  assert.equal((await panel(first,'saveSettings',{patch:{consent:true}})).ok,true);
+  assert.equal((await panel(first,'apiConnect',{key:'sk-fixture-do-not-send-to-api'})).ok,true);
+  inventory=await panel(first,'roleInfo');
+  assert.deepEqual(inventory.candidates,[{provider,model}]);
+  assert.equal(inventory.speechStatus,'helper');
+
+  const next=browserFixture({windows:true,stored:saved});
+  next.setSettings(first.readSettings(),true);
+  next.setHandler((m,reply)=>{
+    if(m.type==='cancel')return reply({id:m.id,ok:true});
+    assert.equal(m.profile,saved.sessionProfile);
+    if(m.type==='models')return reply({id:m.id,ok:true,models:[{slug:model}]});
+    assert.equal(m.type,'speechInfo');
+    reply({id:m.id,ok:true,api:speechPortUp,local:false});
+  });
+  inventory=await panel(next,'roleInfo');
+  assert.equal(inventory.speechStatus,'credential');
+  assert.deepEqual(inventory.candidates,[{provider,model}]);
+  speechPortUp=true;
+  inventory=await panel(next,'roleInfo');
+  assert.equal(inventory.speechStatus,'');
+  const choice=inventory.candidates.find(row=>row.roles?.includes('speech'));
+  assert.equal(choice?.provider,provider);
+  assert.equal(next.readSettings().rolePlan,undefined);
+  assert.equal(next.readSettings().enabled,undefined);
+  const roles=Object.fromEntries(['caption','chat','comment','metadata','draft'].map(role=>[role,{provider,model}]));
+  assert.equal((await panel(next,'roleSave',{plan:{mode:'custom',roles:{...roles,speech:{provider,model:'unknown'}}}})).ok,false);
+  assert.equal((await panel(next,'roleSave',{plan:{mode:'custom',roles:{...roles,speech:choice}}})).ok,true);
+  assert.deepEqual(next.readSettings().rolePlan.roles.speech,{provider,model:choice.model});
+  assert.equal(next.requests.some(m=>['speech','translate'].includes(m.type)),false);
+});
+
+test('failure to open a separate speech port leaves the active OpenAI roles available',async()=>{
+  const profile=crypto.randomUUID();
+  const scope={provider:'api',binding:0};
+  const b=browserFixture({windows:true,stored:{sessionProfile:profile},nativeFailure:portCount=>portCount===1});
+  b.setSettings(scope);
+  b.setHandler((m,reply)=>{
+    assert.equal(m.type,'models');
+    assert.equal(m.profile,profile);
+    reply({id:m.id,ok:true,models:[{slug:'gpt-5-mini'}]});
+  });
+  assert.equal((await b.message({type:'models',...scope},settingsSender)).ok,true);
+  const info=await b.message({type:'roleInfo',...scope},settingsSender);
+  assert.deepEqual(info.candidates,[{provider:'api',model:'gpt-5-mini'}]);
+  assert.equal(info.speechStatus,'helper');
 });
 
 test('a manual speech session is video-scoped, only passes its transcript to captions and preserves auto on reload',async()=>{
@@ -106,6 +175,11 @@ test('a manual speech session is video-scoped, only passes its transcript to cap
   assert.equal((await b.message(start,{...sender,frameId:1})).ok,false);
   assert.equal((await b.message(start,sender)).ok,true);
   try{
+    const keep={...base,type:'speechKeep'};
+    const requests=b.requests.length;
+    assert.equal((await b.message({...keep,token:crypto.randomUUID()},sender)).ok,false);
+    assert.equal((await b.message(keep,sender)).ok,true);
+    assert.equal(b.requests.length,requests);
     assert.equal((await b.message({...chunk,videoId:'fake'},sender)).ok,false);
     assert.equal((await b.message({...chunk,token:crypto.randomUUID()},sender)).ok,false);
     assert.deepEqual((await b.message(chunk,sender)).translations,['번역']);
@@ -149,6 +223,157 @@ test('only internal speech captions bypass the shared cloud minute budget',async
     [['spoken',true],['fixture',undefined],['spoken',true]]);
 });
 
+test('parallel voice uses idle translation slots and a waiting live chat takes the next one',async()=>{
+  const provider='chatgpt',model='fixture-model',textRoute={provider,model};
+  const roleRevision=1,profile=crypto.randomUUID();
+  const stored={connections:{api:{provider:'api',profile,consent:true}}};
+  const b=browserFixture({windows:true,stored});
+  const speech={provider:'api',model:'gpt-transcribe'};
+  b.setSettings({delayVideo:true,roleRevision,rolePlan:{mode:'custom',roles:{caption:textRoute,chat:textRoute,speech}}});
+  const transcript=new Map();
+  const spoken=[];
+  b.setHandler((m,reply)=>{
+    const answer=extra=>reply({id:m.id,ok:true,...extra});
+    if(m.type==='speech'){
+      const text=m.audio[0];
+      spoken.push(text);
+      return answer({text});
+    }
+    if(m.type==='translate'&&m.speechCaption){
+      transcript.set(m.texts[0],()=>answer({translations:[m.texts[0]]}));
+      return;
+    }
+    answer(m.type==='translate'?{translations:['chat']}:m.type==='models'?{models:[{slug:model}]}:{});
+  });
+  const sender={...pageSender,tab:{...pageSender.tab,id:52,active:true}};
+  const chat={...sender,url:'https://www.youtube.com/live_chat?v=example',frameId:5};
+  const scope={provider,binding:0,roleRevision};
+  const voice={...scope,token:crypto.randomUUID(),videoId:'example'};
+  const send=(word)=>b.message({...voice,type:'speechChunk',audio:word.repeat(23000)},sender);
+  assert.equal((await b.message({...voice,type:'speechStart',background:true,consent:true},sender)).ok,true);
+  try{
+    const first=send('A'),second=send('B');
+    await new Promise(setImmediate);
+    assert.deepEqual(spoken,['A','B']);
+    assert.deepEqual([...transcript.keys()],['A','B']);
+    const chatResult=b.message({...translation,...scope,kind:'chat'},chat);
+    await new Promise(setImmediate);
+    assert.equal(b.requests.some(m=>m.type==='translate'&&m.kind==='chat'),false);
+    transcript.get('A')();
+    assert.deepEqual((await first).translations,['A']);
+    assert.deepEqual((await chatResult).translations,['chat']);
+    transcript.get('B')();
+    assert.deepEqual((await second).translations,['B']);
+    assert.deepEqual(spoken,['A','B']);
+  }finally{await b.message({...voice,type:'speechStop'},sender);}
+});
+
+test('a queued live chat progresses before a third caption when captions already occupy slots',async()=>{
+  const b=browserFixture();
+  const provider='chatgpt',model='fixture-model';
+  const route={provider,model};
+  const scope={provider,binding:0,roleRevision:1};
+  b.setSettings({roleRevision:1,rolePlan:{mode:'custom',roles:{caption:route,chat:route}}});
+  const pending=[];
+  b.setHandler((m,reply)=>{
+    if(m.type==='translate')pending.push({kind:m.kind,done:()=>reply({id:m.id,ok:true,translations:['ok']})});
+    else reply({id:m.id,ok:true,models:[{slug:model}]});
+  });
+  const send=kind=>b.message({...translation,...scope,kind},kind==='chat'?
+    {...pageSender,url:'https://www.youtube.com/live_chat?v=example',frameId:5}:pageSender);
+  const first=send('captions'),second=send('captions'),third=send('captions'),chat=send('chat');
+  await new Promise(setImmediate);
+  assert.deepEqual(pending.map(x=>x.kind),['captions','captions']);
+  pending[0].done();
+  await first;
+  await new Promise(setImmediate);
+  assert.deepEqual(pending.map(x=>x.kind),['captions','captions','chat']);
+  pending[2].done();
+  await chat;
+  await new Promise(setImmediate);
+  assert.deepEqual(pending.map(x=>x.kind),['captions','captions','chat','captions']);
+  pending[1].done();
+  pending[3].done();
+  await Promise.all([second,third]);
+});
+
+test('role queue bounds each kind and revalidates canceled jobs and settings before sending',async()=>{
+  const provider='chatgpt',model='fixture-model',textRoute={provider,model};
+  const roleRevision=1;
+  const b=browserFixture();
+  b.setSettings({roleRevision,rolePlan:{mode:'custom',roles:{caption:textRoute,chat:textRoute}}});
+  const active=[];
+  b.setHandler((m,reply)=>{
+    if(m.type==='translate')return active.push(()=>reply({id:m.id,ok:true,translations:['fixture']}));
+    reply({id:m.id,ok:true,...(m.type==='models'?{models:[{slug:model}]}:{})});
+  });
+  const sender={...pageSender,tab:{...pageSender.tab,id:52,active:true}};
+  const scope={provider,binding:0,roleRevision};
+  const send=(jobId=crypto.randomUUID())=>b.message({...translation,...scope,kind:'captions',jobId},sender);
+  const first=send(),second=send();
+  const canceledId=crypto.randomUUID();
+  const cancelled=send(canceledId),changed=send();
+  await new Promise(setImmediate);
+  assert.equal(active.length,2);
+  const full=await send();
+  assert.equal(full.error,'busy');
+  assert.ok(full.retryAfterMs>0);
+  assert.equal((await b.message({type:'cancelTranslation',jobId:canceledId},sender)).ok,true);
+  assert.equal((await cancelled).error,'disabled');
+  assert.equal((await b.message({type:'saveSettings',...scope,patch:{target:'en'}},settingsSender)).ok,true);
+  for(const complete of active)complete();
+  assert.deepEqual((await Promise.all([first,second,changed])).map(reply=>reply.error),Array(3).fill('disabled'));
+  assert.equal(active.length,2);
+});
+
+test('a rejected native busy request does not consume the shared role minute budget',async()=>{
+  const b=browserFixture();
+  const provider='chatgpt',model='fixture-model';
+  const scope={provider,binding:0,roleRevision:1};
+  b.setSettings({rpm:1,roleRevision:1,rolePlan:{mode:'custom',roles:{comment:{provider,model}}}});
+  let sends=0,rejectNative;
+  b.setHandler((m,reply)=>{
+    if(m.type==='translate'&&++sends===1){
+      rejectNative=()=>reply({id:m.id,ok:false,error:'busy'});
+      return;
+    }
+    reply({id:m.id,ok:true,models:[{slug:model}],translations:['번역']});
+  });
+  const send=()=>b.message({...translation,...scope});
+  const first=send();
+  await new Promise(setImmediate);
+  const pending=await send();
+  assert.equal(pending.error,'busy');
+  assert.equal(pending.appMinuteLimit,undefined);
+  rejectNative();
+  assert.equal((await first).error,'busy');
+  assert.deepEqual((await send()).translations,['번역']);
+  assert.equal((await send()).appMinuteLimit,true);
+  assert.equal(sends,2);
+});
+
+test('a timed-out role waiter never sends a stale translation',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const b=browserFixture();
+  const provider='chatgpt',model='fixture-model';
+  const scope={provider,binding:0,roleRevision:1};
+  b.setSettings({roleRevision:1,rolePlan:{mode:'custom',roles:{comment:{provider,model}}}});
+  const native=[];
+  b.setHandler((m,reply)=>{
+    if(m.type==='translate')native.push(()=>reply({id:m.id,ok:true,translations:['번역']}));
+    else reply({id:m.id,ok:true,models:[{slug:model}]});
+  });
+  const send=()=>b.message({...translation,...scope});
+  const first=send(),second=send(),waiting=send();
+  await new Promise(setImmediate);
+  assert.equal(native.length,2);
+  t.mock.timers.tick(4000);
+  assert.equal((await waiting).error,'busy');
+  for(const complete of native)complete();
+  await Promise.all([first,second]);
+  assert.equal(native.length,2);
+});
+
 test('speech follows same-origin tab navigation from home and rejects a different video or frame',async()=>{
   const b=browserFixture({windows:true,stored:{sessionProfile:crypto.randomUUID()}});
   const caption={provider:'chatgpt',model:'gpt-6.3-astra'};
@@ -177,7 +402,13 @@ test('Astra audio uses the stored API profile and high effort, never the ChatGPT
   const saved=crypto.randomUUID(),api=crypto.randomUUID();
   const stored={sessionProfile:saved,connections:{api:{provider:'api',consent:true,profile:api}}};
   const b=browserFixture({windows:true,stored});
-  b.setHandler((m,reply)=>reply({id:m.id,ok:true,models:[{slug:'gpt-6.3-astra'}],text:'test',translations:['ok']}));
+  b.setHandler((m,reply)=>{
+    if(m.type==='speechInfo'){
+      assert.equal(m.profile,api);
+      return reply({id:m.id,ok:true,api:true,local:false});
+    }
+    reply({id:m.id,ok:true,models:[{slug:'gpt-6.3-astra'}],text:'test',translations:['ok']});
+  });
   const panel=msg=>b.message({...msg,provider:'chatgpt',binding:0},settingsSender);
   const caption={provider:'chatgpt',model:'gpt-6.3-astra'};
   const roles=Object.fromEntries(['caption','chat','comment','draft','metadata'].map(name=>[name,caption]));
@@ -269,7 +500,8 @@ test('prepared imports bind separately to the existing Chrome and Whale settings
     const original=b.readSettings();
     b.setHandler((m,respond)=>{
       if(m.type==='hasPrepared'||m.type==='claimPrepared')assert.equal(m.browser,browser);
-      respond({id:m.id,ok:true,prepared:true,approved:true,preparedProfile:incoming,models:[{slug:'gpt-6.3-astra'}]});
+      respond({id:m.id,ok:true,prepared:true,approved:true,preparedProfile:incoming,models:[{slug:'gpt-6.3-astra'}],
+        ...(m.type==='speechInfo'?{api:m.profile===incoming}:{})});
     });
     const message={type:'roleInfo',provider:'chatgpt',binding:0};
     assert.equal((await b.message(message)).error,'invalid');
@@ -287,7 +519,7 @@ test('prepared imports bind separately to the existing Chrome and Whale settings
   }
 });
 
-function browserFixture({releaseRepo, windows = false, stored = {},agent} = {}) {
+function browserFixture({releaseRepo, windows = false, stored = {},agent,nativeFailure} = {}) {
   const onMessage = hook(), onChanged = hook(), onClick = hook(), onStartup = hook(), onInstalled = hook();
   const requests = [], tabs = [], connections = [], badges = [];
   let settings = {...baseSettings};
@@ -317,6 +549,7 @@ function browserFixture({releaseRepo, windows = false, stored = {},agent} = {}) 
       onMessage, onStartup, onInstalled, getManifest: () => manifest,
       connectNative: name => {
         assert.equal(name, 'kr.tubelens.translate');
+        if(nativeFailure?.(connections.length))throw Error('Fixture native connection failed');
         const response = hook(), onDisconnect = hook();
         const port = {
           onMessage: response, onDisconnect,

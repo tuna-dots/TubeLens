@@ -41,7 +41,7 @@ function chatDocument(pathname = '/live_chat_replay') {
   };
 }
 
-function fixture({delayChat = false, live = delayChat, chatPath, hidden = false, ready = () => true} = {}) {
+function fixture({delayChat = false, live = delayChat, chatPath, hidden = false, pip = false, ready = () => true} = {}) {
   const captureDefinition = /^  function videoTexture\(canvas,\s*video\)\s*\{[\s\S]*?^  \}/m;
   assert.match(source, captureDefinition);
   const script = source.replace(captureDefinition,
@@ -98,6 +98,7 @@ function fixture({delayChat = false, live = delayChat, chatPath, hidden = false,
     },
     document: {
       hidden,
+      documentElement: {hasAttribute: name => name === 'data-tl-pip' && pip},
       querySelector: () => iframe,
       createElement(tag) {
         if (tag === 'div') return {
@@ -140,6 +141,7 @@ function fixture({delayChat = false, live = delayChat, chatPath, hidden = false,
   return {
     video, context, handle, chat, iframe, existing, notices, rendered, restored, encodes, interval, tick,
     breakEncoder() { failFrame = true; },
+    visibility(state) { scope.document.hidden = state.hidden; pip = state.pip; },
     get current() { return scope.TLMobileDelay.current(video); },
     get playCount() { return playCount; },
     get captureReleased() { return captureReleased; },
@@ -361,4 +363,30 @@ test('JPEG delay skips background video and bounds its encode cadence and qualit
   await visible.tick();
   assert.equal(visible.encodes.length, 1);
   visible.handle.stop();
+});
+
+test('the delayed player keeps its presentation clock in PiP and releases a hidden background page', async () => {
+  const f = fixture();
+  for (let i = 0; i < 42; ++i) await f.sample();
+  const shown = f.handle.time();
+  f.visibility({hidden: true, pip: true});
+  assert.deepEqual(await f.sample(), [.375, .25]);
+  assert.equal(f.handle.active, true);
+  assert.equal(f.handle.time(), shown + step);
+  assert.equal(f.rendered.at(-1), shown + step);
+
+  f.visibility({hidden: false, pip: false});
+  await f.sample();
+  assert.equal(f.handle.active, true);
+  assert.equal(f.handle.time(), shown + 2 * step);
+
+  f.visibility({hidden: true, pip: false});
+  await f.tick();
+  assert.equal(f.handle.active, false);
+  assert.equal(f.video.muted, false);
+  assert.equal(f.notices.at(-1), 'fallback');
+
+  const startedInPip = fixture({hidden: true, pip: true});
+  assert.equal(startedInPip.handle.active, true);
+  startedInPip.handle.stop();
 });

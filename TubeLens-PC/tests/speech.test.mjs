@@ -9,6 +9,24 @@ const profile='0f089e7c-c902-45b8-86ee-20a7fdd29018';
 const pcm=Buffer.alloc(16000,1);
 const audio=pcm.toString('base64');
 const base={provider:'api',model:'gpt-transcribe',profile,effort:'low',audio};
+
+test('speech capability checks only the scoped local credential and never sends a provider request',async()=>{
+  const calls=[];
+  const options={windows:true,readConfig:()=>null,
+    vault:{async read(...args){calls.push(args);return 'test-key';}},
+    fetcher:()=>assert.fail('Capability discovery must not use the API')};
+  const speech=new Speech('fixture',options);
+  assert.deepEqual(await speech.info(),{local:false,api:false});
+  assert.deepEqual(await speech.info('not-a-profile'),{local:false,api:false});
+  const alternate=new Speech('fixture',{...options,windows:false});
+  assert.deepEqual(await alternate.info(profile),{local:false,api:false});
+  assert.deepEqual(calls,[]);
+  assert.deepEqual(await speech.info(profile),{local:false,api:true});
+  assert.deepEqual(calls,[[profile,'api']]);
+  const unreadable=new Speech('fixture',{...options,readConfig:()=>({}),
+    vault:{async read(){throw new Error('unreadable');}}});
+  assert.deepEqual(await unreadable.info(profile),{local:true,api:false});
+});
 const local={provider:'local',model:'faster-whisper-small',effort:'high',audio};
 
 test('OpenAI transcription uses the saved API profile and mono PCM WAV without a language override',async()=>{
@@ -239,7 +257,7 @@ test('local requests reuse one isolated worker and closing the port terminates i
       return child;
     }
   });
-  assert.deepEqual(speech.info(),{local:true});
+  assert.deepEqual(await speech.info(),{local:true,api:false});
   assert.equal(spawns,0);
   const first=speech.run({...local,python:'ignored-from-message'});
   await assert.rejects(speech.run({...local,delayed:true}),{message:'busy'});

@@ -6,6 +6,52 @@ const textRoles=['caption','chat','comment','metadata','draft'];
 const roleKinds={captions:'caption',chat:'chat',comments:'comment',title:'metadata',description:'metadata',draft:'draft'};
 const inventories=new WeakMap();
 const recentCloud=[];
+const roleTurns=new WeakMap();
+const roleTurnTimeout=4000;
+const roleBusy=()=>({...failure('busy'),admissionBusy:true,retryAfterMs:1000});
+function pumpRoleTurns(state){
+  while(state.active.length<2&&state.waiting.length){
+    const oldest=state.waiting[0];
+    // When two kinds are waiting, let the kind without a running job use
+    // the next idle slot. A single kind can still use both slots.
+    const other=state.active.includes(oldest.kind)&&state.waiting.find(turn=>!state.active.includes(turn.kind));
+    (other||oldest).start();
+  }
+}
+async function acquireRoleTurn(p,kind,job){
+  if(job?.cancelled)return failure('disabled');
+  let state=roleTurns.get(p);
+  if(!state){
+    state={active:[],waiting:[]};
+    roleTurns.set(p,state);
+  }
+  // Bound both the total backlog and the space any one kind can occupy.
+  if(state.waiting.length>=6||state.waiting.filter(turn=>turn.kind===kind).length>=2)return roleBusy();
+  return new Promise(resolve=>{
+    const remove=()=>{
+      clearTimeout(timer);
+      if(job)delete job.cancelRoleWait;
+      state.waiting.splice(state.waiting.indexOf(turn),1);
+    };
+    const cancel=reply=>{
+      remove();
+      resolve(reply);
+      pumpRoleTurns(state);
+    };
+    const turn={kind,start(){
+      remove();
+      state.active.push(kind);
+      resolve({release(){
+        state.active.splice(state.active.indexOf(kind),1);
+        pumpRoleTurns(state);
+      }});
+    }};
+    const timer=setTimeout(()=>cancel(roleBusy()),roleTurnTimeout);
+    if(job)job.cancelRoleWait=()=>cancel(failure('disabled'));
+    state.waiting.push(turn);
+    pumpRoleTurns(state);
+  });
+}
 function importBrowser(){
   if(!windows())return;
   const brands=navigator.userAgentData?.brands?.map(b=>b.brand)||[];
@@ -47,8 +93,27 @@ async function listFor(active,slot,refreshLocal=false){
   }
   return hasRoutePort(active,name,p)?p:undefined;
 }
+async function roleProbe(type,data,portName){
+  try {return await request(type,data,null,null,connection(portName));}
+  catch {return failure('host');}
+}
+async function speechInventory(active,profile,connections){
+  if(!windows())return {candidates:[],status:'windows'};
+  const api=roleSlot(active,profile,connections,'api');
+  const info=await roleProbe('speechInfo',api?.profile?{profile:api.profile}:{},'speech-info');
+  const candidates=[];
+  if(info.ok&&info.local===true)candidates.push({provider:'local',model:'faster-whisper-small',roles:['speech']});
+  if(info.ok&&api?.profile&&info.api===true){
+    candidates.push({provider:'api',model:'gpt-transcribe',roles:['speech']});
+    candidates.push({provider:'api',model:'gpt-6.3-astra',roles:['speech']});
+  }
+  const status=!info.ok||api?.profile&&typeof info.api!=='boolean'?'helper':
+    !api?.profile?'connect':!info.api?'credential':'';
+  return {candidates,status};
+}
 async function availableRoles(active,profile){
   const {connections={}}=await extApi.storage.local.get('connections');
+  const speech=speechInventory(active,profile,connections);
   const candidates=[];
   const entries=[...new Set([providerOf(active),...Object.keys(connections)])];
   for(let i=0;i<entries.length;i+=4){
@@ -67,15 +132,8 @@ async function availableRoles(active,profile){
     }));
     candidates.push(...group.flat());
   }
-  // Audio has its own opt-in and transport. OAuth credentials are text-only.
-  const info=await request('speechInfo',{},null,null,connection('speech-info'));
-  if(info.ok&&info.local===true)candidates.push({provider:'local',model:'faster-whisper-small',roles:['speech']});
-  const api=roleSlot(active,profile,connections,'api');
-  if(info.ok&&api?.profile&&windows()){
-    candidates.push({provider:'api',model:'gpt-transcribe',roles:['speech']});
-    candidates.push({provider:'api',model:'gpt-6.3-astra',roles:['speech']});
-  }
-  return candidates;
+  const {candidates:audio,status:speechStatus}=await speech;
+  return {candidates:[...candidates,...audio],speechStatus};
 }
 async function rolePanel(message,active,profile){
   if(signingIn||signingOut)return failure('busy');
@@ -103,7 +161,7 @@ async function rolePanel(message,active,profile){
   if(message.type==='roleInfo'&&importBrowser()){
     const {connections={}}=await extApi.storage.local.get('connections');
     if(!connections.api&&!(providerOf(active)==='api'&&profile)){
-      const pendingKey=await request('hasPrepared',{browser:importBrowser()});
+      const pendingKey=await roleProbe('hasPrepared',{browser:importBrowser()},'prepared-key');
       importReady=pendingKey.prepared===true;
       // An explicitly pre-approved one-time import can only add an inactive
       // slot to an existing profile when its user opens the settings page.
@@ -113,12 +171,13 @@ async function rolePanel(message,active,profile){
       }
     }
   }
-  const candidates=message.type==='roleSave'&&message.plan===null?[]:await availableRoles(active,profile);
+  const {candidates,speechStatus}=message.type==='roleSave'&&message.plan===null?{candidates:[]}:
+    await availableRoles(active,profile);
   if(message.type==='roleInfo'){
     const {settings:current={},connections={},roleCustom=null}=await extApi.storage.local.get(['settings','connections','roleCustom']);
     if(!bindingMatches(current))return failure('disabled');
     importReady=importReady&&!connections.api;
-    return {ok:true,candidates,plan:current.rolePlan||null,custom:roleCustom,importReady};
+    return {ok:true,candidates,speechStatus,plan:current.rolePlan||null,custom:roleCustom,importReady};
   }
   return withSettingsWrite(async()=>{
     const {settings:current={}}=await extApi.storage.local.get('settings');
@@ -170,16 +229,34 @@ async function sendRole(active,selected,m,progress,job,recovery){
   if(!recovery&&autoStop({...slot,model}))return failure(autoStop({...slot,model}));
   // Only the background speech session creates a job with this marker.
   const speechCaption=job?.speech===true&&m.kind==='captions';
+  let admission;
   if(provider!=='local'&&!speechCaption){
     const now=Date.now();
-    while(recentCloud.length&&now-recentCloud[0]>=60000)recentCloud.shift();
-    if(recentCloud.length>=(active.rpm??12))return {...failure('rate'),appMinuteLimit:true,retryAfterMs:recentCloud[0]+60000-now};
-    recentCloud.push(now);
+    const rpm=active.rpm??12;
+    while(recentCloud.length&&now-recentCloud[0].at>=60000)recentCloud.shift();
+    if(recentCloud.length>=rpm){
+      const committed=recentCloud.filter(entry=>!entry.pending);
+      if(committed.length<rpm)return roleBusy();
+      return {...failure('rate'),appMinuteLimit:true,retryAfterMs:committed[committed.length-rpm].at+60000-now};
+    }
+    admission={at:now,pending:true};
+    recentCloud.push(admission);
   }
   const translationPrompt=normalizeTranslationPrompt(active.translationPrompt);
-  return startModelRequest({...slot,model},'translate',{kind:m.kind,texts:m.texts,target:m.target,model,
+  const {result}=startModelRequest({...slot,model},'translate',{kind:m.kind,texts:m.texts,target:m.target,model,
     ...nativeScope(provider),...destination(slot),...(progress?{streamRows:true}:{}),
     ...(speechCaption?{speechCaption:true}:{}),
     ...(translationPrompt?{translationPrompt}:{}),...(Number.isInteger(active.rpm)?{rpm:active.rpm}:{})},
     progress,job,recovery,p);
+  return {result:result.then(reply=>{
+    // A busy reply without usage is a rejection before contacting the provider.
+    if(admission){
+      if(reply.error==='busy'&&!hasUsageCount(reply)){
+        const at=recentCloud.indexOf(admission);
+        if(at>=0)recentCloud.splice(at,1);
+      }else admission.pending=false;
+    }
+    if(reply.error==='busy'&&!reply.retryAfterMs&&!reply.level&&!hasUsageCount(reply))return roleBusy();
+    return reply;
+  })};
 }

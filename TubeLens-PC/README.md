@@ -1,4 +1,4 @@
-# TubeLens Desktop 0.1.34
+# TubeLens Desktop 0.1.38
 
 쇼츠 하단 진행바를 클릭하거나 드래그해 재생 위치를 바꿀 수 있습니다. 진행바에 키보드 초점을 두면 좌우 방향키로 5초씩 이동할 수 있습니다. 번역 연결은 필요하지 않습니다.
 
@@ -56,7 +56,7 @@ Windows에서는 Chrome, Brave, Vivaldi, Opera, 웨일이 Chrome 호스트 등�
 
 ### 소스 ZIP으로 수동 설치
 
-`TubeLens-PC-0.1.34.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
+`TubeLens-PC-0.1.38.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
 
 ### ChatGPT 연결
 
@@ -163,7 +163,7 @@ On Windows, Chrome, Brave, Vivaldi, Opera, and Whale share the Chrome host regis
 
 ### Manual installation from source ZIP
 
-`TubeLens-PC-0.1.34.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
+`TubeLens-PC-0.1.38.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
 
 ### Connect ChatGPT
 
@@ -239,6 +239,10 @@ Some services publish a model list without checking the key. Run a sample to che
 Enter a trusted HTTPS API base URL such as https://example.com/v1 without credentials, query strings or the final route. The service must accept Bearer keys and Chat Completions requests. Leave the model ID blank to discover models. A manual ID triggers a sample translation on connection and may incur charges. To change a saved custom URL, delete its key and authorize the new destination.
 
 ## 업데이트 · Updates
+
+설정의 변경 내역에서 스크롤하면 이전 버전도 볼 수 있습니다. 0.1.38에는 긴 동영상의 자동 자막 감지, 역할별 모델 연결, 지연 재생 개선이 포함됩니다. 짧게 되감을 때는 준비된 자막과 채팅을 재사용합니다. 저장된 범위를 벗어나면 다시 준비할 수 있습니다.
+
+Scroll through release history in Settings to review missed versions. Version 0.1.38 includes improvements to automatic captions in long videos, role connections and delayed playback. Short rewinds reuse available translations for captions and chat. Seeking outside the cached range can require buffering again.
 
 업데이트를 적용한 뒤 처음 여는 YouTube 탭에서 변경 내역을 한 번 안내합니다. 설정의 업데이트 항목 위에서도 다시 볼 수 있습니다.
 

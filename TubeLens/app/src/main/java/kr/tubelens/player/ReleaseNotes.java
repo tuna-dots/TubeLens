@@ -36,6 +36,33 @@ final class ReleaseNotes {
         }
     }
 
+    private static final String PREFIX = "android-v";
+
+    static boolean validTag(String tag) {
+        return tag.matches("android-v[0-9]{1,6}\\.[0-9]{1,6}\\.[0-9]{1,6}");
+    }
+
+    static String version(String tag) {
+        return tag.substring(PREFIX.length());
+    }
+
+    static int newestFirst(String a, String b) {
+        if (ReleaseVersion.newer(a, version(b))) return -1;
+        if (ReleaseVersion.newer(b, version(a))) return 1;
+        return 0;
+    }
+
+    static String previousInstalled(String current, String lastInstalled, String previous, String seen) {
+        if (!validTag(current)) return "";
+        String now = version(current);
+        // Keep the older baseline when several installs occur before the notice.
+        if (!current.equals(lastInstalled) && !lastInstalled.equals(seen)
+                && validTag(previous) && ReleaseVersion.newer(current, version(previous))) return previous;
+        if (validTag(lastInstalled) && ReleaseVersion.newer(current, version(lastInstalled))) return lastInstalled;
+        if (validTag(previous) && ReleaseVersion.newer(current, version(previous))) return previous;
+        return "";
+    }
+
     static boolean unseen(String tag, String seen, String current, boolean upgraded) {
         if (tag.isEmpty() || tag.equals(seen)) return false;
         if (seen.startsWith("android-v") && ReleaseVersion.newer(seen, current)

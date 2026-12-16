@@ -151,8 +151,10 @@ globalThis.TLMobileDelay=(()=>{
   // after the first resolution change. Keep a bounded, in-memory timeline instead.
   function start({video,stream,context,delayChat,valid,notify,ready,onRestore}){
     const direct={time:()=>video.currentTime,stop(){},active:false,waiting:false};
+    // Android can still display this surface in PiP when the browser reports it hidden.
+    const hiddenOutsidePip=()=>document.hidden&&!document.documentElement.hasAttribute('data-tl-pip');
     if(!valid()||video.ended)return direct;
-    if(document.hidden||video.mediaKeys||video.playbackRate!==1||!video.parentElement||!video.videoWidth||!video.videoHeight||
+    if(hiddenOutsidePip()||video.mediaKeys||video.playbackRate!==1||!video.parentElement||!video.videoWidth||!video.videoHeight||
        !context?.createScriptProcessor||!globalThis.createImageBitmap||!stream?.getAudioTracks().length){
       notify('fallback');return direct;
     }
@@ -262,7 +264,7 @@ globalThis.TLMobileDelay=(()=>{
     function update(){
       if(closed)return;
       if(!valid()||src!==video.currentSrc||video.seeking)return close(false);
-      if(document.hidden||video.mediaKeys)return fallback();
+      if(hiddenOutsidePip()||video.mediaKeys)return fallback();
       const now=performance.now();
       try{
         chat?.update(now);

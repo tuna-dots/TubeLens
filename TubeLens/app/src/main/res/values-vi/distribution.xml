@@ -29,4 +29,7 @@
     <string name="system_closeplayer">Đóng trình phát</string>
     <string name="system_sharevideo">Chia sẻ video</string>
     <string name="system_again">Thử lại</string>
+    <string name="dist_update_history">Lịch sử cập nhật</string>
+    <string name="dist_update_previous">Phiên bản đã cài trước đó</string>
+    <string name="dist_update_scroll">Cuộn xuống để xem ghi chú của các phiên bản trước.</string>
 </resources>

@@ -175,7 +175,12 @@ export class Speech{
     this.spawnWorker=spawnWorker;
   }
 
-  info(){return {local:!!this.getConfig()};}
+  async info(profile){
+    const local=!!this.getConfig();
+    if(!this.windows||!isSessionProfile(profile))return {local,api:false};
+    try{return {local,api:!!await this.vault.read(profile,'api')};}
+    catch{return {local,api:false};}
+  }
 
   async run(message){
     if(this.#closed)throw new Failure('disabled');

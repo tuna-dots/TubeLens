@@ -52,6 +52,14 @@ input[role=switch]:disabled{opacity:.68;cursor:default}
 #downloadStatus{font-variant-numeric:tabular-nums}
 
 #releaseHistory{word-break:normal;overflow-wrap:anywhere}
+#releaseHistory .tl-notes-scroll{max-height:min(420px,55dvh);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-inline-end:12px;margin-top:14px;border-top:1px solid #40404b}
+#releaseHistory .tl-notes-scroll:focus-visible{outline:2px solid #ff9cb4;outline-offset:3px}
+#releaseHistory .tl-release{padding-block:14px}
+#releaseHistory .tl-release + .tl-release{border-top:1px solid #40404b}
+#releaseHistory h4{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:16px;margin:0}
+#releaseHistory h4 span{font-size:13px;font-weight:400;color:#c6c6cd}
+#releaseHistory .tl-release:first-child h4{color:#ffb2bf}
+#releaseHistory li + li{margin-top:5px}
 #baseUrl:disabled{color:#dedee6;opacity:1}#endpointIssue,#apiReport{color:#ffb2bf}#apiReport,#testCost,#baseWarning,#manualHelp{margin-block:8px;overflow-wrap:anywhere}
 #releaseHistory h3{margin:0;font-size:18px}#releaseHistory ul{margin:10px 0 0;padding-inline-start:20px;color:#e2e2e8;font-size:15px}
 

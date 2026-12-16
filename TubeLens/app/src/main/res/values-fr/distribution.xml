@@ -29,4 +29,7 @@
     <string name="system_closeplayer">Fermer le lecteur</string>
     <string name="system_sharevideo">Partager la vidéo</string>
     <string name="system_again">Réessayer</string>
+    <string name="dist_update_history">Historique des mises à jour</string>
+    <string name="dist_update_previous">Version installée précédemment</string>
+    <string name="dist_update_scroll">Faites défiler vers le bas pour voir les notes des versions précédentes.</string>
 </resources>

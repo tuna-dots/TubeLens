@@ -29,4 +29,7 @@
     <string name="system_closeplayer">プレーヤーを閉じる</string>
     <string name="system_sharevideo">動画を共有</string>
     <string name="system_again">再試行</string>
+    <string name="dist_update_history">更新履歴</string>
+    <string name="dist_update_previous">以前インストールしていたバージョン</string>
+    <string name="dist_update_scroll">下にスクロールすると、過去の更新内容も確認できます。</string>
 </resources>

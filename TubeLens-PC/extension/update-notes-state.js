@@ -3,7 +3,7 @@
 
 globalThis.TubeLensUpdateNotesState = (() => {
   const key = 'updateNotesState';
-  const release = '0.1.34';
+  const release = '0.1.38';
   const legacyKeys = ['updateCache', 'settings', 'sessionProfile', 'autoUpdateEnabled', 'daily', 'lastCheck'];
   const versionPattern = /^\d{1,9}\.\d{1,9}\.\d{1,9}$/;
 
@@ -30,11 +30,15 @@ globalThis.TubeLensUpdateNotesState = (() => {
       const pending = version === release && state.shown !== version &&
         (state.pending === version || installedUpdate || earlier(state.version, version) || legacyProfile);
       const claimed = claim && pending;
-      const next = {version, pending: pending && !claimed ? version : null, shown: claimed ? version : state.shown ?? null};
-      if (state.version !== next.version || state.pending !== next.pending || state.shown !== next.shown) {
+      // If two updates arrive before the first notice, preserve the original baseline.
+      const from = [state.pending || state.version === version ? state.from : null,
+        state.version, installedUpdate ? details.previousVersion : null, data.updateCache?.version]
+        .find(candidate => earlier(candidate, version)) ?? null;
+      const next = {version, from, pending: pending && !claimed ? version : null, shown: claimed ? version : state.shown ?? null};
+      if (state.version !== next.version || state.from !== next.from || state.pending !== next.pending || state.shown !== next.shown) {
         await storage.set({[key]: next});
       }
-      return claimed ? version : null;
+      return claimed ? {version, from} : null;
     }
 
     // Both lifecycle events and tabs may ask at the same time. Finish each write before the next read.

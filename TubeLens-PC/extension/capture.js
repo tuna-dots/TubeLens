@@ -5,7 +5,8 @@
 (() => {
   if (window !== window.top) return;
 
-  const maximum = 2 * 1024 * 1024;
+  // This script runs in the page world. Match TubeLensTrack.MAX_TRACK_BYTES.
+  const maximum = 16 * 1024 * 1024;
   let active = false;
   let generation = 0;
   let priority = [], allowAuto = false, wanted = '', applied = false, attempts = 0, timer;
@@ -147,6 +148,11 @@
 
   const originalOpen = XMLHttpRequest.prototype.open;
   const receivers = new WeakMap();
+  const encoder = new TextEncoder();
+  function sendXhrText(meta, body) {
+    if (typeof body === 'string' && body.length <= maximum &&
+        (body.length * 3 <= maximum || encoder.encode(body).byteLength <= maximum)) send(meta, body);
+  }
   XMLHttpRequest.prototype.open = function (...args) {
     const result = Reflect.apply(originalOpen, this, args);
     const previous = receivers.get(this);
@@ -159,9 +165,10 @@
         const load = () => {
           receivers.delete(this);
           try {
-            if (this.status !== 200 || !validResponse(this.responseURL, meta)) return;
-            if (['', 'text'].includes(this.responseType)) send(meta, this.responseText);
-            if (this.responseType === 'json') send(meta, JSON.stringify(this.response));
+            if (this.status !== 200 || !validResponse(this.responseURL, meta) ||
+                Number(this.getResponseHeader('content-length')) > maximum) return;
+            if (['', 'text'].includes(this.responseType)) sendXhrText(meta, this.responseText);
+            if (this.responseType === 'json') sendXhrText(meta, JSON.stringify(this.response));
             if (this.responseType === 'arraybuffer' && this.response?.byteLength <= maximum) {
               send(meta, new TextDecoder().decode(this.response));
             }

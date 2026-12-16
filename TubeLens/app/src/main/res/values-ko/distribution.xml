@@ -29,4 +29,7 @@
     <string name="system_closeplayer">재생 종료</string>
     <string name="system_sharevideo">동영상 공유</string>
     <string name="system_again">재시도</string>
+    <string name="dist_update_history">업데이트 내역</string>
+    <string name="dist_update_previous">이전에 설치한 버전</string>
+    <string name="dist_update_scroll">아래로 스크롤하면 이전 버전 내역도 볼 수 있어요.</string>
 </resources>

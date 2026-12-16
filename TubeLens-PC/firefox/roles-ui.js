@@ -288,10 +288,115 @@ globalThis.TLRoleSettings = (() => {
   const samePlan = (a, b) => a?.mode === b?.mode && roles.every(role =>
     sameModel(a?.roles?.[role], b?.roles?.[role]) && revoked(a, a?.roles?.[role]) === revoked(b, b?.roles?.[role]));
   const emptyCandidates = [];
+  const speechStatusCopy = {
+    en: {
+      windows: 'Speech recognition is available on Windows.',
+      helper: 'Could not check speech recognition. Update the TubeLens desktop helper, then refresh models in Provider.',
+      connect: 'Connect an OpenAI API key in Provider to use OpenAI speech recognition.',
+      credential: 'The desktop helper could not read the saved OpenAI API key for speech recognition. Reconnect OpenAI API in Provider.',
+    },
+    ko: {
+      windows: '음성 인식은 Windows에서 사용할 수 있습니다.',
+      helper: '음성 인식 상태를 확인하지 못했습니다. TubeLens PC 연결 프로그램을 업데이트한 뒤, 번역 연결 방식에서 모델을 새로고침하세요.',
+      connect: 'OpenAI 음성 인식을 사용하려면 번역 연결 방식에서 OpenAI API 키를 연결하세요.',
+      credential: 'PC 연결 프로그램이 음성 인식에 쓸 OpenAI API 키를 읽지 못했습니다. 번역 연결 방식에서 OpenAI API를 다시 연결하세요.',
+    },
+    ja: {
+      windows: '音声認識は Windows で利用できます。',
+      helper: '音声認識の状態を確認できませんでした。TubeLens のデスクトップヘルパーを更新し、翻訳サービスでモデルを再読み込みしてください。',
+      connect: 'OpenAI の音声認識を使うには、翻訳サービスで OpenAI API キーを接続してください。',
+      credential: 'ヘルパーが音声認識用の保存済み OpenAI API キーを読み取れませんでした。翻訳サービスで OpenAI API を再接続してください。',
+    },
+    'zh-Hans': {
+      windows: '语音识别可在 Windows 上使用。',
+      helper: '无法检查语音识别状态。请更新 TubeLens 桌面助手，然后在翻译服务中刷新模型。',
+      connect: '要使用 OpenAI 语音识别，请在翻译服务中连接 OpenAI API 密钥。',
+      credential: '桌面助手无法读取用于语音识别的已保存 OpenAI API 密钥。请在翻译服务中重新连接 OpenAI API。',
+    },
+    'zh-Hant': {
+      windows: '語音辨識可在 Windows 上使用。',
+      helper: '無法檢查語音辨識狀態。請更新 TubeLens 桌面輔助程式，然後在翻譯服務中重新整理模型。',
+      connect: '若要使用 OpenAI 語音辨識，請在翻譯服務中連結 OpenAI API 金鑰。',
+      credential: '桌面輔助程式無法讀取語音辨識所需的 OpenAI API 金鑰。請在翻譯服務中重新連結 OpenAI API。',
+    },
+    es: {
+      windows: 'El reconocimiento de voz está disponible en Windows.',
+      helper: 'No se pudo comprobar el reconocimiento de voz. Actualiza el asistente de escritorio de TubeLens y recarga los modelos en Servicio de traducción.',
+      connect: 'Conecta una clave API de OpenAI en Servicio de traducción para usar su reconocimiento de voz.',
+      credential: 'El asistente no pudo leer la clave API de OpenAI guardada para el reconocimiento de voz. Vuelve a conectar OpenAI API en Servicio de traducción.',
+    },
+    pt: {
+      windows: 'O reconhecimento de fala está disponível no Windows.',
+      helper: 'Não foi possível verificar o reconhecimento de fala. Atualize o assistente de desktop do TubeLens e recarregue os modelos em Serviço de tradução.',
+      connect: 'Conecte uma chave de API da OpenAI em Serviço de tradução para usar o reconhecimento de fala da OpenAI.',
+      credential: 'O assistente não conseguiu ler a chave de API da OpenAI salva para reconhecimento de fala. Reconecte a API da OpenAI em Serviço de tradução.',
+    },
+    fr: {
+      windows: 'La reconnaissance vocale est disponible sous Windows.',
+      helper: 'Impossible de vérifier la reconnaissance vocale. Mettez à jour l’assistant de bureau TubeLens, puis actualisez les modèles dans Service de traduction.',
+      connect: 'Connectez une clé API OpenAI dans Service de traduction pour utiliser la reconnaissance vocale d’OpenAI.',
+      credential: 'L’assistant n’a pas pu lire la clé API OpenAI enregistrée pour la reconnaissance vocale. Reconnectez l’API OpenAI dans Service de traduction.',
+    },
+    de: {
+      windows: 'Die Spracherkennung ist unter Windows verfügbar.',
+      helper: 'Die Spracherkennung konnte nicht geprüft werden. Aktualisiere das TubeLens-Hilfsprogramm und lade die Modelle unter Übersetzungsdienst neu.',
+      connect: 'Verbinde unter Übersetzungsdienst einen OpenAI-API-Schlüssel, um die OpenAI-Spracherkennung zu nutzen.',
+      credential: 'Das Hilfsprogramm konnte den gespeicherten OpenAI-API-Schlüssel für die Spracherkennung nicht lesen. Verbinde die OpenAI-API unter Übersetzungsdienst erneut.',
+    },
+    it: {
+      windows: 'Il riconoscimento vocale è disponibile su Windows.',
+      helper: 'Impossibile verificare il riconoscimento vocale. Aggiorna l’assistente desktop di TubeLens, poi ricarica i modelli in Servizio di traduzione.',
+      connect: 'Collega una chiave API OpenAI in Servizio di traduzione per usare il riconoscimento vocale di OpenAI.',
+      credential: 'L’assistente non ha potuto leggere la chiave API OpenAI salvata per il riconoscimento vocale. Ricollega l’API OpenAI in Servizio di traduzione.',
+    },
+    ru: {
+      windows: 'Распознавание речи доступно в Windows.',
+      helper: 'Не удалось проверить распознавание речи. Обновите приложение TubeLens для компьютера, затем обновите модели в разделе «Сервис перевода».',
+      connect: 'Чтобы использовать распознавание речи OpenAI, подключите ключ API OpenAI в разделе «Сервис перевода».',
+      credential: 'Приложение не смогло прочитать сохранённый ключ API OpenAI для распознавания речи. Подключите API OpenAI заново в разделе «Сервис перевода».',
+    },
+    hi: {
+      windows: 'वाक् पहचान Windows पर उपलब्ध है।',
+      helper: 'वाक् पहचान की स्थिति जाँची नहीं जा सकी। TubeLens डेस्कटॉप हेल्पर अपडेट करें, फिर अनुवाद सेवा में मॉडल रीफ़्रेश करें।',
+      connect: 'OpenAI की वाक् पहचान इस्तेमाल करने के लिए अनुवाद सेवा में OpenAI API कुंजी कनेक्ट करें।',
+      credential: 'डेस्कटॉप हेल्पर वाक् पहचान के लिए सहेजी गई OpenAI API कुंजी नहीं पढ़ सका। अनुवाद सेवा में OpenAI API को फिर से कनेक्ट करें।',
+    },
+    id: {
+      windows: 'Pengenalan ucapan tersedia di Windows.',
+      helper: 'Status pengenalan ucapan tidak dapat diperiksa. Perbarui aplikasi pendamping TubeLens, lalu muat ulang model di Layanan terjemahan.',
+      connect: 'Hubungkan kunci API OpenAI di Layanan terjemahan untuk menggunakan pengenalan ucapan OpenAI.',
+      credential: 'Aplikasi pendamping tidak dapat membaca kunci API OpenAI yang tersimpan untuk pengenalan ucapan. Hubungkan kembali OpenAI API di Layanan terjemahan.',
+    },
+    vi: {
+      windows: 'Tính năng nhận dạng giọng nói có trên Windows.',
+      helper: 'Không thể kiểm tra trạng thái nhận dạng giọng nói. Hãy cập nhật ứng dụng hỗ trợ TubeLens trên máy tính rồi tải lại mô hình trong Dịch vụ dịch.',
+      connect: 'Kết nối khóa API OpenAI trong Dịch vụ dịch để dùng tính năng nhận dạng giọng nói của OpenAI.',
+      credential: 'Ứng dụng hỗ trợ không đọc được khóa API OpenAI đã lưu để nhận dạng giọng nói. Hãy kết nối lại OpenAI API trong Dịch vụ dịch.',
+    },
+    th: {
+      windows: 'การรู้จำเสียงพูดใช้งานได้บน Windows',
+      helper: 'ตรวจสอบสถานะการรู้จำเสียงพูดไม่ได้ ให้อัปเดตโปรแกรมช่วย TubeLens แล้วโหลดโมเดลใหม่ในบริการแปล',
+      connect: 'เชื่อมต่อคีย์ OpenAI API ในบริการแปลเพื่อใช้การรู้จำเสียงพูดของ OpenAI',
+      credential: 'โปรแกรมช่วยอ่านคีย์ OpenAI API ที่บันทึกไว้สำหรับการรู้จำเสียงพูดไม่ได้ ให้เชื่อมต่อ OpenAI API อีกครั้งในบริการแปล',
+    },
+    ar: {
+      windows: 'ميزة التعرّف على الكلام متاحة على Windows.',
+      helper: 'تعذّر التحقق من حالة التعرّف على الكلام. حدّث تطبيق TubeLens المساعد لسطح المكتب، ثم أعد تحميل النماذج في خدمة الترجمة.',
+      connect: 'صِل مفتاح OpenAI API في خدمة الترجمة لاستخدام ميزة التعرّف على الكلام من OpenAI.',
+      credential: 'تعذّرت قراءة مفتاح OpenAI API المحفوظ للتعرّف على الكلام. أعد ربط OpenAI API في خدمة الترجمة.',
+    },
+    tr: {
+      windows: 'Konuşma tanıma Windows’ta kullanılabilir.',
+      helper: 'Konuşma tanıma durumu denetlenemedi. TubeLens masaüstü yardımcısını güncelleyin ve Çeviri hizmeti bölümünde modelleri yenileyin.',
+      connect: 'OpenAI konuşma tanımayı kullanmak için Çeviri hizmeti bölümünde bir OpenAI API anahtarı bağlayın.',
+      credential: 'Masaüstü yardımcısı konuşma tanıma için kaydedilen OpenAI API anahtarını okuyamadı. Çeviri hizmeti bölümünde OpenAI API’yi yeniden bağlayın.',
+    },
+  };
 
   function create({el, language, providerName, read, save, importKey, onReadinessChange}) {
     const strings = copy[language] || copy.en;
     const [speechLabel, speechOff, onDevice, speechNote] = speechCopy[language] || speechCopy.en;
+    const speechStatuses = speechStatusCopy[language] || speechStatusCopy.en;
     const recommend = globalThis.TLRecommend;
     const rows = new Map(), cards = new Map();
     let context, info, draft, customDraft, problem = '', notice = '', saving = false, refreshing = false;
@@ -378,6 +483,8 @@ globalThis.TLRoleSettings = (() => {
       el('roleReset').disabled = !ready || !plan;
       el('roleImport').hidden = info?.importReady !== true;
       el('roleImport').disabled = !ready;
+      const speechStatus = speechStatuses[info?.speechStatus];
+      el('roleSpeechNote').textContent = speechStatus ? `${speechStatus} ${speechNote}` : speechNote;
       const message = notice || problem || (refreshing ? strings.loading : !candidates.length ? strings.none :
         plan && !complete(plan) ? strings.invalid : '');
       if (el('roleStatus').textContent !== message) el('roleStatus').textContent = message;

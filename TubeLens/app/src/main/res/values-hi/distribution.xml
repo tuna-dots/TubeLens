@@ -29,4 +29,7 @@
     <string name="system_closeplayer">प्लेयर बंद करें</string>
     <string name="system_sharevideo">वीडियो शेयर करें</string>
     <string name="system_again">फिर से</string>
+    <string name="dist_update_history">अपडेट का इतिहास</string>
+    <string name="dist_update_previous">पहले इंस्टॉल किया गया संस्करण</string>
+    <string name="dist_update_scroll">पुराने संस्करणों के बदलाव देखने के लिए नीचे स्क्रॉल करें।</string>
 </resources>

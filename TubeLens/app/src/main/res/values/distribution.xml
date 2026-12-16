@@ -32,4 +32,7 @@
     <string name="system_closeplayer">Close player</string>
     <string name="system_sharevideo">Share video</string>
     <string name="system_again">Retry</string>
+    <string name="dist_update_history">Update history</string>
+    <string name="dist_update_previous">Previously installed version</string>
+    <string name="dist_update_scroll">Scroll down for earlier release notes.</string>
 </resources>

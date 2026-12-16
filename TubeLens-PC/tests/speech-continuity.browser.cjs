@@ -57,12 +57,14 @@ async function fixture(t,loop){
         },
         requestTranslation:async()=>{
           stats.calls.push(performance.now());
-          if(!loop&&stats.calls.length===3){
+          // Inject the cooldown during playback, after delayed startup has completed.
+          if(!loop&&!stats.limitedAt&&delay.outputTime()>0){
+            stats.limitedAt=stats.calls.length;
             stats.clock.push(delay.outputTime());
             window.check=setInterval(()=>stats.clock.push(delay.outputTime()),250);
             return {ok:false,error:'rate',retryAfterMs:13000};
           }
-          if(stats.calls.length===4)clearInterval(window.check);
+          if(stats.limitedAt&&stats.calls.length>stats.limitedAt)clearInterval(window.check);
           return {ok:true,translations:['hello']};
         }});
       speech.sync({consent:true,delayVideo:true,speech:{provider:'api',model:'test'},
@@ -87,12 +89,12 @@ test('real media loop drains delayed audio and replays cached rows on native tim
   assert.equal(result.stops,1);
 });
 
-test('a 13s cooldown keeps the same delayed player and resumes on fresh audio',{timeout:41000},async t=>{
+test('a 13s cooldown keeps the same delayed player and resumes on fresh audio',{timeout:65000},async t=>{
   const page=await fixture(t,false);
-  await page.waitForFunction(()=>stats.calls.length>=4||!document.querySelector('.tubelens-speech-active'),null,{timeout:36500});
+  await page.waitForFunction(()=>(stats.limitedAt&&stats.calls.length>stats.limitedAt)||!document.querySelector('.tubelens-speech-active'),null,{timeout:55000});
   const result=await page.evaluate(()=>({...stats,active:!!document.querySelector('.tubelens-speech-active'),
     buffer:!!document.querySelector('[data-tubelens-buffer]'),input:delay.inputTime()}));
-  assert.ok(result.active&&result.buffer&&result.calls[3]-result.calls[2]>=12990,JSON.stringify(result));
+  assert.ok(result.active&&result.buffer&&result.limitedAt>=3&&result.calls[result.limitedAt]-result.calls[result.limitedAt-1]>=12990,JSON.stringify(result));
   assert.ok(result.clock[0]>0&&result.clock.at(-1)>result.clock[0]+10);
   for(let i=1;i<result.clock.length;i++)assert.ok(result.clock[i]-result.clock[i-1]<1.6);
   assert.equal(result.stops,0);

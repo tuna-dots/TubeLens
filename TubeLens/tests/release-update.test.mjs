@@ -136,6 +136,11 @@ test('automatic and manual update controls are translated for every existing app
   ];
   assert.equal(locales.length, 17);
   for (const locale of locales) assert.deepEqual(translatedKeys(locale), keys, locale);
+  for (const locale of locales) {
+    const distribution = readFileSync(new URL(locale + '/distribution.xml', resources), 'utf8');
+    for (const key of ['dist_update_history', 'dist_update_previous', 'dist_update_scroll'])
+      assert.ok(distribution.includes('<string name="' + key + '">'), locale + ' ' + key);
+  }
 });
 test('release notes match the APK and include short plain-text changes in each app language', () => {
   const {tag, notes} = JSON.parse(readFileSync(new URL('../app/src/main/res/raw/release_notes.json', import.meta.url)));
@@ -170,6 +175,17 @@ test('a release appears once, including when it was already installed in the bac
           if (ReleaseNotes.unseen(tag, "", "0.1.31", false)) throw new AssertionError();
           if (ReleaseNotes.unseen(tag, "android-v0.1.32", "0.1.30", false)) throw new AssertionError();
           if (ReleaseNotes.unseen("desktop-v0.1.32", "", "0.1.30", false)) throw new AssertionError();
+          String current = "android-v0.1.58";
+          String published = "android-v0.1.56";
+          String previous = "android-v0.1.57";
+          if (!ReleaseNotes.previousInstalled(current, previous, published, previous).equals(previous)) throw new AssertionError();
+          if (!ReleaseNotes.previousInstalled(current, previous, published, published).equals(published)) throw new AssertionError();
+          if (!ReleaseNotes.previousInstalled(current, "", "", published).isEmpty()) throw new AssertionError();
+          if (!ReleaseNotes.previousInstalled(current, "", "", current).isEmpty()) throw new AssertionError();
+          if (ReleaseNotes.validTag("desktop-v0.1.58")) throw new AssertionError();
+          if (ReleaseNotes.newestFirst(current, published) >= 0) throw new AssertionError();
+          if (ReleaseNotes.newestFirst(published, current) <= 0) throw new AssertionError();
+          if (ReleaseNotes.newestFirst(current, current) != 0) throw new AssertionError();
           String prefix = "English\\n<!-- tubelens-notes-v1\\r\\n";
           if (!"{}".equals(ReleaseNotes.extract(prefix + "{}\\r\\n-->"))) throw new AssertionError();
           if (!ReleaseNotes.extract(prefix + "{}").isEmpty()) throw new AssertionError();
@@ -181,5 +197,24 @@ test('a release appears once, including when it was already installed in the bac
     execFileSync(jdk('java'), ['-cp', work, 'kr.tubelens.player.NoticeChecks']);
   } finally {
     rmSync(work, {recursive: true, force: true});
+  }
+});
+
+
+test('bundled Android release history is newest first and localizes every release', () => {
+  const entries = JSON.parse(readFileSync(new URL('../app/src/main/res/raw/release_history.json', import.meta.url)));
+  const current = JSON.parse(readFileSync(new URL('../app/src/main/res/raw/release_notes.json', import.meta.url)));
+  assert.ok(entries.length > 1);
+  const languages = Object.keys(current.notes).sort();
+  let previous = current.tag;
+  for (const {tag, notes} of entries) {
+    assert.match(tag, /^android-v[\d]+\.[\d]+\.[\d]+$/);
+    assert.ok(tag.localeCompare(previous, 'en', {numeric:true}) < 0, tag);
+    assert.deepEqual(Object.keys(notes).sort(), languages);
+    for (const lines of Object.values(notes)) {
+      assert.ok(lines.length > 0 && lines.length <= 6, tag);
+      for (const line of lines) assert.ok(line.trim().length && line.length <= 320 && !/[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(line), tag);
+    }
+    previous = tag;
   }
 });

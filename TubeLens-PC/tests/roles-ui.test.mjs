@@ -8,7 +8,7 @@ const script = (await Promise.all(['recommend.js', 'roles-ui.js'].map(file =>
   readFile(new URL('../extension/' + file, import.meta.url), 'utf8')))).join('\n');
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
-function panel({provider = 'anthropic', language = 'en', extraCandidates = []} = {}) {
+function panel({provider = 'anthropic', language = 'en', extraCandidates = [], speechStatus} = {}) {
   let candidates = [
     {provider: 'api', model: 'gpt-5-nano'},
     {provider: 'anthropic', model: 'claude-opus-4'},
@@ -42,7 +42,7 @@ function panel({provider = 'anthropic', language = 'en', extraCandidates = []} =
     el, language, providerName: id => id, onReadinessChange() {},
     async read() {
       reads++;
-      return {ok: true, candidates, plan, custom, importReady: !imports};
+      return {ok: true, candidates, plan, custom, importReady: !imports, speechStatus};
     },
     async importKey() {
       imports++;
@@ -119,6 +119,20 @@ test('text roles preview presets, preserve custom choices and require disclosure
   await p.el('roleApply').onclick();
   await tick();
   assert.equal(p.calls[2][1], null);
+});
+
+test('the role panel explains a speech helper failure while allowing text roles', async () => {
+  const p = panel({language: 'ko', speechStatus: 'helper'});
+  await tick();
+  const select = name => p.el('roleAssignments').children.flatMap(row => row.children).find(el => el.id === `roleModel-${name}`);
+  assert.equal(select('caption').disabled, false);
+  assert.equal(select('speech').disabled, true);
+  assert.match(p.el('roleSpeechNote').textContent, /PC 연결 프로그램을 업데이트/);
+  p.el('roleModes').children[1].onclick();
+  assert.equal(p.el('roleApply').disabled, true);
+  p.approve();
+  await p.el('roleApply').onclick();
+  assert.equal(Object.hasOwn(p.calls[0][1].roles, 'speech'), false);
 });
 
 test('speech presets use speech-specific candidates and users can opt out through Custom', async () => {

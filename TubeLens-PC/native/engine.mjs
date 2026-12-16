@@ -379,17 +379,17 @@ export class Engine{
     this.#credentialMutation=result.catch(()=>{});
     return result;
   }
-  #checkRate(msg){
+  #checkRate(msg,starting=false){
     const now=Date.now();
-    if(this.#quotaUntil>now)throw new Failure(this.#quotaReason,this.#quotaUntil-now);
+    if(!starting&&this.#quotaUntil>now)throw new Failure(this.#quotaReason,this.#quotaUntil-now);
     const speechCaption=msg.type==='translate'&&msg.kind==='captions'&&msg.speechCaption===true;
     if(!speechCaption){
       this.calls=this.calls.filter(time=>now-time<60000);
       const rpm=Number.isInteger(msg.rpm)&&msg.rpm>=1&&msg.rpm<=60?msg.rpm:12;
       if(this.calls.length>=rpm)throw new Failure('busy',this.calls[this.calls.length-rpm]+60000-now);
     }
-    requireValue(this.tasks.size<2,'busy');
-    if(!speechCaption)this.calls.push(now);
+    if(!starting)requireValue(this.tasks.size<2,'busy');
+    if(starting&&!speechCaption)this.calls.push(now);
   }
   #failQuota(res,generation){
     if(res.status!==429)return;
@@ -403,12 +403,14 @@ export class Engine{
       this.#quotaReason=issue;
     }
   }
-  async #sendTranslation({provider,req,length,recovery,order,generation,transport,url,opts,usingSavedKey=true,onRow}){
+  async #sendTranslation({msg,provider,req,length,recovery,order,generation,transport,url,opts,usingSavedKey=true,onRow}){
     const {signal}=opts;
     const stillCurrent=()=>!signal.aborted&&this.generation===generation;
     requireValue(stillCurrent(),'disabled');
     const oauth=provider==='chatgpt';
     if(usingSavedKey)this.#checkModelAccess(req.model,recovery,!oauth);
+    // Credential and protection checks can reject work before a provider call.
+    this.#checkRate(msg,true);
     const compatible=isCompatibleApi(provider);
     let usage;
     const takeUsage=info=>{usage=apiUsage(provider,info)??usage;};
@@ -533,7 +535,7 @@ export class Engine{
           const body=chatPayload(req);
           if(provider==='deepseek')body.thinking={type:'disabled'};
           opts.body=JSON.stringify(body);
-          const {translations,...metadata}=await this.#guardedTranslation({provider,req,length,recovery,order,generation,
+          const {translations,...metadata}=await this.#guardedTranslation({msg,provider,req,length,recovery,order,generation,
             transport,url:baseUrl+'/chat/completions',opts,usingSavedKey},token,
             translating?msg.texts:['The weather is clear today.']);
           if(!entering)return {translations,...metadata};
@@ -637,7 +639,7 @@ export class Engine{
   }
   async run(msg,openUrl,onRow){
     const {type}=msg;
-    if(type==='update')return releaseStatus(releaseRepo,'0.1.34',this.transport);
+    if(type==='update')return releaseStatus(releaseRepo,'0.1.38',this.transport);
     if(type==='cancel'){this.cancel();return {};}
     if(type==='cancelTranslation'){
       requireValue(Number.isSafeInteger(msg.requestId)&&msg.requestId>0);
@@ -747,7 +749,7 @@ export class Engine{
       const report=onRow&&progressiveKinds.has(msg.kind)?(index,text)=>{
         if(!c.signal.aborted&&this.generation===generation)onRow(index,text);
       }:undefined;
-      if(req)return await this.#guardedTranslation({provider,req,length,recovery,order,generation,
+      if(req)return await this.#guardedTranslation({msg,provider,req,length,recovery,order,generation,
         transport:this.transport,url,opts,onRow:report},service?token:this.account.protectionIdentity??this.#profile??'chatgpt',
         testing?['A Walk Through the City']:msg.texts);
       const res=await this.transport(url,opts);
