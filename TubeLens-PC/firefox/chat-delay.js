@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 'use strict';
 
-function tubeLensChatDelay(signal) {
+function tubeLensChatDelay(signal, changed = () => {}) {
   const clockAttribute = 'data-tubelens-pc-chat-clock';
   const heldAttribute = 'data-tubelens-pc-chat-held';
   const lease = 1500;
@@ -36,6 +36,7 @@ function tubeLensChatDelay(signal) {
   const held = new Map();
   let known = new WeakMap();
   let current, timeout;
+  const deleted = '[is-deleted],[deleted]';
 
   function identity(row) {
     return [row.getAttribute('id'), row.getAttribute('data-message-id'),
@@ -44,7 +45,7 @@ function tubeLensChatDelay(signal) {
 
   function release(row) {
     row.removeAttribute(heldAttribute);
-    held.delete(row);
+    if (held.delete(row)) changed();
   }
 
   function reset() {
@@ -64,13 +65,15 @@ function tubeLensChatDelay(signal) {
     const key = identity(row);
     let entry = known.get(row);
     // YouTube may replace the text with a moderation notice in the same row.
-    if (!entry || (entry.key !== key && !row.hasAttribute('is-deleted') && !row.hasAttribute('deleted'))) {
+    if (!entry || (entry.key !== key && !row.matches(deleted))) {
       entry = {key, due: current.input};
       known.set(row, entry);
     }
     if (entry.due !== null && current.output < entry.due) {
-      if (!held.has(row)) row.setAttribute(heldAttribute, '');
+      const previous = held.get(row);
+      if (!previous) row.setAttribute(heldAttribute, '');
       held.set(row, entry);
+      if (previous !== entry) changed();
     } else {
       entry.due = null;
       release(row);
@@ -146,5 +149,17 @@ function tubeLensChatDelay(signal) {
   window.addEventListener('pagehide',disconnect,{signal});
   window.addEventListener('pageshow', connect,{signal});
   connect();
-  return {clock() {}, reset};
+  return {
+    clock() {}, reset,
+    heldRows: () => held.entries(),
+    isHeld: row => held.has(row),
+    // A due row can still use its result after release. A clock reset or a
+    // recycled renderer invalidates the old entry before it can be displayed.
+    valid(row, entry) {
+      const fresh = readClock();
+      return fresh && fresh.generation === current?.generation && fresh.input >= current.input &&
+        known.get(row) === entry && row.isConnected && row.ownerDocument === document &&
+        !row.matches(deleted) && identity(row) === entry.key;
+    },
+  };
 }

@@ -170,11 +170,13 @@
     chat: 'yt-live-chat-text-message-renderer #message, yt-live-chat-paid-message-renderer #message, yt-live-chat-membership-item-renderer #message',
   };
   const chatRows = 'yt-live-chat-text-message-renderer,yt-live-chat-paid-message-renderer,yt-live-chat-membership-item-renderer';
+  const deletedChat = '[is-deleted],[deleted]';
   const isTop = window === window.top;
-  const chatDelay = typeof tubeLensChatDelay==='function' ? tubeLensChatDelay(signal) : null;
+  const chatDelay = typeof tubeLensChatDelay==='function' ? tubeLensChatDelay(signal, scheduleRows) : null;
   const mounted = new Map();
   const manual = new Map();
   const cache = new Map();
+  const delayedChatResults = new Map();
   const streams = new Map();
   const started = new Set();
   const recent = new Map();
@@ -526,7 +528,7 @@
     rememberFailure(scope,batch,error);
   }
 
-  async function translate(kind, values, stillRequested = null) {
+  async function translate(kind, values, stillRequested = null, delayedChat = null) {
     const info = page(new URL(location.href));
     const validPage = kind === 'chat' ? info.chat : isTop && info.id;
     const provider = providerFor(kind);
@@ -552,6 +554,15 @@
     const revision = kind === 'captions' ? captionRevision : null;
     const obsolete = () => saved !== generation || locationKey !== route ||
       (kind === 'captions' && revision !== captionRevision);
+    function saveTranslation(value, text) {
+      const delayed = delayedChat?.get(value);
+      if (delayed) {
+        if (!current.delayChat || !chatDelay.valid(delayed.row, delayed.entry)) return;
+        delayedChatResults.set(value, delayed);
+      }
+      cache.set(key(kind, value), text);
+      if (cache.size > 1600) cache.delete(cache.keys().next().value);
+    }
     if (social) started.add(kind);
     const stream = !stillRequested && (social || kind === 'captions') ? crypto.randomUUID() : null;
     if (stream) {
@@ -569,8 +580,7 @@
           handedOff = true;
           busy.delete(kind);
         }
-        cache.set(key(kind, original), text.trim());
-        if (cache.size > 1600) cache.delete(cache.keys().next().value);
+        saveTranslation(original, text.trim());
         scheduleRows();
       });
     }
@@ -647,8 +657,7 @@
           if (echoed.size > 128) echoed.delete(echoed.values().next().value);
           continue;
         }
-        cache.set(key(kind, value), translated);
-        if (cache.size > 1600) cache.delete(cache.keys().next().value);
+        saveTranslation(value, translated);
       }
       return true;
     } catch {
@@ -770,6 +779,7 @@
     updateCapture(false);
     removeOverlay();
     cache.clear();
+    delayedChatResults.clear();
     pending.clear();
     requests.clear();
     syncLight();
@@ -1045,17 +1055,51 @@
     }
   }
 
+  function chatText(source) {
+    const value = normalize(source.textContent);
+    return value.length <= 1800 && !reader.sensitiveSocialText(value) ? value : '';
+  }
+
+  function addHeldChat(candidates) {
+    const delayed = new Map();
+    let ahead = 0;
+    for (const [row, entry] of chatDelay?.heldRows?.() || []) {
+      if (ahead >= 6 || candidates.size >= MAX_LINES) break;
+      if (!row.matches(chatRows) || row.closest(closedThread) || !chatDelay.valid(row, entry)) continue;
+      const source = row.querySelector('#message');
+      const value = source && !source.closest(closedThread) && chatText(source);
+      if (!value) continue;
+      // Keep the same window while it is held, even when all six are cached.
+      ahead++;
+      if (candidates.has(value) || cache.has(key('chat', value)) || pending.has(key('chat', value)) || failedItem('chat', value)) continue;
+      candidates.add(value);
+      delayed.set(value, {row, entry});
+    }
+    return delayed;
+  }
+
   function scanSocial(kind) {
     const chat = kind === 'chat';
+    if (chat) {
+      for (const [value, {row, entry}] of delayedChatResults) {
+        if (current.delayChat && cache.has(key(kind, value)) && chatDelay.valid(row, entry)) continue;
+        delayedChatResults.delete(value);
+        cache.delete(key(kind, value));
+      }
+    }
     for (const [source, entry] of mounted) {
       if (entry.kind === kind && (!mode(kind) || !source.isConnected || !entry.node.isConnected || entry.value !== (chat ? normalize(source.textContent) : commentText(source)) ||
-          (chat && (!source.matches(selectors.chat) ||
+          (chat && (!source.matches(selectors.chat) || source.closest(deletedChat) ||
+            chatDelay?.isHeld?.(source.closest(chatRows)) ||
             (chatOriginalFirst() ? source.nextElementSibling : source.previousElementSibling) !== entry.node)))) {
         releaseSocial(source, entry);
         mounted.delete(source);
       }
     }
     if (!mode(kind)) return;
+    // An embedded chat document can report itself visible after its parent
+    // panel has been closed. Check the host before collecting any messages.
+    if (chat && !isTop && window.frameElement && !visible(window.frameElement)) return;
     const candidates = new Set();
     const sources = document.querySelectorAll(selectors[kind]);
     if (!chat) {
@@ -1087,20 +1131,25 @@
         }
         continue;
       }
-      if (source.closest('.tubelens-pc-result') || !(chat ? visible(source.closest(chatRows) || source) : visibleComment(source))) continue;
+      if (source.closest('.tubelens-pc-result')) continue;
+      if (chat) {
+        const row = source.closest(chatRows);
+        if (source.closest(deletedChat) || chatDelay?.isHeld?.(row) || !visible(row || source)) continue;
+      } else if (!visibleComment(source)) continue;
       if (!chat) stats.visible++;
-      const value = chat ? normalize(source.textContent) : commentText(source);
-      const parts = chat ? (value && value.length <= 1800 && !reader.sensitiveSocialText(value) ? [value] : []) : commentParts(value);
+      const value = chat ? chatText(source) : commentText(source);
+      const parts = chat ? (value ? [value] : []) : commentParts(value);
       if (!parts.length || parts.some(part => failedItem(kind,part))) continue;
       const missing = parts.filter(part => !cache.has(key(kind, part)));
       if (missing.length) {
         for (const part of missing) {
           if (candidates.size >= (chat ? MAX_LINES : commentBatch)) break;
-          if (chat || !(deferred.get(part) > Date.now())) candidates.add(part);
+          if (chat ? !pending.has(key(kind, part)) : !(deferred.get(part) > Date.now())) candidates.add(part);
         }
         continue;
       }
       const translation = parts.map(part => cache.get(key(kind, part))).join(' ');
+      if (chat) delayedChatResults.delete(value);
       if (!translation || translation === value) continue;
       const node = chat ? makeText('span', 'tubelens-pc-result tubelens-pc-chat-result', translation) : resultBlock(translation);
       const anchor = chat ? source : source.closest(commentExpander) || source;
@@ -1115,6 +1164,7 @@
       if (!chat) { stats.shown++; stats.visible--; }
     }
     if (lookAhead) addUpcoming(sources, active, candidates);
+    const delayedChat = chat && current.delayChat ? addHeldChat(candidates) : null;
     if (!chat) {
       // Keep a single light between batches until the next DOM pass
       // actually mounts the result. Long failures and quotas are not work.
@@ -1124,7 +1174,7 @@
     }
     if (candidates.size) {
       const retry = !chat && [...candidates].find(value => echoed.has(value));
-      void translate(kind, retry ? [retry] : [...candidates]);
+      void translate(kind, retry ? [retry] : [...candidates], null, delayedChat);
     }
   }
 

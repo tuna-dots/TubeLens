@@ -277,6 +277,20 @@ final class Translator {
     }
     record Sample(String source,String response,String target){}
 
+    List<String> voice(List<String> lines,BooleanSupplier valid) throws Exception{
+        if(!valid.getAsBoolean()||!app.manualReady())throw new TranslationCancelled();
+        String target=app.prefs.target(),style=app.prefs.style(),prompt=app.prefs.translationPrompt();
+        ApiProvider provider=app.provider();
+        List<ResponseCodec.Item> results=app.localMode()
+            ?app.local.translate(lines,target,"captions",style,prompt,valid)
+            :request(protection.scope(),provider,app.prefs.model(),target,style,app.prefs.reasoning(),
+                prompt,lines,"captions","",valid,provider==null||provider==ApiProvider.OPENAI,null,false);
+        if(!valid.getAsBoolean()||results.size()!=lines.size())throw new TranslationCancelled();
+        List<String> texts=new ArrayList<>();
+        for(int i=0;i<lines.size();i++)texts.add(validatedValue(lines.get(i),target,results.get(i)));
+        return texts;
+    }
+
     Sample test(ApiProvider provider,String model,String target,String style,String prompt,BooleanSupplier valid) throws Exception{
         String sample=target.equals("en")?"Le train part bientôt.":"The train leaves soon.";
         ResponseCodec.Item translated=request(protection.scope(),provider,model,target,style,"default",prompt,List.of(sample),

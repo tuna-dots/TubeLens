@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "TubeLens",
-  "version": "1.12.45",
+  "version": "1.12.46",
   "browser_specific_settings": {
     "gecko": {
       "id": "mobile@tubelens.local"
@@ -38,6 +38,7 @@
         "https://www.youtube.com/logout*"
       ],
       "js": [
+        "speech-buffer.js",
         "page.js",
         "shorts-gif.js"
       ],
@@ -62,6 +63,7 @@
         "https://www.youtube.com/logout*"
       ],
       "js": [
+        "speech-buffer.js",
         "page.js"
       ],
       "all_frames": false,
@@ -98,13 +100,18 @@
         "reel-seek.js",
         "translate.js",
         "navigation.js",
-        "browse.js"
+        "browse.js",
+        "speech-ahead.js",
+        "speech-delay.js",
+        "speech-labels.js",
+        "speech-mobile.js"
       ],
       "css": [
         "mobile.css",
         "manual.css",
         "tablet.css",
-        "shorts.css"
+        "shorts.css",
+        "speech-mobile.css"
       ],
       "all_frames": false,
       "run_at": "document_start"
@@ -138,6 +145,10 @@
         "translate.js",
         "adjacent.js",
         "player-gestures.js",
+        "speech-ahead.js",
+        "speech-delay.js",
+        "speech-labels.js",
+        "speech-mobile.js",
         "controls.js",
         "watch.js"
       ],
@@ -145,7 +156,8 @@
         "mobile.css",
         "manual.css",
         "tablet.css",
-        "player-gestures.css"
+        "player-gestures.css",
+        "speech-mobile.css"
       ],
       "all_frames": false,
       "run_at": "document_start"

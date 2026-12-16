@@ -489,6 +489,9 @@ public final class MainActivity extends Activity {
         if(from==null||from!=feed||(player!=null&&!minimized))return false;
         return shareLink(Routes.shortsShareUrl(from.address,requestedId));
     }
+    boolean canStartSpeech(BrowserPane from){
+        return visible&&!closing&&settings==null&&from==(player!=null&&!minimized?player:feed);
+    }
     void message(BrowserPane from,JSONObject msg){
         if(closing || (from!=player&&from!=feed))return;
         String kind=msg.optString("kind");

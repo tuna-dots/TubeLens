@@ -17,6 +17,7 @@ final class AccountProtection {
     private final byte[] secret;
     java.util.function.LongSupplier clock=System::currentTimeMillis;
     record Outcome(String code,long waitMs,boolean stop){}
+    record ApiAccount(String scope,ApiProvider provider){}
     static final class Block extends Exception {
         final Outcome outcome;
         Block(String code,long delay){outcome=new Outcome(code,delay,HOLDS.contains(code));}
@@ -37,11 +38,14 @@ final class AccountProtection {
     String scope(){
         try{
             ApiEndpoint endpoint=app.credentials.apiEndpoint();
-            if(endpoint!=null)return "guard.v1."+hash(endpoint.scope()+"\0"+app.credentials.apiKey(endpoint));
+            if(endpoint!=null)return apiAccount(endpoint,app.credentials.apiKey(endpoint)).scope();
             JSONObject active=app.credentials.active();
             if(active==null)return "";
             return "guard.v1."+hash("oauth\0"+active.optString("subject",active.optString("id","active")));
         }catch(Exception unavailable){return "";}
+    }
+    ApiAccount apiAccount(ApiEndpoint endpoint,String credential){
+        return new ApiAccount("guard.v1."+hash(endpoint.scope()+"\0"+credential),endpoint.provider());
     }
     private String key(String text){return hash("text\0"+Normalizer.normalize(text.trim(),Normalizer.Form.NFC).replaceAll("\\s+"," "));}
     private long number(String name){
@@ -55,9 +59,11 @@ final class AccountProtection {
         return number(id+".at")>clock.getAsLong()-7*DAY?app.prefs.text(id+".last","normal"):"normal";
     }
     synchronized String status(){return status(scope());}
+    synchronized String status(ApiAccount account){return status(account.scope());}
     synchronized long lastAt(){long time=number(scope()+".at");return time>clock.getAsLong()-7*DAY?time:0;}
-    synchronized boolean resume(){
-        String id=scope();
+    synchronized boolean resume(){return resume(scope());}
+    synchronized boolean resume(ApiAccount account){return resume(account.scope());}
+    private boolean resume(String id){
         if(id.isEmpty())return false;
         for(String field:List.of(".hold",".first",".second",".last",".at"))app.prefs.putText(id+field,"");
         app.changed();
@@ -88,6 +94,12 @@ final class AccountProtection {
     }
     synchronized void check(String id,List<String> lines)throws Block{
         if(id.isEmpty()||!id.equals(scope()))throw new Block("protection_unavailable",0);
+        checkScope(id,lines);
+    }
+    synchronized void check(ApiAccount account,List<String> lines)throws Block{
+        checkScope(account.scope(),lines);
+    }
+    private void checkScope(String id,List<String> lines)throws Block{
         String state=status(id);
         if(HOLDS.contains(state))throw new Block(state,0);
         long wait=number(id+".until")-clock.getAsLong();
@@ -95,6 +107,13 @@ final class AccountProtection {
         for(String line:lines)if(denied(id,line))throw new Block("blocked",0);
     }
     synchronized Outcome failure(String id,List<String> lines,String model,Exception error){
+        ApiEndpoint endpoint=app.endpoint();
+        return failure(id,lines,model,error,endpoint==null?null:endpoint.provider());
+    }
+    synchronized Outcome failure(ApiAccount account,List<String> lines,String model,Exception error){
+        return failure(account.scope(),lines,model,error,account.provider());
+    }
+    private Outcome failure(String id,List<String> lines,String model,Exception error,ApiProvider provider){
         long now=clock.getAsLong();
         Net.ApiException api=error instanceof Net.ApiException e?e:null;
         String code=api!=null?api.protectionCode():Net.networkFailure(error)?"network":"response";
@@ -113,7 +132,11 @@ final class AccountProtection {
             app.prefs.putText(id+".failedAt",""+now);
             app.prefs.putText(id+".count",""+(retries+1));
             wait=Math.max(1000L<<retries,api!=null?api.retryAfterMs:0);
-            if(code.equals("rate"))app.prefs.putText(id+".until",""+(now+Math.min(Long.MAX_VALUE-now,wait)));
+            if(code.equals("rate")){
+                long until=Math.max(number(id+".until"),now+Math.min(Long.MAX_VALUE-now,wait));
+                app.prefs.putText(id+".until",""+until);
+                wait=until-now;
+            }
             denied=retries>=(code.equals("rate")?1:2);
         }
         if(emergency)hold="emergency";
@@ -140,9 +163,8 @@ final class AccountProtection {
         String outcome=hold.isEmpty()?code:hold;
         app.prefs.putText(id+".last",code);
         app.prefs.putText(id+".at",""+now);
-        ApiEndpoint ep=app.endpoint();
         String name=model.matches("[A-Za-z0-9_./:-]{1,120}")&&!model.startsWith("sk-")?model:"other";
-        app.prefs.putText(id+".event",UUID.randomUUID()+"|"+(ep==null?"oauth":ep.provider().name())+"|"+name+"|"+code+"|"+retries);
+        app.prefs.putText(id+".event",UUID.randomUUID()+"|"+(provider==null?"oauth":provider.name())+"|"+name+"|"+code+"|"+retries);
         app.changed();
         return new Outcome(denied&&transientError?"blocked":outcome,denied?0:wait,!hold.isEmpty());
     }

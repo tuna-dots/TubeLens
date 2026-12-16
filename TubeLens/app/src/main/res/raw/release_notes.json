@@ -1,90 +1,90 @@
 {
-  "tag": "android-v0.1.55",
+  "tag": "android-v0.1.56",
   "notes": {
     "ko": [
-      "컨트롤을 누르거나 전체 화면과 미니 플레이어 사이를 전환할 때 불필요한 처리를 줄였어요.",
-      "다음 동영상이 있으면 자동 재생 전에 미리 보여 주고, 지금 재생하거나 취소할 수 있어요.",
-      "CC 버튼이 자막 켜짐 여부를 보여 줘요. 앱 언어를 바꿔도 화면 읽기 프로그램에서 재생 및 소리 컨트롤을 올바르게 안내해요."
+      "TL로 영상 음성을 자막으로 번역할 수 있어요. 음성은 확인 후 OpenAI로 전송되며 API 키와 별도 요금이 필요해요.",
+      "영상 지연, 채팅 동기화, 채팅 자동 번역을 함께 켜면 도착한 채팅을 미리 번역해 영상에 맞춰 보여 줘요.",
+      "채팅이 표시되기 전에 영상을 닫아도 이미 보낸 요청은 사용량에 포함될 수 있어요."
     ],
     "en": [
-      "Reduced unnecessary work when tapping controls and switching between full screen and the mini player.",
-      "When a next video is available, autoplay previews it and offers Play now and Cancel.",
-      "The CC button reflects whether captions are on. Screen reader labels for playback and sound stay correct when you change the app language."
+      "Tap TL to translate video audio into subtitles. Once you confirm, audio goes to OpenAI. An API key and separate charges apply.",
+      "With video delay, chat sync and automatic chat translation enabled, incoming messages are translated ahead of display and shown in sync with playback.",
+      "Requests already sent may count toward usage even if you leave before seeing the messages."
     ],
     "ja": [
-      "操作ボタンをタップしたときや、全画面とミニプレーヤーを切り替えたときの不要な処理を減らしました。",
-      "次の動画があるときは、自動再生の前にプレビューが表示され、すぐに再生するかキャンセルするかを選べます。",
-      "CC ボタンで字幕のオン・オフが分かります。アプリの言語を変更しても、スクリーンリーダーは再生と音声の操作を正しく読み上げます。"
+      "TL で動画の音声を翻訳字幕にできます。確認後に音声が OpenAI に送信されます。API キーが必要で、別途料金がかかります。",
+      "動画の遅延、チャット同期、チャットの自動翻訳を有効にすると、届いたメッセージを先に翻訳し、再生に合わせて表示します。",
+      "表示前に動画を閉じても、送信済みのリクエストは利用量に含まれる場合があります。"
     ],
     "zh-Hans": [
-      "减少了点击控件及在全屏和迷你播放器之间切换时的不必要处理。",
-      "有下一部视频时，自动播放会先显示预览，你可以立即播放或取消。",
-      "CC 按钮会显示字幕是否开启。更改应用语言后，屏幕阅读器仍会正确读出播放和声音控件的标签。"
+      "轻点 TL 即可将视频语音译成字幕。确认后音频会发送给 OpenAI，需提供 API 密钥并另行付费。",
+      "同时开启视频延迟、聊天同步和聊天自动翻译后，收到的消息会提前翻译，随播放进度显示。",
+      "即使在消息显示前关闭视频，已发送的请求也可能计入用量。"
     ],
     "zh-Hant": [
-      "減少了點按控制項及在全螢幕與迷你播放器之間切換時的不必要處理。",
-      "有下一部影片時，自動播放會先顯示預覽，你可以立即播放或取消。",
-      "CC 按鈕會顯示字幕是否開啟。變更應用程式語言後，螢幕閱讀器仍會正確讀出播放與音訊控制項的標籤。"
+      "輕觸 TL 即可將影片語音翻譯成字幕。確認後音訊會傳送給 OpenAI，需提供 API 金鑰並另行付費。",
+      "同時開啟影片延遲、聊天室同步和聊天自動翻譯後，收到的訊息會預先翻譯，配合播放進度顯示。",
+      "即使在訊息顯示前關閉影片，已送出的請求仍可能計入用量。"
     ],
     "es": [
-      "Se redujo el procesamiento innecesario al tocar los controles y al cambiar entre la pantalla completa y el minirreproductor.",
-      "Si hay otro vídeo disponible, la reproducción automática muestra una vista previa con las opciones Reproducir ahora y Cancelar.",
-      "El botón CC indica si los subtítulos están activados. Al cambiar el idioma de la aplicación, el lector de pantalla sigue anunciando correctamente los controles de reproducción y sonido."
+      "Pulsa TL para traducir el audio del vídeo en subtítulos. Tras confirmar, se envía el audio a OpenAI. Se requiere una clave de API y hay cargos adicionales.",
+      "Con el retardo de vídeo, la sincronización del chat y la traducción automática del chat activos, los mensajes se traducen al llegar y se muestran al ritmo del vídeo.",
+      "Las solicitudes enviadas pueden consumir cuota aunque cierres el vídeo antes de ver los mensajes."
     ],
     "pt": [
-      "Reduzimos o processamento desnecessário ao tocar nos controles e alternar entre a tela cheia e o miniplayer.",
-      "Quando há um próximo vídeo, a reprodução automática mostra uma prévia com as opções Reproduzir agora e Cancelar.",
-      "O botão CC indica se as legendas estão ativadas. Ao mudar o idioma do app, o leitor de tela continua identificando corretamente os controles de reprodução e som."
+      "Toque em TL para traduzir o áudio do vídeo em legendas. Após a confirmação, o áudio é enviado à OpenAI. É preciso ter uma chave de API e há cobrança à parte.",
+      "Com o atraso do vídeo, a sincronização do chat e a tradução automática do chat ativados, as mensagens são traduzidas com antecedência e exibidas em sincronia com o vídeo.",
+      "Os pedidos enviados podem contar para o consumo mesmo se você sair antes de ver as mensagens."
     ],
     "de": [
-      "Beim Antippen der Bedienelemente und beim Wechsel zwischen Vollbild und Miniplayer fallen weniger unnötige Verarbeitungsschritte an.",
-      "Wenn ein weiteres Video verfügbar ist, zeigt die automatische Wiedergabe eine Vorschau mit den Optionen Jetzt abspielen und Abbrechen.",
-      "Die CC-Schaltfläche zeigt an, ob Untertitel eingeschaltet sind. Auch nach einem Wechsel der App-Sprache liest der Screenreader die Beschriftungen der Wiedergabe- und Tonsteuerung korrekt vor."
+      "Tippe auf TL, um den Videoton als Untertitel zu übersetzen. Nach Bestätigung geht der Ton an OpenAI. Ein API-Schlüssel ist nötig, es fallen separate Kosten an.",
+      "Wenn Videoverzögerung, Chatsynchronisierung und automatische Chatübersetzung aktiv sind, werden eingehende Nachrichten vorab übersetzt und passend zum Video angezeigt.",
+      "Bereits gesendete Anfragen können auch dann zählen, wenn du das Video vor der Anzeige schließt."
     ],
     "fr": [
-      "Moins de traitements inutiles quand vous touchez les commandes ou passez du plein écran au mini-lecteur et inversement.",
-      "Si une vidéo suivante est disponible, la lecture automatique en affiche un aperçu avec les options Lire maintenant et Annuler.",
-      "Le bouton CC indique si les sous-titres sont activés. Après un changement de langue de l’application, le lecteur d’écran annonce toujours correctement les commandes de lecture et de son."
+      "Touchez TL pour traduire le son en sous-titres. Après confirmation, le son est envoyé à OpenAI. Une clé API est requise et des frais distincts s’appliquent.",
+      "Si le décalage vidéo, la synchronisation du chat et sa traduction automatique sont activés, les messages reçus sont traduits à l’avance et affichés au rythme de la vidéo.",
+      "Les requêtes envoyées peuvent être décomptées même si vous quittez la vidéo avant de voir les messages."
     ],
     "ru": [
-      "Сократили лишние операции при нажатии на элементы управления и при переключении между полноэкранным режимом и мини-плеером.",
-      "Если доступно следующее видео, перед автовоспроизведением появится его предпросмотр с кнопками «Смотреть сейчас» и «Отмена».",
-      "Кнопка CC показывает, включены ли субтитры. После смены языка приложения программа чтения с экрана по-прежнему правильно озвучивает элементы управления воспроизведением и звуком."
+      "Нажмите TL, чтобы перевести речь в субтитры. После подтверждения звук отправляется в OpenAI. Нужен ключ API, услуга оплачивается отдельно.",
+      "Если включены задержка видео, синхронизация и автоперевод чата, поступившие сообщения переводятся заранее и показываются в нужный момент видео.",
+      "Отправленные запросы могут учитываться в расходах, даже если закрыть видео до показа сообщений."
     ],
     "it": [
-      "Abbiamo ridotto le operazioni superflue quando tocchi i comandi o passi tra lo schermo intero e il mini player.",
-      "Se c’è un altro video disponibile, la riproduzione automatica ne mostra un’anteprima con le opzioni Riproduci ora e Annulla.",
-      "Il pulsante CC indica se i sottotitoli sono attivi. Quando cambi la lingua dell’app, lo screen reader continua a leggere correttamente le etichette dei comandi di riproduzione e audio."
+      "Tocca TL per tradurre l’audio in sottotitoli. Dopo la conferma, l’audio viene inviato a OpenAI. Serve una chiave API e si applicano costi separati.",
+      "Con ritardo video, sincronizzazione della chat e traduzione automatica della chat attivi, i messaggi ricevuti vengono tradotti in anticipo e mostrati in sincronia con il video.",
+      "Le richieste inviate possono essere conteggiate anche se chiudi il video prima di vedere i messaggi."
     ],
     "tr": [
-      "Kontrollere dokunurken ve tam ekran ile mini oynatıcı arasında geçiş yaparken gereksiz işlemler azaltıldı.",
-      "Sıradaki video varsa otomatik oynatma, videonun önizlemesini Şimdi oynat ve İptal seçenekleriyle gösterir.",
-      "CC düğmesi altyazıların açık olup olmadığını gösterir. Uygulama dilini değiştirdiğinizde ekran okuyucu, oynatma ve ses kontrollerini doğru şekilde okumaya devam eder."
+      "Videodaki konuşmayı altyazıya çevirmek için TL’ye dokunun. Onayınızla ses OpenAI’a gönderilir. API anahtarı gerekir ve ayrıca ücret alınır.",
+      "Video gecikmesi, sohbet eşitleme ve otomatik sohbet çevirisi açıkken gelen mesajlar önceden çevrilir ve videoyla eş zamanlı gösterilir.",
+      "Mesajları görmeden videoyu kapatsanız da gönderilen istekler kullanıma sayılabilir."
     ],
     "ar": [
-      "قلّلنا المعالجة غير الضرورية عند الضغط على عناصر التحكّم أو التبديل بين ملء الشاشة والمشغّل المصغّر.",
-      "عند توفّر فيديو تالٍ، يعرض التشغيل التلقائي معاينة له مع خياري التشغيل الآن والإلغاء.",
-      "يوضّح زر CC ما إذا كانت الترجمة النصية مفعّلة. عند تغيير لغة التطبيق، يواصل قارئ الشاشة قراءة تسميات عناصر التحكّم في التشغيل والصوت بشكل صحيح."
+      "اضغط على TL لترجمة صوت الفيديو إلى نص على الشاشة. بعد التأكيد يُرسل الصوت إلى OpenAI. يلزم مفتاح API وتُطبّق رسوم منفصلة.",
+      "عند تفعيل تأخير الفيديو ومزامنة الدردشة وترجمتها تلقائيًا، تُترجم الرسائل الواردة مسبقًا وتظهر في وقتها مع الفيديو.",
+      "قد تُحتسب الطلبات المرسلة حتى لو أغلقت الفيديو قبل ظهور الرسائل."
     ],
     "vi": [
-      "Giảm tác vụ xử lý không cần thiết khi chạm vào nút điều khiển và khi chuyển giữa chế độ toàn màn hình và trình phát thu nhỏ.",
-      "Khi có video tiếp theo, tính năng tự động phát hiển thị bản xem trước cùng hai lựa chọn Phát ngay và Hủy.",
-      "Nút CC cho biết phụ đề có đang bật hay không. Khi đổi ngôn ngữ ứng dụng, trình đọc màn hình vẫn đọc đúng nhãn của các nút điều khiển phát và âm thanh."
+      "Nhấn TL để dịch lời thoại thành phụ đề. Sau khi bạn xác nhận, âm thanh được gửi đến OpenAI. Cần khóa API và có phí riêng.",
+      "Khi bật độ trễ video, đồng bộ và tự động dịch cuộc trò chuyện, tin nhắn đến sẽ được dịch trước và hiển thị đúng lúc trong video.",
+      "Yêu cầu đã gửi có thể được tính vào mức sử dụng dù bạn đóng video trước khi thấy tin nhắn."
     ],
     "id": [
-      "Mengurangi pemrosesan yang tidak perlu saat mengetuk kontrol dan beralih antara layar penuh dan pemutar mini.",
-      "Jika ada video berikutnya, putar otomatis menampilkan pratinjau dengan pilihan Putar sekarang dan Batal.",
-      "Tombol CC menunjukkan apakah subtitel aktif. Saat bahasa aplikasi diubah, pembaca layar tetap membacakan label kontrol pemutaran dan suara dengan benar."
+      "Ketuk TL untuk menerjemahkan audio video menjadi takarir. Setelah dikonfirmasi, audio dikirim ke OpenAI. Diperlukan kunci API dan ada biaya terpisah.",
+      "Jika penundaan video, sinkronisasi chat, dan terjemahan chat otomatis aktif, pesan masuk diterjemahkan lebih awal dan ditampilkan sesuai waktu video.",
+      "Permintaan terkirim bisa tetap dihitung meski video ditutup sebelum pesan terlihat."
     ],
     "hi": [
-      "कंट्रोल पर टैप करते समय और फ़ुल स्क्रीन व मिनी प्लेयर के बीच स्विच करते समय अनावश्यक प्रोसेसिंग घटाई गई है।",
-      "अगला वीडियो उपलब्ध होने पर, ऑटोप्ले उसकी झलक दिखाता है और अभी चलाएँ या रद्द करें का विकल्प देता है।",
-      "CC बटन दिखाता है कि सबटाइटल चालू हैं या नहीं। ऐप की भाषा बदलने पर भी स्क्रीन रीडर प्लेबैक और आवाज़ के कंट्रोल के लेबल सही पढ़ता है।"
+      "वीडियो की आवाज़ का अनुवाद सबटाइटल में देखने के लिए TL दबाएँ। पुष्टि के बाद ऑडियो OpenAI को भेजा जाता है। API कुंजी चाहिए और अलग शुल्क लगता है।",
+      "वीडियो में देरी, चैट सिंक और चैट का अपने आप अनुवाद चालू होने पर आने वाले मैसेज पहले ही अनुवाद हो जाते हैं और वीडियो के साथ सही समय पर दिखते हैं।",
+      "मैसेज दिखने से पहले वीडियो बंद करने पर भी भेजे गए अनुरोध उपयोग में गिने जा सकते हैं।"
     ],
     "th": [
-      "ลดการประมวลผลที่ไม่จำเป็นเมื่อแตะปุ่มควบคุมหรือสลับระหว่างเต็มหน้าจอกับโปรแกรมเล่นขนาดเล็ก",
-      "เมื่อมีวิดีโอถัดไป การเล่นอัตโนมัติจะแสดงตัวอย่างพร้อมตัวเลือกเล่นเลยหรือยกเลิก",
-      "ปุ่ม CC แสดงว่าเปิดคำบรรยายอยู่หรือไม่ เมื่อเปลี่ยนภาษาของแอป โปรแกรมอ่านหน้าจอยังคงอ่านป้ายกำกับปุ่มควบคุมการเล่นและเสียงได้ถูกต้อง"
+      "แตะ TL เพื่อแปลเสียงวิดีโอเป็นคำบรรยาย เมื่อยืนยันแล้วระบบจะส่งเสียงไปยัง OpenAI ต้องใช้คีย์ API และมีค่าใช้จ่ายแยกต่างหาก",
+      "เมื่อเปิดการหน่วงวิดีโอ การซิงค์แชต และการแปลแชตอัตโนมัติ ระบบจะแปลข้อความที่ได้รับล่วงหน้าและแสดงให้ตรงกับวิดีโอ",
+      "คำขอที่ส่งไปแล้วอาจถูกนับเป็นการใช้งานแม้จะปิดวิดีโอก่อนเห็นข้อความ"
     ]
   }
 }

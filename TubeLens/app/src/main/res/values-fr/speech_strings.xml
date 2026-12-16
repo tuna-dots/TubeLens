@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="speech_settings">Traduction vocale</string>
+    <string name="speech_connect_openai">Configurez une clé API OpenAI dans l’onglet Connexion pour utiliser la traduction vocale.</string>
+    <string name="speech_mode">Préréglage</string>
+    <string name="speech_realtime">Temps réel</string>
+    <string name="speech_balanced">Équilibré</string>
+    <string name="speech_quality">Haute qualité</string>
+    <string name="speech_custom">Personnalisé</string>
+    <string name="speech_recognition_model">Modèle de reconnaissance vocale</string>
+    <string name="speech_translation_model">Modèle de traduction de texte</string>
+    <string name="speech_active_model">Modèle de traduction actuel</string>
+    <string name="speech_uncompressed_audio">Envoyer le son non compressé (WAV)</string>
+    <string name="speech_prefer_creator">Privilégier les sous-titres du créateur</string>
+    <string name="speech_prefer_creator_hint">Si le créateur a fourni des sous-titres, la reconnaissance vocale est ignorée. Les sous-titres automatiques ne comptent pas.</string>
+    <string name="speech_delay_video">Retarder la vidéo en attendant la traduction vocale</string>
+    <string name="speech_delay_chat">Synchroniser le chat avec la vidéo retardée</string>
+    <string name="voice_confirm_title">Démarrer la traduction vocale ?</string>
+    <string name="voice_confirm_body">Audio de la vidéo → OpenAI API (%1$s)\nTexte reconnu → %2$s\n\nL’utilisation de l’API entraîne des frais. Si la lecture continue après avoir quitté l’application, l’envoi peut se poursuivre. Appuyez de nouveau sur TL pour arrêter.</string>
+    <string name="voice_start">Démarrer</string>
+    <string name="voice_need_setup">Configurez d’abord une clé API OpenAI et un modèle de traduction dans les paramètres.</string>
+</resources>

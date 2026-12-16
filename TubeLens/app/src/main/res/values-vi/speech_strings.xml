@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="speech_settings">Dịch lời nói</string>
+    <string name="speech_connect_openai">Kết nối khóa API OpenAI trong thẻ Kết nối để dùng tính năng dịch lời nói.</string>
+    <string name="speech_mode">Thiết lập sẵn</string>
+    <string name="speech_realtime">Thời gian thực</string>
+    <string name="speech_balanced">Cân bằng</string>
+    <string name="speech_quality">Chất lượng cao</string>
+    <string name="speech_custom">Tùy chỉnh</string>
+    <string name="speech_recognition_model">Mô hình nhận dạng giọng nói</string>
+    <string name="speech_translation_model">Mô hình dịch văn bản</string>
+    <string name="speech_active_model">Mô hình dịch hiện tại</string>
+    <string name="speech_uncompressed_audio">Gửi âm thanh không nén (WAV)</string>
+    <string name="speech_prefer_creator">Ưu tiên phụ đề của nhà sáng tạo</string>
+    <string name="speech_prefer_creator_hint">Bỏ qua tính năng nhận dạng giọng nói khi có phụ đề của nhà sáng tạo. Phụ đề tự động không được tính.</string>
+    <string name="speech_delay_video">Trì hoãn video để chờ bản dịch lời nói</string>
+    <string name="speech_delay_chat">Đồng bộ cuộc trò chuyện với video bị trì hoãn</string>
+    <string name="voice_confirm_title">Bắt đầu dịch lời nói?</string>
+    <string name="voice_confirm_body">Âm thanh của video → OpenAI API (%1$s)\nVăn bản được nhận dạng → %2$s\n\nViệc sử dụng API sẽ phát sinh phí. Nếu video vẫn phát sau khi bạn rời khỏi ứng dụng, dữ liệu có thể tiếp tục được gửi. Nhấn lại TL để dừng.</string>
+    <string name="voice_start">Bắt đầu</string>
+    <string name="voice_need_setup">Trước tiên, hãy kết nối khóa API OpenAI và mô hình dịch trong phần Cài đặt.</string>
+</resources>

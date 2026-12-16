@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="speech_settings">बोली का अनुवाद</string>
+    <string name="speech_connect_openai">बोली के अनुवाद के लिए कनेक्शन टैब में OpenAI API कुंजी जोड़ें।</string>
+    <string name="speech_mode">प्रीसेट</string>
+    <string name="speech_realtime">रीयल टाइम</string>
+    <string name="speech_balanced">संतुलित</string>
+    <string name="speech_quality">उच्च गुणवत्ता</string>
+    <string name="speech_custom">कस्टम</string>
+    <string name="speech_recognition_model">वाक् पहचान मॉडल</string>
+    <string name="speech_translation_model">टेक्स्ट अनुवाद मॉडल</string>
+    <string name="speech_active_model">मौजूदा अनुवाद मॉडल</string>
+    <string name="speech_uncompressed_audio">बिना कंप्रेशन वाला ऑडियो भेजें (WAV)</string>
+    <string name="speech_prefer_creator">क्रिएटर के कैप्शन को प्राथमिकता दें</string>
+    <string name="speech_prefer_creator_hint">क्रिएटर के कैप्शन उपलब्ध होने पर वाक् पहचान का इस्तेमाल नहीं होगा। अपने-आप बने कैप्शन इसमें शामिल नहीं हैं।</string>
+    <string name="speech_delay_video">बोली के अनुवाद के लिए वीडियो में देरी करें</string>
+    <string name="speech_delay_chat">चैट को देरी से चल रहे वीडियो के साथ सिंक करें</string>
+    <string name="voice_confirm_title">बोली का अनुवाद शुरू करें?</string>
+    <string name="voice_confirm_body">वीडियो की आवाज़ → OpenAI API (%1$s)\nपहचाना गया टेक्स्ट → %2$s\n\nAPI के इस्तेमाल पर शुल्क लगता है। ऐप से बाहर जाने के बाद भी वीडियो चलता रहे, तो डेटा भेजा जाना जारी रह सकता है। रोकने के लिए TL पर दोबारा टैप करें।</string>
+    <string name="voice_start">शुरू करें</string>
+    <string name="voice_need_setup">पहले सेटिंग में OpenAI API कुंजी और अनुवाद मॉडल जोड़ें।</string>
+</resources>

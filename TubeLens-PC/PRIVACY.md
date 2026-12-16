@@ -10,14 +10,14 @@
 
 **선택형 음성 인식** — 플레이어에서 TL을 누르고 해당 영상에 동의하면 영상의 오디오 트랙을 짧게 나눠 처리합니다. 마이크나 다른 탭의 소리는 입력으로 쓰지 않습니다. 로컬 Whisper를 선택하면 음성은 이 PC에서 처리하며 OpenAI API를 선택하면 오디오 조각이 해당 API로 전송됩니다. 인식 결과는 별도로 선택한 자막 번역 제공자에게 보냅니다. 두 과정에서 각각 사용량이 발생할 수 있습니다. 원본 소리와 받아쓰기는 파일로 남기지 않습니다. 반복 재생을 위해 현재 영상의 번역 자막을 메모리에만 보관합니다. 음성 번역을 끄거나 영상을 바꾸면 삭제합니다. 중지해도 이미 제출한 요청은 회수할 수 없습니다. 다른 탭을 보는 동안에도 승인한 영상의 처리가 계속되며 API 요금이 발생할 수 있습니다. TL을 다시 누르면 중지합니다. 승인 정보는 현재 탭의 해당 영상과 번역 설정에 한해 메모리에 보관하며 새로고침하면 초기화됩니다.
 
-시행일 **2026-12-16** · TubeLens Desktop 0.1.33
+시행일 **2026-12-16** · TubeLens Desktop 0.1.34
 
 API 번역과 연결 시험의 요청 횟수 및 제공자가 응답에 포함한 토큰 수를 브라우저의 로컬 저장소에 집계합니다. 이 통계에는 API 키와 번역 원문을 저장하지 않습니다. 시험은 선택한 서비스에 예문을 보내며 비용이 발생할 수 있습니다.
 
 ### YouTube 이용과 번역
 
 - 브라우저가 YouTube 로그인, 페이지 로드와 재생을 처리합니다. Google과 YouTube는 검색, 재생, 댓글 작성 등 서비스 이용에 수반되는 정보를 받을 수 있습니다. 확장은 지원되는 YouTube 영상 페이지와 채팅에서 번역에 필요한 콘텐츠를 읽습니다. [Google 개인정보처리방침](https://policies.google.com/privacy?hl=ko)
-- 전송에 동의하고 영상 제목이나 설명 옆의 **번역**을 누르면 해당 문구를 보냅니다. 자동 번역은 처음에 꺼져 있습니다. 자동 생성 자막은 별도로 허용한 경우에만 번역 대상에 포함합니다. 출력 언어와 같은 자막은 전송하지 않습니다. 자동 번역을 켠 항목에서는 자막의 현재 구간과 앞으로 최대 약 60초, 화면에 보이는 댓글·답글 또는 실시간 채팅 메시지를 보낼 수 있습니다. **스크롤하기 전에 아래 댓글 최대 6개 미리 번역**을 켜면 열린 댓글창의 화면 바로 아래에서 이미 불러온 댓글도 최대 6개까지 보낼 수 있습니다. 이 옵션은 기본값이 꺼짐이며, 화면에 일부만 보이는 긴 댓글은 해당 댓글에 이미 불러온 본문 전체를 나누어 보낼 수 있습니다. 숨겨진 답글이나 닫힌 댓글창은 제외합니다.
+- 전송에 동의하고 영상 제목이나 설명 옆의 **번역**을 누르면 해당 문구를 보냅니다. 자동 번역은 처음에 꺼져 있습니다. 자동 생성 자막은 별도로 허용한 경우에만 번역 대상에 포함합니다. 출력 언어와 같은 자막은 전송하지 않습니다. 자동 번역을 켠 항목에서는 자막의 현재 구간과 앞으로 최대 약 60초, 화면에 보이는 댓글·답글 또는 실시간 채팅 메시지를 보낼 수 있습니다. 영상 지연과 채팅 동기화를 함께 켜면 이미 수신해 표시를 기다리는 채팅도 미리 전송할 수 있습니다. 표시 전 나가더라도 이미 보낸 요청은 사용량에 포함될 수 있습니다. **스크롤하기 전에 아래 댓글 최대 6개 미리 번역**을 켜면 열린 댓글창의 화면 바로 아래에서 이미 불러온 댓글도 최대 6개까지 보낼 수 있습니다. 이 옵션은 기본값이 꺼짐이며, 화면에 일부만 보이는 긴 댓글은 해당 댓글에 이미 불러온 본문 전체를 나누어 보낼 수 있습니다. 숨겨진 답글이나 닫힌 댓글창은 제외합니다.
 - 번역 프롬프트는 기기에 저장됩니다. 클라우드 번역을 선택하면 저장한 지침도 번역 요청과 함께 해당 서비스로 전송됩니다. 연결을 바꿔도 유지되므로 비밀 정보나 개인정보를 입력하지 마세요. 설정에서 지침을 삭제할 수 있습니다.
 - 초안 번역은 댓글·답글·실시간 채팅 입력란의 **번역** 창에서 언어를 고르고 **번역**을 눌렀을 때만 요청합니다. 현재 초안과 번역에 필요한 설정을 연결 프로그램에 전달합니다. 클라우드 모드에서는 동의한 서비스로 전송되고, Ollama 모드에서는 이 기기에서 처리됩니다. TubeLens는 사용자를 대신해 게시하지 않습니다.
 - 흔한 이메일 주소, 전화번호, API 키 패턴이 감지된 댓글·채팅 메시지는 자동 번역에서 제외됩니다. 다른 형식의 연락처, 이름, 링크나 그 밖의 개인정보는 원문에 포함되어 전송될 수 있습니다. 민감한 정보나 아동의 개인정보가 들어간 문구는 번역하지 말고, 그런 내용이 나타날 수 있는 영상에서는 자동 번역을 끄세요.
@@ -59,14 +59,14 @@ With video delay enabled, TL speech recognition temporarily buffers audio and vi
 
 **Optional speech recognition** — Press TL and confirm for the current video to process short audio chunks from its media track. The extension does not access the microphone or other tabs. Local Whisper processes audio on this PC. Selecting OpenAI API sends the audio chunks to OpenAI. The assigned caption provider receives the transcript. Both stages can incur usage charges. TubeLens does not save audio or transcripts to disk. Translated lines for repeat playback stay in memory until you stop voice translation or change videos. Stopping cannot recall a submitted request. Processing and any associated API charges continue for the selected video when you switch tabs. Press TL again to stop. Confirmation is remembered in memory for this document, video and translation route only. Reloading the page clears it.
 
-Effective date **2026-12-16** · TubeLens Desktop 0.1.33
+Effective date **2026-12-16** · TubeLens Desktop 0.1.34
 
 TubeLens counts API translation and sample requests and records token counts supplied by the provider in local browser storage. These counters contain no API keys or source text. A connection test sends a sample to your selected provider and may incur charges.
 
 ### Using YouTube and translation
 
 - Your browser handles YouTube sign-in, page loads and playback. Google and YouTube can receive information from searches, playback, comments and other use of their services. The extension reads content for translation on supported video and chat pages. [Google Privacy Policy](https://policies.google.com/privacy)
-- After you consent, choosing **Translate** beside a video title or description sends that text. Automatic translation starts off. Auto-generated captions are eligible only if you allow them. Captions in the target language are not sent. When you enable translation for a category, TubeLens can send captions from the current position and up to about 60 seconds ahead, visible comments and replies, or visible live chat messages. If you enable **Pretranslate up to 6 comments below the screen**, it can also send up to 6 already-loaded comments just below the visible area of the open comments pane. The option is off by default and skips hidden replies and closed panels. For a visible collapsed comment, the full loaded text may be sent in parts.
+- After you consent, choosing **Translate** beside a video title or description sends that text. Automatic translation starts off. Auto-generated captions are eligible only if you allow them. Captions in the target language are not sent. When you enable translation for a category, TubeLens can send captions from the current position and up to about 60 seconds ahead, visible comments and replies, or visible live chat messages. Messages waiting for synchronized display during delayed playback may also be sent ahead of time for automatic chat translation. Requests can count toward usage even if you leave before seeing the messages. If you enable **Pretranslate up to 6 comments below the screen**, it can also send up to 6 already-loaded comments just below the visible area of the open comments pane. The option is off by default and skips hidden replies and closed panels. For a visible collapsed comment, the full loaded text may be sent in parts.
 - The translation prompt is stored on this device. Cloud translations send it with the text to your selected provider. It stays in effect when you change providers. Keep secrets and personal details out of the prompt. You can clear it in Settings.
 - Draft translation runs only when you choose a language and select **Translate** in the comment, reply, or live chat draft dialog. TubeLens passes the current draft and translation settings to the local helper. In cloud mode, the helper sends the request to the service you consented to use. In Ollama mode, it is processed on this computer. TubeLens does not post on your behalf.
 - Automatic translation skips comment and chat messages when it detects common email address, phone number or API key patterns. Other contact formats, names, links and personal information in the source text can still be sent. Avoid translating sensitive information or children's personal information. Turn off automatic translation where that material could appear.

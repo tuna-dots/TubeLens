@@ -10,7 +10,7 @@ test.before(async()=>{
 });
 test.after(async()=>{await browser?.close()});
 
-async function fixture(t,{shorts=false,ahead=true,local=false,captions=false,reorder=false,collapsed=false,geometry=false,many=false,chat=false,noInterval=false}={}){
+async function fixture(t,{shorts=false,ahead=true,local=false,captions=false,reorder=false,collapsed=false,geometry=false,many=false,chat=false,heldChat=false,noInterval=false}={}){
   const page=await browser.newPage({viewport:{width:400,height:700},offline:true});
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
@@ -49,15 +49,15 @@ async function fixture(t,{shorts=false,ahead=true,local=false,captions=false,reo
       reorder&&i===6?'style="position:relative;top:-35px"':'')).join('')+
     '<div style="height:300px"></div>'+row('Far below');
   await page.route('**/*',r=>{
-    const body=new URL(r.request().url()).pathname==='/live_chat'?
+    const body=/^\/live_chat(?:_replay)?$/.test(new URL(r.request().url()).pathname)?
       '<!doctype html><div style="height:45px"></div>'+
-      Array.from({length:7},(_,i)=>'<yt-live-chat-text-message-renderer style="display:block;height:20px">'+
+      Array.from({length:heldChat?0:7},(_,i)=>'<yt-live-chat-text-message-renderer style="display:block;height:20px">'+
         '<span id="message">Live message '+(i+1)+'</span></yt-live-chat-text-message-renderer>').join('')+
       '<div style="height:300px"></div><yt-live-chat-text-message-renderer><span id="message">Offscreen chat</span></yt-live-chat-text-message-renderer>':
       '<!doctype html><html data-tubelens-reader="'+(chat?'chat':'comments')+'" data-ink-reader="'+(chat?'chat':'comments')+'"><body>'+
       '<style>#pane{display:block;position:fixed;top:110px;left:20px;width:340px;height:240px;overflow:auto}'+
       'ytd-comment-view-model,ytm-comment-renderer{display:block;height:20px}</style>'+
-      (chat?'<iframe id="chatframe" src="/live_chat" style="width:340px;height:240px"></iframe>':
+      (chat?'<iframe id="chatframe" src="'+(heldChat?'/live_chat_replay':'/live_chat')+'" style="width:340px;height:240px"></iframe>':
         shorts?'<aside data-tl-discussion="abcdefghij0">'+row('Old video comment')+'</aside>'+
           '<section id="active" data-tl-discussion="abcdefghij1"><div id="pane">'+rows+'</div></section>':
           '<ytd-watch-flexy video-id="abcdefghij1"><ytd-comments id="comments"><div id="pane">'+rows+'</div></ytd-comments></ytd-watch-flexy>')+
@@ -391,6 +391,59 @@ test('live chat prioritizes the newest visible messages, handles recycled rows a
   });
   await results.waitFor({state:'detached'});
   assert.equal((await requests(p)).length,2);
+});
+
+test('held chat is sent only from the visible enabled reader and paints after release',async t=>{
+  const p=await fixture(t,{chat:true,heldChat:true,noInterval:true});
+  await p.evaluate(()=>{
+    const frame=document.querySelector('#chatframe'),doc=frame.contentDocument;
+    const held=new Set();
+    const delay={heldChat:root=>root===doc?[...held]:[],isChatHeld:row=>held.has(row)};
+    window.TLMobileDelay={current:()=>delay};
+    const add=(text,{deleted=false,wait=true}={})=>{
+      const row=doc.createElement('yt-live-chat-text-message-renderer');
+      row.style.cssText='height:20px;display:block';
+      const source=doc.createElement('span');
+      source.id='message';
+      source.textContent=text;
+      row.append(source);
+      if(deleted)row.setAttribute('is-deleted','');
+      if(wait){row.style.setProperty('display','none','important');held.add(row);}
+      doc.body.insertBefore(row,doc.body.children[1]);
+      return row;
+    };
+    window.releaseChat=()=>{
+      for(const row of held)row.style.setProperty('display','block');
+      held.clear();
+      TubeLensTranslate.chatRowsChanged();
+    };
+    frame.hidden=true;
+    add('Held chat message');
+    add('Held chat message');
+    add('Deleted message',{deleted:true});
+    add('Contact name@example.test');
+    add('Visible chat message',{wait:false});
+    TubeLensTranslate.chatRowsChanged();
+  });
+  await p.waitForTimeout(100);
+  assert.deepEqual(await requests(p),[]);
+  await p.evaluate(()=>{
+    document.querySelector('#chatframe').hidden=false;
+    options.chat=false;
+    receive({op:'config'});
+  });
+  assert.deepEqual(await requests(p),[]);
+  await p.evaluate(()=>{options.chat=true;receive({op:'config'});});
+  await waitForBatch(p,1);
+  assert.deepEqual(await requests(p),[['chat',['Visible chat message','Held chat message']]]);
+  await p.evaluate(()=>{nativePartial(0,1,'Prepared translation');});
+  const results=p.frameLocator('#chatframe').locator('.tubelens-result');
+  await p.waitForTimeout(100);
+  assert.equal(await results.count(),0);
+  await p.evaluate(()=>releaseChat());
+  await p.waitForFunction(()=>document.querySelector('#chatframe').contentDocument.querySelectorAll('.tubelens-result').length===2);
+  assert.deepEqual(await results.allTextContents(),['Prepared translation','Prepared translation']);
+  assert.equal((await requests(p)).length,1);
 });
 
 test('completed caption rows paint current cues before later cues or the final reply',async t=>{

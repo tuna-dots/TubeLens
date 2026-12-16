@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="speech_settings">音声翻訳</string>
+    <string name="speech_connect_openai">音声翻訳を使うには、接続タブで OpenAI API キーを接続してください。</string>
+    <string name="speech_mode">プリセット</string>
+    <string name="speech_realtime">リアルタイム</string>
+    <string name="speech_balanced">バランス</string>
+    <string name="speech_quality">高品質</string>
+    <string name="speech_custom">カスタム</string>
+    <string name="speech_recognition_model">音声認識モデル</string>
+    <string name="speech_translation_model">テキスト翻訳モデル</string>
+    <string name="speech_active_model">現在の翻訳モデル</string>
+    <string name="speech_uncompressed_audio">非圧縮音声を送信（WAV）</string>
+    <string name="speech_prefer_creator">投稿者の字幕を優先</string>
+    <string name="speech_prefer_creator_hint">投稿者の字幕がある動画では音声認識を使いません。自動生成字幕は対象外です。</string>
+    <string name="speech_delay_video">音声翻訳に合わせて動画を遅延</string>
+    <string name="speech_delay_chat">遅延した動画にチャットを同期</string>
+    <string name="voice_confirm_title">音声翻訳を開始しますか？</string>
+    <string name="voice_confirm_body">動画の音声 → OpenAI API (%1$s)\n認識したテキスト → %2$s\n\nAPI の使用料がかかります。アプリを離れても再生が続いている間は、送信が継続することがあります。停止するには、もう一度 TL をタップしてください。</string>
+    <string name="voice_start">開始</string>
+    <string name="voice_need_setup">先に設定で OpenAI API キーと翻訳モデルを接続してください。</string>
+</resources>

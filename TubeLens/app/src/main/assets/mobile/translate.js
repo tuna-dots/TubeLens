@@ -78,7 +78,7 @@ const TubeLensTranslate=(()=>{
     socialRoot=root;
     if(!root)return;
     socialObserver.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,
-      attributeFilter:root.nodeType===9?['hidden','inert','aria-hidden']:
+      attributeFilter:root.nodeType===9?['hidden','inert','aria-hidden','is-deleted','deleted','is-retracted','retracted']:
         ['hidden','inert','aria-hidden','aria-expanded','expanded','collapsed','style','class']});
     if(root.nodeType===9)root.addEventListener('scroll',wakeRows,{capture:true,passive:true});
   }
@@ -266,6 +266,7 @@ const TubeLensTranslate=(()=>{
     document.documentElement.setAttribute('data-tubelens-translated','');
   }
   function captions(now){
+    if(globalThis.TLSpeech?.active()){original();return;}
     const state=!TubeLens.watch&&opts.captions?cc.update?.()||cc.state():cc.state();
     const v=state.videoElement,player=state.player;
     const track=state?.video===identity&&state.enabled&&Captions.selectedTrack(state);
@@ -518,6 +519,7 @@ const TubeLensTranslate=(()=>{
     chat:LIVE_CHAT_ROWS.split(',').map(r=>r+' #message').join(',')
   };
   const hiddenDiscussion='[hidden],[inert],[aria-hidden=true]';
+  const deletedChat='[is-deleted],[deleted],[is-retracted],[retracted]';
   function hiddenBody(node){
     if(node.getAttribute('data-tubelens-source')!=='hidden'&&getComputedStyle(node).display==='none')return true;
     // Shorts exposes the accessible label on the wrapping button. Only the
@@ -578,6 +580,19 @@ const TubeLensTranslate=(()=>{
     starterBatch=priority?batch:0;starterReady=false;
     if(priority)scheduleRows(interval);
   }
+  function pendingChat(delay,root){
+    const rows=delay?.heldChat?.(root);
+    const sources=new Set();
+    for(const row of rows||[]){
+      if(row.closest(hiddenDiscussion+','+deletedChat)||!row.matches(LIVE_CHAT_ROWS))continue;
+      const node=row.querySelector('#message');
+      if(!node||node.closest(hiddenDiscussion))continue;
+      const source=sourceText(node,true);
+      if(worth(source)&&!sensitiveSocialText(source)&&available(key('chat','',source)))sources.add(source);
+      if(sources.size>=4)break;
+    }
+    return [...sources];
+  }
   function social(now,allowAhead){
     visibleCommentsWaiting=false;
     const reader=document.documentElement.getAttribute(readerAttribute);
@@ -586,6 +601,7 @@ const TubeLensTranslate=(()=>{
     const chat=kind==='chat',root=resolveSocialRoot(kind);
     if(!root){restoreAll();return;}
     if(root!==socialRoot){restoreAll();watchSocial(root);}
+    const delay=chat?globalThis.TLMobileDelay?.current(TubeLens.video()):null;
     const nodes=Array.from(root.querySelectorAll(selectors[kind]));
     if(chat)nodes.reverse();
     const eligible=new Set(),items=[],distinct=chat?new Set():null;
@@ -598,6 +614,7 @@ const TubeLensTranslate=(()=>{
       if(chat?(count>=48||distinct.size>=28):count>=28)break;
       const linked=rowLinks.get(node);
       if(linked&&!linked.added.isConnected)restore(node);
+      if(chat&&(node.closest(deletedChat)||delay?.isChatHeld?.(node.closest(LIVE_CHAT_ROWS)))){restore(node);continue;}
       if(!chat&&hiddenBody(node))continue;
       const anchor=chat?node:commentAnchor(node);
       if(anchors.has(anchor))continue;
@@ -629,7 +646,10 @@ const TubeLensTranslate=(()=>{
       commentPending(false,now);
       const visibleItems=items.filter(source=>available(key(kind,'',source)));
       const interval=items.length>=8?1800:3900;
-      if(visibleItems.length&&socialReady(now,interval))sendSocial(kind,root,interval,visibleItems);
+      // Visible chat gets the available slots first. Held rows only populate
+      // the normal translation cache, which the visible-row scan reads later.
+      const ahead=allowAhead&&visibleItems.length<=3&&!hold&&inflight.size<(opts.localModel?1:2)?pendingChat(delay,root):[];
+      if((visibleItems.length||ahead.length)&&socialReady(now,interval))sendSocial(kind,root,interval,visibleItems,ahead);
     }else{
       for(const [k,retryAt] of retryCommentAt)if(now>=retryAt)retryCommentAt.delete(k);
       const ready=source=>{
@@ -778,7 +798,7 @@ const TubeLensTranslate=(()=>{
   },{capture:true,passive:true});
   document.addEventListener('seeking',original,true);
   document.addEventListener('seeked',tick,true);
-  return {observeProtection,bind(controller){
+  return {observeProtection,chatRowsChanged:()=>scheduleRows(0),bind(controller){
     cc=controller;
     cc.onSelection?.(state=>document.dispatchEvent(new CustomEvent('tubelens-caption-select',{
       detail:JSON.stringify([state.video,state.revision,state.selected,state.tracks.map(cc.key)])

@@ -18,6 +18,7 @@ public final class Credentials {
     private static final String ALIAS="tubelens_login_v1";
     private final AtomicFile file;
     private JSONObject value;
+    private volatile int apiRevision;
     public Credentials(Context context){file=new AtomicFile(new File(context.getNoBackupFilesDir(),"accounts.enc"));}
     private javax.crypto.SecretKey key() throws Exception{
         KeyStore ks=KeyStore.getInstance("AndroidKeyStore");ks.load(null);
@@ -46,6 +47,9 @@ public final class Credentials {
         if (expected == null || !expected.equals(apiEndpoint())) throw new TranslationCancelled();
         return ApiCredentials.key(state(), expected);
     }
+    synchronized String savedApiKey(ApiEndpoint endpoint) throws Exception {
+        return ApiCredentials.key(state(), endpoint);
+    }
     synchronized void setApiConnection(ApiEndpoint endpoint, String key, boolean erase) throws Exception {
         JSONObject old = state();
         saveApiState(old, ApiCredentials.change(old, endpoint, key, erase));
@@ -54,10 +58,12 @@ public final class Credentials {
         JSONObject old = state();
         saveApiState(old, ApiCredentials.removeInactive(old, endpoint));
     }
+    int apiRevision() { return apiRevision; }
     private void saveApiState(JSONObject old, JSONObject next) throws Exception {
         value = next;
         try {
             save();
+            apiRevision++;
         } catch (Exception e) {
             value = old;
             throw e;

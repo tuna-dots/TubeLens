@@ -1,0 +1,216 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package kr.tubelens.player;
+
+import android.view.View;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.Switch;
+import android.widget.TextView;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.Arrays;
+import java.util.List;
+
+final class SpeechSettings {
+    private static final String MODE = "speechMode";
+    private static final String MODEL = "speechModel";
+    private static final String TEXT_MODEL = "speechTextModel";
+    private static final String PREFER_CREATOR = "speechPreferCreator";
+    private static final String UNCOMPRESSED_AUDIO = "speechUncompressedAudio";
+    private static final String DELAY_VIDEO = "speechDelayVideo";
+    private static final String DELAY_CHAT = "speechDelayChat";
+
+    private static final String TRANSCRIBE = "gpt-transcribe";
+    private static final String ASTRA = "gpt-6.3-astra";
+    private static final String MINI = "gpt-4.1-mini";
+    private static final String ACTIVE = "active";
+    private static final List<String> SPEECH_MODELS = List.of(TRANSCRIBE, ASTRA);
+    private static final List<String> TEXT_MODELS = List.of(ACTIVE, MINI, ASTRA);
+
+    private enum Mode {
+        REALTIME("realtime", R.string.speech_realtime, TRANSCRIBE, MINI),
+        BALANCED("balanced", R.string.speech_balanced, TRANSCRIBE, ACTIVE),
+        QUALITY("quality", R.string.speech_quality, ASTRA, ASTRA),
+        CUSTOM("custom", R.string.speech_custom, "", "");
+
+        final String key;
+        final int label;
+        final String model;
+        final String textModel;
+
+        Mode(String key, int label, String model, String textModel) {
+            this.key = key;
+            this.label = label;
+            this.model = model;
+            this.textModel = textModel;
+        }
+    }
+
+    private record Plan(Mode mode, String model, String textModel) {}
+
+    private final AppSettings ui;
+    private final Preferences prefs;
+    private final Button modeButton;
+    private final Button modelButton;
+    private final Button textModelButton;
+    private final TextView connectionNotice;
+    private final TextView protectionStatus;
+    private final TextView protectionReview;
+    private final Button protectionResume;
+    private final Switch uncompressedAudio;
+    private final Switch delayVideo;
+    private final Switch delayChat;
+
+    SpeechSettings(AppSettings ui, LinearLayout parent) {
+        this.ui = ui;
+        prefs = ui.prefs;
+        LinearLayout card = ui.section(parent, ui.text(R.string.speech_settings));
+        connectionNotice = ui.label(card, ui.text(R.string.speech_connect_openai), 14, ui.muted);
+        protectionStatus = ui.label(card, "", 14, ui.muted);
+        protectionStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        protectionReview = ui.label(card, ui.text(R.string.lens_protection_review), 14, ui.muted);
+        protectionResume = ui.button(card, ui.text(R.string.lens_protection_resume), false, () -> {
+            AccountProtection.ApiAccount account = SpeechApi.account(ui.app);
+            if (account != null) ui.app.translator.protection.resume(account);
+            update();
+        });
+        modeButton = ui.button(card, "", false, this::pickMode);
+        modelButton = ui.button(card, "", false, this::pickSpeechModel);
+        textModelButton = ui.button(card, "", false, this::pickTextModel);
+        uncompressedAudio = option(card, R.string.speech_uncompressed_audio, UNCOMPRESSED_AUDIO, false);
+        uncompressedAudio.setVisibility(plan(ui.app).mode() == Mode.QUALITY ? View.VISIBLE : View.GONE);
+        option(card, R.string.speech_prefer_creator, PREFER_CREATOR, true);
+        ui.label(card, ui.text(R.string.speech_prefer_creator_hint), 14, ui.muted);
+        delayVideo = option(card, R.string.speech_delay_video, DELAY_VIDEO, false);
+        delayChat = option(card, R.string.speech_delay_chat, DELAY_CHAT, false);
+    }
+
+    static boolean delayEnabled(LensApplication app) {
+        return app.prefs.flag(DELAY_VIDEO, false);
+    }
+
+    static JSONObject read(LensApplication app) {
+        Preferences prefs = app.prefs;
+        Plan plan = plan(app);
+        boolean delayVideo = delayEnabled(app);
+        try {
+            return new JSONObject()
+                .put("model", plan.model())
+                .put("textModel", plan.textModel())
+                .put("uncompressedAudio", plan.mode() == Mode.QUALITY && prefs.flag(UNCOMPRESSED_AUDIO, false))
+                .put("preferCreator", prefs.flag(PREFER_CREATOR, true))
+                .put("delayVideo", delayVideo)
+                .put("delayChat", delayVideo && prefs.flag(DELAY_CHAT, false))
+                .put("mode", plan.mode().key);
+        } catch (JSONException impossible) {
+            throw new AssertionError(impossible);
+        }
+    }
+
+    private static Plan plan(LensApplication app) {
+        Preferences prefs = app.prefs;
+        Mode defaultMode = Mode.BALANCED;
+        String key = prefs.text(MODE, defaultMode.key);
+        Mode mode = defaultMode;
+        for (Mode candidate : Mode.values()) {
+            if (candidate.key.equals(key)) {
+                mode = candidate;
+                break;
+            }
+        }
+        return mode == Mode.CUSTOM
+            ? customPlan(prefs, preset(app, defaultMode))
+            : preset(app, mode);
+    }
+
+    private static Plan preset(LensApplication app, Mode mode) {
+        String textModel = mode == Mode.BALANCED && !app.manualReady() ? MINI : mode.textModel;
+        return new Plan(mode, mode.model, textModel);
+    }
+
+    private static Plan customPlan(Preferences prefs, Plan fallback) {
+        String model = prefs.text(MODEL, fallback.model());
+        String textModel = prefs.text(TEXT_MODEL, fallback.textModel());
+        return new Plan(Mode.CUSTOM,
+            SPEECH_MODELS.contains(model) ? model : fallback.model(),
+            TEXT_MODELS.contains(textModel) ? textModel : fallback.textModel());
+    }
+
+    private void save(Plan plan) {
+        var edit = prefs.store.edit().putString(MODE, plan.mode().key);
+        if (plan.mode() == Mode.CUSTOM) edit.putString(MODEL, plan.model()).putString(TEXT_MODEL, plan.textModel());
+        edit.apply();
+        ui.app.changed();
+    }
+
+    private Switch option(LinearLayout parent, int title, String key, boolean fallback) {
+        Switch control = ui.switchControl(parent, ui.text(title));
+        control.setChecked(prefs.flag(key, fallback));
+        control.setOnCheckedChangeListener((view, checked) -> {
+            prefs.putFlag(key, checked);
+            update();
+            ui.app.changed();
+        });
+        return control;
+    }
+
+    private void pickMode() {
+        Mode[] modes = Mode.values();
+        Plan current = plan(ui.app);
+        String[] labels = Arrays.stream(modes).map(mode -> ui.text(mode.label)).toArray(String[]::new);
+        ui.choose(ui.text(R.string.speech_mode), labels, current.mode().ordinal(), index -> {
+            Mode mode = modes[index];
+            if (mode == current.mode()) return;
+            save(mode == Mode.CUSTOM
+                ? customPlan(prefs, current)
+                : preset(ui.app, mode));
+        });
+    }
+
+    private void pickSpeechModel() {
+        Plan current = plan(ui.app);
+        ui.choose(ui.text(R.string.speech_recognition_model), SPEECH_MODELS.toArray(new String[0]),
+            SPEECH_MODELS.indexOf(current.model()), index -> {
+                String model = SPEECH_MODELS.get(index);
+                if (!model.equals(current.model())) save(new Plan(Mode.CUSTOM, model, current.textModel()));
+            });
+    }
+
+    private String textModelLabel(String model) {
+        return ACTIVE.equals(model) ? ui.text(R.string.speech_active_model) : model;
+    }
+
+    private void pickTextModel() {
+        Plan current = plan(ui.app);
+        String[] labels = TEXT_MODELS.stream().map(model -> ACTIVE.equals(model) ? textModelLabel(model)
+            : ui.text(R.string.speech_choice, ApiProvider.OPENAI.label, model)).toArray(String[]::new);
+        ui.choose(ui.text(R.string.speech_translation_model), labels, TEXT_MODELS.indexOf(current.textModel()), index -> {
+            String model = TEXT_MODELS.get(index);
+            if (!model.equals(current.textModel())) save(new Plan(Mode.CUSTOM, current.model(), model));
+        });
+    }
+
+    void update() {
+        Plan plan = plan(ui.app);
+        modeButton.setText(choice(R.string.speech_mode, ui.text(plan.mode().label)));
+        modelButton.setText(choice(R.string.speech_recognition_model, plan.model()));
+        textModelButton.setText(choice(R.string.speech_translation_model, textModelLabel(plan.textModel())));
+        uncompressedAudio.setVisibility(plan.mode() == Mode.QUALITY ? View.VISIBLE : View.GONE);
+        connectionNotice.setVisibility(SpeechApi.available(ui.app) ? View.GONE : View.VISIBLE);
+        AccountProtection.ApiAccount account = SpeechApi.isActiveAccount(ui.app) ? null : SpeechApi.account(ui.app);
+        String code = account == null ? "normal" : ui.app.translator.protection.status(account);
+        protectionStatus.setVisibility("normal".equals(code) ? View.GONE : View.VISIBLE);
+        protectionStatus.setText(ui.text(R.string.speech_choice, ApiProvider.OPENAI.label,
+            ui.text(AppSettings.protectionMessage(code))));
+        int held = AccountProtection.held(code) ? View.VISIBLE : View.GONE;
+        protectionReview.setVisibility(held);
+        protectionResume.setVisibility(held);
+        delayChat.setEnabled(delayVideo.isChecked());
+    }
+
+    private String choice(int title, String value) {
+        return ui.text(R.string.speech_choice, ui.text(title), value);
+    }
+}

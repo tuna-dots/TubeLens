@@ -139,6 +139,7 @@
       if(active)TubeLens.send('shorts');
     }
     if(active){cc.update();LensQuality.apply();}
+    globalThis.TLSpeech?.refreshShort?.(active,cc);
   }
   function schedule(){
     clearTimeout(lastAction);

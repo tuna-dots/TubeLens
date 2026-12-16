@@ -2,131 +2,112 @@
 'use strict';
 
 globalThis.TubeLensUpdateNotes = (() => {
-  const version = '0.1.33';
+  const version = '0.1.34';
   const translations = {
-    en: ["What’s new", "Dismiss",
-      "TubeLens distinguishes translation refusals, content policy blocks and provider account warnings.",
-      "TubeLens stops sending an individual request after a translation refusal or policy block.",
-      "Repeated policy blocks can pause automatic translation. A provider account warning triggers emergency protection.",
-      "Review the account protection status and diagnostic records in settings. After checking the provider’s guidance, you can resume manually.",
+    "ko": [
+      "업데이트 안내",
+      "닫기",
+      "영상 지연, 채팅 동기화, 채팅 자동 번역을 함께 켜면 도착한 채팅을 미리 번역해 영상에 맞춰 보여 줘요.",
+      "채팅이 표시되기 전에 영상을 닫아도 이미 보낸 요청은 사용량에 포함될 수 있어요."
     ],
-    ko: ["업데이트 안내", "닫기",
-      "번역 거부, 콘텐츠 정책에 따른 차단, 제공업체의 계정 경고를 구분합니다.",
-      "번역이 거부되거나 정책에 따라 차단된 요청의 추가 전송을 중단합니다.",
-      "정책 차단이 반복되면 자동 번역을 일시 중단할 수 있습니다. 제공업체의 계정 경고를 받으면 긴급 보호가 작동합니다.",
-      "설정에서 계정 보호 상태와 진단 기록을 확인할 수 있습니다. 제공업체의 안내를 확인한 뒤 직접 재개하세요.",
+    "en": [
+      "What’s new",
+      "Dismiss",
+      "With video delay, chat sync and automatic chat translation enabled, incoming messages are translated ahead of display and shown in sync with playback.",
+      "Requests already sent may count toward usage even if you leave before seeing the messages."
     ],
-    ja: ["更新内容", "閉じる",
-      "翻訳の拒否、コンテンツポリシーによる遮断、提供元からのアカウント警告を区別します。",
-      "翻訳が拒否されたリクエストやポリシーで遮断されたリクエストの送信を停止します。",
-      "ポリシーによる遮断が続くと自動翻訳が一時停止することがあります。提供元のアカウント警告を受信すると緊急保護が作動します。",
-      "設定でアカウントの保護状態と診断履歴を確認できます。提供元の案内を確認してから手動で再開してください。",
+    "ja": [
+      "更新内容",
+      "閉じる",
+      "動画の遅延、チャット同期、チャットの自動翻訳を有効にすると、届いたメッセージを先に翻訳し、再生に合わせて表示します。",
+      "表示前に動画を閉じても、送信済みのリクエストは利用量に含まれる場合があります。"
     ],
-    es: ["Novedades", "Cerrar",
-      "TubeLens distingue los rechazos de traducción, los bloqueos por políticas de contenido y los avisos del proveedor sobre la cuenta.",
-      "TubeLens deja de enviar una solicitud cuando se rechaza la traducción o se bloquea por una política.",
-      "Los bloqueos repetidos pueden pausar la traducción automática. Un aviso del proveedor sobre la cuenta activa la protección de emergencia.",
-      "Consulta el estado de protección de la cuenta y los registros de diagnóstico en los ajustes. Tras revisar las indicaciones del proveedor, puedes reanudar manualmente.",
+    "zh-Hans": [
+      "更新内容",
+      "关闭",
+      "同时开启视频延迟、聊天同步和聊天自动翻译后，收到的消息会提前翻译，随播放进度显示。",
+      "即使在消息显示前关闭视频，已发送的请求也可能计入用量。"
     ],
-    "zh-Hans": ["更新内容", "关闭",
-      "TubeLens 区分翻译拒绝、内容政策拦截和服务商发出的账号警告。",
-      "如果翻译遭到拒绝或请求被政策拦截，TubeLens 将停止发送该请求。",
-      "多次被政策拦截可能导致自动翻译暂停。收到服务商的账号警告时会启用紧急保护。",
-      "在设置中查看账号保护状态和诊断记录。查看服务商指引后，可以手动恢复。",
+    "zh-Hant": [
+      "更新內容",
+      "關閉",
+      "同時開啟影片延遲、聊天室同步和聊天自動翻譯後，收到的訊息會預先翻譯，配合播放進度顯示。",
+      "即使在訊息顯示前關閉影片，已送出的請求仍可能計入用量。"
     ],
-    "zh-Hant": ["更新內容", "關閉",
-      "TubeLens 會區分翻譯拒絕、內容政策封鎖及服務商發出的帳號警告。",
-      "如果翻譯遭到拒絕或請求被政策封鎖，TubeLens 會停止傳送該請求。",
-      "政策封鎖一再發生時，可能會暫停自動翻譯。收到服務商的帳號警告時會啟動緊急保護。",
-      "在設定中查看帳號保護狀態與診斷記錄。查閱服務商指引後，可以手動恢復。",
+    "es": [
+      "Novedades",
+      "Cerrar",
+      "Con el retardo de vídeo, la sincronización del chat y la traducción automática del chat activos, los mensajes se traducen al llegar y se muestran al ritmo del vídeo.",
+      "Las solicitudes enviadas pueden consumir cuota aunque cierres el vídeo antes de ver los mensajes."
     ],
-    pt: ["Novidades", "Fechar",
-      "O TubeLens distingue recusas de tradução, bloqueios por políticas de conteúdo e avisos do provedor sobre a conta.",
-      "O TubeLens deixa de enviar uma solicitação quando a tradução é recusada ou bloqueada por uma política.",
-      "Bloqueios repetidos podem pausar a tradução automática. Um aviso do provedor sobre a conta ativa a proteção de emergência.",
-      "Confira o status de proteção da conta e os registros de diagnóstico nas configurações. Após ler as orientações do provedor, retome manualmente.",
+    "pt": [
+      "Novidades",
+      "Fechar",
+      "Com o atraso do vídeo, a sincronização do chat e a tradução automática do chat ativados, as mensagens são traduzidas com antecedência e exibidas em sincronia com o vídeo.",
+      "Os pedidos enviados podem contar para o consumo mesmo se você sair antes de ver as mensagens."
     ],
-    fr: ["Nouveautés", "Fermer",
-      "TubeLens distingue les refus de traduction, les blocages liés aux règles de contenu et les avertissements du fournisseur concernant le compte.",
-      "TubeLens cesse d’envoyer une demande après un refus de traduction ou un blocage lié aux règles de contenu.",
-      "Des blocages répétés peuvent mettre la traduction automatique en pause. Un avertissement du fournisseur concernant le compte active la protection d’urgence.",
-      "Consultez l’état de la protection du compte et les journaux de diagnostic dans les paramètres. Vous pouvez reprendre manuellement après avoir consulté les consignes du fournisseur.",
+    "de": [
+      "Neuerungen",
+      "Schließen",
+      "Wenn Videoverzögerung, Chatsynchronisierung und automatische Chatübersetzung aktiv sind, werden eingehende Nachrichten vorab übersetzt und passend zum Video angezeigt.",
+      "Bereits gesendete Anfragen können auch dann zählen, wenn du das Video vor der Anzeige schließt."
     ],
-    de: ["Neuerungen", "Schließen",
-      "TubeLens unterscheidet abgelehnte Übersetzungen, Sperren aufgrund von Inhaltsrichtlinien und Kontowarnungen durch den Anbieter.",
-      "Nach einer Ablehnung oder einer Sperre aufgrund einer Richtlinie sendet TubeLens die Anfrage nicht erneut.",
-      "Wiederholte Sperren können die automatische Übersetzung pausieren. Eine Kontowarnung des Anbieters löst den Notfallschutz aus.",
-      "In den Einstellungen findest du den Kontoschutzstatus und die Diagnosedaten. Nach Prüfung der Hinweise des Anbieters kannst du manuell fortsetzen.",
+    "fr": [
+      "Nouveautés",
+      "Fermer",
+      "Si le décalage vidéo, la synchronisation du chat et sa traduction automatique sont activés, les messages reçus sont traduits à l’avance et affichés au rythme de la vidéo.",
+      "Les requêtes envoyées peuvent être décomptées même si vous quittez la vidéo avant de voir les messages."
     ],
-    it: ["Novità", "Chiudi",
-      "TubeLens distingue i rifiuti di traduzione, i blocchi dovuti alle norme sui contenuti e gli avvisi del fornitore sull’account.",
-      "TubeLens interrompe l’invio di una richiesta quando la traduzione viene rifiutata o bloccata a causa delle norme.",
-      "Blocchi ripetuti possono mettere in pausa la traduzione automatica. Un avviso del fornitore sull’account attiva la protezione di emergenza.",
-      "Controlla lo stato della protezione dell’account e i registri diagnostici nelle impostazioni. Dopo aver verificato le istruzioni del fornitore, puoi riprendere manualmente.",
+    "ru": [
+      "Что нового",
+      "Закрыть",
+      "Если включены задержка видео, синхронизация и автоперевод чата, поступившие сообщения переводятся заранее и показываются в нужный момент видео.",
+      "Отправленные запросы могут учитываться в расходах, даже если закрыть видео до показа сообщений."
     ],
-    ru: ["Что нового", "Закрыть",
-      "TubeLens различает отказ в переводе, блокировку по правилам сервиса и предупреждение сервиса об аккаунте.",
-      "TubeLens прекращает отправку конкретного запроса после отказа в переводе или блокировки по правилам сервиса.",
-      "Повторные блокировки могут приостановить автоматический перевод. Предупреждение сервиса об аккаунте включает экстренную защиту.",
-      "В настройках можно посмотреть состояние защиты аккаунта и журнал диагностики. После проверки рекомендаций сервиса перевод можно возобновить вручную.",
+    "it": [
+      "Novità",
+      "Chiudi",
+      "Con ritardo video, sincronizzazione della chat e traduzione automatica della chat attivi, i messaggi ricevuti vengono tradotti in anticipo e mostrati in sincronia con il video.",
+      "Le richieste inviate possono essere conteggiate anche se chiudi il video prima di vedere i messaggi."
     ],
-    hi: ["नया क्या है", "बंद करें",
-      "TubeLens अनुवाद अस्वीकार होने, सामग्री नीति के कारण अनुरोध रुकने और सेवा प्रदाता की खाता चेतावनी में अंतर करता है।",
-      "अनुवाद अस्वीकार होने या नीति के तहत रोके जाने पर TubeLens उस अनुरोध को भेजना बंद कर देता है।",
-      "नीति के तहत बार-बार अनुरोध रुकने पर स्वचालित अनुवाद रुक सकता है। सेवा प्रदाता की खाता चेतावनी पर आपातकालीन सुरक्षा चालू होती है।",
-      "सेटिंग में खाता सुरक्षा की स्थिति और निदान रिकॉर्ड देखें। सेवा प्रदाता के निर्देश देखने के बाद, अनुवाद फिर से शुरू कर सकते हैं।",
+    "tr": [
+      "Yenilikler",
+      "Kapat",
+      "Video gecikmesi, sohbet eşitleme ve otomatik sohbet çevirisi açıkken gelen mesajlar önceden çevrilir ve videoyla eş zamanlı gösterilir.",
+      "Mesajları görmeden videoyu kapatsanız da gönderilen istekler kullanıma sayılabilir."
     ],
-    id: ["Yang baru", "Tutup",
-      "TubeLens membedakan penolakan terjemahan, pemblokiran karena kebijakan konten, dan peringatan akun dari penyedia.",
-      "TubeLens berhenti mengirim permintaan setelah terjemahan ditolak atau diblokir karena kebijakan.",
-      "Pemblokiran berulang dapat menjeda terjemahan otomatis. Peringatan akun dari penyedia mengaktifkan perlindungan darurat.",
-      "Periksa status perlindungan akun dan catatan diagnostik di pengaturan. Setelah membaca panduan penyedia, Anda dapat melanjutkan secara manual.",
+    "ar": [
+      "ما الجديد",
+      "إغلاق",
+      "عند تفعيل تأخير الفيديو ومزامنة الدردشة وترجمتها تلقائيًا، تُترجم الرسائل الواردة مسبقًا وتظهر في وقتها مع الفيديو.",
+      "قد تُحتسب الطلبات المرسلة حتى لو أغلقت الفيديو قبل ظهور الرسائل."
     ],
-    vi: ["Tính năng mới", "Đóng",
-      "TubeLens phân biệt trường hợp từ chối dịch, chặn do chính sách nội dung và cảnh báo về tài khoản từ nhà cung cấp.",
-      "TubeLens ngừng gửi yêu cầu khi yêu cầu dịch bị từ chối hoặc bị chặn do chính sách.",
-      "Nhiều lần bị chặn có thể khiến dịch tự động tạm dừng. Cảnh báo về tài khoản từ nhà cung cấp sẽ kích hoạt chế độ bảo vệ khẩn cấp.",
-      "Xem trạng thái bảo vệ tài khoản và nhật ký chẩn đoán trong phần cài đặt. Sau khi đọc hướng dẫn của nhà cung cấp, bạn có thể tiếp tục theo cách thủ công.",
+    "vi": [
+      "Tính năng mới",
+      "Đóng",
+      "Khi bật độ trễ video, đồng bộ và tự động dịch cuộc trò chuyện, tin nhắn đến sẽ được dịch trước và hiển thị đúng lúc trong video.",
+      "Yêu cầu đã gửi có thể được tính vào mức sử dụng dù bạn đóng video trước khi thấy tin nhắn."
     ],
-    th: ["มีอะไรใหม่", "ปิด",
-      "TubeLens แยกการปฏิเสธการแปล การบล็อกตามนโยบายเนื้อหา และคำเตือนเกี่ยวกับบัญชีจากผู้ให้บริการ",
-      "TubeLens หยุดส่งคำขอเมื่อการแปลถูกปฏิเสธหรือคำขอถูกบล็อกตามนโยบาย",
-      "การบล็อกซ้ำอาจทำให้การแปลอัตโนมัติหยุดชั่วคราว หากได้รับคำเตือนเกี่ยวกับบัญชี ระบบจะเปิดการปกป้องฉุกเฉิน",
-      "ดูสถานะการปกป้องบัญชีและบันทึกการวินิจฉัยในการตั้งค่า เมื่ออ่านคำแนะนำของผู้ให้บริการแล้ว คุณสามารถสั่งให้แปลต่อได้",
+    "id": [
+      "Yang baru",
+      "Tutup",
+      "Jika penundaan video, sinkronisasi chat, dan terjemahan chat otomatis aktif, pesan masuk diterjemahkan lebih awal dan ditampilkan sesuai waktu video.",
+      "Permintaan terkirim bisa tetap dihitung meski video ditutup sebelum pesan terlihat."
     ],
-    ar: ["ما الجديد", "إغلاق",
-      "يميّز TubeLens بين رفض الترجمة والحظر بموجب سياسة المحتوى وتحذيرات المزوّد بشأن الحساب.",
-      "يتوقف TubeLens عن إرسال الطلب بعد رفض ترجمته أو حظره بموجب السياسة.",
-      "قد يؤدي تكرار الحظر إلى إيقاف الترجمة التلقائية مؤقتًا. ويؤدي تحذير المزوّد بشأن الحساب إلى تفعيل الحماية الطارئة.",
-      "راجع حالة حماية الحساب وسجلات التشخيص في الإعدادات. يمكنك الاستئناف يدويًا بعد مراجعة إرشادات المزوّد.",
+    "hi": [
+      "नया क्या है",
+      "बंद करें",
+      "वीडियो में देरी, चैट सिंक और चैट का अपने आप अनुवाद चालू होने पर आने वाले मैसेज पहले ही अनुवाद हो जाते हैं और वीडियो के साथ सही समय पर दिखते हैं।",
+      "मैसेज दिखने से पहले वीडियो बंद करने पर भी भेजे गए अनुरोध उपयोग में गिने जा सकते हैं।"
     ],
-    tr: ["Yenilikler", "Kapat",
-      "TubeLens çeviri retlerini, içerik politikası engellerini ve sağlayıcıdan gelen hesap uyarılarını birbirinden ayırır.",
-      "Çeviri reddedildiğinde veya politika gereği engellendiğinde TubeLens o isteği göndermeyi durdurur.",
-      "Tekrarlanan engeller otomatik çeviriyi duraklatabilir. Sağlayıcıdan gelen hesap uyarısı acil korumayı etkinleştirir.",
-      "Hesap koruma durumunu ve tanılama kayıtlarını ayarlardan inceleyebilirsiniz. Sağlayıcının yönergelerini kontrol ettikten sonra çeviriyi elle sürdürebilirsiniz.",
-    ],
+    "th": [
+      "มีอะไรใหม่",
+      "ปิด",
+      "เมื่อเปิดการหน่วงวิดีโอ การซิงค์แชต และการแปลแชตอัตโนมัติ ระบบจะแปลข้อความที่ได้รับล่วงหน้าและแสดงให้ตรงกับวิดีโอ",
+      "คำขอที่ส่งไปแล้วอาจถูกนับเป็นการใช้งานแม้จะปิดวิดีโอก่อนเห็นข้อความ"
+    ]
   };
-  const speechNotes = {
-  "ko": "지연 재생에서 음성 인식이 늦을 때 자막이 빠지는 문제를 줄였습니다. 준비 중 잠깐 멈췄다가 다시 재생해도 영상 지연이 유지됩니다. TL 위에 마우스를 올리면 처리 상태가 표시됩니다.",
-  "en": "Delayed playback now overlaps slow speech requests to reduce missing captions and handles pauses during startup. Hover over TL for processing times.",
-  "ja": "遅延再生で音声認識が遅いときの字幕抜けを減らし、準備中の一時停止に対応しました。TL にカーソルを合わせると処理時間を確認できます。",
-  "zh-Hans": "延迟播放时可并行处理语音，减少字幕缺失。修复了准备期间暂停的问题。将鼠标悬停在 TL 上可查看处理时间。",
-  "zh-Hant": "延遲播放時可同步處理不同語音片段，減少字幕遺漏。修正了準備期間暫停的問題。游標停在 TL 上可查看處理時間。",
-  "de": "Bei verzögerter Wiedergabe fehlen bei langsamer Spracherkennung seltener Untertitel. Pausen beim Start werden unterstützt. Für die Verarbeitungszeit mit der Maus auf TL zeigen.",
-  "it": "Meno sottotitoli mancanti durante la riproduzione ritardata. Puoi mettere in pausa durante la preparazione e vedere i tempi passando il mouse su TL.",
-  "ru": "При отложенном воспроизведении стало меньше пропусков субтитров. Во время подготовки можно ставить видео на паузу. Наведите курсор на TL, чтобы увидеть время обработки.",
-  "es": "Menos subtítulos perdidos al reproducir con retardo. Puedes pausar durante la preparación y ver los tiempos al pasar el cursor sobre TL.",
-  "fr": "Moins de sous-titres manquants en lecture différée. Vous pouvez mettre en pause pendant la préparation et survoler TL pour voir les temps de traitement.",
-  "pt": "Menos falhas nas legendas com reprodução atrasada. É possível pausar durante a preparação e ver os tempos ao passar o mouse sobre TL.",
-  "tr": "Gecikmeli oynatmada altyazı kayıpları azaltıldı. Hazırlıkta duraklatabilir ve işlem süreleri için TL üzerine gelebilirsiniz.",
-  "ar": "تحسّن عرض الترجمة عند تأخير التشغيل، ويمكن الإيقاف المؤقت أثناء التحضير. مرّر المؤشر فوق TL لعرض وقت المعالجة.",
-  "hi": "विलंबित प्लेबैक में उपशीर्षक कम छूटते हैं। तैयारी के दौरान रोक सकते हैं। प्रोसेसिंग समय देखने के लिए TL पर माउस ले जाएँ।",
-  "id": "Lebih sedikit takarir terlewat saat pemutaran ditunda. Anda dapat menjeda saat persiapan dan mengarahkan kursor ke TL untuk melihat waktu pemrosesan.",
-  "vi": "Giảm tình trạng thiếu phụ đề khi phát trễ. Có thể tạm dừng trong lúc chuẩn bị. Di chuột lên TL để xem thời gian xử lý.",
-  "th": "ลดปัญหาคำบรรยายขาดหายเมื่อเล่นแบบหน่วงเวลา หยุดชั่วคราวระหว่างเตรียมได้ และชี้ที่ TL เพื่อดูเวลาประมวลผล"
-};
-    function render(document, locale, {dismiss} = {}) {
+  function render(document, locale, {dismiss} = {}) {
     const lang = Object.hasOwn(translations, locale) ? locale : 'en';
     const [title, close, ...notes] = translations[lang];
     const section = document.createElement('section');
@@ -138,7 +119,7 @@ globalThis.TubeLensUpdateNotes = (() => {
     release.textContent = `TubeLens ${version}`;
     heading.append(release, ` · ${title}`);
     const list = document.createElement('ul');
-    for (const note of [speechNotes[lang], ...notes]) {
+    for (const note of notes) {
       const item = document.createElement('li');
       item.textContent = note;
       list.append(item);

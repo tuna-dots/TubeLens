@@ -16,6 +16,7 @@ import java.util.List;
 @android.annotation.SuppressLint("ViewConstructor") // Built programmatically with a live Gecko session.
 final class BrowserPane extends FrameLayout {
     private final MainActivity host;
+    private final SpeechSession speech;
     final boolean watch;
     final GeckoSession web;
     final GeckoView browser;
@@ -50,7 +51,7 @@ final class BrowserPane extends FrameLayout {
     private final Runnable expireComments=()->commentPending(false);
     private int lastRevision=-1;
     private long reserved=-1;
-    private boolean lastOriginalFirst;
+    private boolean lastOriginalFirst, lastSpeechDelay;
     private String lastLanguage="";
     private String lastQuality="";
     private volatile int document;
@@ -62,6 +63,7 @@ final class BrowserPane extends FrameLayout {
     BrowserPane(MainActivity host,boolean player){
         super(host);
         this.host=host;watch=player;
+        speech=new SpeechSession(host,player);
         setBackgroundColor(host.bg());
         browser=new GeckoView(host);
         // Only the watch pane needs Android's transformable, clippable surface.
@@ -103,6 +105,10 @@ final class BrowserPane extends FrameLayout {
                         if(watch&&"media".equals(data.optString("kind"))){
                             if(!data.optString("id").equals(Routes.id(Routes.parse(address),false)))return;
                             if(!data.optBoolean("ad")&&data.optInt("ready")>=1)watchSample=data;
+                        }
+                        if(data.optString("kind").startsWith("speech")){
+                            speech.message(data,from,address,host.canStartSpeech(BrowserPane.this));
+                            return;
                         }
                         if(preview!=null&&"watchReady".equals(data.optString("kind"))){
                             String id=data.optString("id");
@@ -382,6 +388,14 @@ final class BrowserPane extends FrameLayout {
     }
     void sync(){
         if(port==null||disposed)return;
+        speech.refresh();
+        boolean delay = SpeechSettings.delayEnabled(host.app);
+        if (lastRevision == -1 || delay != lastSpeechDelay) {
+            try {
+                port.postMessage(new JSONObject().put("op","speechDelay").put("enabled",delay));
+                lastSpeechDelay = delay;
+            } catch (Exception ignored) {}
+        }
         syncQuality();
         int revision=host.app.revision.get();
         boolean originalFirst=host.app.prefs.flag(Preferences.ORIGINAL_FIRST,false);
@@ -416,6 +430,7 @@ final class BrowserPane extends FrameLayout {
     }
     private void leaveDocument(){
         document++;
+        speech.leave();
         host.app.translator.leavePane(this);
     }
     private void updateAddress(String url){

@@ -62,6 +62,7 @@ test('a failed API connection write restores the previous encrypted state in mem
     }
   }
   JSONObject value, stored;
+  volatile int apiRevision;
   JSONObject state(){return value;}
   boolean fail;
   void save() throws Exception{
@@ -76,13 +77,14 @@ test('a failed API connection write restores the previous encrypted state in mem
     ApiEndpoint openai=new ApiEndpoint("OPENAI");
     ApiEndpoint anthropic=new ApiEndpoint("ANTHROPIC");
     t.setApiConnection(openai,"dummy",false);
-    assert t.value==t.stored;
+    assert t.value==t.stored && t.apiRevision==1;
     JSONObject previous=t.value;
     t.fail=true;
     try{t.setApiConnection(anthropic,"new-dummy",false);throw new AssertionError();}catch(java.io.IOException expected){}
     assert t.value==previous && t.stored==previous;
     try{t.removeInactiveApiConnection(anthropic);throw new AssertionError();}catch(java.io.IOException expected){}
     assert t.value==previous && t.stored==previous;
+    assert t.apiRevision==1;
   }
 }`);
     const exe=name=>process.env.JAVA_HOME?join(process.env.JAVA_HOME,'bin',name):name;

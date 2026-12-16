@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="speech_settings">Sprachübersetzung</string>
+    <string name="speech_connect_openai">Hinterlege im Tab für Verbindungen einen OpenAI-API-Schlüssel, um die Sprachübersetzung zu verwenden.</string>
+    <string name="speech_mode">Voreinstellung</string>
+    <string name="speech_realtime">Echtzeit</string>
+    <string name="speech_balanced">Ausgewogen</string>
+    <string name="speech_quality">Hohe Qualität</string>
+    <string name="speech_custom">Benutzerdefiniert</string>
+    <string name="speech_recognition_model">Spracherkennungsmodell</string>
+    <string name="speech_translation_model">Textübersetzungsmodell</string>
+    <string name="speech_active_model">Aktuelles Übersetzungsmodell</string>
+    <string name="speech_uncompressed_audio">Unkomprimiertes Audio senden (WAV)</string>
+    <string name="speech_prefer_creator">Untertitel des Videoerstellers bevorzugen</string>
+    <string name="speech_prefer_creator_hint">Bei Untertiteln des Videoerstellers wird die Spracherkennung übersprungen. Automatisch erzeugte Untertitel zählen dabei nicht.</string>
+    <string name="speech_delay_video">Video für die Sprachübersetzung verzögern</string>
+    <string name="speech_delay_chat">Chat mit verzögertem Video synchronisieren</string>
+    <string name="voice_confirm_title">Sprachübersetzung starten?</string>
+    <string name="voice_confirm_body">Videoton → OpenAI API (%1$s)\nErkannter Text → %2$s\n\nFür die API-Nutzung fallen Gebühren an. Wenn die Wiedergabe nach dem Verlassen der App weiterläuft, können weiterhin Daten übertragen werden. Tippe zum Beenden erneut auf TL.</string>
+    <string name="voice_start">Starten</string>
+    <string name="voice_need_setup">Hinterlege zuerst in den Einstellungen einen OpenAI-API-Schlüssel und verbinde ein Übersetzungsmodell.</string>
+</resources>

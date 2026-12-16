@@ -1,4 +1,4 @@
-# TubeLens Desktop 0.1.33
+# TubeLens Desktop 0.1.34
 
 쇼츠 하단 진행바를 클릭하거나 드래그해 재생 위치를 바꿀 수 있습니다. 진행바에 키보드 초점을 두면 좌우 방향키로 5초씩 이동할 수 있습니다. 번역 연결은 필요하지 않습니다.
 
@@ -56,7 +56,7 @@ Windows에서는 Chrome, Brave, Vivaldi, Opera, 웨일이 Chrome 호스트 등�
 
 ### 소스 ZIP으로 수동 설치
 
-`TubeLens-PC-0.1.33.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
+`TubeLens-PC-0.1.34.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
 
 ### ChatGPT 연결
 
@@ -78,7 +78,7 @@ Windows에서는 같은 브라우저 프로필과 Windows 계정에서 전송 �
 
 - `www.youtube.com`과 `m.youtube.com`의 시청 페이지에서 **번역** 버튼으로 제목과 설명을 번역할 수 있습니다. 번역 언어는 17개입니다.
 - 자동 번역은 처음에 꺼져 있습니다. 설정에서 켠 뒤 자막, 댓글, 실시간 채팅 중 필요한 항목을 선택합니다. 자막 자동 번역을 켜면 사용 가능한 자막을 자동으로 켭니다. 직접 끄면 현재 영상에서 다시 켜지지 않습니다. **자막 원문 언어 우선순위**에서 원하는 언어를 순서대로 추가하세요. 기본 순서는 한국어 → 일본어 → 영어 → 기타 언어입니다. **자동 생성 자막 허용**을 켜면 제작자 자막이 없을 때 자동 생성 자막을 사용합니다. YouTube 자동 번역 트랙은 제외하며 번역 대상과 같은 언어의 자막은 전송하지 않습니다.
-- 자동 댓글 번역은 열린 댓글창의 화면에 보이는 댓글·답글을 대상으로 합니다. **스크롤하기 전에 아래 댓글 최대 6개 미리 번역**을 켜면 화면 바로 아래에서 이미 불러온 댓글도 최대 6개까지 번역합니다. 이 옵션의 기본값은 꺼짐입니다. 숨겨졌거나 열지 않은 영역은 제외하며 실시간 채팅은 화면에 보이는 메시지만 번역합니다.
+- 자동 댓글 번역은 열린 댓글창의 화면에 보이는 댓글·답글을 대상으로 합니다. **스크롤하기 전에 아래 댓글 최대 6개 미리 번역**을 켜면 화면 바로 아래에서 이미 불러온 댓글도 최대 6개까지 번역합니다. 이 옵션의 기본값은 꺼짐입니다. 숨겨졌거나 열지 않은 댓글 영역은 제외합니다. 실시간 채팅은 영상 지연과 채팅 동기화를 켜면 표시를 기다리는 메시지도 미리 번역할 수 있습니다.
 - 데스크톱판은 광고 차단을 지원하지 않습니다. Chrome 시크릿 창과 Edge InPrivate 창에서는 번역을 사용할 수 없습니다. YouTube가 페이지 구조나 자막 형식을 바꾸면 일부 기능이 동작하지 않을 수 있습니다. 모델 답변이나 계정 한도에 따라 번역이 늦거나 실패할 수 있습니다.
 - 이 버전은 OS 사용자당 ChatGPT 등록 하나를 재사용합니다. 여러 계정이나 워크스페이스를 관리하는 화면은 제공하지 않습니다.
 - 이 ZIP은 Node.js 연결 프로그램을 실행할 수 있는 데스크톱 브라우저용입니다. 스마트폰에서는 Android 앱을 별도로 사용합니다. 모바일 브라우저와 iOS에서 이 데스크톱 확장을 사용하는 방법은 제공하지 않습니다.
@@ -163,7 +163,7 @@ On Windows, Chrome, Brave, Vivaldi, Opera, and Whale share the Chrome host regis
 
 ### Manual installation from source ZIP
 
-`TubeLens-PC-0.1.33.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
+`TubeLens-PC-0.1.34.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
 
 ### Connect ChatGPT
 
@@ -185,7 +185,7 @@ When both languages are visible, choose which text appears first in titles, desc
 
 - Use the **Translate** buttons to translate titles and descriptions on supported watch pages on `www.youtube.com` and `m.youtube.com`. There are 17 target languages.
 - Automatic translation starts off. Turn it on and select captions, comments, live chat, or a combination. With automatic caption translation enabled, TubeLens turns on eligible captions in your preferred order. Turning CC off keeps it off for that video. You can set your source language order independently of the translation target. The default order is Korean, Japanese, English, then other available languages. Enable auto-generated captions to use them when no creator tracks are available. TubeLens excludes YouTube auto-translations and leaves captions in the target language untouched without sending them for translation.
-- Automatic comment translation covers visible comments and replies in the open comments pane. With **Pretranslate up to 6 comments below the screen** enabled, it can also translate up to 6 already-loaded comments just below the visible area. The option is off by default. Hidden or unopened sections are skipped. Live chat translation is limited to visible messages.
+- Automatic comment translation covers visible comments and replies in the open comments pane. With **Pretranslate up to 6 comments below the screen** enabled, it can also translate up to 6 already-loaded comments just below the visible area. The option is off by default. Hidden or unopened sections are skipped. With video delay and chat sync enabled, automatic chat translation can process incoming messages before display. Leaving early does not cancel usage for requests already sent.
 - The desktop edition handles translation. It has no ad blocker. Translation is unavailable in incognito and InPrivate windows. YouTube layout or caption format changes can break individual features, and model responses or account limits can delay or prevent translation.
 - This version reuses one ChatGPT registration per OS user. It has no account or workspace manager.
 - This ZIP is for desktop browsers that can start the Node.js helper. On phones, use the separate Android app. This release provides no desktop extension setup for mobile browsers or iOS.

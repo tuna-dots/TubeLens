@@ -65,6 +65,7 @@ final class AppSettings extends Dialog {
         });
     }
     private LocalModelSettings localModels;
+    private SpeechSettings speechSettings;
     private String activeId="";
 
     AppSettings(MainActivity activity){
@@ -150,15 +151,19 @@ final class AppSettings extends Dialog {
         return option(parent,text,key,true);
     }
     private Switch option(LinearLayout parent,String text,String key,boolean fallback){
-        Switch s=new Switch(host);s.setText(text);s.setTextSize(16);s.setTextColor(ink);
-        s.setPadding(0,dp(8),0,dp(8));s.setSwitchPadding(dp(12));s.setMinHeight(dp(52));
-        s.setThumbTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked},{}},new int[]{accent,muted}));
-        s.setTrackTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked},{}},new int[]{(accent&0xffffff)|0x60000000,0x507f7f7f}));
+        Switch s=switchControl(parent,text);
         s.setChecked(prefs.flag(key,fallback));
         s.setOnCheckedChangeListener((v,value)->{
             prefs.putFlag(key,value);app.invalidate(false);
             if(key.equals("ads"))Toast.makeText(host,text(R.string.lens_ads_changed),Toast.LENGTH_SHORT).show();
         });
+        return s;
+    }
+    Switch switchControl(LinearLayout parent,String text){
+        Switch s=new Switch(host);s.setText(text);s.setTextSize(16);s.setTextColor(ink);
+        s.setPadding(0,dp(8),0,dp(8));s.setSwitchPadding(dp(12));s.setMinHeight(dp(52));
+        s.setThumbTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked},{}},new int[]{accent,muted}));
+        s.setTrackTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked},{}},new int[]{(accent&0xffffff)|0x60000000,0x507f7f7f}));
         parent.addView(s,new LinearLayout.LayoutParams(-1,-2));return s;
     }
     private void makeTabBar(LinearLayout root,int gutter){
@@ -387,6 +392,7 @@ final class AppSettings extends Dialog {
         option(types,text(R.string.lens_comments),"comments");
         option(types,text(R.string.lens_comment_ahead),"commentAhead",false);
         option(types,text(R.string.lens_live_chat),"chat");
+        speechSettings=new SpeechSettings(this,translationTabs[0]);
 
         LinearLayout limits=section(translationTabs[1],text(R.string.lens_translation));
         target=button(limits,"",false,this::selectTarget);
@@ -529,7 +535,7 @@ final class AppSettings extends Dialog {
     AlertDialog.Builder dialog(){
         return new AlertDialog.Builder(host,host.dark()?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert);
     }
-    private void choose(String title,String[] labels,int current,IntConsumer picked){
+    void choose(String title,String[] labels,int current,IntConsumer picked){
         dialog().setTitle(title).setSingleChoiceItems(labels,current,(d,i)->{
             d.dismiss();picked.accept(i);update();
         }).setNegativeButton(text(R.string.lens_cancel),null).show();
@@ -819,6 +825,7 @@ final class AppSettings extends Dialog {
     void update(){
         updateRelease();
         refreshProtection();
+        speechSettings.update();
         boolean pending=app.auth.pending();
         boolean signingOut=app.auth.signingOut();
         JSONObject a=null;boolean saved=false;

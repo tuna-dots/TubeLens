@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="speech_settings">Speech translation</string>
+    <string name="speech_connect_openai">Connect an OpenAI API key in Connection to use speech translation.</string>
+    <string name="speech_mode">Preset</string>
+    <string name="speech_realtime">Realtime</string>
+    <string name="speech_balanced">Balanced</string>
+    <string name="speech_quality">High quality</string>
+    <string name="speech_custom">Custom</string>
+    <string name="speech_recognition_model">Speech recognition model</string>
+    <string name="speech_translation_model">Text translation model</string>
+    <string name="speech_active_model">Current translation model</string>
+    <string name="speech_choice" translatable="false">%1$s · %2$s</string>
+    <string name="speech_uncompressed_audio">Send uncompressed audio (WAV)</string>
+    <string name="speech_prefer_creator">Prefer creator captions</string>
+    <string name="speech_prefer_creator_hint">Skip speech recognition when creator captions are available. Auto-generated captions are excluded.</string>
+    <string name="speech_delay_video">Delay video for speech translation</string>
+    <string name="speech_delay_chat">Sync chat with delayed video</string>
+    <string name="voice_confirm_title">Start speech translation?</string>
+    <string name="voice_confirm_body">Video audio → OpenAI API (%1$s)\nRecognized text → %2$s\n\nAPI usage incurs charges. If playback continues after you leave the app, transmission may continue. Tap TL again to stop.</string>
+    <string name="voice_start">Start</string>
+    <string name="voice_need_setup">Connect an OpenAI API key and a translation model in Settings first.</string>
+</resources>
