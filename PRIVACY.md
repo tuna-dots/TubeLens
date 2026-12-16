@@ -6,7 +6,7 @@
 
 **계정 보호** — 이 앱의 번역 기능은 동일한 인증 정보에 대해 보호 상태를 공유합니다. 최근 오류 한 건을 7일간 표시합니다. 기기에 오류 시각·분류, 모델, 인증 방식, 임의의 요청 ID, 재시도 횟수와 중단 상태를 기록합니다. 원문·음성·키·토큰은 보호 기록에 보관하지 않습니다. 이미 거절된 요청은 기기별 비밀값으로 만든 지문으로 최대 30일간 재전송을 방지합니다. 설정에서 진단 기록을 지워도 중단 상태와 재전송 방지는 유지됩니다. 다른 기기와 동기화하지 않습니다.
 
-시행일 **2026-12-15**
+시행일 **2026-12-16**
 
 API 번역과 연결 시험의 요청 횟수 및 제공자가 응답에 포함한 토큰 수를 앱 세션의 메모리에 집계합니다. 이 통계에는 API 키와 번역 원문을 저장하지 않습니다. 시험은 선택한 서비스에 예문을 보내며 비용이 발생할 수 있습니다.
 
@@ -22,16 +22,24 @@ API 번역과 연결 시험의 요청 횟수 및 제공자가 응답에 포함�
 
 기기 내 번역은 선택 사항입니다. 설치를 누르면 Hugging Face와 해당 CDN에 모델 파일을 요청합니다. 이때 IP 주소와 요청한 모델 등 일반 접속 정보가 전달됩니다. 모델은 파일 크기와 SHA-256을 검사한 후 앱 전용 공간에 저장됩니다. 연결을 해제해도 모델은 남으며 모델 삭제로 제거할 수 있습니다.
 
-기기 내 모드에서는 번역을 위해 원문을 클라우드 서비스에 전송하지 않으며 실패해도 클라우드로 전환하지 않습니다. YouTube 시청과 앱 업데이트 등은 계속 인터넷을 사용합니다. 모드를 바꾸면 기존 로그인·키와 모델 선택은 유지되고 자동 번역이 꺼집니다.
+기기 내 텍스트 번역은 원문을 기기에서 처리하며 실패해도 같은 원문을 클라우드 번역 서비스로 보내지 않습니다. TL 음성 번역을 별도로 시작하면 인식 단계에 영상 소리를 OpenAI API로 보냅니다. YouTube 시청과 앱 업데이트 등은 계속 인터넷을 사용합니다. 모드를 바꾸면 기존 로그인·키와 모델 선택은 유지되고 자동 번역이 꺼집니다.
 
 ### 클라우드 번역에 사용하는 데이터
 
 - 전송에 동의하고 **번역**을 누르면 선택한 영상 제목 또는 설명을 연결한 번역 서비스로 보냅니다. 자동 번역은 처음에 꺼져 있습니다. 자동 생성 자막은 별도로 허용한 경우에만 번역 대상에 포함합니다. 출력 언어와 같은 자막은 전송하지 않습니다. 자동 번역을 켠 항목에서는 자막의 현재 구간과 앞으로 최대 약 1분, 화면에 보이는 댓글·답글 또는 실시간 채팅 메시지를 보낼 수 있습니다. **스크롤하기 전에 아래 댓글 최대 6개 미리 번역**을 켜면 열린 댓글창의 화면 바로 아래에서 이미 불러온 댓글도 최대 6개까지 보낼 수 있습니다. 이 옵션은 기본값이 꺼짐이며, 숨겨진 답글이나 닫힌 댓글창은 제외합니다. 화면에 일부만 보이는 긴 댓글은 이미 불러온 본문 전체를 보낼 수 있습니다.
-- 요청에는 선택한 모델, 대상 언어, 번역 지침, 원문 및 인증 정보가 포함됩니다. 자막 언어와 추론 설정도 적용되는 경우 함께 보냅니다. YouTube 로그인 정보, 쿠키, 시청 기록 및 영상·음성 파일은 번역 요청에서 제외합니다. 원문 안의 닉네임, 링크, 사용자 멘션 및 타임스탬프는 포함될 수 있습니다.
+- 자동 채팅 번역을 켜고 **음성 번역에 맞춰 영상 지연**과 **지연된 영상에 채팅 동기화**를 모두 사용하면, 열린 채팅창에서 재생 시점까지 앱이 잠시 숨긴 메시지도 표시 전에 번역할 수 있습니다. 화면에 보이는 메시지를 우선 처리하고, 한 번에 숨긴 메시지를 최대 4개 추가합니다. 클라우드 번역을 선택한 경우 그 메시지 본문을 연결한 서비스에 표시 전에 보낼 수 있습니다.
+- 요청에는 선택한 모델, 대상 언어, 번역 지침, 원문 및 인증 정보가 포함됩니다. 자막 언어와 추론 설정도 적용되는 경우 함께 보냅니다. 텍스트 번역 요청은 YouTube 로그인 정보, 쿠키, 시청 기록, 영상과 음성 파일을 제외합니다. 원문 안의 닉네임, 링크, 사용자 멘션 및 타임스탬프는 포함될 수 있습니다.
 - 흔한 이메일 주소, 전화번호, API 키 패턴이 감지된 댓글·채팅 메시지는 자동 번역에서 제외됩니다. 다른 형식의 연락처나 그 밖의 개인정보는 원문에 포함되어 전송될 수 있습니다. 민감한 정보나 아동의 개인정보가 들어간 문구는 번역하지 말고, 그런 내용이 나타날 수 있는 영상에서는 자동 번역을 끄세요.
 - 요청은 기기에서 연결한 서비스의 API에 직접 보냅니다. OpenAI에 보내는 번역 요청에는 응답 저장 옵션을 `store: false`로 지정합니다. OpenRouter는 번역할 텍스트를 선택한 모델을 운영하는 제공업체에 전달합니다. 요청을 받은 서비스는 접속 IP 등 통신에 수반되는 정보도 받을 수 있습니다. 처리와 보존에는 각 서비스의 정책과 계정 설정이 적용됩니다. 원문과 번역문은 앱이 실행되는 동안 메모리에 캐시됩니다.
 - 번역 프롬프트는 기기에 저장됩니다. 클라우드 번역을 선택하면 저장한 지침도 번역 요청과 함께 해당 서비스로 전송됩니다. 연결을 바꿔도 유지되므로 비밀 정보나 개인정보를 입력하지 마세요. 설정에서 지침을 삭제할 수 있습니다.
 - 댓글·답글·실시간 채팅 초안은 번역 창에서 언어를 고르고 **번역**을 눌렀을 때만 번역을 요청합니다. 클라우드 모드에서는 현재 초안과 번역에 필요한 설정을 동의한 서비스로 보냅니다. 기기 내 모드에서는 이 기기에서 처리합니다. TubeLens는 사용자를 대신해 게시하지 않습니다.
+
+### TL 음성 번역
+
+- 재생 중 TL을 누르고 확인 화면에서 동의하면, 앱이 해당 영상에서 재생되는 소리를 짧은 클립으로 나누어 텍스트 인식을 위해 OpenAI API로 직접 보냅니다. 앱은 재생 중인 영상의 소리를 사용하며 마이크 녹음은 사용하지 않습니다. 확인 화면에 인식 모델과 인식문을 번역할 서비스가 표시됩니다.
+- 음성 인식에는 기기에 저장한 OpenAI API 키가 필요합니다. ChatGPT나 다른 서비스에 연결했거나 기기 내 번역을 선택했어도 음성 인식 비용은 해당 API 키의 OpenAI 계정에 청구됩니다. 인식문은 설정에 따라 선택한 번역 서비스로 보내거나 기기에서 번역합니다. 클라우드에서 번역할 때에는 해당 서비스의 사용량 또는 요금도 적용될 수 있습니다. [OpenAI API 요금](https://developers.openai.com/api/docs/pricing)
+- 앱은 음성 클립과 인식문을 재생 중 메모리에서 처리하며 파일로 보관하지 않습니다. OpenAI Responses API를 이용할 때에는 응답 저장 옵션을 `store: false`로 지정합니다. 제공자의 처리와 보존에는 해당 서비스 및 계정 설정이 적용됩니다. [OpenAI API 데이터 관리](https://developers.openai.com/api/docs/guides/your-data)
+- 앱을 벗어나도 영상이 계속 재생되면 전송이 이어질 수 있습니다. TL을 다시 눌러 중지하거나 영상을 닫으면 새 전송을 멈춥니다. 이 기기에서 음성 인식을 다시 시작하지 않으려면 **저장된 API 키 삭제**에서 OpenAI API 키를 삭제하세요. 이미 서비스에 도달한 요청은 처리될 수 있습니다.
 
 ### ChatGPT 연결 및 개인 API 키
 
@@ -41,7 +49,7 @@ API 번역과 연결 시험의 요청 횟수 및 제공자가 응답에 포함�
 
 ### 동의 철회 및 데이터 삭제
 
-- 자동 번역만 중지하려면 설정에서 **자동 번역 끄기**를 선택하세요. 수동과 자동 번역의 새 전송을 모두 중지하려면 **개인정보 안내 → 동의 철회**를 선택하세요. 개인 API 키를 사용하는 중이면 철회 시 저장한 키도 지웁니다. 이미 보낸 요청은 처리될 수 있습니다.
+- 자동 번역만 중지하려면 설정에서 **자동 번역 끄기**를 선택하세요. 현재 클라우드 텍스트 번역 연결에서 수동과 자동 번역의 새 전송을 모두 중지하려면 **개인정보 안내 → 동의 철회**를 선택하세요. 개인 API 키를 사용하는 중이면 철회 시 저장한 키도 지웁니다. 이미 보낸 요청은 처리될 수 있습니다.
 - ChatGPT 연결까지 해제하려면 **계정 관리**에서 연결한 계정을 각각 로그아웃하세요. 앱은 로컬 토큰을 먼저 지우고 갱신 토큰의 원격 폐기를 요청합니다. 원격 폐기를 확인할 수 없으면 ChatGPT 사용량 설정에서 앱 연결을 확인하세요. API 키 삭제는 기기의 복사본을 지웁니다. 키 자체를 폐기하려면 발급한 제공업체에서 삭제하세요. [ChatGPT 사용량 설정](https://chatgpt.com/settings/usage) · [OpenAI API 키 관리](https://platform.openai.com/api-keys)
 - 로그아웃 후에도 재연결에 쓰이는 등록 정보와 계정 표시 정보가 남을 수 있습니다. 앱 설정과 내장 브라우저 사이트 데이터까지 지우려면 Android의 앱 정보에서 **저장공간 → 데이터 삭제**를 선택하거나 앱을 제거하세요. 외부 브라우저 로그인과 서비스에 이미 전달된 데이터는 각 브라우저나 서비스에서 관리합니다.
 
@@ -55,7 +63,7 @@ API 번역과 연결 시험의 요청 횟수 및 제공자가 응답에 포함�
 
 **Account protection** — Translation features within this app share protection for the same credential. The app displays the most recent error for seven days. Local records include the time, error category, model, authentication method, random request ID, retry count and hold status. Protection records exclude source text, audio, keys and tokens. Locally keyed fingerprints prevent resending rejected inputs for up to 30 days. Clearing diagnostic history in settings preserves holds and duplicate protection. No cross-device sync.
 
-Effective date **2026-12-15**
+Effective date **2026-12-16**
 
 TubeLens counts API translation and sample requests and records token counts supplied by the provider in memory for the app session. These counters contain no API keys or source text. A connection test sends a sample to your selected provider and may incur charges.
 
@@ -71,16 +79,24 @@ For the previous-video button, the player keeps up to 30 recent watch links in Y
 
 On-device translation is optional. When you install a model, Hugging Face and its CDN receive a request for that model and connection information such as your IP address. TubeLens checks the file size and SHA-256 before installation in private app storage. Disconnecting keeps the file. Use Delete to remove it.
 
-Local translation does not send text to a cloud translator or fall back to one on failure. YouTube playback and app updates still use the internet. Switching modes keeps saved credentials and model choices and disables automatic translation.
+On-device text translation processes the original text on your device. If it fails, the text stays on your device. If you separately start TL speech translation, its recognition step sends video audio to the OpenAI API. YouTube playback and app updates still use the internet. Switching modes keeps saved credentials and model choices and disables automatic translation.
 
 ### Data used for cloud translation
 
 - After you consent, selecting **Translate** sends the chosen title or description to the connected translation service. Automatic translation starts off. Auto-generated captions are eligible only if you allow them. Captions in the target language are not sent. When you enable translation for a category, TubeLens can send captions from the current position and up to about one minute ahead, visible comments and replies, or visible live chat messages. If you enable **Pretranslate up to 6 comments below the screen**, it can also send up to 6 already-loaded comments just below the visible area of the open comments pane. The option is off by default and skips hidden replies and closed panels. For a visible collapsed comment, the full text already loaded by YouTube may be sent.
-- Requests contain the selected model, target language, translation instructions, source text and credentials for the connected service. Caption language and reasoning settings can be included when applicable. Translation requests exclude YouTube sign-in details, cookies, watch history and video or audio files. Names, links, mentions and timestamps in the text itself can be included.
+- With automatic chat translation on, **Delay video for speech translation** and **Sync chat with delayed video** together allow TubeLens to pretranslate messages it temporarily holds in the open chat panel until playback catches up. TubeLens prioritizes visible messages and adds up to four held messages to a batch. In cloud mode, it may send the text of those messages to your connected service before you see them.
+- Requests contain the selected model, target language, translation instructions, source text and credentials for the connected service. Caption language and reasoning settings can be included when applicable. Text translation requests exclude YouTube sign-in details, cookies, watch history and video or audio files. Names, links, mentions and timestamps in the text itself can be included.
 - Automatic translation skips comment and chat messages when it detects common email address, phone number or API key patterns. Other contact formats and personal information in the source text can still be sent. Avoid translating sensitive information or children's personal information. Turn off automatic translation where that material could appear.
 - Requests go directly from your device to the connected API. OpenAI translation requests specify `store: false` for response storage. OpenRouter forwards text to an upstream provider that serves the selected model. Services that receive requests can also receive connection data such as your IP address. Their policies and your account settings govern processing and retention. TubeLens caches source text and translations in memory while running.
 - The translation prompt is stored on this device. Cloud translations send it with the text to your selected provider. It stays in effect when you change providers. Keep secrets and personal details out of the prompt. You can clear it in Settings.
 - For a comment, reply, or live chat draft, translation starts only when you choose a language and select **Translate** in the draft dialog. In cloud mode, TubeLens sends the current draft and translation settings to the service you consented to use. In on-device mode, it processes the draft on your device. TubeLens does not post on your behalf.
+
+### TL speech translation
+
+- When you tap TL during playback and approve the prompt, TubeLens sends short audio clips from the current video directly to the OpenAI API for transcription. TubeLens uses the video's playback audio and does not record the microphone. The prompt shows the transcription model and where recognized text will be translated.
+- Transcription requires an OpenAI API key saved on your device. The OpenAI account associated with that key is billed for transcription even if you are connected to ChatGPT or another service or use on-device translation. TubeLens sends the transcript to your chosen translation service or translates it on your device, depending on your settings. A cloud translation service may also count the requests toward usage or charges. [OpenAI API pricing](https://developers.openai.com/api/docs/pricing)
+- TubeLens processes audio clips and transcripts in memory during playback and does not keep them as files. TubeLens sets `store: false` when it calls the OpenAI Responses API. Providers' data handling and retention depend on the service and your account settings. [OpenAI API data controls](https://developers.openai.com/api/docs/guides/your-data)
+- If video playback continues after you leave the app, audio transmission can continue. Tap TL again or close the video to stop new sends. To prevent future speech recognition on this device, remove the OpenAI API key using **Delete saved API key**. A service may still process requests it has already received.
 
 ### ChatGPT connection and personal API keys
 
@@ -90,7 +106,7 @@ Local translation does not send text to a cloud translator or fall back to one o
 
 ### Withdraw consent and remove data
 
-- In settings, turn off automatic translation to stop automatic sends. To stop new manual and automatic translation requests, select **Privacy notice → Withdraw consent**. Withdrawing while using a personal API key also deletes the saved key. Requests already sent can still complete.
+- In settings, turn off automatic translation to stop automatic sends. To stop new manual and automatic text translation requests for the active cloud connection, select **Privacy notice → Withdraw consent**. Withdrawing while using a personal API key also deletes the saved key. Requests already sent can still complete.
 - To disconnect ChatGPT, sign out of each linked account under **Manage accounts**. TubeLens clears the local tokens before requesting revocation of the refresh token. If revocation cannot be confirmed, check the app connection in ChatGPT usage settings. Deleting an API key in TubeLens clears the copy on your device. Revoke the key with its issuing provider to invalidate it. [ChatGPT usage settings](https://chatgpt.com/settings/usage) · [OpenAI API keys](https://platform.openai.com/api-keys)
 - Registration and account display information can remain after sign-out to support reconnection. To erase it along with app preferences and embedded browser site data, use Android's app settings to clear TubeLens storage or uninstall TubeLens. Manage external browser sessions and data already sent to services in the relevant browser or service.
 
