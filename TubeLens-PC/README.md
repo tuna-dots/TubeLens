@@ -1,4 +1,4 @@
-# TubeLens Desktop 0.1.39
+# TubeLens Desktop 0.1.40
 
 쇼츠 하단 진행바를 클릭하거나 드래그해 재생 위치를 바꿀 수 있습니다. 진행바에 키보드 초점을 두면 좌우 방향키로 5초씩 이동할 수 있습니다. 번역 연결은 필요하지 않습니다.
 
@@ -10,7 +10,7 @@
 
 **번역에 맞춰 동영상 지연**과 **동영상에 맞춰 채팅 지연**은 기본적으로 꺼져 있습니다. 일반 영상은 시작하거나 탐색할 때 다음 12초의 자막을 최대 12초 동안 한 번 기다립니다. 재생 중에는 최대 60초 앞까지 계속 번역하며, 응답이 늦어도 자막 때문에 영상을 다시 멈추지 않습니다. TL 음성 인식은 재생 중인 영상과 소리를 기기에서 임시로 처리해 보통 10~26초 뒤에 표시합니다. 처리 속도가 느리면 지난 자막을 건너뜁니다. 지연 중 탐색하면 TL을 다시 눌러야 합니다. 재인코딩으로 화질이 낮아지거나 기기 부하가 늘 수 있습니다. 채팅 지연을 켜면 TL이 지연한 영상 시점에 맞춰 같은 사이트의 새 채팅을 표시합니다.
 
-**자막이 없는 영상** — 역할별 모델에서 음성 인식과 자막 번역을 선택하고 적용합니다. 고품질은 연결된 GPT-6.3 Astra를 우선합니다. 영상 위에 마우스를 올려 오른쪽 위의 **TL · 음성 번역**을 누르고 전송 대상을 확인합니다. 다른 탭에서도 이 영상의 번역과 API 과금이 계속될 수 있습니다. 중지하려면 TL을 다시 누르세요. 같은 탭에서 같은 영상과 번역 설정으로 다시 켜면 확인창을 생략합니다. **제작자 자막 우선**은 기본으로 켜져 있어 제작자 자막을 감지하면 음성 인식을 건너뛰거나 중지합니다. YouTube 자동 생성 자막은 제외합니다. Windows 시험판에서 로컬 Whisper는 별도로 준비된 모델과 실행기가 필요합니다. 클라우드 음성 인식에는 별도의 OpenAI API 키가 필요하며 ChatGPT 로그인은 텍스트에만 사용할 수 있습니다. 모델 접근 권한과 요금은 계정마다 다릅니다. 재생한 음성을 처리하므로 지연이 있으며, 느린 처리 중에는 오래된 대기 구간이 생략될 수 있습니다. 보호된 영상이나 브라우저가 오디오 트랙을 제공하지 않는 경우에는 이용할 수 없습니다. 화자와 발화 시간이 인식되면 겹치는 대사를 별도 줄에 표시합니다. 화자가 빠르게 바뀌면 이전 대사를 최대 1.6초 더 표시합니다. A와 B는 각 음성 구간 안에서만 구분되며, 동영상 지연을 끄면 결과가 도착한 시점부터 표시됩니다.
+**자막이 없는 영상** — 역할별 모델에서 음성 인식과 자막 번역을 선택하고 적용합니다. 고품질은 연결된 GPT-6.3 Astra를 우선합니다. 영상 위에 마우스를 올려 오른쪽 위의 **TL · 음성 번역**을 누르고 전송 대상을 확인합니다. 다른 탭에서도 이 영상의 번역과 API 과금이 계속될 수 있습니다. 중지하려면 TL을 다시 누르세요. 같은 탭에서 같은 영상과 번역 설정으로 다시 켜면 확인창을 생략합니다. **제작자 자막 우선**은 기본으로 켜져 있어 제작자 자막을 감지하면 음성 인식을 건너뛰거나 중지합니다. YouTube 자동 생성 자막은 제외합니다. Windows 시험판에서 로컬 Whisper는 별도로 준비된 모델과 실행기가 필요합니다. Windows에서 클라우드 음성 인식에는 본인의 OpenAI 또는 Google Gemini API 키가 필요하며 ChatGPT 로그인은 텍스트에만 사용할 수 있습니다. 모델 접근 권한과 요금은 계정마다 다릅니다. 재생한 음성을 처리하므로 지연이 있으며, 느린 처리 중에는 오래된 대기 구간이 생략될 수 있습니다. 보호된 영상이나 브라우저가 오디오 트랙을 제공하지 않는 경우에는 이용할 수 없습니다. 화자와 발화 시간이 인식되면 겹치는 대사를 별도 줄에 표시합니다. 화자가 빠르게 바뀌면 이전 대사를 최대 1.6초 더 표시합니다. A와 B는 각 음성 구간 안에서만 구분되며, 동영상 지연을 끄면 결과가 도착한 시점부터 표시됩니다.
 
 Gemini 설정에서 이전 모델이 사라졌다면 텍스트 생성 모델을 직접 선택하세요. 자동 번역을 켜기 전에 짧은 예문으로 연결을 시험할 수 있습니다. 테스트에도 API 사용료가 발생할 수 있습니다. 잘못된 요청으로 자동 번역이 중지되면 모델과 키를 확인하고 연결을 다시 시험하세요. 요청 횟수와 토큰 수는 이 기기에서 확인한 값입니다. 제공자가 사용량을 반환하지 않은 경우 실제 토큰 합계와 다를 수 있습니다.
 
@@ -56,7 +56,7 @@ Windows에서는 Chrome, Brave, Vivaldi, Opera, 웨일이 Chrome 호스트 등�
 
 ### 소스 ZIP으로 수동 설치
 
-`TubeLens-PC-0.1.39.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
+`TubeLens-PC-0.1.40.zip`은 확장과 연결 프로그램의 소스 번들입니다. 이 방식에는 Node.js 22 이상이 필요합니다. 압축을 풀고 `setup.mjs`가 있는 폴더에서 `node setup.mjs install <브라우저>`를 실행한 후 위 표의 주소에서 확장을 로드합니다. 브라우저 이름은 `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, `whale`입니다. `node setup.mjs check <브라우저>`로 상태를 확인할 수 있습니다.
 
 ### ChatGPT 연결
 
@@ -115,7 +115,7 @@ TubeLens Desktop 소스에는 GNU General Public License v3.0 only(`GPL-3.0-only
 
 **Video delay** and **chat delay** default to off. At the start of a timed video or after seeking, video delay waits once for the next 12 seconds of subtitles, for up to 12 seconds. It continues translating up to 60 seconds ahead without stopping playback for late subtitles. With TL speech recognition, TubeLens buffers a local copy of audio and video, typically for 10–26 seconds, and skips expired results. Press TL again after seeking. Re-encoding can reduce image quality and increase device load. Optional chat delay displays new same-origin chat messages as delayed TL playback reaches their arrival time.
 
-**Videos without captions** — Assign speech recognition and a caption translation model under role settings. Apply the plan, move your pointer over the video, press **TL · Voice translation** at the top right and confirm the destinations. Translation and any API charges continue when you switch tabs. Press TL again to stop. Restarting on the same video in this tab with unchanged destinations skips repeat confirmation. **Prefer creator captions** is on by default. It skips or stops recognition when creator captions are detected. YouTube auto-generated captions do not trigger this preference. This Windows preview needs a separately configured offline Whisper worker or an OpenAI API key for audio. ChatGPT sign-in is for text only. Account access and billing vary. Captions lag playback during recognition and translation. Slow models can skip older queued chunks. Protected media and inaccessible audio tracks are unsupported. When the model supplies speaker timing, overlapping lines appear separately. In quick exchanges the previous speaker’s line can stay visible up to 1.6 seconds longer. Letters are local to each short audio chunk. With video delay off, timing starts when the translation arrives.
+**Videos without captions** — Assign speech recognition and a caption translation model under role settings. Apply the plan, move your pointer over the video, press **TL · Voice translation** at the top right and confirm the destinations. Translation and any API charges continue when you switch tabs. Press TL again to stop. Restarting on the same video in this tab with unchanged destinations skips repeat confirmation. **Prefer creator captions** is on by default. It skips or stops recognition when creator captions are detected. YouTube auto-generated captions do not trigger this preference. On Windows, use a Google Gemini or OpenAI API key for audio, or configure a local Whisper worker. ChatGPT sign-in is for text only. Account access and billing vary. Captions lag playback during recognition and translation. Slow models can skip older queued chunks. Protected media and inaccessible audio tracks are unsupported. When the model supplies speaker timing, overlapping lines appear separately. In quick exchanges the previous speaker’s line can stay visible up to 1.6 seconds longer. Letters are local to each short audio chunk. With video delay off, timing starts when the translation arrives.
 
 If your Gemini selection is missing, choose a text generation model. Test the connection with a short sample before enabling automatic translation. The test may incur API charges. If invalid requests pause translation, check the model and key and test again. Local request counts and reported token totals may differ from your bill, especially when a provider omits usage details.
 
@@ -163,7 +163,7 @@ On Windows, Chrome, Brave, Vivaldi, Opera, and Whale share the Chrome host regis
 
 ### Manual installation from source ZIP
 
-`TubeLens-PC-0.1.39.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
+`TubeLens-PC-0.1.40.zip` is the extension and helper source bundle. This method requires Node.js 22 or later. Extract the archive and run `node setup.mjs install <browser>` from the folder with `setup.mjs`. Then load the extension from the page listed above. Browser IDs are `chrome`, `edge`, `chromium`, `brave`, `vivaldi`, `firefox`, `opera`, and `whale`. To inspect registration, run `node setup.mjs check <browser>`.
 
 ### Connect ChatGPT
 
@@ -239,6 +239,10 @@ Some services publish a model list without checking the key. Run a sample to che
 Enter a trusted HTTPS API base URL such as https://example.com/v1 without credentials, query strings or the final route. The service must accept Bearer keys and Chat Completions requests. Leave the model ID blank to discover models. A manual ID triggers a sample translation on connection and may incur charges. To change a saved custom URL, delete its key and authorize the new destination.
 
 ## 업데이트 · Updates
+
+**0.1.40** — Windows에서 최신 PC 연결 프로그램을 설치하고 Google Gemini Developer API 키를 연결합니다. 역할별 모델에서 음성 인식과 자막에 Gemini Flash Latest 등 지원 모델을 선택하고 적용합니다. 영상에서 TL을 누른 뒤 전송 대상을 확인하세요. 음성 인식과 텍스트 번역은 별도로 요청되며 각각 요금이 발생할 수 있습니다.
+
+**0.1.40** — Update the Windows helper and connect a Google Gemini Developer API key. Select a supported Gemini model such as Gemini Flash Latest for speech and captions, apply the plan, then press TL in the player. Review both destinations. Speech and text requests may each incur charges.
 
 **0.1.39** — 오류로 일시 중지된 모델은 연결 및 번역 테스트에 성공하면 역할별 모델 목록에 다시 나타납니다. 계정 보호 상태와 번역 테스트를 모두 확인할 수 없다면 최신 설치 프로그램에서 사용 중인 브라우저를 선택하고 **등록 또는 업데이트**를 실행한 뒤 브라우저를 다시 시작하세요.
 

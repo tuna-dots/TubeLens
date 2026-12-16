@@ -666,7 +666,7 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
     const providers=[...new Set([speech.provider,cc.provider])];
     const hold=getHold?.(providers);
     if(hold){draw(reasonFor(hold));return;}
-    const describe=entry=>({api:'OpenAI API',local:'Local',chatgpt:'ChatGPT'}[entry.provider]||entry.provider)+' · '+entry.model;
+    const describe=entry=>({api:'OpenAI API',gemini:'Google Gemini API',local:'Local',chatgpt:'ChatGPT'}[entry.provider]||entry.provider)+' · '+entry.model;
     const consentKey=scopeKey(settings,id);
     if(accepted!==consentKey&&!confirm([t[3],t[4]+' → '+describe(speech),t[5]+' → '+describe(cc)+' → '+settings.target,t[6]].join('\n')))return;
     if(!available()||video.ended||document.hidden||here()!==id||!video.isConnected||ad())return;
@@ -675,7 +675,7 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
       roleRevision:settings.roleRevision,videoId:id},events:new AbortController(),epoch:0,pcm:new Int16Array(144000),
       providers,protectionRevision:protectionRevision?.(),queue:[],cues:[],readyUntil:0,completed:new Map(),coverage:0,authorized:false,
       history:[],ranges:[],maxSpan:12,chars:0,url:video.currentSrc,duration:video.duration,lastTime:video.currentTime,initialTime:video.currentTime,
-      parallel:settings.delayVideo&&speech.provider==='api',baseBlocks:settings.voiceMode==='quality'?54:42,
+      parallel:settings.delayVideo&&(speech.provider==='api'||speech.provider==='gemini'),baseBlocks:settings.voiceMode==='quality'?54:42,
       lastTitle:-Infinity,expired:0,dropped:0,failed:0,empty:0,
       size:0,voiced:0,quiet:0,frames:0,minimum:80000,limit:settings.voiceMode==='quality'?110000:86000};
     if(retained){Object.assign(a,retained);retained=null;}

@@ -594,39 +594,52 @@ async function speechMessage(m,s,current,profile,watch){
   if(!choice||plan.revoked?.includes(choice.provider)||!hasConsent(current)||signingOut||signingIn||
      !matchesBinding(m,current)||m.roleRevision!==current.roleRevision||
      !languages.has(current.target)||!plan.roles.caption)return failure('disabled');
-  const api=choice.provider==='api';
-  if(!(api&&['gpt-6.3-astra','gpt-transcribe'].includes(choice.model)||
+  const openai=choice.provider==='api';
+  const gemini=choice.provider==='gemini';
+  const cloud=openai||gemini;
+  if(!(openai&&['gpt-6.3-astra','gpt-transcribe'].includes(choice.model)||
+       gemini&&TLRecommend.geminiSpeechModel(choice.model)||
        choice.provider==='local'&&choice.model==='faster-whisper-small'))return failure('invalid');
-  const revision=session;
+  const revision=session, accessRevision=credentialRevision;
   if(m.type==='speechStart'){
     if(s.tab.active!==true||m.consent!==true||m.background!==true)return failure('consent');
     const {connections={}}=await extApi.storage.local.get('connections');
-    const credential=api&&roleSlot(current,profile,connections,'api')?.profile;
-    if(api&&(!windows()||!credential))return failure('signed_out');
+    const slot=cloud?roleSlot(current,profile,connections,choice.provider):null;
+    const credential=slot?.profile;
+    if(cloud&&(!windows()||!credential))return failure('signed_out');
+    if(gemini){
+      const p=await listFor(current,slot);
+      if(!p||!portModels.get(p)?.includes(choice.model))return failure('signed_out');
+      if(blockedModels(slot).includes(choice.model))return failure('permission');
+      const stopped=autoStop({...slot,model:choice.model});
+      if(stopped)return failure(stopped);
+    }
     const caption=await resolveRole(current,profile,'captions');
-    if(!caption?.port||revision!==session)return failure(caption?.error||'disabled');
+    if(!caption?.port||revision!==session||accessRevision!==credentialRevision)return failure(caption?.error||'disabled');
     stopVoice();
-    voice={owner,watch,revision,tabId:s.tab.id,port:connection('speech-stream'),jobs:new Set(),credential,
-      count:0,started:Date.now(),delayed:api&&current.delayVideo===true};
+    voice={owner,watch,revision,accessRevision,roleRevision:current.roleRevision,tabId:s.tab.id,port:connection('speech-stream'),jobs:new Set(),credential,
+      count:0,started:Date.now(),delayed:cloud&&current.delayVideo===true};
     keepVoice(voice);
     return {ok:true};
   }
   const v=voice;
-  if(!v||v.owner!==owner||v.watch!==watch||v.revision!==session)return failure('disabled');
+  if(!v||v.owner!==owner||v.watch!==watch||v.revision!==session||v.roleRevision!==current.roleRevision||
+     cloud&&v.accessRevision!==credentialRevision)return failure('disabled');
   if(m.type==='speechKeep'){keepVoice(v);return {ok:true};}
   if(typeof m.audio!=='string'||m.audio.length<21334||m.audio.length>384000)return failure('invalid');
   const delayed=v.delayed&&current.delayVideo===true;
   if(v.jobs.size>=2||(!delayed&&[...v.jobs].some(job=>job.recognizing)))return failure('busy');
-  if(api&&++v.count>Math.ceil((Date.now()-v.started)/4000)+2)return failure('rate');
+  if(cloud&&++v.count>Math.ceil((Date.now()-v.started)/4000)+2)return failure('rate');
   const job={cancelled:false,speech:true,recognizing:true};
   v.jobs.add(job);
   keepVoice(v);
   try{
     const rec=await request('speech',{provider:choice.provider,model:choice.model,audio:m.audio,
       ...(delayed?{delayed:true}:{}),
-      effort:plan.mode==='quality'?'high':'low',...(api?{profile:v.credential}:{})},null,null,v.port);
+      effort:plan.mode==='quality'?'high':'low',...(cloud?{profile:v.credential}:{})},null,null,v.port);
     job.recognizing=false;
-    if(api&&rec.ok)void withSettingsWrite(()=>recordUsage('api',{requestCount:1})).catch(()=>{});
+    const usage=hasUsageCount(rec)?rec:openai&&rec.ok?{requestCount:1}:null;
+    if(cloud&&usage)void withSettingsWrite(()=>recordUsage(choice.provider,usage)).catch(()=>{});
     if(v!==voice||revision!==session)return failure('disabled');
     if(!rec.ok)return {...failure(rec.error||'response'),level:rec.level,provider:choice.provider,retryAfterMs:rec.retryAfterMs};
     if(!rec.text?.trim())return {ok:true,translations:[]};

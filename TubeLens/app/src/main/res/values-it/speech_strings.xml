@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="speech_settings">Traduzione del parlato</string>
-    <string name="speech_connect_openai">Collega una chiave API OpenAI nella scheda di connessione per usare la traduzione del parlato.</string>
+    <string name="speech_connect_openai">Collega una chiave API OpenAI o Gemini nella scheda di connessione per usare la traduzione del parlato.</string>
     <string name="speech_mode">Preimpostazione</string>
     <string name="speech_realtime">Tempo reale</string>
     <string name="speech_balanced">Bilanciato</string>
@@ -16,7 +16,7 @@
     <string name="speech_delay_video">Ritarda il video per attendere la traduzione</string>
     <string name="speech_delay_chat">Sincronizza la chat con il video in ritardo</string>
     <string name="voice_confirm_title">Avviare la traduzione del parlato?</string>
-    <string name="voice_confirm_body">Audio del video → OpenAI API (%1$s)\nTesto riconosciuto → %2$s\n\nL’utilizzo dell’API comporta costi. Se la riproduzione continua dopo che esci dall’app, l’invio dei dati potrebbe proseguire. Tocca di nuovo TL per interromperlo.</string>
+    <string name="voice_confirm_body">Audio del video → %1$s\nTesto riconosciuto → %2$s\n\nL’utilizzo dell’API comporta costi. Se la riproduzione continua dopo che esci dall’app, l’invio dei dati potrebbe proseguire. Tocca di nuovo TL per interromperlo.</string>
     <string name="voice_start">Avvia</string>
-    <string name="voice_need_setup">Prima collega una chiave API OpenAI e un modello di traduzione nelle impostazioni.</string>
+    <string name="voice_need_setup">Prima collega una chiave API OpenAI o Gemini e un modello di traduzione nelle impostazioni.</string>
 </resources>

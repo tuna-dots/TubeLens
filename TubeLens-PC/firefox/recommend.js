@@ -21,6 +21,11 @@
   const nonGenerative = /(?:^|[-_./:@])(?:embed(?:ding|dings)?\d*|rerank(?:er)?|moderation|tts\d*|synthesis|imagen\d*|veo\d*|sora\d*|imagegen|sdxl)(?:$|[-_./:@])|(?:dall-e|stable.diffusion|gpt-image|text-to-speech|black-forest-labs\/flux)/i;
   const transcription = /whisper|transcrib|transcription|(?:^|[-_./:@])(?:asr|stt)(?:$|[-_./:@])/i;
 
+  function geminiSpeechModel(model) {
+    return typeof model === 'string' &&
+      /^gemini-(?:(?:flash(?:-lite)?|pro)-latest|2\.5-(?:flash(?:-lite)?|pro)|3\.1-pro-preview|3\.5-flash(?:-lite)?|3\.[68]-flash|4-hydrogen)$/.test(model);
+  }
+
   function supports(candidate, role) {
     if (!roles.includes(role) || typeof candidate?.provider !== 'string' || !candidate.provider.trim() ||
         typeof candidate.model !== 'string' || !candidate.model.trim() || nonGenerative.test(candidate.model)) return false;
@@ -44,6 +49,11 @@
   }
 
   function speechProfile(provider, model) {
+    if (provider === 'gemini') {
+      if (/flash-lite/.test(model)) return [9, 6, 8];
+      if (/flash/.test(model)) return [8, 8, 7];
+      if (/pro/.test(model)) return [3, 9, 4];
+    }
     const local = provider === 'local';
     if (/whisper/.test(model)) {
       if (/(?:tiny|base)/.test(model)) return [10, 3, local ? 9 : 6];
@@ -108,5 +118,5 @@
     return recommendations;
   }
 
-  globalThis.TLRecommend = Object.freeze({recommend, valid});
+  globalThis.TLRecommend = Object.freeze({recommend, valid, geminiSpeechModel});
 })();

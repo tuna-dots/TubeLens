@@ -66,13 +66,14 @@ final class SpeechSession {
             config=settings;
             String model=settings.optString("model"),text=settings.optString("textModel");
             boolean active="active".equals(text);
-            if(!SpeechApi.available(app)||active&&!app.manualReady()){
+            if(!SpeechSettings.ready(app,model,text)){
                 stop("setup");
                 Toast.makeText(host,host.getString(R.string.voice_need_setup),Toast.LENGTH_LONG).show();
                 host.openSettings();return;
             }
             String destination=active?(app.localMode()?"Local · "+app.local.modelId():
-                (app.provider()==null?"ChatGPT":app.provider().label)+" · "+app.prefs.model()):"OpenAI API · "+text;
+                (app.provider()==null?"ChatGPT":app.provider().label)+" · "+app.prefs.model()):SpeechApi.provider(text).label+" · "+text;
+            String source=SpeechApi.provider(model).label+" · "+model;
             String grant=currentId+"|"+revision+"|"+credentialRevision+"|"+destination+"|"+settings;
             int gen=generation;
             Runnable begin=()->{
@@ -83,7 +84,7 @@ final class SpeechSession {
             };
             if(grant.equals(consent)){begin.run();return;}
             dialog=new AlertDialog.Builder(host).setTitle(R.string.voice_confirm_title)
-                .setMessage(host.getString(R.string.voice_confirm_body,model,destination))
+                .setMessage(host.getString(R.string.voice_confirm_body,source,destination))
                 .setPositiveButton(R.string.voice_start,(d,w)->{dialog=null;begin.run();})
                 .setNegativeButton(android.R.string.cancel,(d,w)->stop("cancel"))
                 .setOnCancelListener(d->stop("cancel")).show();

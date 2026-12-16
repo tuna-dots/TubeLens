@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="speech_settings">음성 번역</string>
-    <string name="speech_connect_openai">음성 번역을 사용하려면 연결 탭에서 OpenAI API 키를 연결하세요.</string>
+    <string name="speech_connect_openai">음성 번역을 사용하려면 연결 탭에서 OpenAI 또는 Gemini API 키를 연결하세요.</string>
     <string name="speech_mode">프리셋</string>
     <string name="speech_realtime">실시간</string>
     <string name="speech_balanced">균형</string>
@@ -16,7 +16,7 @@
     <string name="speech_delay_video">음성 번역에 맞춰 영상 지연</string>
     <string name="speech_delay_chat">지연된 영상에 채팅 동기화</string>
     <string name="voice_confirm_title">음성 번역을 시작할까요?</string>
-    <string name="voice_confirm_body">영상 소리 → OpenAI API (%1$s)\n인식한 텍스트 → %2$s\n\nAPI 사용료가 발생합니다. 앱을 벗어나도 재생 중이면 전송이 계속될 수 있습니다. TL을 다시 누르면 중지합니다.</string>
+    <string name="voice_confirm_body">영상 소리 → %1$s\n인식한 텍스트 → %2$s\n\nAPI 사용료가 발생합니다. 앱을 벗어나도 재생 중이면 전송이 계속될 수 있습니다. TL을 다시 누르면 중지합니다.</string>
     <string name="voice_start">시작</string>
-    <string name="voice_need_setup">먼저 설정에서 OpenAI API 키와 번역 모델을 연결하세요.</string>
+    <string name="voice_need_setup">먼저 설정에서 OpenAI 또는 Gemini API 키와 번역 모델을 연결하세요.</string>
 </resources>

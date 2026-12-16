@@ -103,7 +103,7 @@ function sumTokens(...values){
   const counts=values.map(tokenCount);
   if(counts.some(count=>count!==undefined))return tokenCount(counts.reduce((sum,count)=>sum+(count??0),0));
 }
-function apiUsage(provider,info){
+export function apiUsage(provider,info){
   const usage=provider==='gemini'?info?.usageMetadata:info?.usage??info?.error?.usage;
   if(!usage||typeof usage!=='object')return;
   let input,output,total;
@@ -639,7 +639,7 @@ export class Engine{
   }
   async run(msg,openUrl,onRow){
     const {type}=msg;
-    if(type==='update')return releaseStatus(releaseRepo,'0.1.39',this.transport);
+    if(type==='update')return releaseStatus(releaseRepo,'0.1.40',this.transport);
     if(type==='cancel'){this.cancel();return {};}
     if(type==='cancelTranslation'){
       requireValue(Number.isSafeInteger(msg.requestId)&&msg.requestId>0);

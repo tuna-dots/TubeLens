@@ -457,6 +457,55 @@ test('Astra audio uses the stored API profile and high effort, never the ChatGPT
   }finally{await b.message({...scope,type:'speechStop'},s);}
 });
 
+test('saved Gemini discovers audio-capable models and transcribes only after consent',async()=>{
+  const gemini=crypto.randomUUID(),saved=crypto.randomUUID();
+  const stored={sessionProfile:saved,connections:{gemini:{provider:'gemini',consent:true,profile:gemini}}};
+  const b=browserFixture({windows:true,stored});
+  const model='gemini-flash-latest',wrongModel='gemini-future-model';
+  const provider='gemini';
+  b.setHandler((m,reply)=>{
+    if(m.type==='speechInfo'){
+      assert.equal(m.geminiProfile,gemini);
+      assert.equal(m.profile,undefined);
+      return reply({id:m.id,ok:true,gemini:true,local:false,api:false});
+    }
+    if(m.type==='speech'){
+      assert.equal(m.provider,provider);
+      assert.equal(m.model,model);
+      assert.equal(m.profile,gemini);
+      return reply({id:m.id,ok:true,text:'Good morning',requestCount:1,usage:{inputTokens:16}});
+    }
+    if(m.type==='translate'){
+      assert.equal(m.provider,provider);
+      assert.equal(m.audio,undefined);
+      assert.deepEqual(m.texts,['Good morning']);
+      return reply({id:m.id,ok:true,translations:['좋은 아침']});
+    }
+    return reply({id:m.id,ok:true,models:(m.provider===provider?[model,wrongModel]:['gpt-5-mini']).map(slug=>({slug}))});
+  });
+  const panel=msg=>b.message({...msg,provider:'chatgpt',binding:0},settingsSender);
+  const info=await panel({type:'roleInfo'});
+  assert.equal(info.speechStatus,'');
+  assert(!JSON.stringify(info).includes(gemini));
+  const choice={provider,model};
+  assert.deepEqual(info.candidates.filter(item=>item.roles?.includes('speech')).map(({provider,model})=>({provider,model})),[choice]);
+  const roles=Object.fromEntries(['caption','chat','comment','draft','metadata','speech'].map(name=>[name,choice]));
+  assert.equal((await panel({type:'roleSave',plan:{mode:'custom',roles:{...roles,speech:{provider,model:wrongModel}}}})).ok,false);
+  assert.equal((await panel({type:'roleSave',plan:{mode:'custom',roles}})).ok,true);
+  assert(!b.requests.some(m=>m.type==='speech'||m.type==='translate'));
+  const sender={...pageSender,tab:{...pageSender.tab,id:14,active:true}};
+  const scope={videoId:'example',token:crypto.randomUUID(),roleRevision:b.readSettings().roleRevision,provider:'chatgpt'};
+  assert.equal((await b.message({...scope,type:'speechStart',consent:false,background:true},sender)).error,'consent');
+  assert.equal((await b.message({...scope,type:'speechStart',consent:true,background:true},sender)).ok,true);
+  try{
+    const sent=await b.message({...scope,type:'speechChunk',audio:'A'.repeat(24000),model:wrongModel},sender);
+    assert.deepEqual(sent.translations,['좋은 아침']);
+    assert.equal(stored.apiUsage.gemini.requests,1);
+    assert.equal(stored.apiUsage.gemini.inputTokens,16);
+    assert.equal(stored.apiUsage.api,undefined);
+  }finally{await b.message({...scope,type:'speechStop'},sender);}
+});
+
 test('only delayed API speech can recognize two clips at once, even with forged flags',async()=>{
   for(const delayVideo of [false,true]){
     const stored={sessionProfile:crypto.randomUUID(),connections:{api:{profile:crypto.randomUUID(),provider:'api',consent:true}}};

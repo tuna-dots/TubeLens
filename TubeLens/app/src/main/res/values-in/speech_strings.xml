@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="speech_settings">Terjemahan ucapan</string>
-    <string name="speech_connect_openai">Hubungkan kunci API OpenAI di tab Koneksi untuk menggunakan terjemahan ucapan.</string>
+    <string name="speech_connect_openai">Hubungkan kunci API OpenAI atau Gemini di tab Koneksi untuk menggunakan terjemahan ucapan.</string>
     <string name="speech_mode">Prasetel</string>
     <string name="speech_realtime">Waktu nyata</string>
     <string name="speech_balanced">Seimbang</string>
@@ -16,7 +16,7 @@
     <string name="speech_delay_video">Tunda video untuk menunggu terjemahan ucapan</string>
     <string name="speech_delay_chat">Sinkronkan chat dengan video yang ditunda</string>
     <string name="voice_confirm_title">Mulai terjemahan ucapan?</string>
-    <string name="voice_confirm_body">Audio video → OpenAI API (%1$s)\nTeks yang dikenali → %2$s\n\nPenggunaan API akan dikenakan biaya. Jika video masih diputar setelah Anda meninggalkan aplikasi, data mungkin terus dikirim. Ketuk TL lagi untuk berhenti.</string>
+    <string name="voice_confirm_body">Audio video → %1$s\nTeks yang dikenali → %2$s\n\nPenggunaan API akan dikenakan biaya. Jika video masih diputar setelah Anda meninggalkan aplikasi, data mungkin terus dikirim. Ketuk TL lagi untuk berhenti.</string>
     <string name="voice_start">Mulai</string>
-    <string name="voice_need_setup">Hubungkan kunci API OpenAI dan model terjemahan di Setelan terlebih dahulu.</string>
+    <string name="voice_need_setup">Hubungkan kunci API OpenAI atau Gemini dan model terjemahan di Setelan terlebih dahulu.</string>
 </resources>

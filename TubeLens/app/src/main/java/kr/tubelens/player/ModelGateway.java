@@ -44,7 +44,7 @@ class ModelGateway {
         return endpoint==null?0:Math.max(0,retryAt.getOrDefault(endpoint,0L)-SystemClock.elapsedRealtime());
     }
 
-    private void reportUsage(ApiEndpoint endpoint,long tokens){
+    void reportUsage(ApiEndpoint endpoint,long tokens){
         if(endpoint==null||tokens<0)return;
         usage.computeIfPresent(endpoint,(key,current)->
             new Usage(current.requests(),current.tokens()+tokens,current.reports()+1));
@@ -145,7 +145,7 @@ class ModelGateway {
         return connection;
     }
 
-    private void checkRateLimit(ApiEndpoint endpoint) throws Net.ApiException {
+    void checkRateLimit(ApiEndpoint endpoint) throws Net.ApiException {
         long wait=rateLimitRemaining(endpoint);
         if(wait<=0)return;
         Net.ApiException limited=new Net.ApiException("http_429",429,"");
@@ -156,19 +156,27 @@ class ModelGateway {
     private void send(ApiEndpoint endpoint, HttpURLConnection connection, String body, BooleanSupplier valid) throws Exception {
         if (!valid.getAsBoolean()) throw new TranslationCancelled();
         checkRateLimit(endpoint);
-        if(endpoint!=null&&body!=null)usage.compute(endpoint,(key,current)->
-            current==null?new Usage(1,0,0):new Usage(current.requests()+1,current.tokens(),current.reports()));
+        if(endpoint!=null&&body!=null)recordRequest(endpoint);
         Net.writeBody(connection, body);
         try{Net.check(connection,endpoint==null?ApiProvider.OPENAI:endpoint.provider());}
         catch(Net.ApiException error){
-            if(endpoint!=null&&error.protectionCode().equals("rate")){
-                long now=SystemClock.elapsedRealtime();
-                long wait=error.retryAfterMs>0?error.retryAfterMs:60_000;
-                retryAt.merge(endpoint,now+Math.min(wait,Long.MAX_VALUE-now),Math::max);
-            }
+            recordRateLimit(endpoint, error);
             throw error;
         }finally{
             if(endpoint!=null&&body!=null&&app.observer!=null)app.changed();
+        }
+    }
+
+    void recordRequest(ApiEndpoint endpoint) {
+        usage.compute(endpoint,(key,current)->
+            current==null?new Usage(1,0,0):new Usage(current.requests()+1,current.tokens(),current.reports()));
+    }
+
+    void recordRateLimit(ApiEndpoint endpoint, Net.ApiException error) {
+        if(endpoint!=null&&error.protectionCode().equals("rate")){
+            long now=SystemClock.elapsedRealtime();
+            long wait=error.retryAfterMs>0?error.retryAfterMs:60_000;
+            retryAt.merge(endpoint,now+Math.min(wait,Long.MAX_VALUE-now),Math::max);
         }
     }
 

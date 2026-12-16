@@ -7,7 +7,7 @@ const {chromium} = require('playwright');
 const folder = path.resolve(__dirname, '..', 'extension');
 
 for(const recovering of [false,true])test(recovering?
-  'a successful Gemini test restores text roles without a reload or an audio provider':
+  'a successful Gemini test restores both roles without starting paid speech':
   'a new Windows OpenAI connection populates the role settings without enabling paid speech', {timeout: 20000}, async t => {
   const browser = await chromium.launch({executablePath: process.env.TL_BROWSER, headless: true});
   t.after(() => browser.close());
@@ -37,7 +37,7 @@ for(const recovering of [false,true])test(recovering?
     }
     window.calls=[];
     const runtime={
-      onInstalled:hook(),onStartup:hook(),onMessage,id:'test',getURL:n=>location.origin+'/'+n,getManifest:()=>({version:'0.1.39'}),
+      onInstalled:hook(),onStartup:hook(),onMessage,id:'test',getURL:n=>location.origin+'/'+n,getManifest:()=>({version:'0.1.40'}),
       sendMessage:m=>new Promise(resolve=>onMessage.emit(structuredClone(m),{id:'test',url:runtime.getURL('settings.html')},reply=>resolve(structuredClone(reply)))),
       connectNative:()=>{
         const result=hook(),drop=hook();
@@ -48,7 +48,7 @@ for(const recovering of [false,true])test(recovering?
           if(type==='apiTest')response={ok:true,translations:['도시 산책'],requestCount:1};
           if(type==='apiConnect') {window.connected=true; response.models=models;}
           if(type==='models')response=window.connected?{ok:true,models}:{ok:false,error:'signed_out'};
-          if(type==='speechInfo') response={ok:true,local:false,api:!!(window.connected && m.profile && m.profile===store.sessionProfile)};
+          if(type==='speechInfo') response={ok:true,local:false,api:!!(window.connected && m.profile && m.profile===store.sessionProfile),gemini:!!(window.connected && m.geminiProfile && m.geminiProfile===store.sessionProfile)};
           setTimeout(()=>result.emit({id,...response}),8);
         }};
       }
@@ -73,7 +73,12 @@ for(const recovering of [false,true])test(recovering?
     assert.equal(await ui.locator('#roleModel-caption').isDisabled(),true);
     await ui.locator('#apiTest').click();
     await ui.locator('#roleModel-caption:enabled').waitFor({state:'attached'});
-    assert.equal(await ui.locator('#roleModel-speech').isDisabled(),true);
+    await ui.locator('#roleModel-speech:enabled').waitFor({state:'attached'});
+    await ui.locator('#roleModes button').nth(1).click();
+    assert.match(await ui.locator('#roleModel-speech option:checked').textContent(),/Google Gemini API · gemini-flash-latest/);
+    assert.match(await ui.locator('#roleModel-caption option:checked').textContent(),/gemini-flash-latest/);
+    assert.equal(await ui.locator('#roleApply').isEnabled(),false);
+    assert.equal(await page.evaluate(()=>Boolean(saved.settings.rolePlan)),false);
     assert.equal(await page.evaluate(()=>calls.filter(t=>t==='apiTest').length),1);
     assert.equal(await page.evaluate(()=>calls.some(t=>t==='speech'||t==='translate')||saved.settings.enabled),false);
     assert.deepEqual(errors,[]);

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="speech_settings">ترجمة الكلام</string>
-    <string name="speech_connect_openai">اربط مفتاح OpenAI API في علامة تبويب الاتصال لاستخدام ترجمة الكلام.</string>
+    <string name="speech_connect_openai">اربط مفتاح OpenAI أو Gemini API في علامة تبويب الاتصال لاستخدام ترجمة الكلام.</string>
     <string name="speech_mode">إعداد مسبق</string>
     <string name="speech_realtime">الوقت الفعلي</string>
     <string name="speech_balanced">متوازن</string>
@@ -16,7 +16,7 @@
     <string name="speech_delay_video">تأخير الفيديو بانتظار ترجمة الكلام</string>
     <string name="speech_delay_chat">مزامنة الدردشة مع الفيديو المؤخّر</string>
     <string name="voice_confirm_title">هل تريد بدء ترجمة الكلام؟</string>
-    <string name="voice_confirm_body">صوت الفيديو → OpenAI API (%1$s)\nالنص الذي تم التعرّف عليه → %2$s\n\nيترتب على استخدام API رسوم. إذا استمر تشغيل الفيديو بعد مغادرة التطبيق، فقد يستمر إرسال البيانات. اضغط على TL مرة أخرى للإيقاف.</string>
+    <string name="voice_confirm_body">صوت الفيديو → %1$s\nالنص الذي تم التعرّف عليه → %2$s\n\nيترتب على استخدام API رسوم. إذا استمر تشغيل الفيديو بعد مغادرة التطبيق، فقد يستمر إرسال البيانات. اضغط على TL مرة أخرى للإيقاف.</string>
     <string name="voice_start">بدء</string>
-    <string name="voice_need_setup">اربط أولًا مفتاح OpenAI API ونموذج ترجمة في الإعدادات.</string>
+    <string name="voice_need_setup">اربط أولًا مفتاح OpenAI أو Gemini API ونموذج ترجمة في الإعدادات.</string>
 </resources>

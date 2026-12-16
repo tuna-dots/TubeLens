@@ -8,9 +8,9 @@
 
 동영상 지연을 켜고 TL 음성 인식을 사용하면 영상과 소리를 브라우저 메모리에 잠시 보관합니다. 지연용 영상은 외부에 전송하거나 파일로 저장하지 않습니다. 채팅 동기화에는 재생 시점과 메시지 도착 시점을 사용합니다. 선택한 음성 인식 및 번역 서비스에는 아래와 같이 데이터가 전송될 수 있습니다.
 
-**선택형 음성 인식** — 플레이어에서 TL을 누르고 해당 영상에 동의하면 영상의 오디오 트랙을 짧게 나눠 처리합니다. 마이크나 다른 탭의 소리는 입력으로 쓰지 않습니다. 로컬 Whisper를 선택하면 음성은 이 PC에서 처리하며 OpenAI API를 선택하면 오디오 조각이 해당 API로 전송됩니다. 인식 결과는 별도로 선택한 자막 번역 제공자에게 보냅니다. 두 과정에서 각각 사용량이 발생할 수 있습니다. 원본 소리와 받아쓰기는 파일로 남기지 않습니다. 현재 영상의 번역 자막과 채팅 일부는 되감기와 반복 재생을 위해 메모리에만 보관하며, TL을 껐다 켜도 재사용할 수 있습니다. 다른 영상으로 이동하거나 페이지를 새로고침하면 초기화됩니다. 중지해도 이미 제출한 요청은 회수할 수 없습니다. 다른 탭을 보는 동안에도 승인한 영상의 처리가 계속되며 API 요금이 발생할 수 있습니다. TL을 다시 누르면 중지합니다. 승인 정보는 현재 탭의 해당 영상과 번역 설정에 한해 메모리에 보관하며 새로고침하면 초기화됩니다.
+**선택형 음성 인식** — 플레이어에서 TL을 누르고 해당 영상에 동의하면 영상의 오디오 트랙을 짧게 나눠 처리합니다. 마이크나 다른 탭의 소리는 입력으로 쓰지 않습니다. 로컬 Whisper를 선택하면 음성은 이 PC에서 처리하며 클라우드 음성 인식을 선택하면 오디오 조각이 선택한 제공자(OpenAI 또는 Google Gemini)로 전송됩니다. 인식 결과는 별도로 선택한 자막 번역 제공자에게 보냅니다. 두 과정에서 각각 사용량이 발생할 수 있습니다. 원본 소리와 받아쓰기는 파일로 남기지 않습니다. 현재 영상의 번역 자막과 채팅 일부는 되감기와 반복 재생을 위해 메모리에만 보관하며, TL을 껐다 켜도 재사용할 수 있습니다. 다른 영상으로 이동하거나 페이지를 새로고침하면 초기화됩니다. 중지해도 이미 제출한 요청은 회수할 수 없습니다. 다른 탭을 보는 동안에도 승인한 영상의 처리가 계속되며 API 요금이 발생할 수 있습니다. TL을 다시 누르면 중지합니다. 승인 정보는 현재 탭의 해당 영상과 번역 설정에 한해 메모리에 보관하며 새로고침하면 초기화됩니다.
 
-시행일 **2026-12-17** · TubeLens Desktop 0.1.39
+시행일 **2026-12-17** · TubeLens Desktop 0.1.40
 
 API 번역과 연결 시험의 요청 횟수 및 제공자가 응답에 포함한 토큰 수를 브라우저의 로컬 저장소에 집계합니다. 이 통계에는 API 키와 번역 원문을 저장하지 않습니다. 시험은 선택한 서비스에 예문을 보내며 비용이 발생할 수 있습니다.
 
@@ -57,9 +57,9 @@ API 번역과 연결 시험의 요청 횟수 및 제공자가 응답에 포함�
 
 With video delay enabled, TL speech recognition temporarily buffers audio and video in browser memory. TubeLens does not upload the buffered video or save it as a file. Chat synchronization uses playback and message arrival times. The selected speech and translation providers may still receive data as described below.
 
-**Optional speech recognition** — Press TL and confirm for the current video to process short audio chunks from its media track. The extension does not access the microphone or other tabs. Local Whisper processes audio on this PC. Selecting OpenAI API sends the audio chunks to OpenAI. The assigned caption provider receives the transcript. Both stages can incur usage charges. TubeLens does not save audio or transcripts to disk. A bounded cache of translated captions and chat stays in memory for seeking and replay. It can survive toggling TL and resets on video change or page reload. Stopping cannot recall a submitted request. Processing and any associated API charges continue for the selected video when you switch tabs. Press TL again to stop. Confirmation is remembered in memory for this document, video and translation route only. Reloading the page clears it.
+**Optional speech recognition** — Press TL and confirm for the current video to process short audio chunks from its media track. The extension does not access the microphone or other tabs. Local Whisper processes audio on this PC. Cloud recognition sends audio chunks to the selected provider (OpenAI or Google Gemini). The assigned caption provider receives the transcript. Both stages can incur usage charges. TubeLens does not save audio or transcripts to disk. A bounded cache of translated captions and chat stays in memory for seeking and replay. It can survive toggling TL and resets on video change or page reload. Stopping cannot recall a submitted request. Processing and any associated API charges continue for the selected video when you switch tabs. Press TL again to stop. Confirmation is remembered in memory for this document, video and translation route only. Reloading the page clears it.
 
-Effective date **2026-12-17** · TubeLens Desktop 0.1.39
+Effective date **2026-12-17** · TubeLens Desktop 0.1.40
 
 TubeLens counts API translation and sample requests and records token counts supplied by the provider in local browser storage. These counters contain no API keys or source text. A connection test sends a sample to your selected provider and may incur charges.
 

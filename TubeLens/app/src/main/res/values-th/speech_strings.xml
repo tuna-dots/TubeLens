@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="speech_settings">การแปลคำพูด</string>
-    <string name="speech_connect_openai">เชื่อมต่อคีย์ OpenAI API ในแท็บการเชื่อมต่อเพื่อใช้การแปลคำพูด</string>
+    <string name="speech_connect_openai">เชื่อมต่อคีย์ OpenAI หรือ Gemini API ในแท็บการเชื่อมต่อเพื่อใช้การแปลคำพูด</string>
     <string name="speech_mode">ค่าที่ตั้งไว้ล่วงหน้า</string>
     <string name="speech_realtime">เรียลไทม์</string>
     <string name="speech_balanced">สมดุล</string>
@@ -16,7 +16,7 @@
     <string name="speech_delay_video">หน่วงวิดีโอเพื่อรอคำแปลจากเสียงพูด</string>
     <string name="speech_delay_chat">ซิงค์แชทกับวิดีโอที่หน่วงไว้</string>
     <string name="voice_confirm_title">เริ่มแปลคำพูดไหม</string>
-    <string name="voice_confirm_body">เสียงวิดีโอ → OpenAI API (%1$s)\nข้อความที่รู้จำได้ → %2$s\n\nการใช้ API มีค่าใช้จ่าย หากวิดีโอยังเล่นอยู่หลังจากออกจากแอป แอปอาจส่งข้อมูลต่อไป แตะ TL อีกครั้งเพื่อหยุด</string>
+    <string name="voice_confirm_body">เสียงวิดีโอ → %1$s\nข้อความที่รู้จำได้ → %2$s\n\nการใช้ API มีค่าใช้จ่าย หากวิดีโอยังเล่นอยู่หลังจากออกจากแอป แอปอาจส่งข้อมูลต่อไป แตะ TL อีกครั้งเพื่อหยุด</string>
     <string name="voice_start">เริ่ม</string>
-    <string name="voice_need_setup">เชื่อมต่อคีย์ OpenAI API และโมเดลแปลในการตั้งค่าก่อน</string>
+    <string name="voice_need_setup">เชื่อมต่อคีย์ OpenAI หรือ Gemini API และโมเดลแปลในการตั้งค่าก่อน</string>
 </resources>

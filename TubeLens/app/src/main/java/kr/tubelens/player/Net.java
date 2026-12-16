@@ -53,8 +53,13 @@ public final class Net {
     }
     static HttpURLConnection apiConnection(ApiEndpoint endpoint, String model, String cursor,
                                            String key, String body) throws Exception {
+        return apiConnection(endpoint, model, cursor, key, body != null);
+    }
+
+    static HttpURLConnection apiConnection(ApiEndpoint endpoint, String model, String cursor,
+                                           String key, boolean inference) throws Exception {
         ApiProvider provider = endpoint.provider();
-        String url = endpoint.base() + (body == null ? provider.modelPath(cursor) : provider.inferencePath(model));
+        String url = endpoint.base() + (inference ? provider.inferencePath(model) : provider.modelPath(cursor));
         HttpURLConnection connection = (HttpURLConnection) URI.create(url).toURL().openConnection();
         connection.setInstanceFollowRedirects(false);
         connection.setConnectTimeout(15000);
@@ -64,7 +69,7 @@ public final class Net {
             provider.keyHeader.equals("Authorization") ? "Bearer " + key : key);
         if (provider == ApiProvider.ANTHROPIC)
             connection.setRequestProperty("anthropic-version", "2026-10-21");
-        if (body != null) {
+        if (inference) {
             connection.setRequestMethod("POST");
             connection.setDoOutput(true);
             connection.setRequestProperty("Content-Type", "application/json");

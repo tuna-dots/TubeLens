@@ -1,5 +1,10 @@
 # 변경 이력
 
+## 0.1.59 · 빌드 70
+
+- Gemini API 키 하나로 영상 음성 인식과 자막 번역을 모두 사용할 수 있습니다. TL을 누르면 단계별 전송 대상과 모델을 확인할 수 있습니다.
+- Use one Gemini API key for speech recognition and subtitle translation. Press TL to review the provider and model for each step.
+
 ## 0.1.58 · 빌드 69
 
 - 업데이트 안내와 설정에 스크롤 가능한 버전별 변경 내역을 추가했습니다. 이전 배포 내역은 17개 언어로 제공됩니다.

@@ -100,16 +100,21 @@ async function roleProbe(type,data,portName){
 async function speechInventory(active,profile,connections){
   if(!windows())return {candidates:[],status:'windows'};
   const api=roleSlot(active,profile,connections,'api');
-  const info=await roleProbe('speechInfo',api?.profile?{profile:api.profile}:{},'speech-info');
+  const gemini=roleSlot(active,profile,connections,'gemini');
+  const info=await roleProbe('speechInfo',{
+    ...(api?.profile?{profile:api.profile}:{}),
+    ...(gemini?.profile?{geminiProfile:gemini.profile}:{}),
+  },'speech-info');
   const candidates=[];
   if(info.ok&&info.local===true)candidates.push({provider:'local',model:'faster-whisper-small',roles:['speech']});
   if(info.ok&&api?.profile&&info.api===true){
     candidates.push({provider:'api',model:'gpt-transcribe',roles:['speech']});
     candidates.push({provider:'api',model:'gpt-6.3-astra',roles:['speech']});
   }
-  const status=!info.ok||api?.profile&&typeof info.api!=='boolean'?'helper':
-    !api?.profile?'connect':!info.api?'credential':'';
-  return {candidates,status};
+  const status=!info.ok||api?.profile&&typeof info.api!=='boolean'||
+    gemini?.profile&&typeof info.gemini!=='boolean'?'helper':
+    !api?.profile&&!gemini?.profile?'connect':!info.api&&!info.gemini?'credential':'';
+  return {candidates,status,geminiReady:info.ok&&!!gemini?.profile&&info.gemini===true};
 }
 async function availableRoles(active,profile){
   const {connections={}}=await extApi.storage.local.get('connections');
@@ -132,7 +137,14 @@ async function availableRoles(active,profile){
     }));
     candidates.push(...group.flat());
   }
-  const {candidates:audio,status:speechStatus}=await speech;
+  const {candidates:audio,status:speechStatus,geminiReady}=await speech;
+  if(geminiReady){
+    for(const item of candidates){
+      if(item.provider==='gemini'&&TLRecommend.geminiSpeechModel(item.model)){
+        item.roles=[...textRoles,'speech'];
+      }
+    }
+  }
   return {candidates:[...candidates,...audio],speechStatus};
 }
 async function rolePanel(message,active,profile){

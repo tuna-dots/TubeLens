@@ -23,7 +23,7 @@ test('translation permissions, local isolation and integrity, offline sign-out a
   try{
     const files=['TranslationConsent.java','TranslationCancelled.java','LensApplication.java',
       'AuthManager.java','LoginCompletion.java','Net.java','ApiProvider.java','ApiEndpoint.java','ApiCredentials.java','ProviderProtocol.java',
-      'ModelGateway.java','ProviderFailure.java','AccountProtection.java','ResponseCodec.java','Translator.java','TranslationPrompt.java','LanguageRules.java','LocalModels.java'];
+      'ModelGateway.java','SpeechApi.java','ProviderFailure.java','AccountProtection.java','ResponseCodec.java','Translator.java','TranslationPrompt.java','LanguageRules.java','LocalModels.java'];
     for(const file of files)copyFileSync(new URL(file,java),join(scratch,file));
     for(const fixture of ['ProviderChecks.java','LocalModelChecks.java']){
       copyFileSync(new URL(fixture,import.meta.url),join(scratch,fixture));
@@ -130,6 +130,8 @@ public class JSONObject extends java.util.HashMap<String,Object>{
  public boolean optBoolean(String k,boolean fallback){return containsKey(k)?optBoolean(k):fallback;}
  public java.util.Iterator<String> keys(){return keySet().iterator();}
 }`,
+ 'org/json/JSONTokener.java':'package org.json; public class JSONTokener { private final String raw; public JSONTokener(String s){raw=s;} public Object nextValue(){return new JSONObject(raw);} public char nextClean(){return 0;} }',
+ 'SpeechOpus.java':'package kr.tubelens.player; final class SpeechOpus { static boolean available(){return false;} static byte[] encode(byte[] audio,int rate,java.util.function.BooleanSupplier valid){throw new AssertionError();} }',
 'org/json/JSONException.java':'package org.json; public class JSONException extends RuntimeException {}',
 'org/json/JSONArray.java':`package org.json;
 public class JSONArray extends java.util.ArrayList<Object>{
@@ -645,6 +647,7 @@ class Credentials {
   if(!expected.equals(apiEndpoint()))throw new TranslationCancelled();
   return ApiCredentials.key(apiState,expected);
  }
+ String savedApiKey(ApiEndpoint expected){return ApiCredentials.key(apiState,expected);}
  void setApiConnection(ApiEndpoint next,String key,boolean erase)throws Exception{apiState=ApiCredentials.change(apiState,next,key,erase);}
  void removeInactiveApiConnection(ApiEndpoint endpoint)throws Exception{apiState=ApiCredentials.removeInactive(apiState,endpoint);}
  JSONObject active(){return active;}

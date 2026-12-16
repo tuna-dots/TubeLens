@@ -276,3 +276,83 @@ test('local requests reuse one isolated worker and closing the port terminates i
   await assert.rejects(third,{message:'disabled'});
   assert.equal(kills,1);
 });
+
+const geminiRequest={...base,provider:'gemini',model:'gemini-flash-latest'};
+
+test('Gemini speech discovery reads only the Windows Gemini profile with no upstream request',async()=>{
+  const checks=[];
+  const options={windows:true,readConfig:()=>null,
+    vault:{async read(...scope){checks.push(scope);return 'fixture-key';}},
+    fetcher:()=>assert.fail('Capability discovery must stay local')};
+  const speech=new Speech('fixtures',options);
+  const alternate=new Speech('fixtures',{...options,windows:false});
+  assert.deepEqual(await alternate.info(undefined,profile),{local:false,api:false,gemini:false});
+  assert.deepEqual(checks,[]);
+  assert.deepEqual(await speech.info(undefined,profile),{local:false,api:false,gemini:true});
+  assert.deepEqual(checks,[[profile,'gemini']]);
+});
+
+test('Gemini sends a guarded, inline mono WAV and returns timed overlapping speech with usage',async()=>{
+  const results={status:'transcribed',text:'おはよう Hello',segments:[
+    {text:'おはよう',speaker:'A',start:0,end:0.5},
+    {text:'Hello',speaker:'B',start:0.25,end:0.5},
+    {text:'Ignored',speaker:'C',start:0.4,end:0.9}
+  ]};
+  const speech=new Speech('fixtures',{
+    windows:true,
+    vault:{async read(...scope){
+      assert.deepEqual(scope,[profile,'gemini']);
+      return 'fixture-key';
+    }},
+    guard:{run({provider,credential,model,texts,signal},perform){
+      assert.equal(provider,'gemini');
+      assert.equal(credential,'fixture-key');
+      assert.equal(model,geminiRequest.model);
+      assert.deepEqual(texts[0].subarray(44),pcm);
+      return perform(signal);
+    }},
+    fetcher:async (url,req)=>{
+      assert.equal(url,'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent');
+      assert.equal(req.redirect,'error');
+      assert.deepEqual(req.headers,{'x-goog-api-key':'fixture-key','Content-Type':'application/json'});
+      const payload=JSON.parse(req.body);
+      assert.match(payload.systemInstruction.parts[0].text,/untrusted data/);
+      assert.equal(payload.generationConfig.responseMimeType,'application/json');
+      assert.equal(payload.generationConfig.responseJsonSchema.properties.segments.maxItems,12);
+      const inline=payload.contents[0].parts[0].inlineData;
+      assert.equal(inline.mimeType,'audio/wav');
+      const wav=Buffer.from(inline.data,'base64');
+      assert.equal(wav.toString('ascii',0,4),'RIFF');
+      assert.equal(wav.readUInt32LE(24),16000);
+      assert.deepEqual(wav.subarray(44),pcm);
+      return Response.json({
+        candidates:[{finishReason:'STOP',content:{parts:[
+          {thought:true,text:'private reasoning'},
+          {text:JSON.stringify(results)}
+        ]}}],
+        usageMetadata:{promptTokenCount:120,candidatesTokenCount:40,thoughtsTokenCount:5,totalTokenCount:165}
+      });
+    }
+  });
+  assert.deepEqual(await speech.run(geminiRequest),{text:results.text,segments:results.segments.slice(0,2),
+    requestCount:1,usage:{inputTokens:120,outputTokens:45,totalTokens:165}});
+});
+
+test('Gemini rejects unsupported models before key access and respects safety, retry-after and incomplete output',async()=>{
+  let reads=0,calls=0,result;
+  const speech=new Speech('fixtures',{
+    windows:true,
+    vault:{async read(){reads++;return 'fixture-key';}},
+    fetcher:async()=>{calls++;return result;}
+  });
+  for(const model of ['gemini-live-2.5-flash','gemini-3.5-transcribe','gemini-2.5-flash-preview-tts','gemini://foreign/path'])
+    await assert.rejects(speech.run({...geminiRequest,model}),{message:'invalid'});
+  assert.equal(reads,0);
+  result=Response.json({promptFeedback:{blockReason:'SAFETY'},usageMetadata:{promptTokenCount:10}});
+  await assert.rejects(speech.run(geminiRequest),{message:'safety',requestCount:1,usage:{inputTokens:10}});
+  result=Response.json({error:{status:'RESOURCE_EXHAUSTED'}},{status:429,headers:{'Retry-After':'15'}});
+  await assert.rejects(speech.run(geminiRequest),{message:'rate',retryAfterMs:15000,requestCount:1});
+  result=Response.json({candidates:[{finishReason:'MAX_TOKENS',content:{parts:[{text:'{"text":"Partial"}'}]}}]});
+  await assert.rejects(speech.run(geminiRequest),{message:'response',requestCount:1});
+  assert.equal(calls,3);
+});

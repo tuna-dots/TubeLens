@@ -1,5 +1,61 @@
 [
   {
+    "tag": "android-v0.1.58",
+    "notes": {
+      "ko": [
+        "업데이트 안내와 설정의 업데이트 내역에서 아래로 스크롤하면 이전 버전의 변경 사항도 볼 수 있어요."
+      ],
+      "en": [
+        "Scroll through the update notice or Update history in Settings to see earlier changes."
+      ],
+      "ja": [
+        "更新のお知らせや設定の更新履歴を下にスクロールすると、以前の変更点も確認できます。"
+      ],
+      "zh-Hans": [
+        "下滚更新通知或设置中的更新历史，可以查看以前版本的改动。"
+      ],
+      "zh-Hant": [
+        "向下捲動更新通知或設定中的更新紀錄，即可查看舊版變更。"
+      ],
+      "es": [
+        "Desplázate por el aviso o el historial de actualizaciones en Ajustes para ver cambios anteriores."
+      ],
+      "pt": [
+        "Role o aviso ou o histórico de atualizações nas configurações para ver as alterações anteriores."
+      ],
+      "de": [
+        "Scrolle im Update-Hinweis oder im Updateverlauf der Einstellungen nach unten, um ältere Änderungen zu sehen."
+      ],
+      "fr": [
+        "Faites défiler l’avis de mise à jour ou l’historique dans les paramètres pour consulter les changements précédents."
+      ],
+      "ru": [
+        "Прокрутите уведомление об обновлении или историю в настройках, чтобы увидеть предыдущие изменения."
+      ],
+      "it": [
+        "Scorri l’avviso di aggiornamento o la cronologia nelle impostazioni per vedere le modifiche precedenti."
+      ],
+      "tr": [
+        "Önceki değişiklikleri görmek için güncelleme bildirimini veya Ayarlar’daki güncelleme geçmişini aşağı kaydırın."
+      ],
+      "ar": [
+        "مرّر لأسفل في إشعار التحديث أو سجل التحديثات في الإعدادات للاطّلاع على التغييرات السابقة."
+      ],
+      "vi": [
+        "Cuộn xuống trong thông báo cập nhật hoặc lịch sử cập nhật trong Cài đặt để xem những thay đổi trước đây."
+      ],
+      "id": [
+        "Gulir pemberitahuan pembaruan atau riwayat pembaruan di Setelan untuk melihat perubahan sebelumnya."
+      ],
+      "hi": [
+        "पुराने बदलाव देखने के लिए अपडेट सूचना या सेटिंग में अपडेट इतिहास को नीचे स्क्रॉल करें।"
+      ],
+      "th": [
+        "เลื่อนลงในประกาศอัปเดตหรือประวัติการอัปเดตในการตั้งค่าเพื่อดูการเปลี่ยนแปลงก่อนหน้า"
+      ]
+    }
+  },
+  {
     "tag": "android-v0.1.57",
     "notes": {
       "ko": [
