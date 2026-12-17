@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="speech_settings">Sprachübersetzung</string>
-    <string name="speech_connect_provider">Verbinde den API-Schlüssel eines Dienstes mit Spracherkennung.</string>
+    <string name="speech_connect_provider">Für die Spracherkennung brauchst du einen API-Schlüssel eines unterstützten Dienstes. Füge ihn unter “Übersetzungsverbindung” hinzu, auch wenn du dich zum Übersetzen bei ChatGPT anmeldest.</string>
+    <string name="speech_unavailable">Nicht verbunden</string>
+    <string name="speech_need_text">Verbinde ein Übersetzungsmodell oder wähle ein verfügbares Textmodell aus.</string>
     <string name="speech_mode">Voreinstellung</string>
     <string name="speech_realtime">Echtzeit</string>
     <string name="speech_balanced">Ausgewogen</string>

@@ -66,6 +66,19 @@ final class AppSettings extends Dialog {
     }
     private LocalModelSettings localModels;
     private SpeechSettings speechSettings;
+    private View speechHeading;
+    void showSpeechSetup(){
+        selectTab(Tab.TRANSLATION);
+        ScrollView viewport=pages.get(Tab.TRANSLATION);
+        View heading=speechHeading;
+        afterLayout(viewport,()->{
+            if(!heading.isAttachedToWindow()||activeTab!=Tab.TRANSLATION||viewport!=pages.get(Tab.TRANSLATION))return;
+            Rect rect=new Rect();
+            heading.getDrawingRect(rect);
+            viewport.offsetDescendantRectToMyCoords(heading,rect);
+            viewport.scrollTo(0,Math.max(0,rect.top-dp(8)));
+        });
+    }
     private String activeId="";
 
     AppSettings(MainActivity activity){
@@ -392,7 +405,9 @@ final class AppSettings extends Dialog {
         option(types,text(R.string.lens_comments),"comments");
         option(types,text(R.string.lens_comment_ahead),"commentAhead",false);
         option(types,text(R.string.lens_live_chat),"chat");
+        int speechIndex=translationTabs[0].getChildCount();
         speechSettings=new SpeechSettings(this,translationTabs[0]);
+        speechHeading=translationTabs[0].getChildAt(speechIndex);
 
         LinearLayout limits=section(translationTabs[1],text(R.string.lens_translation));
         target=button(limits,"",false,this::selectTarget);

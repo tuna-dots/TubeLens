@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="speech_settings">ترجمة الكلام</string>
-    <string name="speech_connect_provider">اربط مفتاح API لخدمة تدعم التعرّف على الكلام.</string>
+    <string name="speech_connect_provider">يتطلب التعرّف على الكلام مفتاح API من خدمة مدعومة. أضف المفتاح في “اتصال الترجمة” حتى إذا كنت تستخدم تسجيل الدخول إلى ChatGPT للترجمة.</string>
+    <string name="speech_unavailable">غير متصل</string>
+    <string name="speech_need_text">اربط نموذج ترجمة أو اختر نموذجًا نصيًا متاحًا.</string>
     <string name="speech_mode">إعداد مسبق</string>
     <string name="speech_realtime">الوقت الفعلي</string>
     <string name="speech_balanced">متوازن</string>

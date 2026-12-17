@@ -1,73 +1,56 @@
 {
-  "tag": "android-v0.1.60",
+  "tag": "android-v0.1.61",
   "notes": {
     "ko": [
-      "음성 인식에 xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax를 추가했어요.",
-      "고품질은 사용 가능한 GPT-6.3 Astra를 우선해요. 직접 선택한 모델은 커스텀에 유지돼요."
+      "음성 번역에서 연결된 모델만 선택할 수 있어요. 설정이 부족하면 음성 번역 항목에서 확인할 내용을 안내해요."
     ],
     "en": [
-      "Speech recognition now supports xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.",
-      "High quality prefers GPT-6.3 Astra when available. Custom keeps your own selections."
+      "Speech translation now lists only connected options and takes you to the relevant settings if a connection is missing."
     ],
     "ja": [
-      "音声認識に xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax を追加しました。",
-      "高品質では利用可能な場合に GPT-6.3 Astra を優先します。手動で選んだモデルはカスタムに保持されます。"
+      "音声翻訳では接続済みのモデルのみを選択できます。設定が不足しているときは音声翻訳の設定を開きます。"
     ],
     "zh-Hans": [
-      "语音识别新增支持 xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax。",
-      "高质量模式优先使用可用的 GPT-6.3 Astra。自定义模式保留您手动选择的模型。"
+      "语音翻译只列出已连接的模型。缺少连接时会打开相关设置。"
     ],
     "zh-Hant": [
-      "語音辨識新增支援 xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax。",
-      "高品質模式優先使用可用的 GPT-6.3 Astra。自訂模式會保留手動選擇的模型。"
+      "語音翻譯只列出已連線的模型。缺少連線時會開啟相關設定。"
     ],
     "es": [
-      "El reconocimiento de voz ahora admite xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.",
-      "Alta calidad prioriza GPT-6.3 Astra si está disponible. El modo personalizado conserva tus elecciones."
+      "La traducción de voz solo muestra modelos conectados y abre los ajustes correspondientes si falta una conexión."
     ],
     "pt": [
-      "O reconhecimento de fala agora aceita xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.",
-      "Alta qualidade prioriza o GPT-6.3 Astra quando disponível. O modo personalizado mantém suas escolhas."
+      "A tradução de voz lista apenas os modelos conectados e abre as configurações se faltar uma conexão."
     ],
     "de": [
-      "Die Spracherkennung unterstützt jetzt xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.",
-      "Hohe Qualität bevorzugt GPT-6.3 Astra, wenn verfügbar. Deine eigene Auswahl bleibt im benutzerdefinierten Modus erhalten."
+      "Die Sprachübersetzung zeigt nur verbundene Modelle an und öffnet bei fehlender Verbindung die passenden Einstellungen."
     ],
     "fr": [
-      "La reconnaissance vocale prend désormais en charge xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.",
-      "Le mode haute qualité privilégie GPT-6.3 Astra si disponible. Le mode personnalisé conserve vos choix."
+      "La traduction vocale affiche uniquement les modèles connectés et ouvre les réglages si une connexion manque."
     ],
     "ru": [
-      "Распознавание речи теперь поддерживает xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.",
-      "В режиме высокого качества приоритет у GPT-6.3 Astra, если модель доступна. В ручном режиме сохраняется ваш выбор."
+      "В списке перевода речи теперь только подключённые модели. При нехватке подключения откроются нужные настройки."
     ],
     "it": [
-      "Il riconoscimento vocale ora supporta xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.",
-      "Alta qualità preferisce GPT-6.3 Astra quando disponibile. La modalità personalizzata conserva le tue scelte."
+      "La traduzione vocale mostra solo i modelli collegati e apre le impostazioni se manca una connessione."
     ],
     "tr": [
-      "Konuşma tanıma artık şu hizmetleri destekliyor: xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.",
-      "Yüksek kalite, varsa GPT-6.3 Astra modeline öncelik verir. Özel mod seçimlerinizi korur."
+      "Sesli çeviride yalnızca bağlı modeller listelenir. Eksik bağlantı varsa ilgili ayarlar açılır."
     ],
     "ar": [
-      "يدعم التعرّف على الكلام الآن xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.",
-      "يفضّل وضع الجودة العالية GPT-6.3 Astra عند توفّره. يحتفظ الوضع المخصّص باختياراتك."
+      "تعرض الترجمة الصوتية النماذج المتصلة فقط وتفتح الإعدادات المناسبة عند فقدان اتصال."
     ],
     "vi": [
-      "Nhận dạng giọng nói hiện hỗ trợ xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.",
-      "Chế độ chất lượng cao ưu tiên GPT-6.3 Astra khi có sẵn. Chế độ tùy chỉnh giữ nguyên lựa chọn của bạn."
+      "Dịch giọng nói chỉ hiển thị các mô hình đã kết nối và mở mục cài đặt phù hợp nếu thiếu kết nối."
     ],
     "id": [
-      "Pengenalan ucapan kini mendukung xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.",
-      "Kualitas tinggi mengutamakan GPT-6.3 Astra jika tersedia. Mode khusus menyimpan pilihan Anda."
+      "Terjemahan suara hanya menampilkan model terhubung dan membuka setelan terkait jika ada koneksi yang belum tersedia."
     ],
     "hi": [
-      "अब बोली पहचानने के लिए xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax उपलब्ध हैं।",
-      "उच्च गुणवत्ता में उपलब्ध होने पर GPT-6.3 Astra को प्राथमिकता मिलती है। कस्टम मोड में आपके चयन बने रहते हैं।"
+      "आवाज़ के अनुवाद में सिर्फ़ जुड़े हुए मॉडल दिखते हैं। कोई कनेक्शन न होने पर संबंधित सेटिंग खुलती है।"
     ],
     "th": [
-      "การรู้จำเสียงพูดรองรับ xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax แล้ว",
-      "โหมดคุณภาพสูงจะเลือก GPT-6.3 Astra ก่อนหากใช้ได้ โหมดกำหนดเองจะเก็บโมเดลที่คุณเลือกไว้"
+      "การแปลเสียงจะแสดงเฉพาะโมเดลที่เชื่อมต่อแล้ว และเปิดการตั้งค่าที่เกี่ยวข้องหากยังไม่ได้เชื่อมต่อ"
     ]
   }
 }

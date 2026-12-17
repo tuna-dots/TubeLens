@@ -1,5 +1,11 @@
 # 변경 이력
 
+## 0.1.61 · 빌드 72
+
+- 음성 번역 모델 목록에는 이 기기에서 연결된 모델만 표시합니다. 기존에 고른 모델의 연결이 끊기면 설정에 **연결 안 됨**으로 표시합니다.
+- TL을 눌렀을 때 설정이 부족하면 음성 번역 항목으로 이동해 음성 인식용 API 키와 텍스트 번역 연결 중 무엇이 필요한지 안내합니다.
+- Speech translation lists connected models only. If a connection is missing, TL opens speech translation settings and identifies what needs to be configured.
+
 ## 0.1.60 · 빌드 71
 
 - xAI, Groq, DeepSeek, OpenRouter, Qwen(싱가포르), Z.ai, MiniMax 키로 영상 음성을 인식할 수 있습니다. 자막 번역은 별도로 선택할 수 있습니다.

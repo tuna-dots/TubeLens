@@ -92,6 +92,8 @@ test('each saved speech API can run alone, quality prefers Astra and custom reta
     const models = api.slice(api.indexOf('static List<String> speechModels'), api.indexOf('static boolean speechModel('));
     const types = settings.slice(settings.indexOf('private static final String TRANSCRIBE'), settings.indexOf('private final AppSettings'));
     const presets = settings.slice(settings.indexOf('private static Plan preset'), settings.indexOf('private void save('));
+    const choices = settings.slice(settings.indexOf('private static List<String> modelOptions'), settings.indexOf('private void pickSpeechModel'));
+    const readiness = settings.slice(settings.indexOf('static boolean recognitionReady'), settings.indexOf('private AccountProtection.ApiAccount blockedAccount'));
     writeFileSync(trial, `import java.util.*;
 class SpeechChoice {
   static final String MODEL="model", TEXT_MODEL="text";
@@ -103,22 +105,31 @@ class SpeechChoice {
     Preferences prefs = new Preferences("text-model");
     EnumSet<ApiProvider> saved = EnumSet.noneOf(ApiProvider.class);
     ApiProvider current;
+    boolean manual = true;
     ApiProvider provider() { return current; }
     boolean localMode() { return false; }
-    boolean manualReady() { return true; }
+    boolean manualReady() { return manual; }
   }
   static class SpeechApi {
     static final String GEMINI_FLASH="flash", GEMINI_PRO="pro", GEMINI_LITE="lite";
     static boolean available(LensApplication a, ApiProvider p) { return a.saved.contains(p); }
-    static boolean geminiModel(String m) { return m.equals("flash"); }
+    static boolean geminiModel(String m) { return List.of("flash", "pro", "lite").contains(m); }
     static boolean speechModel(String m) {
+      if (geminiModel(m) || List.of(TRANSCRIBE, ASTRA).contains(m)) return true;
       for (ApiProvider p : ApiProvider.values()) if (speechModels(p).contains(m)) return true;
       return false;
+    }
+    static ApiProvider provider(String m) {
+      if (geminiModel(m)) return ApiProvider.GEMINI;
+      for (ApiProvider p : ApiProvider.values()) if (speechModels(p).contains(m)) return p;
+      return ApiProvider.OPENAI;
     }
     ${models}
   }
   ${types.replace(/R\.string\.\w+/g,'0')}
   ${presets}
+  ${choices}
+  ${readiness}
   public static void main(String[] args) {
     int tested = 0;
     for (ApiProvider provider : ApiProvider.values()) {
@@ -140,6 +151,26 @@ class SpeechChoice {
         assert customPlan(new Preferences(model),top).equals(new Plan(Mode.CUSTOM,model,ACTIVE));
     }
     assert tested == 7;
+    LensApplication app = new LensApplication();
+    app.manual = false;
+    Plan quality = preset(app, Mode.QUALITY);
+    assert modelOptions(app, true, quality.model()).isEmpty();
+    assert modelOptions(app, false, quality.textModel()).isEmpty();
+    app.manual = true;
+    assert modelOptions(app, false, quality.textModel()).equals(List.of(ACTIVE));
+    app.saved.add(ApiProvider.GEMINI);
+    Plan unavailable = customPlan(new Preferences(ASTRA), preset(app, Mode.QUALITY));
+    assert unavailable.model().equals(ASTRA);
+    assert !modelOptions(app, true, unavailable.model()).contains(ASTRA);
+    assert !ready(app, unavailable.model(), unavailable.textModel());
+    assert !recognitionReady(app, "bogus");
+    app.saved.add(ApiProvider.OPENAI);
+    assert modelOptions(app, true, unavailable.model()).contains(ASTRA);
+    assert ready(app, unavailable.model(), unavailable.textModel());
+    app.manual = false;
+    assert !modelOptions(app, false, ACTIVE).contains(ACTIVE);
+    assert !ready(app, ASTRA, ACTIVE);
+    assert !ready(app, ASTRA, TRANSCRIBE);
   }
 }`);
     const exe = name => process.env.JAVA_HOME ? join(process.env.JAVA_HOME, 'bin', name) : name;

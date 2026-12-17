@@ -1,6 +1,6 @@
 # 제3자 소프트웨어 고지
 
-이 문서는 TubeLens 소스에 포함된 Gradle Wrapper와 TubeLens 커뮤니티 0.1.60 arm64-v8a APK의 제3자 구성 요소 고지 및 소스 입수 방법을 안내한다. 배포판에 사용한 Maven 아티팩트는 [실제 릴리스 의존성 목록](licenses/Android-runtime.txt)에서 확인할 수 있다. GeckoView는 아래와 같이 별도 처리한다.
+이 문서는 TubeLens 소스에 포함된 Gradle Wrapper와 TubeLens 커뮤니티 0.1.61 arm64-v8a APK의 제3자 구성 요소 고지 및 소스 입수 방법을 안내한다. 배포판에 사용한 Maven 아티팩트는 [실제 릴리스 의존성 목록](licenses/Android-runtime.txt)에서 확인할 수 있다. GeckoView는 아래와 같이 별도 처리한다.
 
 ## Gradle Wrapper
 

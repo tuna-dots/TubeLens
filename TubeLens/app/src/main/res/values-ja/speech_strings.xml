@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="speech_settings">音声翻訳</string>
-    <string name="speech_connect_provider">音声認識に対応したサービスの API キーを接続してください。</string>
+    <string name="speech_connect_provider">音声認識には対応サービスの API キーが必要です。ChatGPT ログインで翻訳する場合も、「翻訳の接続」でキーを接続してください。</string>
+    <string name="speech_unavailable">未接続</string>
+    <string name="speech_need_text">翻訳モデルを接続するか、利用可能なテキスト翻訳モデルを選択してください。</string>
     <string name="speech_mode">プリセット</string>
     <string name="speech_realtime">リアルタイム</string>
     <string name="speech_balanced">バランス</string>

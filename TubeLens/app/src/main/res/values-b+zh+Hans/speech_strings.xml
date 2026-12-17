@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="speech_settings">语音翻译</string>
-    <string name="speech_connect_provider">请连接支持语音识别的服务的 API 密钥。</string>
+    <string name="speech_connect_provider">语音识别需要受支持服务的 API 密钥。即使使用 ChatGPT 登录进行翻译，也请在“翻译连接”中添加密钥。</string>
+    <string name="speech_unavailable">未连接</string>
+    <string name="speech_need_text">请连接翻译模型，或选择可用的文本翻译模型。</string>
     <string name="speech_mode">预设</string>
     <string name="speech_realtime">实时</string>
     <string name="speech_balanced">均衡</string>

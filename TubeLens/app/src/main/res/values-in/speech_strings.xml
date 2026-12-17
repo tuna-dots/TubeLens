@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="speech_settings">Terjemahan ucapan</string>
-    <string name="speech_connect_provider">Hubungkan kunci API layanan pengenalan ucapan.</string>
+    <string name="speech_connect_provider">Pengenalan ucapan memerlukan kunci API dari layanan yang didukung. Tambahkan kunci di “Koneksi terjemahan”, meskipun Anda masuk dengan ChatGPT untuk menerjemahkan.</string>
+    <string name="speech_unavailable">Belum terhubung</string>
+    <string name="speech_need_text">Hubungkan model terjemahan atau pilih model teks yang tersedia.</string>
     <string name="speech_mode">Prasetel</string>
     <string name="speech_realtime">Waktu nyata</string>
     <string name="speech_balanced">Seimbang</string>

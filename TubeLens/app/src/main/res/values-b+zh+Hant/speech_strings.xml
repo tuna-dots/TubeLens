@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="speech_settings">語音翻譯</string>
-    <string name="speech_connect_provider">請連結支援語音辨識的服務所提供的 API 金鑰。</string>
+    <string name="speech_connect_provider">語音辨識需要受支援服務的 API 金鑰。即使使用 ChatGPT 登入進行翻譯，也請在「翻譯連線」中新增金鑰。</string>
+    <string name="speech_unavailable">未連線</string>
+    <string name="speech_need_text">請連線至翻譯模型，或選擇可用的文字翻譯模型。</string>
     <string name="speech_mode">預設</string>
     <string name="speech_realtime">即時</string>
     <string name="speech_balanced">平衡</string>

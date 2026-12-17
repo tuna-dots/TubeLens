@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="speech_settings">Перевод речи</string>
-    <string name="speech_connect_provider">Подключите ключ API сервиса распознавания речи.</string>
+    <string name="speech_connect_provider">Для распознавания речи нужен ключ API поддерживаемого сервиса. Добавьте его на вкладке “Подключение перевода”, даже если вы входите через ChatGPT для перевода.</string>
+    <string name="speech_unavailable">Не подключено</string>
+    <string name="speech_need_text">Подключите модель перевода или выберите доступную текстовую модель.</string>
     <string name="speech_mode">Предустановка</string>
     <string name="speech_realtime">В реальном времени</string>
     <string name="speech_balanced">Баланс</string>

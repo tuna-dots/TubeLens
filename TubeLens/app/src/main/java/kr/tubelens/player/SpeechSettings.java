@@ -124,7 +124,7 @@ final class SpeechSettings {
             }
         }
         return mode == Mode.CUSTOM
-            ? customPlan(prefs, preset(app, defaultMode))
+            ? customPlan(prefs, new Plan(Mode.CUSTOM, "", ""))
             : preset(app, mode);
     }
 
@@ -171,9 +171,7 @@ final class SpeechSettings {
     private static Plan customPlan(Preferences prefs, Plan fallback) {
         String model = prefs.text(MODEL, fallback.model());
         String textModel = prefs.text(TEXT_MODEL, fallback.textModel());
-        return new Plan(Mode.CUSTOM,
-            SpeechApi.speechModel(model) ? model : fallback.model(),
-            (TEXT_MODELS.contains(textModel) || SpeechApi.geminiModel(textModel)) ? textModel : fallback.textModel());
+        return new Plan(Mode.CUSTOM, model, textModel);
     }
 
     private void save(Plan plan) {
@@ -207,38 +205,41 @@ final class SpeechSettings {
         });
     }
 
-    private List<String> modelOptions(boolean speech, String selected) {
+    private static List<String> modelOptions(LensApplication app, boolean speech, String selected) {
         ArrayList<String> options = new ArrayList<>();
-        if (!speech) options.add(ACTIVE);
-        if (SpeechApi.available(ui.app, ApiProvider.OPENAI)) {
+        if (!speech && app.manualReady()) options.add(ACTIVE);
+        if (SpeechApi.available(app, ApiProvider.OPENAI)) {
             options.add(speech ? TRANSCRIBE : MINI);
             options.add(ASTRA);
         }
         if (speech) {
             for (ApiProvider provider : ApiProvider.values()) {
                 List<String> supported = SpeechApi.speechModels(provider);
-                if (!supported.isEmpty() && SpeechApi.available(ui.app, provider)) options.addAll(supported);
+                if (!supported.isEmpty() && SpeechApi.available(app, provider)) options.addAll(supported);
             }
         }
-        if (SpeechApi.available(ui.app, ApiProvider.GEMINI)) {
+        if (SpeechApi.available(app, ApiProvider.GEMINI)) {
             options.add(GEMINI_FLASH);
             options.add(GEMINI_LITE);
             options.add(GEMINI_PRO);
             // If the current Gemini model is known to accept audio, expose that exact ID too.
-            String current = ui.app.provider() == ApiProvider.GEMINI ? prefs.model() : "";
+            String current = app.provider() == ApiProvider.GEMINI ? app.prefs.model() : "";
             if (SpeechApi.geminiModel(current) && !options.contains(current)) options.add(current);
         }
-        if (!options.contains(selected)) options.add(selected);
+        // A saved Gemini choice can remain available even after switching the active text provider.
+        if (!options.contains(selected) && (speech ? recognitionReady(app, selected) : translationReady(app, selected)))
+            options.add(selected);
         return options;
     }
 
     private void pickSpeechModel() {
         Plan current = plan(ui.app);
-        List<String> options = modelOptions(true, current.model());
+        List<String> options = modelOptions(ui.app, true, current.model());
+        if (options.isEmpty()) return;
         String[] labels = options.stream().map(this::modelLabel).toArray(String[]::new);
         ui.choose(ui.text(R.string.speech_recognition_model), labels, options.indexOf(current.model()), index -> {
             String model = options.get(index);
-            if (!model.equals(current.model())) save(new Plan(Mode.CUSTOM, model, current.textModel()));
+            if (!model.equals(current.model()) && recognitionReady(ui.app, model)) save(new Plan(Mode.CUSTOM, model, current.textModel()));
         });
     }
 
@@ -249,17 +250,27 @@ final class SpeechSettings {
 
     private void pickTextModel() {
         Plan current = plan(ui.app);
-        List<String> options = modelOptions(false, current.textModel());
+        List<String> options = modelOptions(ui.app, false, current.textModel());
+        if (options.isEmpty()) return;
         String[] labels = options.stream().map(this::modelLabel).toArray(String[]::new);
         ui.choose(ui.text(R.string.speech_translation_model), labels, options.indexOf(current.textModel()), index -> {
             String model = options.get(index);
-            if (!model.equals(current.textModel())) save(new Plan(Mode.CUSTOM, current.model(), model));
+            if (!model.equals(current.textModel()) && translationReady(ui.app, model)) save(new Plan(Mode.CUSTOM, current.model(), model));
         });
     }
 
+    static boolean recognitionReady(LensApplication app, String model) {
+        return SpeechApi.speechModel(model) && SpeechApi.available(app, SpeechApi.provider(model));
+    }
+
+    private static boolean translationReady(LensApplication app, String model) {
+        if (ACTIVE.equals(model)) return app.manualReady();
+        return model != null && (TEXT_MODELS.contains(model) || SpeechApi.geminiModel(model))
+            && SpeechApi.available(app, SpeechApi.provider(model));
+    }
+
     static boolean ready(LensApplication app, String model, String textModel) {
-        return SpeechApi.available(app, SpeechApi.provider(model)) && (ACTIVE.equals(textModel)
-            ? app.manualReady() : SpeechApi.available(app, SpeechApi.provider(textModel)));
+        return recognitionReady(app, model) && translationReady(app, textModel);
     }
 
     private AccountProtection.ApiAccount blockedAccount(Plan plan) {
@@ -276,11 +287,18 @@ final class SpeechSettings {
     void update() {
         Plan plan = plan(ui.app);
         modeButton.setText(choice(R.string.speech_mode, ui.text(plan.mode().label)));
-        modelButton.setText(choice(R.string.speech_recognition_model, modelLabel(plan.model())));
-        textModelButton.setText(choice(R.string.speech_translation_model, modelLabel(plan.textModel())));
-        boolean supportsCompression = SpeechApi.speechModels(SpeechApi.provider(plan.model())).isEmpty();
+        boolean recognition = recognitionReady(ui.app, plan.model());
+        boolean translation = translationReady(ui.app, plan.textModel());
+        String unavailable = ui.text(R.string.speech_unavailable);
+        modelButton.setText(choice(R.string.speech_recognition_model, recognition ? modelLabel(plan.model()) : unavailable));
+        textModelButton.setText(choice(R.string.speech_translation_model, translation ? modelLabel(plan.textModel()) : unavailable));
+        modelButton.setEnabled(!modelOptions(ui.app, true, plan.model()).isEmpty());
+        textModelButton.setEnabled(!modelOptions(ui.app, false, plan.textModel()).isEmpty());
+        boolean supportsCompression = recognition && SpeechApi.speechModels(SpeechApi.provider(plan.model())).isEmpty();
         uncompressedAudio.setVisibility(plan.mode() == Mode.QUALITY && supportsCompression ? View.VISIBLE : View.GONE);
-        connectionNotice.setVisibility(ready(ui.app, plan.model(), plan.textModel()) ? View.GONE : View.VISIBLE);
+        int setup = !recognition ? R.string.speech_connect_provider : R.string.speech_need_text;
+        connectionNotice.setText(ui.text(setup));
+        connectionNotice.setVisibility(recognition && translation ? View.GONE : View.VISIBLE);
         AccountProtection.ApiAccount account = blockedAccount(plan);
         String code = account == null ? "normal" : ui.app.translator.protection.status(account);
         protectionStatus.setVisibility("normal".equals(code) ? View.GONE : View.VISIBLE);

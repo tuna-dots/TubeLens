@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="speech_settings">การแปลคำพูด</string>
-    <string name="speech_connect_provider">เชื่อมต่อคีย์ API ของบริการที่รองรับการรู้จำเสียงพูด</string>
+    <string name="speech_connect_provider">การรู้จำเสียงพูดต้องใช้คีย์ API ของบริการที่รองรับ เพิ่มคีย์ใน “การเชื่อมต่อการแปล” แม้ว่าคุณจะเข้าสู่ระบบด้วย ChatGPT เพื่อแปลก็ตาม</string>
+    <string name="speech_unavailable">ยังไม่ได้เชื่อมต่อ</string>
+    <string name="speech_need_text">เชื่อมต่อโมเดลแปลหรือเลือกโมเดลข้อความที่พร้อมใช้งาน</string>
     <string name="speech_mode">ค่าที่ตั้งไว้ล่วงหน้า</string>
     <string name="speech_realtime">เรียลไทม์</string>
     <string name="speech_balanced">สมดุล</string>

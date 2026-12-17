@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="speech_settings">Speech translation</string>
-    <string name="speech_connect_provider">Connect an API key for a service that supports speech recognition.</string>
+    <string name="speech_connect_provider">Speech recognition requires an API key from a supported service. Add it in “Translation connection” even if you use ChatGPT sign-in for translation.</string>
+    <string name="speech_unavailable">Not connected</string>
+    <string name="speech_need_text">Connect a translation model or choose an available text model.</string>
     <string name="speech_mode">Preset</string>
     <string name="speech_realtime">Realtime</string>
     <string name="speech_balanced">Balanced</string>

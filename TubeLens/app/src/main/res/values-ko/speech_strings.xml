@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="speech_settings">음성 번역</string>
-    <string name="speech_connect_provider">음성 인식을 지원하는 서비스의 API 키를 연결하세요.</string>
+    <string name="speech_connect_provider">음성 인식에는 지원되는 서비스의 API 키가 필요합니다. ChatGPT 로그인으로 번역하더라도 ‘번역 연결’에서 키를 연결하세요.</string>
+    <string name="speech_unavailable">연결 안 됨</string>
+    <string name="speech_need_text">번역 모델을 연결하거나 사용 가능한 텍스트 번역 모델을 선택하세요.</string>
     <string name="speech_mode">프리셋</string>
     <string name="speech_realtime">실시간</string>
     <string name="speech_balanced">균형</string>

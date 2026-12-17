@@ -616,6 +616,10 @@ public final class MainActivity extends Activity {
         openSettings();
         if(settings!=null && settings.runUpdate!=null)settings.runUpdate.run();
     }
+    void openSpeechSetup(){
+        openSettings();
+        if(settings!=null)settings.showSpeechSetup();
+    }
     void openSettings(){
         if(settings!=null||closing||isFinishing())return;
         abortScreenMotion();

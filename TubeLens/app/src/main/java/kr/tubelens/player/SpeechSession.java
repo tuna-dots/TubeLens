@@ -3,7 +3,6 @@ package kr.tubelens.player;
 import android.app.AlertDialog;
 import android.os.SystemClock;
 import android.util.Base64;
-import android.widget.Toast;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -68,8 +67,7 @@ final class SpeechSession {
             boolean active="active".equals(text);
             if(!SpeechSettings.ready(app,model,text)){
                 stop("setup");
-                Toast.makeText(host,host.getString(R.string.voice_need_setup),Toast.LENGTH_LONG).show();
-                host.openSettings();return;
+                host.openSpeechSetup();return;
             }
             String destination=active?(app.localMode()?"Local · "+app.local.modelId():
                 (app.provider()==null?"ChatGPT":app.provider().label)+" · "+app.prefs.model()):SpeechApi.provider(text).label+" · "+text;

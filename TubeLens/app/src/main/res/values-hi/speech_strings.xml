@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="speech_settings">बोली का अनुवाद</string>
-    <string name="speech_connect_provider">बोली पहचानने वाली सेवा की API कुंजी जोड़ें।</string>
+    <string name="speech_connect_provider">बोली पहचानने के लिए किसी समर्थित सेवा की API कुंजी चाहिए। अनुवाद के लिए ChatGPT से लॉग इन करने पर भी “अनुवाद कनेक्शन” में कुंजी जोड़ें।</string>
+    <string name="speech_unavailable">कनेक्ट नहीं है</string>
+    <string name="speech_need_text">अनुवाद के लिए कोई मॉडल जोड़ें या उपलब्ध टेक्स्ट मॉडल चुनें।</string>
     <string name="speech_mode">प्रीसेट</string>
     <string name="speech_realtime">रीयल टाइम</string>
     <string name="speech_balanced">संतुलित</string>

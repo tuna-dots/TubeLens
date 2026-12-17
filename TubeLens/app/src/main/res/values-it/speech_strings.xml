@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="speech_settings">Traduzione del parlato</string>
-    <string name="speech_connect_provider">Collega una chiave API di un servizio di riconoscimento vocale.</string>
+    <string name="speech_connect_provider">Il riconoscimento vocale richiede una chiave API di un servizio supportato. Aggiungila in “Connessione per la traduzione” anche se accedi con ChatGPT per tradurre.</string>
+    <string name="speech_unavailable">Non connesso</string>
+    <string name="speech_need_text">Collega un modello di traduzione o seleziona un modello di testo disponibile.</string>
     <string name="speech_mode">Preimpostazione</string>
     <string name="speech_realtime">Tempo reale</string>
     <string name="speech_balanced">Bilanciato</string>

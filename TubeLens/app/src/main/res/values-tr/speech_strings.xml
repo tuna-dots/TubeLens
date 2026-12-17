@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="speech_settings">Konuşma çevirisi</string>
-    <string name="speech_connect_provider">Konuşma tanımayı destekleyen bir hizmetin API anahtarını bağlayın.</string>
+    <string name="speech_connect_provider">Konuşma tanıma için desteklenen bir hizmetin API anahtarı gerekir. Çeviri için ChatGPT ile oturum açsanız bile anahtarı “Çeviri bağlantısı” sekmesinden ekleyin.</string>
+    <string name="speech_unavailable">Bağlı değil</string>
+    <string name="speech_need_text">Bir çeviri modeli bağlayın veya kullanılabilir bir metin modeli seçin.</string>
     <string name="speech_mode">Ön ayar</string>
     <string name="speech_realtime">Gerçek zamanlı</string>
     <string name="speech_balanced">Dengeli</string>
