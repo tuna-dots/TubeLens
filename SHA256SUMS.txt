@@ -1,7 +1,7 @@
 476b67479e83c4e0d7bc5018d71bf0e9f357b18baeb9ba288e756dc68407ba2f  firefox-28eab01ab96ba4885f9f693a946bf027b7d15658.tar.gz
 041d183b011677c7d619b3c2c5532c6f6bc8ce6da570ccf98f7148d992aa8ea4  SIGNING-CERT-SHA256.txt
-a0b118f1880f3d7eca89d6202026448a2439688e6363a03fef1e746160f1bb3e  TubeLens-0.1.60-arm64-v8a.apk
-db4382e83bcc1c43d27cdf4e4939b51bb888d0b73a5543104dd3f84696331c21  TubeLens-0.1.60-source.zip
+ac839a0958ecdd0f6245abff8b707a8ecfb9782bb100d09fac84b3c1ddbd3019  TubeLens-0.1.61-arm64-v8a.apk
+421baf90ae85d474f6eece359aff51b6b895b5fb4ccb4ac1e6bc4995f91e0ddc  TubeLens-0.1.61-source.zip
 5d92f3906b5043a8109fcf5d0db82cdabf1f0babf90b2ed2a4053c0558f56d57  TubeLens-PC-0.1.44.zip
 8d1424f7ab9b1da4e4e6fbcbddc640063c871fe60156d25dbbac3b94b0eff35e  TubeLens-PC-0.1.44.zip.sig
 b97898c62d0d0ed9b8dea2e01d6d18e74baaf6cbcf4ac09044981d9b4a928477  TubeLens-PC-Setup-0.1.44-darwin-arm64.zip
