@@ -2,25 +2,25 @@
 'use strict';
 
 globalThis.TubeLensUpdateNotes = (() => {
-  const version = '0.1.41';
+  const version = '0.1.44';
   const translations = {
-    "ko": ["업데이트 안내", "닫기", "이전에 사용한 버전", "음성 인식에 xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax를 추가했어요.", "고품질은 사용 가능한 GPT-6.3 Astra를 우선해요. 직접 선택한 모델은 커스텀에 유지돼요."],
-    "en": ["What’s new", "Dismiss", "Previous installation", "Speech recognition now supports xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.", "High quality prefers GPT-6.3 Astra when available. Custom keeps your own selections."],
-    "ja": ["更新内容", "閉じる", "更新前のバージョン", "音声認識に xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax を追加しました。", "高品質では利用可能な場合に GPT-6.3 Astra を優先します。手動で選んだモデルはカスタムに保持されます。"],
-    "zh-Hans": ["更新内容", "关闭", "更新前的版本", "语音识别新增支持 xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax。", "高质量模式优先使用可用的 GPT-6.3 Astra。自定义模式保留您手动选择的模型。"],
-    "zh-Hant": ["更新內容", "關閉", "更新前的版本", "語音辨識新增支援 xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax。", "高品質模式優先使用可用的 GPT-6.3 Astra。自訂模式會保留手動選擇的模型。"],
-    "es": ["Novedades", "Cerrar", "Versión anterior instalada", "El reconocimiento de voz ahora admite xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.", "Alta calidad prioriza GPT-6.3 Astra si está disponible. El modo personalizado conserva tus elecciones."],
-    "pt": ["Novidades", "Fechar", "Versão instalada anteriormente", "O reconhecimento de fala agora aceita xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.", "Alta qualidade prioriza o GPT-6.3 Astra quando disponível. O modo personalizado mantém suas escolhas."],
-    "de": ["Neuerungen", "Schließen", "Zuvor installiert", "Die Spracherkennung unterstützt jetzt xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.", "Hohe Qualität bevorzugt GPT-6.3 Astra, wenn verfügbar. Deine eigene Auswahl bleibt im benutzerdefinierten Modus erhalten."],
-    "fr": ["Nouveautés", "Fermer", "Version précédente installée", "La reconnaissance vocale prend désormais en charge xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.", "Le mode haute qualité privilégie GPT-6.3 Astra si disponible. Le mode personnalisé conserve vos choix."],
-    "ru": ["Что нового", "Закрыть", "Предыдущая установленная версия", "Распознавание речи теперь поддерживает xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.", "В режиме высокого качества приоритет у GPT-6.3 Astra, если модель доступна. В ручном режиме сохраняется ваш выбор."],
-    "it": ["Novità", "Chiudi", "Versione installata in precedenza", "Il riconoscimento vocale ora supporta xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.", "Alta qualità preferisce GPT-6.3 Astra quando disponibile. La modalità personalizzata conserva le tue scelte."],
-    "tr": ["Yenilikler", "Kapat", "Önceki yüklü sürüm", "Konuşma tanıma artık şu hizmetleri destekliyor: xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.", "Yüksek kalite, varsa GPT-6.3 Astra modeline öncelik verir. Özel mod seçimlerinizi korur."],
-    "ar": ["ما الجديد", "إغلاق", "الإصدار المثبّت سابقًا", "يدعم التعرّف على الكلام الآن xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.", "يفضّل وضع الجودة العالية GPT-6.3 Astra عند توفّره. يحتفظ الوضع المخصّص باختياراتك."],
-    "vi": ["Tính năng mới", "Đóng", "Phiên bản đã cài trước đó", "Nhận dạng giọng nói hiện hỗ trợ xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.", "Chế độ chất lượng cao ưu tiên GPT-6.3 Astra khi có sẵn. Chế độ tùy chỉnh giữ nguyên lựa chọn của bạn."],
-    "id": ["Yang baru", "Tutup", "Versi yang terpasang sebelumnya", "Pengenalan ucapan kini mendukung xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax.", "Kualitas tinggi mengutamakan GPT-6.3 Astra jika tersedia. Mode khusus menyimpan pilihan Anda."],
-    "hi": ["नया क्या है", "बंद करें", "पहले इंस्टॉल किया गया संस्करण", "अब बोली पहचानने के लिए xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax उपलब्ध हैं।", "उच्च गुणवत्ता में उपलब्ध होने पर GPT-6.3 Astra को प्राथमिकता मिलती है। कस्टम मोड में आपके चयन बने रहते हैं।"],
-    "th": ["มีอะไรใหม่", "ปิด", "เวอร์ชันที่ติดตั้งก่อนหน้านี้", "การรู้จำเสียงพูดรองรับ xAI, Groq, DeepSeek, OpenRouter, Qwen, Z.ai GLM, MiniMax แล้ว", "โหมดคุณภาพสูงจะเลือก GPT-6.3 Astra ก่อนหากใช้ได้ โหมดกำหนดเองจะเก็บโมเดลที่คุณเลือกไว้"],
+    "ko": ["업데이트 안내", "닫기", "이전에 사용한 버전", "PC 도우미 버전을 확인하고 API 번역 테스트의 실패 원인을 표시해요. 응답 형식 오류나 시간 초과 후에는 잠시 뒤 예문을 다시 시험할 수 있어요."],
+    "en": ["What’s new", "Dismiss", "Previous installation", "Settings check the desktop helper version and explain API translation test failures. Retry the sample after a short wait if the response is unreadable or times out."],
+    "ja": ["更新内容", "閉じる", "更新前のバージョン", "PC ヘルパーのバージョンを確認し、API 翻訳テストの失敗理由を表示します。応答形式のエラーやタイムアウトの後は、少し待ってから例文を再テストできます。"],
+    "zh-Hans": ["更新内容", "关闭", "更新前的版本", "检查桌面助手版本并说明 API 翻译测试失败的原因。响应格式错误或超时后，稍等片刻即可重试示例。"],
+    "zh-Hant": ["更新內容", "關閉", "更新前的版本", "檢查桌面助手版本並說明 API 翻譯測試失敗的原因。回應格式錯誤或逾時後，稍等片刻即可重試範例。"],
+    "es": ["Novedades", "Cerrar", "Versión anterior instalada", "Se comprueba la versión del asistente y se explica por qué falla la prueba de traducción de la API. Si la respuesta no es válida o tarda demasiado, puedes repetir la prueba tras una breve espera."],
+    "pt": ["Novidades", "Fechar", "Versão instalada anteriormente", "Verificamos a versão do assistente e explicamos as falhas no teste de tradução da API. Se a resposta for inválida ou demorar demais, aguarde um pouco e repita o teste."],
+    "de": ["Neuerungen", "Schließen", "Zuvor installiert", "Die Einstellungen prüfen die Version des PC-Helfers und erklären Fehler beim API-Übersetzungstest. Bei ungültigem Antwortformat oder Zeitüberschreitung kannst du das Beispiel nach kurzer Zeit erneut testen."],
+    "fr": ["Nouveautés", "Fermer", "Version précédente installée", "La version de l’assistant est vérifiée et les échecs du test de traduction de l’API sont expliqués. En cas de format incorrect ou de délai dépassé, réessayez après une courte attente."],
+    "ru": ["Что нового", "Закрыть", "Предыдущая установленная версия", "Проверяем версию помощника и показываем причину ошибки тестового перевода через API. При неверном формате ответа или тайм-ауте вскоре можно повторить тест."],
+    "it": ["Novità", "Chiudi", "Versione installata in precedenza", "Le impostazioni verificano la versione dell’assistente e spiegano gli errori del test di traduzione API. Se la risposta non è valida o scade il tempo, puoi riprovare dopo una breve attesa."],
+    "tr": ["Yenilikler", "Kapat", "Önceki yüklü sürüm", "Masaüstü yardımcısının sürümü kontrol edilir ve API çeviri testinin neden başarısız olduğu gösterilir. Yanıt biçimi hatalıysa veya zaman aşımı olursa kısa süre sonra tekrar deneyebilirsiniz."],
+    "ar": ["ما الجديد", "إغلاق", "الإصدار المثبّت سابقًا", "تتحقق الإعدادات من إصدار مساعد سطح المكتب وتوضح سبب فشل اختبار الترجمة عبر API. يمكنك إعادة اختبار المثال بعد قليل إذا كانت صيغة الرد غير صالحة أو انتهت المهلة."],
+    "vi": ["Tính năng mới", "Đóng", "Phiên bản đã cài trước đó", "Kiểm tra phiên bản trợ giúp trên máy tính và giải thích lỗi thử dịch qua API. Nếu phản hồi sai định dạng hoặc hết thời gian chờ, bạn có thể thử lại sau giây lát."],
+    "id": ["Yang baru", "Tutup", "Versi yang terpasang sebelumnya", "Setelan memeriksa versi aplikasi pendamping dan menjelaskan penyebab kegagalan uji terjemahan API. Jika format respons salah atau waktu habis, coba lagi setelah menunggu sebentar."],
+    "hi": ["नया क्या है", "बंद करें", "पहले इंस्टॉल किया गया संस्करण", "सेटिंग्स में डेस्कटॉप सहायक के संस्करण की जाँच होती है और API अनुवाद परीक्षण की विफलता का कारण दिखता है। जवाब का प्रारूप गलत होने या समय समाप्त होने पर थोड़ी देर बाद फिर से परीक्षण करें।"],
+    "th": ["มีอะไรใหม่", "ปิด", "เวอร์ชันที่ติดตั้งก่อนหน้านี้", "ตรวจสอบเวอร์ชันตัวช่วยบนคอมพิวเตอร์และแจ้งสาเหตุที่ทดสอบการแปลผ่าน API ไม่สำเร็จ หากรูปแบบคำตอบไม่ถูกต้องหรือหมดเวลา ให้รอสักครู่แล้วทดสอบอีกครั้ง"],
   };
   function render(document, locale, {dismiss, history = [], from} = {}) {
     const lang = Object.hasOwn(translations, locale) ? locale : 'en';

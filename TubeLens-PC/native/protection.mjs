@@ -87,7 +87,7 @@ export class Protection {
       }
     }catch{for(const c of this.work.keys())c.abort(new Failure('protection_unavailable'));}
   }
-  async run({provider,credential,model,texts,signal},perform){
+  async run({provider,credential,model,texts,signal,builtInSample=false},perform){
     if(!credential||!texts?.length||provider==='local')throw new Failure('protection_unavailable');
     const state=await this.transaction(db=>{
       const hmac=(domain,data)=>createHmac('sha256',db.salt).update(domain+'\0').update(data).digest('hex');
@@ -140,14 +140,18 @@ export class Protection {
           else if(item.strikes.length>=2)item.level='caution';
         }
         const transient=['network','server','rate','quota'].includes(reason);
-        if(transient){
+        // A malformed or timed-out response to the built-in test says nothing
+        // about the sample's content. Keep backoff without denying it for 30 days.
+        const sampleResponseFailure=builtInSample&&(reason==='response'||reason==='timeout');
+        if(transient||sampleResponseFailure){
           retries=Math.max(...hashes.map(h=>item.attempts[h]?.n||0));
           const ms=Math.max(failure.retryAfterMs||0,1000*2**Math.min(2,retries));
           failure.retryAfterMs=ms;
           if(reason==='rate'||reason==='quota')item.waitUntil=Math.max(item.waitUntil||0,now+ms);
           for(const h of hashes)item.attempts[h]={n:retries+1,until:now+ms};
         }
-        if(related.has(reason)||stopCodes.has(reason)||reason==='refusal'||reason==='response'||reason==='timeout'||transient&&retries>=2){
+        if(related.has(reason)||stopCodes.has(reason)||reason==='refusal'||
+            (!sampleResponseFailure&&(reason==='response'||reason==='timeout'))||(transient&&retries>=2)){
           for(const h of hashes)item.denied[h]=now+(transient?DAY:30*DAY);
         }
         item.reason=reason;item.at=now;

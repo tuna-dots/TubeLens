@@ -11,104 +11,104 @@ el('version').textContent='Desktop · '+extApi.runtime.getManifest().version;
 for(const node of document.querySelectorAll('[data-key]'))node.textContent=ui[node.dataset.key];
 const delayStrings={
  "en":[
-   "Delay video for translation",
-   "When playback starts or you seek, wait once for upcoming captions to be translated to keep playback smooth. Late translations do not cause further pauses. TL speech recognition buffers video, including live streams without rewind.",
+   "Delay video for TL speech translation",
+   "TL speech translation buffers video, including live streams without rewind. Existing captions are translated ahead without pausing playback at startup or after seeking.",
    "Delay chat with video",
    "When TubeLens delays video, show chat, including chat replay, with the same delay. Requires video delay.",
  ],
  "ko":[
-   "번역에 맞춰 동영상 지연",
-   "재생을 시작하거나 위치를 옮기면 재생이 끊기지 않도록 다음 자막 번역을 한 번 기다립니다. 이후 번역이 늦어져도 다시 멈추지 않습니다. TL 음성 인식은 되감기할 수 없는 라이브에서도 영상을 버퍼링합니다.",
+   "TL 음성 번역에 맞춰 동영상 지연",
+   "TL 음성 번역을 켜면 되감기가 안 되는 라이브에서도 영상을 버퍼링합니다. 기존 자막은 시작하거나 위치를 옮길 때도 영상을 멈추지 않고 미리 번역해요.",
    "동영상에 맞춰 채팅 지연",
    "TubeLens가 동영상을 지연하면 채팅 다시보기를 포함한 채팅도 실제 동영상 지연 시간만큼 늦게 표시합니다. 동영상 지연을 켜야 사용할 수 있습니다.",
  ],
  "ja":[
-   "翻訳に合わせて動画を遅らせる",
-   "再生開始時や再生位置を変更したときに、スムーズに再生できるよう、少し先の字幕の翻訳を一度だけ待ちます。その後に翻訳が遅れても再生を止めません。TL の音声認識では、巻き戻せないライブ配信でも動画をバッファリングします。",
+   "TL 音声翻訳に合わせて動画を遅らせる",
+   "TL 音声翻訳では、巻き戻せないライブ配信でも動画をバッファリングします。 既存の字幕は再生開始時やシーク後も動画を止めずに先読みして翻訳します。",
    "動画に合わせてチャットを遅らせる",
    "TubeLens が動画を遅らせると、チャットのリプレイも含めて、実際の動画の遅延と同じだけチャットを遅らせます。動画の遅延を有効にする必要があります。",
  ],
  "es":[
-   "Retrasar el vídeo para la traducción",
-   "Al iniciar la reproducción o saltar a otro punto, espera una sola vez a que se traduzcan los próximos subtítulos para mantener la fluidez. Las traducciones que lleguen tarde después no vuelven a pausar el vídeo. El reconocimiento de voz de TL almacena vídeo en búfer, incluso en directos sin opción de retroceso.",
+   "Retrasar el vídeo para la traducción de voz de TL",
+   "TL almacena el vídeo en búfer al traducir la voz, incluso en directos sin retroceso. Los subtítulos existentes se traducen por adelantado sin pausar el vídeo al iniciar la reproducción o cambiar de posición.",
    "Retrasar el chat junto con el vídeo",
    "Si TubeLens retrasa el vídeo, muestra el chat, incluida su repetición, con el mismo retraso real. Requiere activar el retraso de vídeo.",
  ],
  "zh-Hans":[
-   "延迟视频以等待翻译",
-   "开始播放或跳转进度时，等待一次后续字幕的翻译，让播放更流畅。之后即使译文迟到也不会再次暂停。TL 语音识别也会缓冲无法回看的直播视频。",
+   "根据 TL 语音翻译延迟视频",
+   "TL 语音翻译会缓冲视频，包括无法回看的直播。 已有字幕会提前翻译，开始播放或跳转时不再暂停视频。",
    "让聊天随视频延迟",
    "TubeLens 延迟视频时，将聊天（包括聊天回放）延迟与视频实际延迟相同的时间。需开启视频延迟。",
  ],
  "zh-Hant":[
-   "延遲影片以等待翻譯",
-   "開始播放或跳轉進度時，等待一次後續字幕的翻譯，讓播放更流暢。之後即使譯文較晚到達，也不會再次暫停。TL 語音辨識也會緩衝無法倒轉的直播影片。",
+   "配合 TL 語音翻譯延遲影片",
+   "TL 語音翻譯會緩衝影片，包括無法倒轉的直播。 現有字幕會預先翻譯，開始播放或跳轉時不再暫停影片。",
    "讓聊天室隨影片延遲",
    "TubeLens 延遲影片時，聊天室（含聊天室重播）會依照影片的實際延遲時間顯示。須開啟影片延遲。",
  ],
  "pt":[
-   "Atrasar o vídeo para tradução",
-   "Ao iniciar a reprodução ou mudar de ponto, aguarda uma única vez a tradução das próximas legendas para manter a reprodução fluida. Traduções atrasadas não causam novas pausas. O reconhecimento de fala do TL coloca o vídeo em buffer, inclusive em transmissões ao vivo sem retrocesso.",
+   "Atrasar o vídeo para a tradução de voz do TL",
+   "A tradução de voz do TL usa um buffer de vídeo mesmo em transmissões ao vivo sem retrocesso. As legendas existentes são traduzidas com antecedência sem pausar o vídeo ao iniciar ou mudar de posição.",
    "Atrasar o chat junto com o vídeo",
    "Quando o TubeLens atrasa o vídeo, exibe o chat, inclusive durante a reprise, com o mesmo atraso real. É preciso ativar o atraso do vídeo.",
  ],
  "fr":[
-   "Retarder la vidéo pour la traduction",
-   "Au démarrage ou après un saut dans la vidéo, attendez une seule fois la traduction des prochains sous-titres pour garder une lecture fluide. Les traductions tardives ne provoquent ensuite aucune pause. La reconnaissance vocale TL met la vidéo en mémoire tampon, même pour les directs sans retour en arrière.",
+   "Retarder la vidéo pour la traduction vocale TL",
+   "La traduction vocale TL met la vidéo en mémoire tampon, même en direct sans retour en arrière. Les sous-titres existants sont traduits à l’avance sans interrompre la lecture au démarrage ou après un saut.",
    "Retarder le chat avec la vidéo",
    "Lorsque TubeLens retarde la vidéo, le chat, y compris sa rediffusion, s’affiche avec le même délai réel. Le retard vidéo doit être activé.",
  ],
  "de":[
-   "Video für die Übersetzung verzögern",
-   "Beim Start oder nach einem Sprung wartet das Video einmal auf die Übersetzung der nächsten Untertitel, damit es flüssig weiterläuft. Späte Übersetzungen lösen danach keine weiteren Pausen aus. Die TL-Spracherkennung puffert das Video auch bei Livestreams ohne Rückspulfunktion.",
+   "Video für die TL-Sprachübersetzung verzögern",
+   "Die TL-Sprachübersetzung puffert auch Livestreams ohne Rückspulfunktion. Vorhandene Untertitel werden im Voraus übersetzt, ohne das Video beim Start oder nach einem Zeitsprung anzuhalten.",
    "Chat zusammen mit dem Video verzögern",
    "Wenn TubeLens das Video verzögert, erscheinen Chat und Chatwiedergabe mit der gleichen tatsächlichen Verzögerung. Die Videoverzögerung muss aktiviert sein.",
  ],
  "it":[
-   "Ritarda il video per la traduzione",
-   "All’inizio della riproduzione o dopo un salto, attendi una sola volta la traduzione dei prossimi sottotitoli per mantenere la riproduzione fluida. Le traduzioni in ritardo non causano altre pause. Il riconoscimento vocale TL memorizza il video nel buffer, anche per le dirette senza riavvolgimento.",
+   "Ritarda il video per la traduzione vocale TL",
+   "La traduzione vocale TL usa il buffer video anche nelle dirette senza riavvolgimento. I sottotitoli esistenti vengono tradotti in anticipo senza pause all’avvio o quando si cambia posizione.",
    "Ritarda la chat insieme al video",
    "Quando TubeLens ritarda il video, mostra la chat, inclusa la riproduzione della chat, con lo stesso ritardo effettivo. Richiede il ritardo del video.",
  ],
  "ru":[
-   "Задерживать видео для перевода",
-   "В начале воспроизведения или после перемотки видео один раз ждёт перевода ближайших субтитров, чтобы затем воспроизводиться плавно. Поздние переводы больше не останавливают видео. Распознавание речи TL буферизует видео и в прямых эфирах без перемотки.",
+   "Задерживать видео для перевода речи TL",
+   "При переводе речи TL буферизует видео, включая эфиры без перемотки. Готовые субтитры переводятся заранее без остановки видео при запуске и перемотке.",
    "Задерживать чат вместе с видео",
    "Если TubeLens задерживает видео, чат, включая его повтор, показывается с той же фактической задержкой. Требуется включить задержку видео.",
  ],
  "hi":[
-   "अनुवाद के लिए वीडियो में देरी करें",
-   "वीडियो शुरू करने या उसकी स्थिति बदलने पर, सुचारु प्लेबैक के लिए आने वाले कैप्शन का अनुवाद होने तक एक बार इंतज़ार करें। उसके बाद देर से आए अनुवाद वीडियो को दोबारा नहीं रोकते। TL की वाक् पहचान उन लाइव स्ट्रीम के वीडियो को भी बफ़र करती है जिन्हें पीछे नहीं ले जा सकते।",
+   "TL के वॉइस अनुवाद के लिए वीडियो में देरी करें",
+   "वॉइस अनुवाद के दौरान TL वीडियो को बफ़र करता है, उन लाइव स्ट्रीम में भी जिन्हें पीछे नहीं किया जा सकता। मौजूदा सबटाइटल का अनुवाद पहले ही हो जाता है। वीडियो शुरू करने या आगे-पीछे करने पर प्लेबैक नहीं रुकता।",
    "चैट को वीडियो के साथ देर से दिखाएँ",
    "जब TubeLens वीडियो में देरी करता है, तब चैट और उसका रीप्ले भी उतनी ही वास्तविक देरी से दिखते हैं। इसके लिए वीडियो में देरी चालू होनी चाहिए।",
  ],
  "id":[
-   "Tunda video untuk terjemahan",
-   "Saat pemutaran dimulai atau posisi video diubah, tunggu sekali hingga subtitel berikutnya diterjemahkan agar pemutaran tetap lancar. Terjemahan yang terlambat tidak akan menjeda video lagi. Pengenalan ucapan TL menyangga video, termasuk siaran langsung yang tidak bisa diputar mundur.",
+   "Tunda video untuk terjemahan suara TL",
+   "TL menyangga video saat menerjemahkan suara, termasuk siaran langsung yang tidak bisa diputar mundur. Subtitel yang tersedia diterjemahkan lebih awal tanpa menjeda video saat mulai atau berpindah posisi.",
    "Tunda chat mengikuti video",
    "Saat TubeLens menunda video, chat, termasuk tayangan ulang chat, ditampilkan dengan durasi penundaan yang sama. Penundaan video harus diaktifkan.",
  ],
  "vi":[
-   "Trì hoãn video để chờ bản dịch",
-   "Khi bắt đầu phát hoặc chuyển đến vị trí khác, video chờ một lần để dịch các phụ đề sắp tới, giúp phát mượt hơn. Bản dịch đến muộn sau đó sẽ không làm video tạm dừng thêm. Tính năng nhận dạng giọng nói TL lưu đệm video, kể cả khi phát trực tiếp không thể tua lại.",
+   "Trì hoãn video để dịch giọng nói bằng TL",
+   "Khi dịch giọng nói, TL lưu đệm video kể cả với luồng trực tiếp không thể tua lại. Phụ đề có sẵn được dịch trước mà không tạm dừng video khi bắt đầu hoặc tua.",
    "Trì hoãn cuộc trò chuyện theo video",
    "Khi TubeLens trì hoãn video, cuộc trò chuyện, kể cả phần phát lại, được hiển thị với độ trễ thực tế của video. Cần bật chế độ trì hoãn video.",
  ],
  "th":[
-   "หน่วงวิดีโอเพื่อรอคำแปล",
-   "เมื่อเริ่มเล่นหรือเลื่อนไปตำแหน่งอื่น วิดีโอจะรอแปลคำบรรยายที่จะมาถึงหนึ่งครั้งเพื่อให้เล่นได้ราบรื่น หลังจากนั้นคำแปลที่มาช้าจะไม่ทำให้วิดีโอหยุดอีก ระบบรู้จำเสียงพูด TL จะบัฟเฟอร์วิดีโอ รวมถึงสตรีมสดที่ย้อนกลับไม่ได้",
+   "หน่วงวิดีโอเพื่อแปลเสียงด้วย TL",
+   "การแปลเสียงด้วย TL จะบัฟเฟอร์วิดีโอ รวมถึงไลฟ์ที่ย้อนกลับไม่ได้ ระบบแปลคำบรรยายที่มีอยู่ล่วงหน้าโดยไม่หยุดวิดีโอเมื่อเริ่มเล่นหรือเลื่อนไปตำแหน่งอื่น",
    "หน่วงแชทตามวิดีโอ",
    "เมื่อ TubeLens หน่วงวิดีโอ แชทและแชทย้อนหลังจะแสดงช้าลงตามเวลาที่วิดีโอถูกหน่วงจริง ต้องเปิดการหน่วงวิดีโอก่อน",
  ],
  "ar":[
-   "تأخير الفيديو بانتظار الترجمة",
-   "عند بدء التشغيل أو الانتقال إلى موضع آخر، ينتظر الفيديو ترجمة المقاطع النصية القادمة مرة واحدة ليظل التشغيل سلسًا. الترجمات المتأخرة بعدها لا توقف التشغيل مجددًا. يخزّن التعرّف على الكلام في TL الفيديو مؤقتًا، حتى في البث المباشر الذي لا يمكن إرجاعه.",
+   "تأخير الفيديو لترجمة الكلام عبر TL",
+   "تخزّن ترجمة الكلام عبر TL الفيديو مؤقتًا حتى في البث المباشر الذي لا يدعم الإرجاع. تُترجم الترجمة النصية المتاحة مسبقًا دون إيقاف الفيديو عند بدء التشغيل أو الانتقال إلى موضع آخر.",
    "تأخير الدردشة مع الفيديو",
    "عندما يؤخر TubeLens الفيديو، تظهر الدردشة وإعادتها بعد مدة التأخير الفعلية نفسها. يتطلب ذلك تفعيل تأخير الفيديو.",
  ],
  "tr":[
-   "Çeviri için videoyu geciktir",
-   "Oynatma başladığında veya başka bir konuma geçildiğinde, akıcı oynatma için sonraki altyazıların çevrilmesini bir kez bekler. Geç gelen çeviriler daha sonra videoyu duraklatmaz. TL konuşma tanıma, geri sarılamayan canlı yayınlarda bile videoyu arabelleğe alır.",
+   "TL konuşma çevirisi için videoyu geciktir",
+   "TL konuşma çevirisi, geri sarılamayan canlı yayınlarda bile videoyu arabelleğe alır. Mevcut altyazılar önceden çevrilir. Video başlarken veya başka bir konuma geçerken duraklamaz.",
    "Sohbeti videoyla birlikte geciktir",
    "TubeLens videoyu geciktirdiğinde, sohbet ve sohbet tekrarı videonun gerçek gecikmesi kadar geç gösterilir. Video gecikmesi açık olmalıdır.",
  ],
@@ -300,6 +300,219 @@ const helperHelp={
 };
 const helperMessage=helperHelp[language]??helperHelp.en;
 let unsupportedProtection=false;
+
+const apiTestMessages={
+ "en":[
+  "Could not reach the API. Check your internet connection.",
+  "The provider is having a server problem. Try again in a moment.",
+  "The translation test timed out.",
+  "The provider did not return a readable translation.",
+  "The helper could not process this test request. Refresh the model list and try again.",
+  "The test was canceled or the connection changed. Check the current connection and try again.",
+  "The saved API connection is unavailable. Reconnect with your API key.",
+  "Account protection blocked a repeat of the test phrase. Review the account protection details.",
+  "The translation test failed without a recognized error code.",
+ ],
+ "ko":[
+  "API 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.",
+  "제공사 서버에 문제가 있어요. 잠시 후 다시 시도해 주세요.",
+  "번역 테스트 응답 시간이 초과됐어요.",
+  "제공사가 읽을 수 있는 형식의 번역을 반환하지 않았어요.",
+  "PC 연결 프로그램이 이 테스트 요청을 처리하지 못했어요. 모델 목록을 새로고침한 뒤 다시 시도해 주세요.",
+  "테스트가 취소됐거나 연결이 바뀌었어요. 현재 연결을 확인한 뒤 다시 시도해 주세요.",
+  "저장된 API 연결을 사용할 수 없어요. API 키로 다시 연결해 주세요.",
+  "계정 보호 기능이 같은 테스트 문장의 재전송을 막았어요. 계정 보호 내역을 확인해 주세요.",
+  "번역 테스트에 실패했어요. 확인할 수 있는 오류 코드가 없어요.",
+ ],
+ "ja":[
+  "API に接続できませんでした。インターネット接続を確認してください。",
+  "API 提供元のサーバーで問題が発生しています。少し待ってからお試しください。",
+  "翻訳テストがタイムアウトしました。",
+  "提供元から読み取れる形式の翻訳が返されませんでした。",
+  "連携プログラムがテスト要求を処理できませんでした。モデル一覧を更新してお試しください。",
+  "テストが取り消されたか接続が変わりました。現在の接続を確認してお試しください。",
+  "保存済みの API 接続が使えません。API キーで再接続してください。",
+  "アカウント保護が同じテスト文の再送をブロックしました。保護の詳細を確認してください。",
+  "翻訳テストに失敗しました。判別できるエラーコードがありません。",
+ ],
+ "zh-Hans":[
+  "无法连接到 API。请检查网络连接。",
+  "服务提供商的服务器出现问题。请稍后重试。",
+  "翻译测试超时。",
+  "服务提供商未返回可读取的翻译。",
+  "桌面助手无法处理此测试请求。请刷新模型列表后重试。",
+  "测试已取消或连接已更改。请检查当前连接后重试。",
+  "无法使用已保存的 API 连接。请使用 API 密钥重新连接。",
+  "账户保护阻止了重复发送同一测试句子。请查看账户保护详情。",
+  "翻译测试失败，没有可识别的错误代码。",
+ ],
+ "zh-Hant":[
+  "無法連線到 API。請檢查網路連線。",
+  "服務供應商的伺服器發生問題。請稍後再試。",
+  "翻譯測試逾時。",
+  "服務供應商未傳回可讀取的翻譯。",
+  "桌面輔助程式無法處理這項測試要求。請重新整理模型清單後再試。",
+  "測試已取消或連線已變更。請檢查目前的連線後再試。",
+  "無法使用已儲存的 API 連線。請使用 API 金鑰重新連線。",
+  "帳戶保護已阻擋重複傳送同一句測試文字。請查看帳戶保護詳細資料。",
+  "翻譯測試失敗，沒有可辨識的錯誤代碼。",
+ ],
+ "es":[
+  "No se pudo acceder a la API. Comprueba tu conexión a Internet.",
+  "Hay un problema en el servidor del proveedor. Inténtalo de nuevo en unos instantes.",
+  "Se agotó el tiempo de espera de la prueba de traducción.",
+  "El proveedor no devolvió una traducción legible.",
+  "El asistente no pudo procesar esta solicitud. Actualiza la lista de modelos e inténtalo de nuevo.",
+  "La prueba se canceló o la conexión cambió. Comprueba la conexión actual e inténtalo de nuevo.",
+  "La conexión API guardada no está disponible. Vuelve a conectar con tu clave API.",
+  "La protección de cuenta bloqueó el reenvío de la frase de prueba. Revisa los detalles de protección.",
+  "La prueba de traducción falló sin un código de error reconocido.",
+ ],
+ "pt":[
+  "Não foi possível acessar a API. Verifique sua conexão com a internet.",
+  "O servidor do provedor está com problemas. Tente novamente em instantes.",
+  "O teste de tradução excedeu o tempo limite.",
+  "O provedor não retornou uma tradução legível.",
+  "O auxiliar não pôde processar esta solicitação. Atualize a lista de modelos e tente novamente.",
+  "O teste foi cancelado ou a conexão mudou. Verifique a conexão atual e tente novamente.",
+  "A conexão de API salva está indisponível. Reconecte com sua chave de API.",
+  "A proteção da conta bloqueou o reenvio da frase de teste. Consulte os detalhes de proteção.",
+  "O teste de tradução falhou sem um código de erro reconhecido.",
+ ],
+ "de":[
+  "Die API ist nicht erreichbar. Prüfe deine Internetverbindung.",
+  "Beim Anbieter liegt ein Serverproblem vor. Versuche es in Kürze erneut.",
+  "Der Übersetzungstest hat zu lange gedauert.",
+  "Der Anbieter hat keine lesbare Übersetzung zurückgegeben.",
+  "Das Hilfsprogramm konnte die Testanfrage nicht verarbeiten. Aktualisiere die Modellliste und versuche es erneut.",
+  "Der Test wurde abgebrochen oder die Verbindung hat sich geändert. Prüfe die aktuelle Verbindung und versuche es erneut.",
+  "Die gespeicherte API-Verbindung ist nicht verfügbar. Verbinde sie erneut mit deinem API-Schlüssel.",
+  "Der Kontoschutz hat die erneute Übermittlung des Testsatzes verhindert. Prüfe die Details zum Kontoschutz.",
+  "Der Übersetzungstest ist mit einem unbekannten Fehler fehlgeschlagen.",
+ ],
+ "fr":[
+  "Impossible de joindre l’API. Vérifiez votre connexion Internet.",
+  "Le serveur du fournisseur rencontre un problème. Réessayez dans un instant.",
+  "Le test de traduction a dépassé le délai autorisé.",
+  "Le fournisseur n’a pas renvoyé de traduction lisible.",
+  "Le programme compagnon n’a pas pu traiter la demande. Actualisez la liste des modèles et réessayez.",
+  "Le test a été annulé ou la connexion a changé. Vérifiez la connexion actuelle et réessayez.",
+  "La connexion API enregistrée est indisponible. Reconnectez-vous avec votre clé API.",
+  "La protection du compte a bloqué le renvoi de la phrase de test. Consultez les détails de protection.",
+  "Le test de traduction a échoué sans code d’erreur reconnu.",
+ ],
+ "ru":[
+  "Не удалось связаться с API. Проверьте подключение к интернету.",
+  "На сервере поставщика возникла проблема. Повторите попытку чуть позже.",
+  "Время ожидания теста перевода истекло.",
+  "Поставщик не вернул перевод в читаемом формате.",
+  "Вспомогательная программа не смогла обработать запрос. Обновите список моделей и повторите попытку.",
+  "Тест отменён или подключение изменилось. Проверьте текущее подключение и повторите попытку.",
+  "Сохранённое подключение к API недоступно. Подключитесь заново с помощью ключа API.",
+  "Защита аккаунта заблокировала повторную отправку тестовой фразы. Проверьте сведения о защите.",
+  "Тест перевода завершился ошибкой без распознанного кода.",
+ ],
+ "it":[
+  "Impossibile raggiungere l’API. Controlla la connessione a Internet.",
+  "Si è verificato un problema sul server del fornitore. Riprova tra poco.",
+  "Il test di traduzione ha impiegato troppo tempo.",
+  "Il fornitore non ha restituito una traduzione leggibile.",
+  "Il programma di supporto non ha potuto elaborare la richiesta. Aggiorna l’elenco dei modelli e riprova.",
+  "Il test è stato annullato o la connessione è cambiata. Controlla la connessione attuale e riprova.",
+  "La connessione API salvata non è disponibile. Riconnettiti usando la chiave API.",
+  "La protezione dell’account ha bloccato il reinvio della frase di prova. Consulta i dettagli della protezione.",
+  "Il test di traduzione non è riuscito e non ha restituito un codice di errore riconosciuto.",
+ ],
+ "tr":[
+  "API’ye ulaşılamadı. İnternet bağlantını kontrol et.",
+  "Sağlayıcının sunucusunda sorun var. Biraz sonra tekrar dene.",
+  "Çeviri testi zaman aşımına uğradı.",
+  "Sağlayıcı okunabilir biçimde bir çeviri döndürmedi.",
+  "Yardımcı program test isteğini işleyemedi. Model listesini yenileyip tekrar dene.",
+  "Test iptal edildi veya bağlantı değişti. Geçerli bağlantıyı kontrol edip tekrar dene.",
+  "Kayıtlı API bağlantısı kullanılamıyor. API anahtarınla yeniden bağlan.",
+  "Hesap koruması test cümlesinin yeniden gönderilmesini engelledi. Koruma ayrıntılarını incele.",
+  "Çeviri testi başarısız oldu ve tanınan bir hata kodu döndürmedi.",
+ ],
+ "ar":[
+  "تعذر الوصول إلى واجهة API. تحقق من اتصالك بالإنترنت.",
+  "يواجه خادم مزود الخدمة مشكلة. حاول مجددًا بعد قليل.",
+  "انتهت مهلة اختبار الترجمة.",
+  "لم يُرجع مزود الخدمة ترجمة بصيغة قابلة للقراءة.",
+  "تعذر على البرنامج المساعد معالجة طلب الاختبار. حدّث قائمة النماذج وحاول مجددًا.",
+  "أُلغي الاختبار أو تغيّر الاتصال. تحقق من الاتصال الحالي وحاول مجددًا.",
+  "اتصال API المحفوظ غير متاح. أعد الاتصال باستخدام مفتاح API.",
+  "منعت حماية الحساب إعادة إرسال جملة الاختبار. راجع تفاصيل الحماية.",
+  "فشل اختبار الترجمة دون رمز خطأ معروف.",
+ ],
+ "vi":[
+  "Không thể kết nối với API. Hãy kiểm tra kết nối Internet.",
+  "Máy chủ của nhà cung cấp gặp sự cố. Hãy thử lại sau ít phút.",
+  "Quá thời gian chờ kiểm tra dịch.",
+  "Nhà cung cấp không trả về bản dịch ở định dạng đọc được.",
+  "Chương trình hỗ trợ không xử lý được yêu cầu kiểm tra. Hãy làm mới danh sách mô hình và thử lại.",
+  "Kiểm tra đã bị hủy hoặc kết nối đã thay đổi. Hãy kiểm tra kết nối hiện tại rồi thử lại.",
+  "Kết nối API đã lưu không khả dụng. Hãy kết nối lại bằng khóa API.",
+  "Tính năng bảo vệ tài khoản đã chặn việc gửi lại câu kiểm tra. Hãy xem chi tiết bảo vệ.",
+  "Kiểm tra dịch thất bại mà không có mã lỗi nhận dạng được.",
+ ],
+ "id":[
+  "API tidak dapat dijangkau. Periksa koneksi internet Anda.",
+  "Server penyedia mengalami masalah. Coba lagi sebentar lagi.",
+  "Waktu tunggu uji terjemahan habis.",
+  "Penyedia tidak mengembalikan terjemahan yang dapat dibaca.",
+  "Aplikasi pendamping tidak dapat memproses permintaan uji. Muat ulang daftar model dan coba lagi.",
+  "Pengujian dibatalkan atau koneksi berubah. Periksa koneksi saat ini dan coba lagi.",
+  "Koneksi API yang tersimpan tidak tersedia. Sambungkan kembali dengan kunci API.",
+  "Perlindungan akun memblokir pengiriman ulang kalimat uji. Periksa detail perlindungan.",
+  "Uji terjemahan gagal tanpa kode kesalahan yang dikenali.",
+ ],
+ "hi":[
+  "API से संपर्क नहीं हो सका। अपना इंटरनेट कनेक्शन जाँचें।",
+  "सेवा प्रदाता के सर्वर में समस्या है। कुछ देर बाद फिर कोशिश करें।",
+  "अनुवाद जाँच का समय समाप्त हो गया।",
+  "सेवा प्रदाता ने पढ़े जाने योग्य प्रारूप में अनुवाद नहीं लौटाया।",
+  "सहायक प्रोग्राम जाँच अनुरोध पूरा नहीं कर सका। मॉडल सूची रीफ़्रेश करके फिर से कोशिश करें।",
+  "जाँच रद्द हो गई या कनेक्शन बदल गया। मौजूदा कनेक्शन जाँचकर फिर से कोशिश करें।",
+  "सहेजा गया API कनेक्शन उपलब्ध नहीं है। अपनी API कुंजी से दोबारा कनेक्ट करें।",
+  "खाता सुरक्षा ने जाँच वाक्य दोबारा भेजने पर रोक लगाई। सुरक्षा का विवरण देखें।",
+  "अनुवाद जाँच विफल रही। पहचानने योग्य त्रुटि कोड नहीं मिला।",
+ ],
+ "th":[
+  "ไม่สามารถเชื่อมต่อกับ API ได้ ตรวจสอบการเชื่อมต่ออินเทอร์เน็ต",
+  "เซิร์ฟเวอร์ของผู้ให้บริการมีปัญหา โปรดลองอีกครั้งในอีกสักครู่",
+  "หมดเวลารอผลทดสอบการแปล",
+  "ผู้ให้บริการไม่ได้ส่งคำแปลในรูปแบบที่อ่านได้",
+  "โปรแกรมเสริมบนเดสก์ท็อปไม่สามารถประมวลผลคำขอทดสอบได้ รีเฟรชรายการโมเดลแล้วลองอีกครั้ง",
+  "การทดสอบถูกยกเลิกหรือการเชื่อมต่อเปลี่ยนไป ตรวจสอบการเชื่อมต่อปัจจุบันแล้วลองอีกครั้ง",
+  "การเชื่อมต่อ API ที่บันทึกไว้ไม่พร้อมใช้งาน เชื่อมต่อใหม่ด้วยคีย์ API ของคุณ",
+  "ระบบปกป้องบัญชีบล็อกการส่งประโยคทดสอบซ้ำ โปรดตรวจสอบรายละเอียดการปกป้อง",
+  "การทดสอบการแปลล้มเหลวโดยไม่มีรหัสข้อผิดพลาดที่รู้จัก",
+ ],
+};
+const apiTestCodes=['network','server','timeout','response','invalid','disabled','signed_out','protected_duplicate','unknown'];
+const apiTestLocalized=new Map(apiTestCodes.map((code,index)=>[code,(apiTestMessages[language]??apiTestMessages.en)[index]]));
+const apiTestUiCodes=new Set(['host','permission','key_rejected','quota','busy','sample_changed',
+ 'bad_request','unsupported_model','paused','consent']);
+function apiTestError(error){
+ if(error==='helper_mismatch'||error==='invalid'&&unsupportedProtection)return helperMessage;
+ if(error==='protection_paused')return pausedProtection;
+ if(error==='protection_emergency')return emergencyProtection;
+ if(error==='models_unavailable')return ui.compat_models_unavailable;
+ return apiTestLocalized.get(error)??protectionErrors.get(error)??
+  (apiTestUiCodes.has(error)?ui[error]:undefined)??apiTestLocalized.get('unknown');
+}
+function renderHelperVersion(reply){
+ const installed=extApi.runtime.getManifest().version;
+ const version=typeof reply?.helperVersion==='string'&&/^\d{1,9}\.\d{1,9}\.\d{1,9}$/.test(reply.helperVersion)
+   ?reply.helperVersion:null;
+ const status=el('helperStatus');
+ // Older helpers did not identify their build. Do not infer a specific version
+ // from the client, or prevent a supported call simply because it is unknown.
+ const warn=unsupportedProtection||protectionAvailable&&version!==installed;
+ status.hidden=!warn;
+ status.textContent=warn?'TubeLens '+installed+' · PC '+(version??'?')+' — '+helperMessage:'';
+}
 async function refreshProtection(){
  const generation=++protectionQuery;
  const result=await extApi.runtime.sendMessage({type:'protectionStatus'}).catch(()=>null);
@@ -308,7 +521,8 @@ async function refreshProtection(){
  if(protectionAvailable)protections=result.protections;
  const feedback=el('protectionFeedback');
  unsupportedProtection=result?.error==='invalid';
- if(!protectionAvailable)feedback.textContent=unsupportedProtection?helperMessage:unavailableProtection;
+ renderHelperVersion(result);
+ if(!protectionAvailable)feedback.textContent=unsupportedProtection?'':unavailableProtection;
  else if([unavailableProtection,helperMessage].includes(feedback.textContent))feedback.textContent='';
  renderProtection();
 }
@@ -753,20 +967,17 @@ async function request(type,choice){
  if(type==='apiTest'){
    const sample=result.translations?.[0];
    const success=result.ok&&typeof sample==='string'&&sample.trim();
-   if(result.error==='key_rejected'||result.error==='signed_out'){
+   const error=result.ok?'response':result.error;
+   if(error==='key_rejected'||error==='signed_out'){
      connected=false;
-     auth=result.error;
+     auth=error;
      show(auth==='key_rejected'?auth:'failed');
-     report('');
-   }else if(msg.model===state.model&&msg.target===state.target&&(success||result.error==='permission')){
-     if(success){auth='verified';show('ready');}
-     if(!success)report('');
+   }else if(msg.model===state.model&&msg.target===state.target&&success){
+     auth='verified';
+     show('ready');
    }
-   if(result.error==='sample_changed'||msg.model===state.model&&msg.target===state.target&&
-      !['key_rejected','signed_out','permission'].includes(result.error)){
-     const unsupported=result.error==='invalid'&&unsupportedProtection;
-     report(success?ui.compat_test_passed+' '+sample.slice(0,300):
-       unsupported?helperMessage:protectionErrors.get(result.error)??ui[result.error]??ui.compat_test_failed);
+   if(error==='sample_changed'||msg.model===state.model&&msg.target===state.target){
+     report(success?ui.compat_test_passed+' '+sample.slice(0,300):apiTestError(error));
    }
    render();return;
  }
@@ -806,7 +1017,7 @@ async function request(type,choice){
    connected=false;
    if(result.error==='key_rejected')auth=result.error;
    if(compatibleServices.has(state.provider)&&type==='apiConnect'&&!['key_rejected','permission'].includes(result.error)){
-     report(result.error==='models_unavailable'?ui.compat_models_unavailable:ui[result.error]||ui.compat_test_failed);
+     report(apiTestError(result.error));
    }
    show(type==='apiConnect'&&result.error==='signed_out'?'failed':result.error);
  }

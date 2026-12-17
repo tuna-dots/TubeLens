@@ -75,6 +75,28 @@ test('bounded retry, wait sharing, emergency and expiry',async t=>{
   advance(601000);await assert.rejects(reject('p2'),{level:'normal'});
   await assert.rejects(reject('p3','account_suspended'),{level:'emergency'});
 });
+test('built-in sample format failures back off while explicit refusals stay denied',async t=>{
+  const {load,input,guard,advance,reject}=fixture(t);
+  const sample={...input('A Walk Through the City'),builtInSample:true};
+  for(const [reason,delay] of [['response',1000],['timeout',2000],['response',4000]]){
+    await assert.rejects(guard.run(sample,()=>{throw new Failure(reason);}),{
+      message:reason,retryAfterMs:delay
+    });
+    await assert.rejects(load().run(sample,()=>assert.fail('sent before cooldown')),{message:'busy',retryAfterMs:delay});
+    advance(delay);
+  }
+  assert.equal(await load().run(sample,()=>42),42);
+  await assert.rejects(guard.run(sample,()=>{throw new Failure('refusal');}),{message:'refusal'});
+  await assert.rejects(load().run(sample,()=>assert.fail('resent rejected sample')),{message:'protected_duplicate'});
+  await assert.rejects(reject('user material','response'),{message:'response'});
+  await assert.rejects(load().run(input('user material'),()=>1),{message:'protected_duplicate'});
+});
+test('a legacy denial cannot be cleared by marking the same text as a built-in sample',async t=>{
+  const {load,input,reject}=fixture(t);
+  const text='A Walk Through the City';
+  await assert.rejects(reject(text,'refusal'),{message:'refusal'});
+  await assert.rejects(load().run({...input(text),builtInSample:true},()=>1),{message:'protected_duplicate'});
+});
 test('damaged storage cannot silently bypass protection',async t=>{
   const {guard,input}=fixture(t);
   await guard.panel();

@@ -539,7 +539,6 @@
       if (request.accountScope !== scope) continue;
       void sendToHost({type:'cancelTranslation',jobId:request.jobId}).catch(()=>{});
     }
-    if (accountKey(providerFor('captions')) === scope) releaseLead(true);
     speechControl?.protect(scope,protectionLabel(stop));
     showProtection(stop);
   }
@@ -824,8 +823,7 @@
   }
 
   function clear(removeManual = true, keepTrack = false, navigating = false) {
-    releaseLead(!navigating);
-    if(navigating){leadSource=null;nativeSchedule=null;}
+    if (navigating) nativeSchedule = null;
     cancelRows();
     if (!navigating) recent.clear();
     streams.clear();
@@ -1280,12 +1278,12 @@
     const native = reader.nativeTrack(video);
     if (native && !selectedTrack.ambiguous && sameLanguage(native.language, selectedTrack.lang)) {
       const cues = native.cues;
-      if(nativeSchedule?.source!==native || nativeSchedule.length!==cues.length ||
+      if(nativeSchedule?.source!==native || nativeSchedule.auto!==selectedTrack.auto || nativeSchedule.length!==cues.length ||
           nativeSchedule.last!==cues[cues.length-1] || nativeSchedule.first!==cues[0]){
         const raw=reader.nativeRows(native).filter(r=>r.end-r.start<=reader.MAX_CUE_DURATION&&r.source.length<=1000)
           .map(({start,end,source})=>({start,end,value:source}));
-        nativeSchedule={source:native,length:cues.length,last:cues[cues.length-1],first:cues[0],
-          rows:reader.sentenceRows(raw,native.language)};
+        nativeSchedule={source:native,auto:selectedTrack.auto,length:cues.length,last:cues[cues.length-1],first:cues[0],
+          rows:reader.sentenceRows(raw,native.language,selectedTrack.auto)};
       }
       const rows=reader.cueWindow(nativeSchedule.rows,now,60);
       if (rows.length) return rows;
@@ -1295,51 +1293,31 @@
     const pieces = [...player.querySelectorAll('.ytp-caption-window-container .ytp-caption-segment, .caption-window .ytp-caption-segment, ytm-caption-window-renderer .ytp-caption-segment')]
       .filter(el => !el.closest('[hidden], [contenteditable="true"]') && el.getClientRects().length &&
         (player === markedPlayer || getComputedStyle(el).visibility === 'visible'))
-      .map(el => el.textContent);
-    const value = normalize(pieces.join(' '));
-    return value && value.length <= 1000 ? [{start:now, end:now + .5, value}] : [];
+      .slice(0, 80);
+    // DOM-only captions can have several independent windows, including
+    // simultaneous speakers. Keep styling spans in the same line together.
+    const lines = new Map();
+    for (const el of pieces) {
+      const line = selectedTrack.auto ? player :
+        el.closest('.caption-visual-line, .caption-window, ytm-caption-window-renderer') || player;
+      if (!lines.has(line)) lines.set(line, []);
+      lines.get(line).push(el.textContent);
+    }
+    const rows = [];
+    for (const spans of lines.values()) {
+      const value = normalize(spans.join(' '));
+      if (value && value.length <= 1000) rows.push({start:now, end:now + .5, value});
+    }
+    return rows;
   }
 
-  // A timed track can be translated ahead of the video without capturing
-  // audio. Never pause on a cache miss once this start/seek has been primed.
-  let leadSource,lead;
-  function releaseLead(resume){
-    if(!lead)return;
-    const {video,id,timer,notice}=lead;
-    lead=null;
-    clearTimeout(timer);
-    notice.remove();
-    if(resume&&video.isConnected&&video.paused&&!video.ended&&id===page(new URL(location.href)).id)
-      video.play().catch(()=>{});
-  }
-  document.addEventListener('seeking',event=>{
-    if(event.target===leadSource?.video){
-      releaseLead(true);
-      leadSource=null;
-    }
-  },{capture:true,signal});
-  document.addEventListener('play',event=>{if(event.target===lead?.video)releaseLead(false);},{capture:true,signal});
-  function primeTimed(video,id,now,rows,needsLead){
-    if(lead&&(!needsLead||lead.video!==video||!current.delayVideo||current.autoStop||
-      current.modelBlocked||automaticHeld('captions')||cooldown.get('captions')>Date.now()))releaseLead(true);
-    if(!current.delayVideo||automaticHeld('captions')||lead||video.paused||video.ended||video.seeking||!Number.isFinite(video.duration)||
-       video.closest('.ytp-live')||leadSource?.video===video&&leadSource.id===id||
-       !rows.some(r=>r.parts))return;
-    leadSource={video,id};
-    if(!needsLead||!busy.has('captions'))return;
-    const notice=document.createElement('span');
-    notice.className='tubelens-pc-caption tubelens-speech-caption';
-    const message={ko:'자막을 미리 번역하고 있어요…',ja:'字幕を先に翻訳しています…',en:'Preparing subtitles…'};
-    notice.textContent=message[clientLanguage(message)];
-    video.parentElement?.append(notice);
-    lead={video,id,notice,timer:setTimeout(()=>releaseLead(true),12000)};
-    video.pause();
-  }
+  // Text tracks already carry timestamps. Translate ahead without taking
+  // over playback. Only explicit TL speech capture owns video buffering.
   function paintCaptions() {
     const source = track || selectedTrack;
     ccStats.source = !mode('captions') ? 'off' : !source ? 'no-track' : !source.lang ? 'no-source' :
       source.auto && !current.allowAutoCaptions ? 'asr-off' : language(source.lang) === current.target ? 'same' : 'player';
-    if (ccStats.source !== 'player') {releaseLead(true);return removeOverlay();}
+    if (ccStats.source !== 'player') return removeOverlay();
     const shorts = location.pathname.startsWith('/shorts/');
     const id = page(new URL(location.href)).id;
     const players = document.querySelectorAll('#movie_player, #shorts-player, .html5-video-player, ytm-player');
@@ -1360,7 +1338,6 @@
     if (!video || !Number.isFinite(video.currentTime) || player.matches('.ad-showing,.ad-interrupting')) return removeOverlay();
     if (player.querySelector('.ytp-subtitles-button[aria-pressed="false"]')) {
       ccStats.source = 'cc-off';
-      releaseLead(true);
       return removeOverlay();
     }
     const now = video.currentTime;
@@ -1376,7 +1353,6 @@
     ccStats.rows = windowRows.length;
     const lookup=value=>cache.get(key('captions',value));
     const missing=new Set();
-    let needsLead=false;
     for(const row of windowRows){
       if(!row.parts){
         if(!lookup(row.value)&&!failedItem('captions',row.value))missing.add(row.value);
@@ -1385,11 +1361,9 @@
       for(const {unit} of row.parts){
         if(unit.last>now+60||lookup(unit.value)||failedItem('captions',unit.value))continue;
         missing.add(unit.value);
-        if(row.start<now+12)needsLead=true;
       }
     }
     if (missing.size) void translate('captions', [...missing]);
-    primeTimed(video,id,now,windowRows,needsLead);
     const captions = windowRows.filter(row => row.start <= now && row.end > now);
     const translations = captions.map(row => reader.translatedCue(row,lookup,current.target));
     if (!translations.length || translations.some(value => !value)) return removeOverlay();
@@ -1594,7 +1568,6 @@
     }
     speechControl?.sync(current,info.id);
     updateCapture(Boolean(isTop && info.id && !document.hidden && !speechControl?.active() && mode('captions')));
-    if(document.hidden||speechControl?.active())releaseLead(true);
     if (document.hidden) return removeOverlay();
     if (info.chat) scanSocial('chat');
     if (!isTop || !info.id) return;
@@ -1678,7 +1651,7 @@
         incoming.rows = fitCaptionRows(incoming.rows, video?.currentTime ?? first);
       }
     }
-    incoming.timed=reader.sentenceRows(incoming.rows,incoming.lang);
+    incoming.timed=reader.sentenceRows(incoming.rows,incoming.lang,incoming.auto);
     track = incoming;
     document.dispatchEvent(new CustomEvent('tubelens-pc-caption-loaded', {detail:selectedTrack?.detail}));
     schedule();

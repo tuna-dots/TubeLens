@@ -607,7 +607,7 @@ test('model permission changes from any tab pause only that model and preserve c
  await click('apiTest');
  updateSettings({blockedModels:['fixture']});
  assert.equal(element('status').textContent,strings.en.permission);
- assert.equal(element('apiReport').hidden,true);
+ assert.equal(element('apiReport').textContent,strings.en.permission);
  assert.equal(element('apiTest').disabled,false);
  assert.equal(element('autoStatus').dataset.state,'paused');
  await change('model','value','other');
@@ -658,7 +658,7 @@ test('an incompatible helper gives repair instructions without treating a Gemini
  const {element,click,messages,protectionChanged}=await panel({language:'ko',
    settings:{provider:'gemini',binding:1,consent:true,consentProvider:'gemini',model:'fixture',target:'ko'},
    respond:m=>m.type==='apiTest'||legacy&&m.type==='protectionStatus'?{ok:false,error:'invalid'}:undefined});
- assert.match(element('protectionFeedback').textContent,/PC 연결 프로그램/);
+ assert.match(element('helperStatus').textContent,/PC 연결 프로그램/);
  assert.ok(!messages.some(m=>m.type==='apiTest'));
  await click('apiTest');
  assert.match(element('apiReport').textContent,/다시 등록/);
@@ -668,7 +668,32 @@ test('an incompatible helper gives repair instructions without treating a Gemini
  await protectionChanged();
  assert.equal(element('protectionFeedback').textContent,'');
  await click('apiTest');
- assert.equal(element('apiReport').textContent,strings.ko.compat_test_failed);
+ assert.match(element('apiReport').textContent,/테스트 요청을 처리하지 못했어요/);
+});
+
+test('API test shows specific localized failures without displaying provider details', async()=>{
+ const expected={
+   network:/연결하지 못했어요/,
+   server:/제공사 서버에 문제가 있어요/,
+   timeout:/응답 시간이 초과됐어요/,
+   response:/형식의 번역을 반환하지 않았어요/,
+   disabled:/테스트가 취소됐거나/,
+   protected_duplicate:/같은 테스트 문장의 재전송/,
+   helper_mismatch:/다시 등록/,
+ };
+ let error;
+ const {element,click}=await panel({language:'ko',
+   settings:{provider:'gemini',binding:1,consent:true,consentProvider:'gemini',model:'fixture',target:'ko'},
+   respond:m=>m.type==='apiTest'?{ok:false,error,message:'raw-provider-detail'}:undefined});
+ for(const [code,label] of Object.entries(expected)){
+   error=code;
+   await click('apiTest');
+   assert.match(element('apiReport').textContent,label);
+   assert.doesNotMatch(element('apiReport').textContent,/raw-provider-detail/);
+ }
+ error='a-provider-code-never-display';
+ await click('apiTest');
+ assert.match(element('apiReport').textContent,/확인할 수 있는 오류 코드/);
 });
 
 test('API usage displays actual requests and distinguishes reported zero from unavailable tokens',async()=>{
@@ -683,4 +708,22 @@ test('API usage displays actual requests and distinguishes reported zero from un
  const [anthropic,gemini]=element('apiUsageRows').children;
  assert.match(anthropic.textContent,/Anthropic.*Requests 1.*Total tokens Unknown/);
  assert.match(gemini.textContent,/Google.*Requests 2.*Input tokens 0 reported \(partial\).*Output tokens Unknown.*Total tokens 5 reported \(partial\)/);
+});
+
+test('settings check the running helper build before testing and ignore untrusted versions',async()=>{
+ let helperVersion='0.1.3';
+ const {element,protectionChanged,messages}=await panel({language:'ko',
+  respond:m=>m.type==='protectionStatus'?{ok:true,protections:[],helperVersion}:undefined});
+ const status=element('helperStatus');
+ assert.equal(status.hidden,false);
+ assert.match(status.textContent,/TubeLens 0\.1\.4 · PC 0\.1\.3/);
+ helperVersion='not-a-version';
+ await protectionChanged();
+ assert.match(status.textContent,/PC \?/);
+ assert.doesNotMatch(status.textContent,/not-a-version/);
+ helperVersion='0.1.4';
+ await protectionChanged();
+ assert.equal(status.hidden,true);
+ assert.equal(status.textContent,'');
+ assert.ok(!messages.some(m=>m.type==='apiTest'));
 });

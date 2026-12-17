@@ -3,7 +3,7 @@ import {homedir} from 'node:os';
 import {dirname,join} from 'node:path';
 import {Account,WindowsSessionStore,isSessionProfile} from './auth.mjs';
 import {apiVault} from './api-vault.mjs';
-import {Engine,Failure,isApiService} from './engine.mjs';
+import {Engine,Failure,isApiService,desktopVersion} from './engine.mjs';
 import {mkdirSync} from 'node:fs';
 import {isUpdateCommand,runUpdate} from './update.mjs';
 import {validVersion,registrationLock} from './payload.mjs';
@@ -34,7 +34,7 @@ async function dispatch(m){
   try{
     if(['protectionStatus','protectionClear','protectionResume'].includes(m.type)){
       if(m.type==='protectionResume'&&!/^[a-f0-9]{64}$/.test(m.scope))throw new Failure('invalid');
-      return send({id,ok:true,...await guard.panel(m.type,m.scope)});
+      return send({id,ok:true,helperVersion:desktopVersion,...await guard.panel(m.type,m.scope)});
     }
     const wantsSpeech=isSpeech(m.type);
     speechPort??=wantsSpeech;

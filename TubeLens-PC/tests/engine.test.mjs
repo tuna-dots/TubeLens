@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {Protection} from '../native/protection.mjs';
 import {Engine, payload, receive,releaseStatus} from '../native/engine.mjs';
 
 test('API session uses text models, never falls back to OAuth and forgets the credential on logout',async()=>{
@@ -194,6 +198,30 @@ for(const service of services)test(`${service.provider} uses its own authenticat
   await assert.rejects(engine.run(req),/signed_out/);
   assert.deepEqual(calls,provider==='openrouter'?['https://openrouter.ai/api/v1/key',modelUrl,url,url]:[modelUrl,url,url]);
   assert.equal(JSON.stringify(engine).includes(key),false);
+});
+
+test('Gemini can retry the built-in translation test after a malformed response',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'tl-engine-test-sample-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  let now=1800000000000;
+  const guard=new Protection(dir,()=>now);
+  let posts=0;
+  const engine=new Engine({connected:false},async(url,opts)=>{
+    if(opts.method!=='POST')return Response.json({models:[{
+      name:'models/gemini-flash-latest',supportedGenerationMethods:['generateContent']
+    }]});
+    posts++;
+    const text=posts===1?'missing expected json':'{"translations":[{"id":0,"text":"City walk"}]}';
+    return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text}]}}]});
+  },undefined,{guard});
+  await engine.run({type:'apiConnect',provider:'gemini',key:'x'.repeat(24)});
+  const sample={type:'apiTest',provider:'gemini',model:'gemini-flash-latest',target:'en',consent:true};
+  await assert.rejects(engine.run(sample),{message:'response',requestCount:1,retryAfterMs:1000});
+  await assert.rejects(engine.run(sample),{message:'busy',retryAfterMs:1000});
+  assert.equal(posts,1);
+  now+=1000;
+  assert.deepEqual((await engine.run(sample)).translations,['City walk']);
+  assert.equal(posts,2);
 });
 
 test('Gemini 400 and 422 retain usage and block only that model until a successful test',async()=>{
@@ -624,4 +652,16 @@ test('cloud RPM can be lowered, raised and safely defaulted for malformed inputs
   }
   await engine.run({...message, rpm: 60});
   assert.equal(sent, 2);
+});
+
+test('the sample deadline is distinguished from cancellation and loss of connectivity',async t=>{
+ const engine=new Engine({connected:false},async(url,opts)=>{
+   if(!opts.method)return Response.json({data:[{id:'gpt-4o'}]});
+   await new Promise((resolve,reject)=>opts.signal.addEventListener('abort',()=>reject(opts.signal.reason),{once:true}));
+ });
+ await engine.run({type:'apiConnect',provider:'api',key:'sk-'+'x'.repeat(24)});
+ t.mock.timers.enable({apis:['setTimeout']});
+ const job=engine.run({type:'apiTest',provider:'api',model:'gpt-4o',target:'ko',consent:true});
+ t.mock.timers.tick(55000);
+ await assert.rejects(job,{message:'timeout',requestCount:1});
 });

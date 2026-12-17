@@ -45,6 +45,12 @@ for (const folder of ['extension', 'firefox']) {
     await output.getByText('translated First line').waitFor();
     await page.evaluate(()=>document.querySelector('.ytp-caption-segment').textContent='Next line');
     await output.getByText('translated Next line').waitFor();
+    await page.evaluate(()=>{
+      document.querySelector('.ytp-caption-window-container').innerHTML=
+        '<div class="caption-visual-line"><span class="ytp-caption-segment">Good</span> <span class="ytp-caption-segment">morning</span></div>'+
+        '<div class="caption-visual-line"><span class="ytp-caption-segment">Hi there</span></div>';
+    });
+    await page.waitForFunction(()=>document.querySelector('.tubelens-pc-caption')?.dataset.translation==='translated Good morning\ntranslated Hi there');
     await page.evaluate(()=>{cue('en-GB','Wrong variant');cue('en','Full timed line');});
     await output.getByText('translated Full timed line').waitFor();
     await page.evaluate(()=>pick(''));
@@ -58,10 +64,10 @@ for (const folder of ['extension', 'firefox']) {
     });
     await output.getByText('translated Native cue').waitFor();
     const report=await page.evaluate(()=>new Promise(resolve=>receive({type:'captionStatus'},{id:'fixture'},resolve)));
-    assert.equal(report.sent,5);
+    assert.equal(report.sent,7);
     assert.equal(report.source,'player-cc');
     assert.ok(!JSON.stringify(report).includes('Native cue'));
-    assert.deepEqual(await page.evaluate(()=>calls),['First line','Next line','Full timed line','Native cue','Ahead cue']);
+    assert.deepEqual(await page.evaluate(()=>calls),['First line','Next line','Good morning','Hi there','Full timed line','Native cue','Ahead cue']);
     assert.deepEqual(errors,[]);
   });
 }

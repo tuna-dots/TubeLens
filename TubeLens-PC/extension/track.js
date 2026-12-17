@@ -320,7 +320,7 @@ const TubeLensTrack = (() => {
     const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
     const language = typeof lang === 'string' ? lang.toLowerCase().split(/[-_]/, 1)[0] : '';
     const wordStarts = new Set();
-    if (/^(?:ja|zh|th|lo|km|my)$/.test(language)) {
+    if (/^(?:ja|zh|yue|th|lo|km|my)$/.test(language)) {
       const words = new Intl.Segmenter(language, { granularity: 'word' });
       for (const word of words.segment(text)) {
         if (word.isWordLike) wordStarts.add(word.index);
@@ -329,10 +329,28 @@ const TubeLensTrack = (() => {
 
     const boundaries = [{ offset: 0, width: 0 }];
     const byStrength = [[], [], []];
-    const opening = /^[([{«“‘「『《〈【（]/u;
-    const closing = /^[,.:;!?%)\]}»”’、。，！？；：」』》〉】）]/u;
-    const sentenceEnd = /[.!?…。！？][)"'\]}»”’」』》〉】）]*$/u;
-    const phraseEnd = /[,;:、，；：][)"'\]}»”’」』》〉】）]*$/u;
+    const opening = /^[\p{Ps}\p{Pi}]/u;
+    const closing = /^[\p{Pe}\p{Pf},.:;!?%‰٪、。，！？；：،؛؟۔।॥៖]/u;
+    const sentenceEnd = /[\p{Sentence_Terminal}…][\p{Pe}\p{Pf}"']*$/u;
+    const phraseEnd = /[,;:、，；：،؛៖—–][\p{Pe}\p{Pf}"']*$/u;
+    const measurementUnit = /^(?:°[CF]|ns|ms|s|m|min|h|[kMG]?Hz|mm|cm|km|mg|kg|g|ml|mL|L|ℓ|µm|μm|kW|W|MB|GB|TB|USD|EUR|JPY|KRW)(?=\s|[\p{P}]|$)/u;
+    const article = {
+      en: /(?:^|\s)(?:the|a|an|my|your|his|her|our|their)$/iu,
+      es: /(?:^|\s)(?:el|la|los|las|un|una|unos|unas)$/iu,
+      fr: /(?:^|\s)(?:le|la|les|un|une|des)$/iu,
+      de: /(?:^|\s)(?:der|die|das|den|dem|des|ein|eine|einen|einem|einer)$/iu,
+      it: /(?:^|\s)(?:il|lo|la|gli|le|un|una)$/iu,
+      pt: /(?:^|\s)(?:o|a|os|as|um|uma|uns|umas)$/iu,
+    }[language];
+    const dependentWord = /^(?:수|줄|것(?:이|은|을|도|만|처럼)?|거(?:예요|야|죠|라|라고|라서)?|데|게|적|지|때|뿐|중)(?=\s|[,.!?…]|$)/u;
+    const closelyLinked = [
+      [/(?:^|\s)수$/u, /^(?:있|없)/u],
+      [/(?:^|\s)줄$/u, /^(?:알|몰|모르)/u],
+      [/(?:^|\s)(?:것(?:이)?|거)$/u, /^같/u],
+      [/[아어여해]$/u, /^(?:보(?:다|고|면|세요|자|니까|는)|봤|주(?:다|고|세요|면|는)|줬|주세요|두(?:다|고|면|세요)|뒀|놓(?:다|고|면|으세요)|놨)/u],
+      [/야$/u, /^(?:하|합|한|할|해|했|되|돼|됐)/u],
+      [/고$/u, /^있/u],
+    ];
     let width = 0;
     let previous = '';
     let afterSpace = false;
@@ -341,13 +359,26 @@ const TubeLensTrack = (() => {
         afterSpace = true;
         continue;
       }
-      const afterCjkPunctuation = /^[、。，！？；：」』》〉】）]$/u.test(previous);
-      if (width && (afterSpace || wordStarts.has(index) || afterCjkPunctuation) &&
+      const afterPunctuation = /^[、。，！？；：،؛؟۔।॥៖]$/u.test(previous) ||
+        (wordStarts.size > 0 && /^[\p{Pe}\p{Pf}]$/u.test(previous));
+      if (width && (afterSpace || wordStarts.has(index) || afterPunctuation) &&
           !opening.test(previous) && !closing.test(segment)) {
         const tail = text.slice(Math.max(0, index - 32), index).trimEnd();
         const strength = sentenceEnd.test(tail) ? 2 : phraseEnd.test(tail) ? 1 : 0;
-        byStrength[strength].push(boundaries.length);
-        boundaries.push({ offset: index, width });
+        // Keep common Korean grammatical groups together, even when a cue is short.
+        const hangul = previous.charCodeAt(0) - 0xac00;
+        const modifier = hangul >= 0 && hangul < 11172 && [0, 4, 8].includes(hangul % 28);
+        const head = language === 'ko' && strength === 0 ? text.slice(index, index + 24) : '';
+        const joined = head && ((modifier && dependentWord.test(head)) ||
+          closelyLinked.some(([before, after]) => before.test(tail) && after.test(head)));
+        const number = afterSpace && /\p{Nd}$/u.test(tail);
+        const measurement = number && measurementUnit.test(text.slice(index, index + 10));
+        const groupedNumber = number && /[\u00a0\u202f]/u.test(text[index - 1]) &&
+          /^\p{Nd}{3}(?!\p{Nd})/u.test(text.slice(index, index + 8));
+        if (!joined && !measurement && !groupedNumber && !(strength === 0 && article?.test?.(tail))) {
+          byStrength[strength].push(boundaries.length);
+          boundaries.push({ offset: index, width });
+        }
       }
       previous = segment;
       afterSpace = false;
@@ -384,7 +415,9 @@ const TubeLensTrack = (() => {
       let bestScore = Infinity;
       const consider = (candidate, strength) => {
         if (candidate < min || candidate > max) return;
-        const score = Math.abs(boundaries[candidate].width - target) - strength * average * 0.18;
+        const single = candidate === start + 1 && boundaries[candidate].width - boundaries[start].width < average / 2;
+        const score = Math.abs(boundaries[candidate].width - target) + (single && !strength ? average * 0.22 : 0) -
+          strength * average * 0.28;
         if (score < bestScore || (score === bestScore && candidate > best)) {
           best = candidate;
           bestScore = score;
@@ -402,6 +435,7 @@ const TubeLensTrack = (() => {
         const right = Math.min(to - 1, Math.max(from, near));
         consider(indices[right], strength);
         if (right > from) consider(indices[right - 1], strength);
+        if (indices[right] === start + 1 && right + 1 < to) consider(indices[right + 1], strength);
       }
       fragments[slot] = text.slice(boundaries[start].offset, boundaries[best].offset);
       start = best;
@@ -410,15 +444,53 @@ const TubeLensTrack = (() => {
     return fragments;
   }
 
+  // Authored cues carry editorial timing. Missing punctuation alone is not
+  // evidence that the next cue belongs to the same sentence.
+  const linkingEnd = /[,،、，､﹐﹑՝⹁]$/u;
+  const dialogueStart = /^(?:\p{Dash_Punctuation}|>>|[►▶♪♫]|[\p{Ps}\p{Pi}"']|[\p{L}\p{M}\p{N} ._'’-]{1,24}[:：](?!\d))/u;
+  const sentenceStops = /(?:\.{2,}|\.(?=[\p{Pe}\p{Pf}"']*(?:\s|$))|(?:(?!\.)[\p{Sentence_Terminal}…])+)[\p{Pe}\p{Pf}"']*/gu;
+  // Short grammatical bridges supplement the shared punctuation and timing
+  // rules. Unrecognised languages keep their cue boundaries by default.
+  const bridges = {
+    en: /^(?:because|which|whose|whom|whereas|although|unless|while|with|without|into|from|of|through|about|was|were|is|are|has|have|had|will|would|could|should|can|must)\s/iu,
+    es: /^(?:que|porque|aunque|mientras|para|con|sin|del?)\s/iu,
+    pt: /^(?:que|porque|embora|enquanto|para|com|sem|de)\s/iu,
+    fr: /^(?:que|qui|dont|avec|parce que|sans|pendant|pour|de)\s/iu,
+    de: /^(?:weil|dass|damit|obwohl|wenn|während|mit|ohne|von)\s/iu,
+    it: /^(?:che|perché|mentre|senza|con|di|per)\s/iu,
+    ru: /^(?:что|чтобы|потому что|котор(?:ый|ая|ое|ые)|без|для)\s/iu,
+    tr: /^(?:için|çünkü|rağmen|olarak|gibi)\s/iu,
+    vi: /^(?:vì|rằng|để|với|của|mặc dù)\s/iu,
+    id: /^(?:karena|yang|dengan|tanpa|untuk|dari)\s/iu,
+    ar: /^(?:لأن|الذي|التي|الذين|حيث|بدون|إلى)\s/u,
+    hi: /^(?:क्योंकि|जिसे|जिसने|जिससे|ताकि|के लिए)\s/u,
+    th: /^(?:เพราะว่า|เพื่อที่จะ|ซึ่ง|เนื่องจาก)/u,
+    zh: /^(?:所以|但是|而且|的话|的时候)/u,
+  };
+  function continuesCue(left, right, language) {
+    if (dialogueStart.test(right) || /[\p{Pe}\p{Pf}"'…:：;；؛]$/u.test(left)) return false;
+    if (linkingEnd.test(left) || /^[,،、，]/u.test(right)) return true;
+    if (language === 'ja') return /(?:[をへがのは]|には|から|ので|けれども|ながら|という|として|について|にとって|ために|ように)$/u.test(left);
+    if (language === 'ko') return /(?:[을를]|에서|지만|면서|니까|려고|때문에|위해서|는데|그리고)$/u.test(left);
+    if (language === 'zh' && /[的把被和与從从給给]$/u.test(left)) return true;
+    if (language === 'en' && /(?:^|\s)(?:a|an|the|to|of|with|for|from|if|because|that|my|your|our|their|is|are|was|were|will|would|could|should|must|can)$/iu.test(left)) return true;
+    // A capitalized new cue is normally a fresh thought. A numeral can
+    // continue "paid / 3.5 euros", but never join a numbered list.
+    if (/^\p{Lu}/u.test(right)) return false;
+    if (/^\p{N}/u.test(right) && !/^\p{N}+[.)、:](?!\p{N})/u.test(right)) return /\p{Ll}$/u.test(left);
+    return Object.hasOwn(bridges,language) && bridges[language].test(right);
+  }
+
   // Keep the original cue slots. A cue may contain the end of one sentence
   // and the start of another; only those fragments share its time budget.
-  function sentenceRows(rows, lang) {
+  function sentenceRows(rows, lang, auto = false) {
+    const language = String(lang || '').toLowerCase().split(/[-_]/,1)[0];
     const result = [];
     let unit, previous;
-    const cjk = /^(ja|zh)(-|$)/i.test(lang);
+    const compactScript = /^(?:ja|zh)$/.test(language) || (!auto && /^(?:yue|th|km|lo|my)$/.test(language));
     const speaker = /^(?:[-–—]\s|>>|[\p{L}\p{M} .'-]{1,24}[:：]\s)/u;
     const standalone = /^(?:[\[(【（].*[\])】）]|[♪♫].*|.*[♪♫])$/u;
-    const endings = /(?:[.!?…]+(?=[”’"')\]]*(?:\s|$))|[。！？]+)[”’"')\]」』】]*/gu;
+    const endings = !auto ? sentenceStops : /(?:[.!?…]+(?=[”’"')\]]*(?:\s|$))|[。！？]+)[”’"')\]」』】]*/gu;
     const abbrev = /(?:^|\s)(?:Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|vs|e\.g|i\.e|[A-Z]|(?:[A-Z]\.)+[A-Z])\.$/i;
     for (const raw of rows) {
       const {start,end,value} = raw;
@@ -426,8 +498,13 @@ const TubeLensTrack = (() => {
       const same = previous && start === previous.start && end === previous.end;
       if (same && previous.value === value) continue;
       const gap = start - (previous?.end ?? start);
-      if (!same && (gap > .8 || gap < -.15) || speaker.test(value) || standalone.test(value) ||
-          unit && (start-unit.start > 36 || unit.durations.length >= 16 || unit.value.length+value.length>1200)) unit = null;
+      if (unit) {
+        const stop = auto
+          ? (!same && (gap > .8 || gap < -.15)) || start-unit.start > 36 || unit.durations.length >= 16
+          : (!same && (gap > .35 || gap < -.05)) || end-unit.start > 10 || unit.durations.length >= 3 ||
+            !continuesCue(previous.value, value, language);
+        if (stop || speaker.test(value) || standalone.test(value) || unit.value.length+value.length+1>1200) unit=null;
+      }
       const row = {start,end,value,parts:[]};
       result.push(row);
       previous = row;
@@ -435,7 +512,7 @@ const TubeLensTrack = (() => {
         piece=piece.trim();
         if (!piece) return;
         if (!unit) unit={value:'',start,last:start,durations:[]};
-        const compact = cjk && !/[A-Za-z0-9]$/.test(unit.value) || /^[,.;:?!、。！？]/.test(piece);
+        const compact = compactScript && !/[A-Za-z0-9]$/.test(unit.value) || /^[,.;:?!、。！？]/.test(piece);
         unit.value += (unit.value && !compact ? ' ' : '') + piece;
         unit.last=start;
         row.parts.push({unit,index:unit.durations.length});
@@ -446,7 +523,7 @@ const TubeLensTrack = (() => {
       for (const match of value.matchAll(endings)) {
         const stop=match.index+match[0].length;
         const piece=value.slice(from,stop);
-        if(match[0]==='.' && abbrev.test(piece))continue;
+        if (match[0]==='.' && abbrev.test(piece) && (auto || !/(?:^|\s)(?:a|i)\.$/i.test(piece))) continue;
         add(piece,true);
         from=stop;
       }
@@ -472,7 +549,7 @@ const TubeLensTrack = (() => {
       while(n>0&&!unit.chunks[n])n--;
       if(unit.chunks[n])output.push(unit.chunks[n].trim());
     }
-    return output.join(/^(ja|zh)/.test(target)?'':' ');
+    return output.join(/^(?:ja|zh|yue|th|lo|km|my)(?:[-_]|$)/i.test(target)?'':' ');
   }
 
   return { MAX_TRACK_BYTES, MAX_ROWS, MAX_CUE_DURATION, cueLowerBound, cueWindow, sentenceRows, translatedCue, splitCaptionText, decodeTrack, videoId, nativeTrack, nativeRows, normalizeText, LIVE_CHAT_ROWS, visibleChat, sensitiveSocialText };

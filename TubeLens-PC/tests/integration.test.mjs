@@ -1803,3 +1803,12 @@ test('cancelling an in-flight paid request retains usage reported by the native 
   assert.equal(stored.apiUsage.gemini.totalTokensReported,0);
   assert.equal(browser.readSettings().autoFailures,undefined);
 });
+
+test('native protection status identifies the helper independently of a caller-supplied version',async t=>{
+  const host=await launchHost(t);
+  host.child.stdin.write(frame({id:1,type:'protectionStatus',version:'0.0.1'}));
+  const status=await host.reply(1);
+  assert.equal(status.ok,true);
+  assert.equal(status.helperVersion,manifest.version);
+  assert.deepEqual(status.protections,[]);
+});

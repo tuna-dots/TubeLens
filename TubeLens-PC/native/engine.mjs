@@ -14,6 +14,7 @@ const kinds=new Map([
  ['chat','Independent live chat messages. Keep them short and conversational. Use natural target-language equivalents for chat slang and reactions, and preserve source emoji in context.']
 ]);
 const progressiveKinds=new Set(['captions','comments','chat']);
+export const desktopVersion='0.1.44';
 const releaseRepo="tuna-dots/TubeLens";
 const openAI='https://api.openai.com/v1/';
 const anthropic='https://api.anthropic.com/v1/';
@@ -452,7 +453,9 @@ export class Engine{
     }catch(cause){
       if((this.generation!==generation||signal.aborted&&signal.reason!=='timeout')&&!isProviderRejection(cause))
         throw Object.assign(signal.reason instanceof Failure?signal.reason:new Failure('disabled'),metadata());
-      const error=transportFailure(cause,signal);
+      const error=msg.type==='apiTest'&&signal.aborted&&signal.reason==='timeout'&&!isProviderRejection(cause)
+        &&(!(cause instanceof Failure)||['network','response','disabled'].includes(cause.message))
+        ?new Failure('timeout'):transportFailure(cause,signal);
       if(usingSavedKey&&order>=(this.#modelAccess.get(req.model)?.order??0)){
         if(['permission','bad_request'].includes(error.message))this.#recordModelAccess(req.model,order,error.message);
         if(!oauth&&['response','network','server'].includes(error.message)){
@@ -467,10 +470,13 @@ export class Engine{
     }
   }
   async #guardedTranslation(params,credential,texts){
-    const {provider,req,opts}=params;
+    const {msg,provider,req,opts}=params;
     const request=signal=>this.#sendTranslation({...params,opts:{...opts,signal}});
-    return this.guard?this.guard.run({provider,credential,model:req.model,texts,signal:opts.signal},request):
-      request(opts.signal);
+    // Only apiTest constructs the built-in sample here. Translation callers
+    // cannot claim this flag in a native message for user-provided material.
+    return this.guard?this.guard.run({
+      provider,credential,model:req.model,texts,signal:opts.signal,builtInSample:msg.type==='apiTest'
+    },request):request(opts.signal);
   }
   async #runCompatible(msg){
     const {type,provider}=msg;
@@ -643,7 +649,7 @@ export class Engine{
   }
   async run(msg,openUrl,onRow){
     const {type}=msg;
-    if(type==='update')return releaseStatus(releaseRepo,'0.1.41',this.transport);
+    if(type==='update')return releaseStatus(releaseRepo,desktopVersion,this.transport);
     if(type==='cancel'){this.cancel();return {};}
     if(type==='cancelTranslation'){
       requireValue(Number.isSafeInteger(msg.requestId)&&msg.requestId>0);

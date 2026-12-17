@@ -37,7 +37,7 @@ for(const recovering of [false,true])test(recovering?
     }
     window.calls=[];
     const runtime={
-      onInstalled:hook(),onStartup:hook(),onMessage,id:'test',getURL:n=>location.origin+'/'+n,getManifest:()=>({version:'0.1.41'}),
+      onInstalled:hook(),onStartup:hook(),onMessage,id:'test',getURL:n=>location.origin+'/'+n,getManifest:()=>({version:'0.1.44'}),
       sendMessage:m=>new Promise(resolve=>onMessage.emit(structuredClone(m),{id:'test',url:runtime.getURL('settings.html')},reply=>resolve(structuredClone(reply)))),
       connectNative:()=>{
         const result=hook(),drop=hook();

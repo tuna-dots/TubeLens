@@ -12,16 +12,19 @@ const firstCues = [
   [6000, 3000, 'because the sky looked dark.'],
 ];
 const secondCue = [12000, 3000, 'The museum opens at noon.'];
+const lateCue = [81000, 3000, 'Late sentence.'];
+const lateTranslation = '뒤쪽에 나오는 문장이다.';
 const firstSentence = firstCues.map(([, , text]) => text).join(' ');
 const firstTranslation = '하늘이 어두워 보여서 오늘 아침에 우산을 챙겼다.';
 const secondTranslation = '박물관은 정오에 문을 연다.';
 const translations = {
   [firstSentence]: firstTranslation,
   [secondCue[2]]: secondTranslation,
+  [lateCue[2]]: lateTranslation,
 };
 
 for (const folder of ['extension', 'firefox']) {
-  test(folder + ' translates a timed sentence once and shows its Korean words across the original cue times', {timeout: 15000}, async t => {
+  test(folder + ' translates timed captions across start and seeks without controlling playback', {timeout: 15000}, async t => {
     const browser = await chromium.launch({executablePath: process.env.TL_BROWSER, headless: true});
     t.after(() => browser.close());
     const page = await browser.newPage({offline: true});
@@ -38,15 +41,26 @@ for (const folder of ['extension', 'firefox']) {
     await page.evaluate(translations => {
       const settings = {consent: true, enabled: true, captions: true, provider: 'chatgpt', consentProvider: 'chatgpt', target: 'ko',delayVideo:true};
       const video = document.querySelector('video');
-      let paused=false;
-      window.pauses=window.resumes=0;
-      Object.defineProperties(video,{paused:{get:()=>paused},duration:{get:()=>200}});
-      video.pause=()=>{window.pauses++;paused=true;};
-      video.play=async()=>{window.resumes++;paused=false;};
+      let paused = false;
+      let seeking = false;
+      window.playbackCalls = [];
+      Object.defineProperties(video, {
+        paused: {get: () => paused},
+        seeking: {get: () => seeking},
+        duration: {get: () => 200},
+      });
+      video.pause = () => { window.playbackCalls.push('pause'); paused = true; };
+      video.play = async () => { window.playbackCalls.push('play'); paused = false; };
+      window.pauseAsViewer = () => {
+        paused = true;
+        video.dispatchEvent(new Event('pause'));
+      };
       let time = 0;
       Object.defineProperty(video, 'currentTime', {get: () => time});
       window.advance = (second, event) => {
         time = second;
+        if (event === 'seeking') seeking = true;
+        if (event === 'seeked') seeking = false;
         video.dispatchEvent(new Event(event));
       };
       window.captureReady = false;
@@ -62,7 +76,12 @@ for (const folder of ['extension', 'firefox']) {
         runtime: {id: 'fixture', onMessage: {addListener() {}}, sendMessage: async request => {
           if (request.kind !== 'captions') return {ok: false};
           window.captionRequests.push({texts: request.texts, target: request.target});
-          await new Promise(resolve=>window.resumeTranslation=resolve);
+          await new Promise(resolve => {
+            window.resumeTranslation = () => {
+              window.resumeTranslation = null;
+              resolve();
+            };
+          });
           // A fragment-only request gets a recognizable result so the assertions can report it.
           return {ok: true, translations: request.texts.map(text => translations[text] ?? 'Unexpected caption: ' + text)};
         }},
@@ -78,10 +97,17 @@ for (const folder of ['extension', 'firefox']) {
         events: cues.map(([tStartMs, dDurationMs, utf8]) => ({tStartMs, dDurationMs, segs: [{utf8}]})),
       })});
       window.advance(0, 'timeupdate');
-    }, [...firstCues, secondCue, [81000,3000,'Late sentence.']]);
-    await page.waitForFunction(()=>window.pauses===1&&window.resumeTranslation);
-    await page.evaluate(()=>window.resumeTranslation());
-    await page.waitForFunction(()=>window.resumes===1);
+    }, [...firstCues, secondCue, lateCue]);
+    const assertPlayback = async paused => {
+      const playback = await page.evaluate(() => ({
+        calls: window.playbackCalls,
+        paused: document.querySelector('video').paused,
+      }));
+      assert.deepEqual(playback, {calls: [], paused});
+    };
+    await page.waitForFunction(() => Boolean(window.resumeTranslation));
+    await assertPlayback(false);
+    await page.evaluate(() => window.resumeTranslation());
 
     const output = page.locator('.tubelens-pc-caption');
     const captionAt = async (time, original, event = 'timeupdate') => {
@@ -113,12 +139,24 @@ for (const folder of ['extension', 'firefox']) {
     const requests = await page.evaluate(() => window.captionRequests);
     assert.deepEqual(requests.flatMap(request => request.texts), [firstSentence, secondCue[2]]);
     assert.deepEqual(requests.map(request => request.target), requests.map(() => 'ko'));
-    await page.evaluate(()=>window.advance(80,'timeupdate'));
-    await page.waitForFunction(()=>window.captionRequests.some(r=>r.texts.includes('Late sentence.')));
-    await page.evaluate(()=>window.advance(82,'timeupdate'));
-    await page.waitForTimeout(550);
-    assert.deepEqual(await page.evaluate(()=>[window.pauses,window.resumes,document.querySelector('video').paused]),[1,1,false]);
-    await page.evaluate(()=>window.resumeTranslation());
+    await page.evaluate(() => {
+      window.advance(82, 'seeking');
+      window.advance(82, 'seeked');
+      window.advance(82, 'timeupdate');
+    });
+    await page.waitForFunction(text => window.resumeTranslation &&
+      window.captionRequests.some(request => request.texts.includes(text)), lateCue[2]);
+    await assertPlayback(false);
+    await page.evaluate(() => {
+      window.pauseAsViewer();
+      window.resumeTranslation();
+    });
+    assert.equal(await captionAt(82, lateCue[2]), lateTranslation);
+    await assertPlayback(true);
+    assert.equal(await captionAt(4, firstCues[1][2], 'seeked'), parts[1]);
+    await assertPlayback(true);
+    const allTexts = await page.evaluate(() => window.captionRequests.flatMap(request => request.texts));
+    assert.deepEqual(allTexts, [firstSentence, secondCue[2], lateCue[2]]);
     assert.deepEqual(errors, []);
   });
 }
