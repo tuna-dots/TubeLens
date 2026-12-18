@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "TubeLens · YouTube Translator",
-  "version": "0.1.44",
+  "version": "0.1.46",
   "description": "Translate YouTube captions, titles, descriptions, comments and live chat using ChatGPT or your own API key.",
   "permissions": [
     "storage",

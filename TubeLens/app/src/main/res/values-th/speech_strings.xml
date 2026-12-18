@@ -14,7 +14,9 @@
     <string name="speech_active_model">โมเดลแปลปัจจุบัน</string>
     <string name="speech_uncompressed_audio">ส่งเสียงแบบไม่บีบอัด (WAV)</string>
     <string name="speech_prefer_creator">ให้ความสำคัญกับคำบรรยายของครีเอเตอร์</string>
-    <string name="speech_prefer_creator_hint">ข้ามการรู้จำเสียงพูดเมื่อมีคำบรรยายของครีเอเตอร์ โดยไม่นับคำบรรยายที่สร้างขึ้นอัตโนมัติ</string>
+    <string name="speech_prefer_creator_hint">เมื่อมีคำบรรยายจากครีเอเตอร์ ให้แตะ TL เพื่อเลือกแปลเสียงเฉพาะวิดีโอนี้</string>
+    <string name="voice_creator_choice">มีคำบรรยายจากครีเอเตอร์ ต้องการแปลเสียงของวิดีโอนี้ไหม</string>
+    <string name="voice_keep_captions">ใช้คำบรรยายเดิม</string>
     <string name="speech_delay_video">หน่วงวิดีโอเพื่อรอคำแปลจากเสียงพูด</string>
     <string name="speech_delay_chat">ซิงค์แชทกับวิดีโอที่หน่วงไว้</string>
     <string name="voice_confirm_title">เริ่มแปลคำพูดไหม</string>

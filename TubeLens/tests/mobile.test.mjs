@@ -43,6 +43,13 @@ for(const shorts of [false,true])test('live caption preferences switch the playe
       getComputedStyle:()=>({visibility:'visible'}),TubeLens:{options,log:msg=>assert.fail(msg)},setTimeout(){}});
   const states=[];
   cc.onIndicator(()=>states.push(cc.state().enabled));
+  if(!shorts){
+    video.readyState=1;video.currentSrc='blob:starting';
+    cc.update();
+    assert.equal(on,true,'leave the player alone while it loads the first frame');
+    assert.equal(cc.state().video,'fixture');
+    video.readyState=2;
+  }
   cc.update();assert.equal(on,false);
   options.allowAutoCaptions=true;
   cc.update();assert.equal(current.kind,'asr');

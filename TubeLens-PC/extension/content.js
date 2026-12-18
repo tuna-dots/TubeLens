@@ -182,8 +182,8 @@
   const videoLabels = {"en":{"title":"Translate title","description":"Translate description","original":"Hide translation","pending":"Translating…","retry":"Translation failed. Check the connection in settings.","consent":"Allow translation in the extension settings first.","retryIn":"Try again in %s s.","quota":"Check your usage and rate limits."},"ko":{"title":"제목 번역","description":"설명 번역","original":"번역 닫기","pending":"번역 중…","retry":"번역할 수 없어요. 설정에서 연결 상태를 확인해 주세요.","consent":"확장 프로그램 설정에서 전송에 동의해 주세요.","retryIn":"%s초 후 다시 시도해 주세요.","quota":"사용량과 요청 한도를 확인하세요."},"ja":{"title":"タイトルを翻訳","description":"説明を翻訳","original":"翻訳を閉じる","pending":"翻訳中…","retry":"設定で接続を確認してください。","consent":"拡張機能の設定で送信に同意してください。","retryIn":"%s秒後に再試行してください。","quota":"使用量とリクエスト制限を確認してください。"},"zh-Hans":{"title":"翻译标题","description":"翻译简介","original":"隐藏译文","pending":"翻译中…","retry":"请在设置中检查连接。","consent":"请先在扩展设置中同意发送。","retryIn":"请在%s秒后重试。","quota":"请检查用量和请求限制。"},"zh-Hant":{"title":"翻譯標題","description":"翻譯說明","original":"隱藏譯文","pending":"翻譯中…","retry":"請在設定中檢查連線。","consent":"請先在擴充功能設定中同意傳送。","retryIn":"請在%s秒後重試。","quota":"請檢查用量和請求限制。"},"es":{"title":"Traducir título","description":"Traducir descripción","original":"Ocultar traducción","pending":"Traduciendo…","retry":"Comprueba la conexión en los ajustes.","consent":"Autoriza el envío en los ajustes de la extensión.","retryIn":"Reintenta en %s s.","quota":"Revisa el consumo y los límites."},"pt":{"title":"Traduzir título","description":"Traduzir descrição","original":"Ocultar tradução","pending":"Traduzindo…","retry":"Verifique a conexão nas configurações.","consent":"Autorize o envio nas configurações da extensão.","retryIn":"Tente em %s s.","quota":"Confira o uso e os limites."},"de":{"title":"Titel übersetzen","description":"Beschreibung übersetzen","original":"Übersetzung ausblenden","pending":"Wird übersetzt…","retry":"Prüfe die Verbindung in den Einstellungen.","consent":"Bitte erlaube die Übertragung in der Erweiterung.","retryIn":"In %s s erneut versuchen.","quota":"Nutzung und Limits prüfen."},"fr":{"title":"Traduire le titre","description":"Traduire la description","original":"Masquer la traduction","pending":"Traduction…","retry":"Vérifiez la connexion dans les réglages.","consent":"Autorisez l’envoi dans les réglages de l’extension.","retryIn":"Réessayez dans %s s.","quota":"Vérifiez la consommation et les limites."},"ru":{"title":"Перевести название","description":"Перевести описание","original":"Скрыть перевод","pending":"Перевод…","retry":"Проверьте подключение в настройках.","consent":"Разрешите отправку в настройках расширения.","retryIn":"Повторите через %s с.","quota":"Проверьте расход и лимиты."},"it":{"title":"Traduci titolo","description":"Traduci descrizione","original":"Nascondi traduzione","pending":"Traduzione…","retry":"Verifica la connessione nelle impostazioni.","consent":"Autorizza l’invio nelle impostazioni dell’estensione.","retryIn":"Riprova tra %s s.","quota":"Controlla utilizzo e limiti."},"tr":{"title":"Başlığı çevir","description":"Açıklamayı çevir","original":"Çeviriyi gizle","pending":"Çevriliyor…","retry":"Ayarlardan bağlantıyı kontrol edin.","consent":"Eklenti ayarlarından gönderime izin verin.","retryIn":"%s sn sonra tekrar deneyin.","quota":"Kullanımı ve sınırları kontrol edin."},"ar":{"title":"ترجمة العنوان","description":"ترجمة الوصف","original":"إخفاء الترجمة","pending":"جارٍ الترجمة…","retry":"تحقق من الاتصال في الإعدادات.","consent":"اسمح بالإرسال في إعدادات الإضافة.","retryIn":"حاول بعد %s ثانية.","quota":"تحقق من الاستخدام والحدود."},"vi":{"title":"Dịch tiêu đề","description":"Dịch mô tả","original":"Ẩn bản dịch","pending":"Đang dịch…","retry":"Kiểm tra kết nối trong cài đặt.","consent":"Cho phép gửi trong cài đặt tiện ích.","retryIn":"Thử lại sau %s giây.","quota":"Kiểm tra mức dùng và giới hạn."},"id":{"title":"Terjemahkan judul","description":"Terjemahkan deskripsi","original":"Sembunyikan terjemahan","pending":"Menerjemahkan…","retry":"Periksa koneksi di setelan.","consent":"Izinkan pengiriman di setelan ekstensi.","retryIn":"Coba lagi dalam %s dtk.","quota":"Periksa penggunaan dan batas."},"hi":{"title":"शीर्षक का अनुवाद करें","description":"विवरण का अनुवाद करें","original":"अनुवाद छिपाएँ","pending":"अनुवाद जारी है…","retry":"सेटिंग में कनेक्शन जाँचें।","consent":"एक्सटेंशन सेटिंग में भेजने की अनुमति दें।","retryIn":"%s सेकंड बाद कोशिश करें।","quota":"उपयोग और सीमाएँ जाँचें।"},"th":{"title":"แปลชื่อวิดีโอ","description":"แปลคำอธิบาย","original":"ซ่อนคำแปล","pending":"กำลังแปล…","retry":"ตรวจสอบการเชื่อมต่อในการตั้งค่า","consent":"โปรดอนุญาตให้ส่งข้อความในการตั้งค่าส่วนขยาย","retryIn":"ลองอีกครั้งใน %s วินาที","quota":"ตรวจสอบการใช้งานและขีดจำกัด"}};
   const labels = videoLabels[clientLanguage(videoLabels)];
   const selectors = {
-    title: 'ytd-watch-metadata h1, #above-the-fold #title h1, ytm-watch-metadata h1, ytm-slim-video-metadata-section-renderer h2, ytm-slim-video-metadata-renderer h2, ytd-reel-video-renderer[is-active] h2',
-    description: ':is(#description-inline-expander, ytd-expandable-video-description-body-renderer #inline-expander) :is(#expanded, #attributed-snippet-text, yt-attributed-string), ytm-structured-description-content-renderer .expandable-video-description-container, ytm-watch-metadata .description-text',
+    title: 'ytd-watch-metadata h1, #above-the-fold #title h1, ytd-video-primary-info-renderer h1, yt-watch-metadata-view-model :is(h1, [role="heading"][aria-level="1"]), #above-the-fold yt-video-title-view-model [role="heading"], ytm-watch-metadata h1, ytm-slim-video-metadata-section-renderer h2, ytm-slim-video-metadata-renderer h2, ytd-reel-video-renderer[is-active] h2',
+    description: ':is(#description-inline-expander, ytd-expandable-video-description-body-renderer #inline-expander) :is(#expanded, #attributed-snippet-text, yt-attributed-string), :is(ytd-watch-metadata, yt-watch-metadata-view-model, #above-the-fold) :is(#attributed-description, #attributed-snippet-text, #description-text, #description yt-attributed-string, .ytVideoDescriptionViewModelDescription), ytm-structured-description-content-renderer .expandable-video-description-container, ytm-watch-metadata .description-text',
     comments: 'ytd-comment-view-model #content-text, ytd-comment-renderer #content-text, ytm-comment-renderer :is(.comment-text,.YtmCommentRendererText), ytm-comment-view-model #content-text, ytm-comment-view-model .yt-core-attributed-string[role="text"]',
     chat: 'yt-live-chat-text-message-renderer #message, yt-live-chat-paid-message-renderer #message, yt-live-chat-membership-item-renderer #message',
   };
@@ -876,9 +876,19 @@
     return node.textContent.normalize('NFC').replace(/[\u200b\ufeff]/g, '').trim().slice(0, MAX_TEXT);
   }
 
+  // Metadata controls are also useful below the fold. Screen clipping is
+  // only a visibility constraint for automatic comment and chat translation.
+  function visibleMetadata(node) {
+    return !!node.getClientRects().length && !node.closest('[hidden], [inert], [aria-hidden="true"]') &&
+      getComputedStyle(node).visibility === 'visible';
+  }
+
   function scanManual() {
+    const isWatch = location.pathname === '/watch' || location.pathname.startsWith('/live/');
+    const canShow = isWatch ? visibleMetadata : visible;
     for (const [source, entry] of manual) {
-      if (!source.isConnected || !entry.button.isConnected || readSource(source, entry.kind) !== entry.sourceText) {
+      if (!source.isConnected || !entry.button.isConnected || (isWatch && !canShow(source)) ||
+          readSource(source, entry.kind) !== entry.sourceText) {
         releaseManual(source, entry);
         entry.button.remove();
         manual.delete(source);
@@ -887,18 +897,21 @@
     for (const kind of ['title', 'description']) {
       if ([...manual.values()].some(entry => entry.kind === kind)) continue;
       const candidates = [...document.querySelectorAll(selectors[kind])];
-      const source = candidates.find(node => visible(node) && readSource(node, kind));
+      const source = candidates.find(node => canShow(node) && readSource(node, kind));
       if (!source || !source.parentElement) continue;
-      const expander = kind === 'description' && source.closest('#description-inline-expander, ytd-expandable-video-description-body-renderer #inline-expander');
-      const full = expander && candidates.find(node => expander.contains(node) && readSource(node, kind).length > readSource(source, kind).length);
+      const descriptionBox = kind === 'description' && source.closest('#description-inline-expander, ytd-expandable-video-description-body-renderer #inline-expander');
+      const watchTitle = isWatch && kind === 'title' &&
+        (source.closest('#title') || source.closest('yt-video-title-view-model'));
+      const watchDescription = isWatch && kind === 'description' &&
+        (source.closest('#description') || descriptionBox || source.closest('yt-video-description-view-model'));
+      const anchor = watchTitle || watchDescription || descriptionBox || source;
       const sourceText = readSource(source, kind);
       const button = makeText('button', 'tubelens-pc-button', labels[kind]);
       button.type = 'button';
-      const anchor = expander || source;
       const entry = {button, kind, sourceText, anchor, result: null};
-      // The collapsed snippet has a fixed height and hides any appended controls.
-      if (expander) expander.before(button);
-      else source.after(button);
+      // Place actions outside the title clamp and collapsed description.
+      if (kind === 'description' && anchor !== source) anchor.before(button);
+      else anchor.after(button);
       manual.set(source, entry);
       button.addEventListener('click', async event => {
         if (!event.isTrusted || manual.get(source) !== entry) return;
@@ -921,7 +934,17 @@
           show(makeText('span', 'tubelens-pc-note', apiErrorLabel('unsupported_model')));
           return;
         }
-        const readValue = () => full?.isConnected && expander.contains(full) ? readSource(full, kind) : readSource(source, kind);
+        const readValue = () => {
+          if (kind !== 'description' || anchor === source) return readSource(source, kind);
+          // The full description can be populated after the control mounts.
+          const candidates = anchor.querySelectorAll(selectors.description);
+          let text = readSource(source, kind);
+          for (const candidate of candidates) {
+            const value = readSource(candidate, kind);
+            if (value.length > text.length) text = value;
+          }
+          return text;
+        };
         const value = readValue();
         const saved = generation;
         button.disabled = true;
@@ -1555,6 +1578,16 @@
       protectionRevision: () => protectionRevision,
       errorLabel: (error,delay) => protectionLabel(error) || rateLabel(error,delay)}) : null;
 
+  // A watch navigation can insert thousands of nodes while the first
+  // frame is still loading. Keep manual controls and the caption listener
+  // available, but leave the player and automatic comment layout alone.
+  function awaitingFrame() {
+    if (!isTop || location.pathname !== '/watch') return false;
+    const movie = document.getElementById('movie_player')?.querySelector('video');
+    return !!movie && movie.readyState < 2 && !movie.error &&
+      !!(movie.currentSrc || movie.src || movie.srcObject);
+  }
+
   function tick() {
     if (!contextAlive()) return;
     syncShorts?.();
@@ -1572,6 +1605,7 @@
     if (info.chat) scanSocial('chat');
     if (!isTop || !info.id) return;
     scanManual();
+    if (awaitingFrame() && !speechControl?.active()) return;
     scanSocial('comments');
     if(speechControl?.active())removeOverlay();
     else paintCaptions();
@@ -1734,22 +1768,26 @@
   void extension.storage.local.get('settings').then(values => {
     if (!settingsUpdated) applySettings(values.settings);
   }).catch(() => {});
-  for (const name of ['DOMContentLoaded', 'yt-navigate-finish', 'scroll', 'timeupdate', 'seeked', 'visibilitychange']) {
+  for (const name of ['DOMContentLoaded', 'yt-navigate-finish', 'scroll', 'loadeddata', 'timeupdate', 'seeked', 'visibilitychange']) {
     document.addEventListener(name, schedule, {capture: true, passive: true,signal});
   }
   window.addEventListener('pagehide', () => clear(false),{signal});
   window.addEventListener('pageshow', schedule,{signal});
   const observeRows = new MutationObserver(records => {
-    if (document.hidden || !(mode('comments') || mode('chat'))) return;
+    if (document.hidden || !mode(isTop ? 'comments' : 'chat') || awaitingFrame()) return;
     // Ignore the player's animation churn and our own output. Check each batch of DOM changes once.
     const selector = isTop ? selectors.comments : selectors.chat;
     for (const record of records) {
       const parent = record.target.nodeType === 1 ? record.target : record.target.parentElement;
       if (!parent || parent.closest('.tubelens-pc-result')) continue;
+      if (isTop && location.pathname === '/watch' && parent.closest('#movie_player')) continue;
       if (parent.closest(selector) || (isTop && parent.closest(commentExpander)?.querySelector(selector)) ||
           [...record.addedNodes].some(node => node.nodeType === 1 &&
           !node.matches('.tubelens-pc-result') && (node.matches(selector) || node.querySelector(selector)))) {
-        scheduleRows();
+        // A chat entry needs a frame-level response. A burst of comment
+        // mutations only needs one pass in the normal 160 ms scan window.
+        if (isTop) schedule();
+        else scheduleRows();
         return;
       }
     }

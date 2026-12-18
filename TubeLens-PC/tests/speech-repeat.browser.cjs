@@ -9,7 +9,7 @@ const title='First-pass subtitle';
 const caption='.tubelens-speech-caption';
 const button='.tubelens-speech-toggle';
 
-async function fixture(browser,build,{short,delayed,longRecording=false,localSeek=false}){
+async function fixture(browser,build,{short,delayed,longRecording=false,localSeek=false,start=true}){
   const page=await browser.newPage({offline:true});
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
@@ -131,8 +131,10 @@ async function fixture(browser,build,{short,delayed,longRecording=false,localSee
       }
     };
   },{delayed,title,longRecording,localSeek});
-  await page.locator(button).click();
-  await page.waitForSelector('.tubelens-speech-active');
+  if(start){
+    await page.locator(button).click();
+    await page.waitForSelector('.tubelens-speech-active');
+  }
   return {page,errors};
 }
 
@@ -308,6 +310,64 @@ test('speech loops reuse the current video subtitles without sending audio again
       await page.waitForFunction(()=>fixture.calls.stop===1);
       assert.ok(Math.abs(await page.evaluate(()=>fixture.media.time)-1.3)<.05);
       assert.equal(await page.evaluate(()=>fixture.calls.chunk),1);
+      assert.deepEqual(errors,[]);
+    });
+    await t.test(build+' creator caption choice is explicit and scoped to the video',async t=>{
+      const {page,errors}=await fixture(browser,build,{short:false,delayed:false,start:false});
+      t.after(()=>page.close());
+      await page.addStyleTag({path:path.join(__dirname,'..',build,'content.css')});
+      await page.evaluate(()=>{
+        window.dialogs=[];
+        window.allowVoice=false;
+        window.creatorTrack=true;
+        window.confirm=message=>{dialogs.push(message);return allowVoice;};
+        const player=document.querySelector('#movie_player');
+        const native=document.createElement('div'),translated=document.createElement('div');
+        native.className='ytp-caption-window-container';
+        translated.className='tubelens-pc-caption';
+        player.append(native,translated);
+        player.addEventListener('tubelens-pc-check-creator-cc',event=>{
+          if(creatorTrack)event.preventDefault();
+        });
+      });
+      const state=()=>page.evaluate(()=>({
+        dialogs:dialogs.slice(),starts:fixture.calls.start,
+        displayed:['.ytp-caption-window-container','.tubelens-pc-caption:not(.tubelens-speech-caption)']
+          .map(selector=>getComputedStyle(document.querySelector(selector)).visibility)
+      }));
+      await page.locator(button).click();
+      const rejected=await state();
+      assert.equal(rejected.starts,0);
+      assert.match(rejected.dialogs[0],/Cancel to keep creator captions/);
+      assert.match(rejected.dialogs[0],/OpenAI API · gpt-6.3-astra/);
+      assert.match(rejected.dialogs[0],/API use is billed separately/);
+      assert.deepEqual(rejected.displayed,['visible','visible']);
+      await page.evaluate(()=>{allowVoice=true;});
+      await page.locator(button).click();
+      await page.waitForSelector('.tubelens-speech-active');
+      assert.deepEqual((await state()).displayed,['hidden','hidden']);
+      await page.evaluate(()=>fixture.feed(true));
+      await page.waitForFunction(()=>fixture.calls.chunk===1);
+      await page.locator(button).click();
+      assert.deepEqual((await state()).displayed,['visible','visible']);
+      await page.locator(button).click();
+      await page.waitForSelector('.tubelens-speech-active');
+      assert.equal((await state()).dialogs.length,2);
+      await page.evaluate(()=>{fixture.navigate();allowVoice=false;});
+      await page.locator(button).click();
+      assert.equal((await state()).dialogs.length,3);
+      assert.equal((await state()).starts,2);
+      assert.deepEqual(errors,[]);
+    });
+    await t.test(build+' late creator captions do not interrupt an authorized session',async t=>{
+      const {page,errors}=await fixture(browser,build,{short:true,delayed:false});
+      t.after(()=>page.close());
+      await page.evaluate(()=>{
+        document.querySelector('#movie_player').addEventListener('tubelens-pc-check-creator-cc',event=>event.preventDefault());
+        fixture.feed(true);
+      });
+      await page.waitForFunction(()=>fixture.calls.chunk===1);
+      assert.equal(await page.locator(button).getAttribute('aria-pressed'),'true');
       assert.deepEqual(errors,[]);
     });
     await t.test(build+' ordinary delayed seek shows a notice',async t=>{

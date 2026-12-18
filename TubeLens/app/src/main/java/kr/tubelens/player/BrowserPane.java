@@ -112,8 +112,9 @@ final class BrowserPane extends FrameLayout {
                         }
                         if(preview!=null&&"watchReady".equals(data.optString("kind"))){
                             String id=data.optString("id");
-                            if(id.equals(Routes.id(Routes.parse(address),false)))readyVideo=id;
-                            preview.ready(id);
+                            if(!id.equals(Routes.id(Routes.parse(address),false)))return;
+                            readyVideo=id;
+                            preview.ready(id,data.optBoolean("frame"));
                             return;
                         }
                         if(watch&&"dragRegion".equals(data.optString("kind"))){

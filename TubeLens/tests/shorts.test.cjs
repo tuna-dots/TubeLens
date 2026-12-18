@@ -697,3 +697,138 @@ for(const tablet of [false,true]){
     assert.equal(await p.evaluate(()=>getComputedStyle(rail).display),'none');
   });
 }
+
+async function setupCommentPlayback(t,{playing=true,waitForSheet=false,sheetType='comments',pauseOnTap=true}={}){
+  const p=await setup(t);
+  await p.evaluate(({playing,waitForSheet,sheetType,pauseOnTap})=>{
+    window.reelPlayCalls=0;
+    let paused=!playing;
+    const instrumentVideo=(media,initiallyPaused)=>{
+      paused=initiallyPaused;
+      Object.defineProperties(media,{
+        paused:{get:()=>paused},duration:{value:30},readyState:{value:4},
+        currentSrc:{value:'blob:https://m.youtube.com/current-short'}
+      });
+      media.play=()=>{
+        reelPlayCalls++;
+        paused=false;
+        media.dispatchEvent(new Event('playing'));
+        return Promise.resolve();
+      };
+      media.pause=()=>{
+        if(!paused){
+          paused=true;
+          media.dispatchEvent(new Event('pause'));
+        }
+      };
+    };
+    instrumentVideo(video,!playing);
+    window.replaceCommentVideo=()=>{
+      const next=document.createElement('video');
+      video.replaceWith(next);
+      window.video=next;
+      instrumentVideo(next,true);
+    };
+    window.finishCommentAction=()=>openSheet(sheetType);
+    const rail=document.createElement('reel-action-bar-view-model');
+    rail.style.cssText='position:absolute;right:16px;top:80px;z-index:12';
+    rail.innerHTML='<button type="button" aria-label="댓글">댓글</button><button type="button" aria-label="좋아요">좋아요</button>';
+    document.querySelector('#carousel-player-slot').append(rail);
+    rail.firstElementChild.onclick=()=>{
+      if(pauseOnTap)video.pause();
+      if(!waitForSheet)finishCommentAction();
+    };
+  },{playing,waitForSheet,sheetType,pauseOnTap});
+  await p.getByRole('button',{name:'댓글',exact:true}).tap();
+  return p;
+}
+
+test('phone Shorts resumes an active reel once when the comments action pauses it',async t=>{
+  const p=await setupCommentPlayback(t);
+  await waitMode(p,'bottom');
+  await p.waitForFunction(()=>!video.paused);
+  assert.equal(await p.evaluate(()=>reelPlayCalls),1);
+
+  await p.evaluate(()=>video.pause());
+  await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+  assert.deepEqual(await p.evaluate(()=>[video.paused,reelPlayCalls]),[true,1]);
+  await p.getByRole('button',{name:'닫기',exact:true}).tap();
+  await waitMode(p,'');
+  assert.deepEqual(await p.evaluate(()=>[video.paused,reelPlayCalls]),[true,1]);
+});
+
+test('phone Shorts keeps a reel that was already paused before opening comments paused',async t=>{
+  const p=await setupCommentPlayback(t,{playing:false});
+  await waitMode(p,'bottom');
+  assert.deepEqual(await p.evaluate(()=>[video.paused,reelPlayCalls]),[true,0]);
+});
+
+test('a description sheet cannot trigger continued Shorts playback',async t=>{
+  const p=await setupCommentPlayback(t,{sheetType:'description'});
+  await p.getByRole('heading',{name:'설명',exact:true}).waitFor();
+  await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+  assert.equal(await p.locator('[data-tl-discussion]').count(),0);
+  assert.deepEqual(await p.evaluate(()=>[video.paused,reelPlayCalls]),[true,0]);
+});
+
+test('comments can mount before the native player pauses without restarting an uninterrupted reel',async t=>{
+  const p=await setupCommentPlayback(t,{pauseOnTap:false});
+  await waitMode(p,'bottom');
+  assert.equal(await p.evaluate(()=>reelPlayCalls),0);
+  await p.evaluate(()=>video.pause());
+  await p.waitForFunction(()=>reelPlayCalls===1);
+});
+
+for(const cancel of ['video replacement','navigation','another tap','silence','hidden page','seek']){
+  test('phone Shorts does not resume a delayed comments opening after '+cancel,async t=>{
+    const p=await setupCommentPlayback(t,{waitForSheet:true});
+    if(cancel==='silence')await p.evaluate(()=>native({op:'silence'}));
+    if(cancel==='hidden page')await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+    if(cancel==='seek')await p.evaluate(()=>video.dispatchEvent(new Event('seeking')));
+    if(cancel==='video replacement')await p.evaluate(()=>replaceCommentVideo());
+    if(cancel==='navigation')await p.evaluate(()=>{
+      document.dispatchEvent(new Event('yt-navigate-start'));
+      history.pushState(null,'','/shorts/abcdefghij2');
+      document.dispatchEvent(new Event('yt-navigate-finish'));
+    });
+    if(cancel==='another tap')await p.getByRole('button',{name:'좋아요',exact:true}).tap();
+
+    await p.evaluate(()=>finishCommentAction());
+    await waitMode(p,'bottom');
+    await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+    assert.deepEqual(await p.evaluate(()=>[video.paused,reelPlayCalls]),[true,0]);
+  });
+}
+
+
+test('repeated sheet openings preserve a live media clock and respect a subsequent manual pause',async t=>{
+  const p=await setup(t);
+  await p.evaluate(async()=>{
+    // Use a finite silent WAV to exercise real media events without network access.
+    const wav=new Uint8Array(44+8000*20);
+    const view=new DataView(wav.buffer);
+    for(const [offset,id] of [[0,'RIFF'],[8,'WAVEfmt '],[36,'data']])wav.set(new TextEncoder().encode(id),offset);
+    for(const [offset,n] of [[4,wav.length-8],[16,16],[24,8000],[28,8000],[40,wav.length-44]])view.setUint32(offset,n,true);
+    for(const [offset,n] of [[20,1],[22,1],[32,1],[34,8]])view.setUint16(offset,n,true);
+    wav.fill(128,44);
+    video.muted=true;
+    video.src=URL.createObjectURL(new Blob([wav],{type:'audio/wav'}));
+    await video.play();
+    const rail=document.createElement('reel-action-bar-view-model');
+    rail.style.cssText='position:absolute;right:16px;top:80px;z-index:12';
+    rail.innerHTML='<button aria-label="Comments">Comments</button>';
+    document.querySelector('#carousel-player-slot').append(rail);
+    rail.firstElementChild.onclick=()=>{window.atTap=video.currentTime;video.pause();openSheet();};
+  });
+  for(let i=0;i<2;i++){
+    await p.getByRole('button',{name:'Comments',exact:true}).tap();
+    await waitMode(p,'bottom');
+    await p.waitForFunction(()=>!video.paused&&video.currentTime>atTap+.15);
+    await p.getByRole('button',{name:'닫기',exact:true}).tap();
+    await waitMode(p,'');
+  }
+  await p.evaluate(()=>video.pause());
+  await p.getByRole('button',{name:'Comments',exact:true}).tap();
+  await waitMode(p,'bottom');
+  assert.equal(await p.evaluate(()=>video.paused&&video.currentTime===atTap),true);
+});

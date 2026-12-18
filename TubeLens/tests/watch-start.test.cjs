@@ -58,7 +58,7 @@ function startWatch(){
   }
   function paint(){while(frames.length)frames.shift()();}
   function fire(name){for(const handler of events.get(name)||[])handler({target:video});}
-  return {calls,messages,writes,root,video,document,on,paint,runTimers,fire,viewport};
+  return {calls,messages,writes,root,video,player,document,on,paint,runTimers,fire,viewport};
 }
 
 test('decoded video can be revealed before the rest of the document finishes loading',()=>{
@@ -112,4 +112,28 @@ test('watch data events share a refresh and an empty skeleton does not trigger a
   paint();
   assert.equal(calls.measure,1);
   assert.deepEqual(messages.filter(({kind})=>kind==='watchReady'),[{kind:'watchReady',id:'abcdefghij1'}]);
+});
+
+
+test('the first presented frame bypasses pending geometry retries only for the intended video',()=>{
+  for(const reason of ['ok','stale','ad','seeking','hidden','replaced']){
+    const {video,player,document,messages,paint,fire,runTimers}=startWatch();
+    paint();
+    let present;
+    Object.assign(video,{videoWidth:1280,videoHeight:720,readyState:2,
+      getBoundingClientRect:()=>({width:400,height:225,top:0,bottom:225}),
+      requestVideoFrameCallback(fn){present=fn;}});
+    player.getVideoData=()=>({video_id:reason==='stale'?'abcdefghij2':'abcdefghij1'});
+    player.matches=()=>reason==='ad';
+    fire('loadeddata');
+    video.seeking=reason==='seeking';
+    video.isConnected=reason!=='replaced';
+    document.hidden=reason==='hidden';
+    present();
+    const events=()=>messages.filter(m=>m.kind==='watchReady');
+    if(reason!=='ok'){assert.equal(events().length,0,reason);continue;}
+    assert.deepEqual(events(),[{kind:'watchReady',id:'abcdefghij1',frame:true}]);
+    runTimers(85);paint();
+    assert.equal(events().length,1);
+  }
 });

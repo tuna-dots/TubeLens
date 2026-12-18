@@ -163,6 +163,10 @@ const Captions=(()=>{
         enabled=!!target&&on&&actual===target;
         el.toggleAttribute('data-tubelens-authored',enabled);
         updateSelection();
+        // Keep track metadata available to the timed-text listener, but avoid
+        // reconfiguring the player while it is acquiring its first frame.
+        if(!shorts&&!selected&&videoElement?.readyState<2&&!videoElement.error&&
+           (videoElement.currentSrc||videoElement.src||videoElement.srcObject))return state();
         if(!target){
           if(on||cur?.languageCode)p.unloadModule('captions');
           return state();

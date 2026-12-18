@@ -14,7 +14,9 @@
     <string name="speech_active_model">मौजूदा अनुवाद मॉडल</string>
     <string name="speech_uncompressed_audio">बिना कंप्रेशन वाला ऑडियो भेजें (WAV)</string>
     <string name="speech_prefer_creator">क्रिएटर के कैप्शन को प्राथमिकता दें</string>
-    <string name="speech_prefer_creator_hint">क्रिएटर के कैप्शन उपलब्ध होने पर वाक् पहचान का इस्तेमाल नहीं होगा। अपने-आप बने कैप्शन इसमें शामिल नहीं हैं।</string>
+    <string name="speech_prefer_creator_hint">क्रिएटर के सबटाइटल मौजूद होने पर भी TL दबाकर सिर्फ़ इस वीडियो के लिए आवाज़ का अनुवाद चुनें।</string>
+    <string name="voice_creator_choice">क्रिएटर के सबटाइटल उपलब्ध हैं। इस वीडियो की आवाज़ का अनुवाद करें?</string>
+    <string name="voice_keep_captions">सबटाइटल रखें</string>
     <string name="speech_delay_video">बोली के अनुवाद के लिए वीडियो में देरी करें</string>
     <string name="speech_delay_chat">चैट को देरी से चल रहे वीडियो के साथ सिंक करें</string>
     <string name="voice_confirm_title">बोली का अनुवाद शुरू करें?</string>

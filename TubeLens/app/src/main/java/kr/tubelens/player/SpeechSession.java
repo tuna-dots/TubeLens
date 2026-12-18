@@ -72,7 +72,9 @@ final class SpeechSession {
             String destination=active?(app.localMode()?"Local · "+app.local.modelId():
                 (app.provider()==null?"ChatGPT":app.provider().label)+" · "+app.prefs.model()):SpeechApi.provider(text).label+" · "+text;
             String source=SpeechApi.provider(model).label+" · "+model;
-            String grant=currentId+"|"+revision+"|"+credentialRevision+"|"+destination+"|"+settings;
+            // Cache only the choice made for this video and this exact consent notice.
+            boolean offerCreator=settings.optBoolean("preferCreator",true)&&data.optBoolean("hasCreator");
+            String grant=currentId+"|"+offerCreator+"|"+revision+"|"+credentialRevision+"|"+destination+"|"+settings;
             int gen=generation;
             Runnable begin=()->{
                 if(gen!=generation)return;
@@ -81,10 +83,11 @@ final class SpeechSession {
                 try{send(port,msg("speechBegin",id,"").put("config",settings));}catch(Exception e){stop("setup");}
             };
             if(grant.equals(consent)){begin.run();return;}
-            dialog=new AlertDialog.Builder(host).setTitle(R.string.voice_confirm_title)
+            dialog=new AlertDialog.Builder(host)
+                .setTitle(offerCreator?R.string.voice_creator_choice:R.string.voice_confirm_title)
                 .setMessage(host.getString(R.string.voice_confirm_body,source,destination))
-                .setPositiveButton(R.string.voice_start,(d,w)->{dialog=null;begin.run();})
-                .setNegativeButton(android.R.string.cancel,(d,w)->stop("cancel"))
+                .setPositiveButton(offerCreator?R.string.speech_settings:R.string.voice_start,(d,w)->{dialog=null;begin.run();})
+                .setNegativeButton(offerCreator?R.string.voice_keep_captions:android.R.string.cancel,(d,w)->stop("cancel"))
                 .setOnCancelListener(d->stop("cancel")).show();
             return;
         }

@@ -14,7 +14,9 @@
     <string name="speech_active_model">目前使用的翻譯模型</string>
     <string name="speech_uncompressed_audio">傳送未壓縮音訊（WAV）</string>
     <string name="speech_prefer_creator">優先使用創作者字幕</string>
-    <string name="speech_prefer_creator_hint">有創作者字幕時略過語音辨識。自動產生的字幕不計入。</string>
+    <string name="speech_prefer_creator_hint">有創作者字幕時，輕觸 TL 可只為目前的影片切換到語音翻譯。</string>
+    <string name="voice_creator_choice">已有創作者字幕。要翻譯這部影片的語音嗎？</string>
+    <string name="voice_keep_captions">保留字幕</string>
     <string name="speech_delay_video">延遲影片以等待語音翻譯</string>
     <string name="speech_delay_chat">將聊天室與延遲後的影片同步</string>
     <string name="voice_confirm_title">開始語音翻譯？</string>

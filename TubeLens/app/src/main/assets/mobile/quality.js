@@ -19,6 +19,7 @@ const LensQuality=(()=>{
   }
   let network='other',choice='auto',override='',id='',player=null,applied='',attempts=0,timer=0;
   let forceAuto=false,ad=false,lastRequest=0;
+  let startedVideo;
   function pageId(){
     const url=new URL(location.href);
     return TubeLens.watch?url.searchParams.get('v')||'':url.pathname.match(/^\/shorts\/([\w-]{11})/)?.[1]||'';
@@ -56,11 +57,15 @@ const LensQuality=(()=>{
     }catch{}
     return order.filter(q=>codes.includes(q));
   }
-  function current(p){
+  function playbackQuality(p){
     try{
       const actual=p.getPlaybackQuality?.();
-      if(typeof actual==='string'&&valid(actual))return name(actual);
+      if(typeof actual==='string'&&valid(actual))return actual;
     }catch{}
+    return '';
+  }
+  function current(actual){
+    if(actual)return name(actual);
     const video=TubeLens.video(),pixels=Math.min(video?.videoHeight||0,video?.videoWidth||0);
     return pixels>0?pixels+'p':'';
   }
@@ -71,31 +76,43 @@ const LensQuality=(()=>{
     const key=pageId(),state=key&&find(key);
     if(id!==key){
       if(applied&&applied!=='auto')forceAuto=true;
-      id=key;override='';player=null;ad=false;reset();
+      id=key;override='';player=null;startedVideo=null;ad=false;reset();
     }
     if(state?.ad){ad=true;return null;}
     if(!state)return null;
     if(player!==state.el||ad){player=state.el;ad=false;reset();}
     const p=state.raw,available=levels(p);
     const canSet=typeof p.setPlaybackQualityRange==='function'||typeof p.setPlaybackQuality==='function';
-    return {p,available,canSet,actual:current(p),target:resolve(override||choice,available)};
+    return {p,available,canSet,actual:playbackQuality(p),target:resolve(override||choice,available)};
   }
   function retry(){
     if(timer||attempts>=6)return;
     const wait=[280,660,1200,2100,3500,5400][attempts++];
     timer=setTimeout(()=>{timer=0;apply();},wait);
   }
-  function apply(){
+  function apply(manual=false){
     const info=inspect();
     if(!id)return false;
     if(!info||!info.canSet||!info.target){
       if((choice!=='auto'||override||forceAuto)&&!ad)retry();
       return false;
     }
-    const {target,p}=info;
+    const {target,p,actual}=info;
     if(target===applied)return true;
     // An untouched automatic profile should leave the player's initial ABR alone.
     if(target==='auto'&&!forceAuto&&!override){applied=target;return true;}
+    // Let automatic bitrate selection produce the first frame before a
+    // high-resolution Wi-Fi upgrade can replace the initial stream. Apply
+    // bandwidth caps, explicit choices and an automatic reset immediately.
+    const rank=order.indexOf(target);
+    const highUpgrade=rank>=0&&rank<=order.indexOf('hd1080')&&(!actual||order.indexOf(actual)>rank);
+    if(TubeLens.watch&&network==='wifi'&&highUpgrade&&manual!==true){
+      const video=player.querySelector?.('video.html5-main-video,video');
+      if(video&&video!==startedVideo){
+        if(video.readyState<2&&!video.error)return false;
+        startedVideo=video;
+      }
+    }
     if(lastRequest&&Date.now()-lastRequest<600){retry();return false;}
     lastRequest=Date.now();
     try{
@@ -111,7 +128,7 @@ const LensQuality=(()=>{
   }
   function status(){
     const info=inspect();
-    return {actual:info?.actual||'',available:info?.available||[],canSet:!!info?.canSet,
+    return {actual:info?current(info.actual):'',available:info?.available||[],canSet:!!info?.canSet,
       network:profiles[network](),choice,override,target:info?.target||''};
   }
   function select(code){
@@ -119,7 +136,7 @@ const LensQuality=(()=>{
     if(!info?.canSet||code&&code!=='auto'&&!info.available.includes(code))return false;
     const previous=override;
     override=code;reset();
-    if(!apply()){override=previous;reset();return false;}
+    if(!apply(true)){override=previous;reset();return false;}
     return true;
   }
   function configure(m){
@@ -129,7 +146,7 @@ const LensQuality=(()=>{
     network=next;choice=value;override='';reset();apply();
   }
   TubeLens.on(m=>{if(m.op==='quality')configure(m);});
-  for(const event of ['loadedmetadata','playing','yt-navigate-finish','yt-page-data-updated']){
+  for(const event of ['loadedmetadata','loadeddata','playing','yt-navigate-finish','yt-page-data-updated']){
     document.addEventListener(event,apply,true);
   }
   window.addEventListener('pagehide',()=>{clearTimeout(timer);timer=0;});

@@ -14,7 +14,9 @@
     <string name="speech_active_model">当前翻译模型</string>
     <string name="speech_uncompressed_audio">发送未压缩音频（WAV）</string>
     <string name="speech_prefer_creator">优先使用创作者字幕</string>
-    <string name="speech_prefer_creator_hint">有创作者字幕时跳过语音识别。自动生成的字幕不计入。</string>
+    <string name="speech_prefer_creator_hint">有创作者字幕时，点按 TL 可仅为当前视频切换到语音翻译。</string>
+    <string name="voice_creator_choice">已有创作者字幕。要翻译此视频的语音吗？</string>
+    <string name="voice_keep_captions">保留字幕</string>
     <string name="speech_delay_video">延迟视频以等待语音翻译</string>
     <string name="speech_delay_chat">将聊天与延迟后的视频同步</string>
     <string name="voice_confirm_title">开始语音翻译？</string>

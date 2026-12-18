@@ -14,7 +14,9 @@
     <string name="speech_active_model">نموذج الترجمة الحالي</string>
     <string name="speech_uncompressed_audio">إرسال الصوت غير المضغوط (WAV)</string>
     <string name="speech_prefer_creator">تفضيل الترجمة النصية التي يضيفها منشئ الفيديو</string>
-    <string name="speech_prefer_creator_hint">يتخطّى التطبيق التعرّف على الكلام عند توفّر ترجمة نصية أضافها منشئ الفيديو. لا تُحتسب الترجمة النصية التي تُنشأ تلقائيًا.</string>
+    <string name="speech_prefer_creator_hint">عند توفّر ترجمة من منشئ المحتوى، اضغط على TL لاختيار ترجمة الصوت لهذا الفيديو فقط.</string>
+    <string name="voice_creator_choice">تتوفّر ترجمة من منشئ المحتوى. هل تريد ترجمة صوت هذا الفيديو؟</string>
+    <string name="voice_keep_captions">إبقاء الترجمة</string>
     <string name="speech_delay_video">تأخير الفيديو بانتظار ترجمة الكلام</string>
     <string name="speech_delay_chat">مزامنة الدردشة مع الفيديو المؤخّر</string>
     <string name="voice_confirm_title">هل تريد بدء ترجمة الكلام؟</string>

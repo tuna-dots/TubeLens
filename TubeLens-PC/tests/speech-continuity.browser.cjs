@@ -71,6 +71,9 @@ async function fixture(t,loop){
         textRoute:{provider:'chatgpt',model:'test'}},'example');
     };
   },loop);
+  // Finish the same capability probe as hovering TL before generating
+  // the timed signal. No fixed sleeps or software-only GPU flags.
+  await page.evaluate(()=>globalThis.prepareTubeLensEncoder?.());
   await page.click('#play');
   await page.click('.tubelens-speech-toggle',{timeout:10000});
   t.after(()=>assert.deepEqual(errors,[]));

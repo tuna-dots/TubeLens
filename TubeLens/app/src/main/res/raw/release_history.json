@@ -1,5 +1,173 @@
 [
   {
+    "tag": "android-v0.1.63",
+    "notes": {
+      "ko": [
+        "제작자 자막이 있는 영상에서도 TL을 누르면 해당 영상만 음성 번역으로 전환할 수 있어요."
+      ],
+      "en": [
+        "When creator captions are available, tap TL to choose speech translation for this video only."
+      ],
+      "ja": [
+        "投稿者の字幕がある場合も、TLを押すとその動画だけ音声翻訳に切り替えられます。"
+      ],
+      "zh-Hans": [
+        "有创作者字幕时，点按 TL 可仅为当前视频切换到语音翻译。"
+      ],
+      "zh-Hant": [
+        "有創作者字幕時，輕觸 TL 可只為目前的影片切換到語音翻譯。"
+      ],
+      "es": [
+        "Si hay subtítulos del creador, pulsa TL para traducir el audio solo en este vídeo."
+      ],
+      "pt": [
+        "Se houver legendas do criador, toque em TL para traduzir o áudio apenas deste vídeo."
+      ],
+      "de": [
+        "Auch bei Untertiteln vom Kanal kannst du mit TL die Sprachübersetzung nur für dieses Video wählen."
+      ],
+      "fr": [
+        "Même si le créateur a fourni des sous-titres, appuyez sur TL pour traduire le son de cette vidéo uniquement."
+      ],
+      "ru": [
+        "Если есть авторские субтитры, нажмите TL, чтобы выбрать перевод речи только для этого видео."
+      ],
+      "it": [
+        "Anche con i sottotitoli del creator, tocca TL per tradurre l’audio solo per questo video."
+      ],
+      "tr": [
+        "İçerik üreticisinin altyazıları olsa bile TL düğmesiyle yalnızca bu video için sesli çeviriyi seçebilirsiniz."
+      ],
+      "ar": [
+        "عند توفّر ترجمة من منشئ المحتوى، اضغط على TL لاختيار ترجمة الصوت لهذا الفيديو فقط."
+      ],
+      "vi": [
+        "Khi có phụ đề của nhà sáng tạo, bạn có thể nhấn TL để chọn dịch lời nói chỉ cho video này."
+      ],
+      "id": [
+        "Jika ada subtitel dari kreator, ketuk TL untuk memilih terjemahan suara hanya untuk video ini."
+      ],
+      "hi": [
+        "क्रिएटर के सबटाइटल मौजूद होने पर भी TL दबाकर सिर्फ़ इस वीडियो के लिए आवाज़ का अनुवाद चुनें।"
+      ],
+      "th": [
+        "เมื่อมีคำบรรยายจากครีเอเตอร์ ให้แตะ TL เพื่อเลือกแปลเสียงเฉพาะวิดีโอนี้"
+      ]
+    }
+  },
+  {
+    "tag": "android-v0.1.62",
+    "notes": {
+      "ko": [
+        "쇼츠를 재생하다 댓글을 열어도 영상이 계속 재생돼요. 직접 일시정지했다면 그 상태를 유지해요."
+      ],
+      "en": [
+        "Shorts keep playing when you open comments. If you paused the video, it stays paused."
+      ],
+      "ja": [
+        "ショートの再生中にコメントを開いても再生が続きます。手動で一時停止した場合はそのままです。"
+      ],
+      "zh-Hans": [
+        "打开评论时，Shorts 会继续播放。手动暂停的视频会保持暂停。"
+      ],
+      "zh-Hant": [
+        "開啟留言時，Shorts 會繼續播放。手動暫停的影片會保持暫停。"
+      ],
+      "es": [
+        "Los Shorts siguen reproduciéndose al abrir los comentarios. Si pausaste el vídeo, seguirá en pausa."
+      ],
+      "pt": [
+        "Os Shorts continuam em reprodução ao abrir os comentários. Se você pausou o vídeo, ele continua pausado."
+      ],
+      "de": [
+        "Shorts laufen beim Öffnen der Kommentare weiter. Von dir pausierte Videos bleiben angehalten."
+      ],
+      "fr": [
+        "La lecture du Short se poursuit quand vous ouvrez les commentaires. Si vous l’avez mise en pause, elle le reste."
+      ],
+      "ru": [
+        "При открытии комментариев воспроизведение Shorts продолжается. Если вы поставили видео на паузу, оно останется на паузе."
+      ],
+      "it": [
+        "Gli Shorts continuano a essere riprodotti quando apri i commenti. Se hai messo il video in pausa, rimane in pausa."
+      ],
+      "tr": [
+        "Yorumları açtığınızda Shorts videosu oynatılmaya devam eder. Duraklattığınız video duraklatılmış kalır."
+      ],
+      "ar": [
+        "يستمر تشغيل فيديو Shorts عند فتح التعليقات. إذا أوقفت الفيديو مؤقتًا، فسيبقى متوقفًا."
+      ],
+      "vi": [
+        "Shorts tiếp tục phát khi bạn mở bình luận. Nếu bạn đã tạm dừng video, video sẽ vẫn tạm dừng."
+      ],
+      "id": [
+        "Shorts terus diputar saat Anda membuka komentar. Video yang Anda jeda akan tetap dijeda."
+      ],
+      "hi": [
+        "टिप्पणियाँ खोलने पर Shorts चलते रहते हैं। अगर आपने वीडियो रोका था, तो वह रुका रहेगा।"
+      ],
+      "th": [
+        "Shorts จะเล่นต่อเมื่อเปิดความคิดเห็น หากคุณหยุดวิดีโอไว้ชั่วคราว วิดีโอจะยังคงหยุดอยู่"
+      ]
+    }
+  },
+  {
+    "tag": "android-v0.1.61",
+    "notes": {
+      "ko": [
+        "음성 번역에서 연결된 모델만 선택할 수 있어요. 설정이 부족하면 음성 번역 항목에서 확인할 내용을 안내해요."
+      ],
+      "en": [
+        "Speech translation now lists only connected options and takes you to the relevant settings if a connection is missing."
+      ],
+      "ja": [
+        "音声翻訳では接続済みのモデルのみを選択できます。設定が不足しているときは音声翻訳の設定を開きます。"
+      ],
+      "zh-Hans": [
+        "语音翻译只列出已连接的模型。缺少连接时会打开相关设置。"
+      ],
+      "zh-Hant": [
+        "語音翻譯只列出已連線的模型。缺少連線時會開啟相關設定。"
+      ],
+      "es": [
+        "La traducción de voz solo muestra modelos conectados y abre los ajustes correspondientes si falta una conexión."
+      ],
+      "pt": [
+        "A tradução de voz lista apenas os modelos conectados e abre as configurações se faltar uma conexão."
+      ],
+      "de": [
+        "Die Sprachübersetzung zeigt nur verbundene Modelle an und öffnet bei fehlender Verbindung die passenden Einstellungen."
+      ],
+      "fr": [
+        "La traduction vocale affiche uniquement les modèles connectés et ouvre les réglages si une connexion manque."
+      ],
+      "ru": [
+        "В списке перевода речи теперь только подключённые модели. При нехватке подключения откроются нужные настройки."
+      ],
+      "it": [
+        "La traduzione vocale mostra solo i modelli collegati e apre le impostazioni se manca una connessione."
+      ],
+      "tr": [
+        "Sesli çeviride yalnızca bağlı modeller listelenir. Eksik bağlantı varsa ilgili ayarlar açılır."
+      ],
+      "ar": [
+        "تعرض الترجمة الصوتية النماذج المتصلة فقط وتفتح الإعدادات المناسبة عند فقدان اتصال."
+      ],
+      "vi": [
+        "Dịch giọng nói chỉ hiển thị các mô hình đã kết nối và mở mục cài đặt phù hợp nếu thiếu kết nối."
+      ],
+      "id": [
+        "Terjemahan suara hanya menampilkan model terhubung dan membuka setelan terkait jika ada koneksi yang belum tersedia."
+      ],
+      "hi": [
+        "आवाज़ के अनुवाद में सिर्फ़ जुड़े हुए मॉडल दिखते हैं। कोई कनेक्शन न होने पर संबंधित सेटिंग खुलती है।"
+      ],
+      "th": [
+        "การแปลเสียงจะแสดงเฉพาะโมเดลที่เชื่อมต่อแล้ว และเปิดการตั้งค่าที่เกี่ยวข้องหากยังไม่ได้เชื่อมต่อ"
+      ]
+    }
+  },
+  {
     "tag": "android-v0.1.60",
     "notes": {
       "ko": [

@@ -29,6 +29,7 @@ final class WatchPreview extends View {
         clear();
         target=id;
         contentPainted=controlsReady=false;
+        setClickable(true);
         setAlpha(1f);
         setVisibility(VISIBLE);
         invalidate();
@@ -40,10 +41,12 @@ final class WatchPreview extends View {
         contentPainted=true;
         if(controlsReady)reveal();
     }
-    void ready(String id){
+    void ready(String id,boolean framePresented){
         if(!id.equals(target))return;
         controlsReady=true;
-        if(contentPainted)reveal();
+        // A frame from the current player is sufficient on its own. The
+        // document paint callback can lag behind video or be absent on SPA routes.
+        if(framePresented||contentPainted)reveal();
         else postDelayed(timeout,550);
     }
     void pageFinished(){
@@ -60,7 +63,8 @@ final class WatchPreview extends View {
         target=null;
         removeCallbacks(timeout);
         if(!isShown()){setVisibility(GONE);return;}
-        animate().alpha(0f).setDuration(145).withEndAction(()->setVisibility(GONE)).start();
+        setClickable(false);
+        animate().alpha(0f).setDuration(85).withEndAction(()->setVisibility(GONE)).start();
     }
     @Override protected void onDraw(Canvas canvas){
         super.onDraw(canvas);

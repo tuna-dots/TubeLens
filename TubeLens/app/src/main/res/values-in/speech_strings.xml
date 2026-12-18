@@ -14,7 +14,9 @@
     <string name="speech_active_model">Model terjemahan saat ini</string>
     <string name="speech_uncompressed_audio">Kirim audio tanpa kompresi (WAV)</string>
     <string name="speech_prefer_creator">Utamakan subtitel kreator</string>
-    <string name="speech_prefer_creator_hint">Lewati pengenalan ucapan jika ada subtitel dari kreator. Subtitel otomatis tidak dihitung.</string>
+    <string name="speech_prefer_creator_hint">Jika ada subtitel dari kreator, ketuk TL untuk memilih terjemahan suara hanya untuk video ini.</string>
+    <string name="voice_creator_choice">Ada subtitel dari kreator. Terjemahkan audio video ini?</string>
+    <string name="voice_keep_captions">Pertahankan subtitel</string>
     <string name="speech_delay_video">Tunda video untuk menunggu terjemahan ucapan</string>
     <string name="speech_delay_chat">Sinkronkan chat dengan video yang ditunda</string>
     <string name="voice_confirm_title">Mulai terjemahan ucapan?</string>

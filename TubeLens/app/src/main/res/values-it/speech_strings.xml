@@ -14,7 +14,9 @@
     <string name="speech_active_model">Modello di traduzione attuale</string>
     <string name="speech_uncompressed_audio">Invia audio non compresso (WAV)</string>
     <string name="speech_prefer_creator">Dai priorità ai sottotitoli del creator</string>
-    <string name="speech_prefer_creator_hint">Se sono disponibili sottotitoli del creator, il riconoscimento vocale viene saltato. I sottotitoli automatici non contano.</string>
+    <string name="speech_prefer_creator_hint">Anche con i sottotitoli del creator, tocca TL per tradurre l’audio solo per questo video.</string>
+    <string name="voice_creator_choice">Sono disponibili i sottotitoli del creator. Tradurre l’audio di questo video?</string>
+    <string name="voice_keep_captions">Mantieni sottotitoli</string>
     <string name="speech_delay_video">Ritarda il video per attendere la traduzione</string>
     <string name="speech_delay_chat">Sincronizza la chat con il video in ritardo</string>
     <string name="voice_confirm_title">Avviare la traduzione del parlato?</string>

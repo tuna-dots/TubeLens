@@ -52,7 +52,12 @@ globalThis.TLSpeech=(()=>{
     noticeUntil=0;draw([]);label();if(key)notice(key);
     T.log('VOICE end '+(key||'manual'));
   }
-  const creator=()=>cc?.state().tracks.some(t=>!Captions.generated(t));
+  // A trusted TL tap chooses speech for this video. Only report tracks
+  // belonging to it; the previous player's metadata can linger on navigation.
+  function creator(id){
+    const state=cc?.state();
+    return state?.video===id&&state.tracks.some(Captions.manual);
+  }
   function toggle(e){
     if(!e.isTrusted)return;
     e.preventDefault();e.stopPropagation();
@@ -68,7 +73,7 @@ globalThis.TLSpeech=(()=>{
       s.ctx.resume().catch(()=>{});
     }catch{stop('audio');return;}
     noticeUntil=0;draw([]);label();
-    event(s,'speechStart');T.log('VOICE requested');
+    event(s,'speechStart',{hasCreator:creator(id)});T.log('VOICE requested');
     s.tick=setInterval(()=>tick(s),100);
   }
   function attach(b,c){
@@ -122,7 +127,6 @@ globalThis.TLSpeech=(()=>{
   async function begin(s,config){
     if(!valid(s)){stop('changed',true);return;}
     s.config=config;s.wall=performance.now();
-    if(config.preferCreator&&creator()){stop('creator');return;}
     const v=s.v;
     const ready=()=>s.rows.length>0&&(config.mode!=='quality'||(s.wait||0)>=16);
     function resumeDirect(){
@@ -265,7 +269,6 @@ globalThis.TLSpeech=(()=>{
     const v=s.v,wall=performance.now();
     if(!s.config){if(wall-s.wall>90000)stop();return;}
     if(!s.node||s.ctx?.state==='suspended'){if(wall-s.wall>10000){T.log('VOICE startup timeout');stop('audio');}return;}
-    if(s.config.preferCreator&&creator()){stop('creator');return;}
     if(s.pending.size&&wall-s.pending.values().next().value.wall>125000){stop('failed');return;}
     if(v.ended&&!s.delay?.active&&!v.loop&&!s.loop)finish(s);
     if(s.ending&&!s.delay?.active){

@@ -14,7 +14,9 @@
     <string name="speech_active_model">Modelo de tradução atual</string>
     <string name="speech_uncompressed_audio">Enviar áudio sem compressão (WAV)</string>
     <string name="speech_prefer_creator">Priorizar legendas do criador</string>
-    <string name="speech_prefer_creator_hint">Quando houver legendas do criador, pule o reconhecimento de fala. Legendas automáticas não contam.</string>
+    <string name="speech_prefer_creator_hint">Se houver legendas do criador, toque em TL para traduzir o áudio apenas deste vídeo.</string>
+    <string name="voice_creator_choice">Há legendas do criador. Traduzir o áudio deste vídeo?</string>
+    <string name="voice_keep_captions">Manter legendas</string>
     <string name="speech_delay_video">Atrasar o vídeo para aguardar a tradução de fala</string>
     <string name="speech_delay_chat">Sincronizar o chat com o vídeo atrasado</string>
     <string name="voice_confirm_title">Iniciar a tradução de fala?</string>

@@ -1,6 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-only
 'use strict';
 
+// Chromium can block delivery of the first recorded frames while it discovers
+// hardware encoders, even if VP8 ultimately uses software. Query once on user
+// intent, without starting a capture, changing codecs or requiring hardware VP8.
+let tubeLensEncoderProbe;
+function prepareTubeLensEncoder(){
+  if(!tubeLensEncoderProbe){
+    tubeLensEncoderProbe=(async()=>{
+      try{
+        await globalThis.VideoEncoder?.isConfigSupported({
+          codec:'vp8',width:1280,height:720,bitrate:2000000,framerate:30,
+          hardwareAcceleration:'prefer-hardware'
+        });
+      }catch{} // Optional on browsers without WebCodecs or this configuration.
+    })();
+  }
+  return tubeLensEncoderProbe;
+}
+
 // A single capture feeds both speech recognition and this in-memory WebM player.
 function tubeLensBuffer({video,player,stream,ready,fail,seekPast}){
   const mime='video/webm;codecs=vp8,opus';

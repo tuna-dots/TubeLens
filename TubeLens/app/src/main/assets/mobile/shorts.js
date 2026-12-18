@@ -53,6 +53,53 @@
   function sameReel(a,b){
     return a&&b&&a.id===b.id&&a.video===b.video&&a.src===b.src&&a.duration===b.duration;
   }
+  // The mobile site can pause the reel either before or after the sheet
+  // mounts. Match both signals to one opening gesture, never to later pauses.
+  const actionRail='reel-action-bar-view-model,.ytReelActionBarViewModelHost,.reel-player-overlay-actions,.ytReelPlayerOverlayViewModelActionsContainer';
+  let openingReel=null,openingTimer=0;
+  function forgetOpening(){
+    if(!openingReel)return;
+    clearTimeout(openingTimer);openingReel=null;
+  }
+  function rememberOpening(button){
+    forgetOpening();
+    if(document.hidden||!shortId()||!button||button.disabled||button.closest(inactive+',a,[aria-disabled=true],'+panels))return;
+    if(!button.closest(actionRail)&&!/댓글|comments?\b|コメント/i.test(button.getAttribute('aria-label')||''))return;
+    const reel=autoReel();
+    if(!reel||!reel.container.contains(button)||reel.video.paused||reel.video.ended||reel.video.seeking)return;
+    const slot=button.closest('#carousel-player-slot,shorts-video,#shorts-video');
+    if(slot&&!slot.contains(reel.video))return;
+    if(!pending&&panel&&comments(panel))return;
+    openingReel={...reel,button,paused:false,sheet:null};
+    openingTimer=setTimeout(forgetOpening,1500);
+  }
+  function checkOpening(sheet){
+    const job=openingReel;
+    if(!job)return;
+    if(document.hidden||closed||job.id!==shortId()||!sameReel(job,autoReel()))return forgetOpening();
+    if(!sheet||!sheet.isConnected||!comments(sheet))return;
+    if(!job.sheet){
+      job.sheet=sheet;
+      clearTimeout(openingTimer);
+      openingTimer=setTimeout(forgetOpening,350);
+    }
+    if(!job.paused||job.sheet!==sheet||!job.video.paused)return;
+    forgetOpening();
+    if(!job.video.ended&&!job.video.seeking&&!job.video.error)
+      job.video.play().catch(()=>{ /* Respect playback restrictions. */ });
+  }
+  document.addEventListener('pointerdown',e=>{
+    if(e.isTrusted)rememberOpening(e.target.closest?.('button,[role=button]'));
+  },{capture:true,passive:true});
+  document.addEventListener('pause',e=>{
+    if(openingReel?.video!==e.target)return;
+    openingReel.paused=true;schedule();
+  },true);
+  for(const evt of ['playing','seeking','ended','emptied'])
+    document.addEventListener(evt,e=>{if(openingReel?.video===e.target)forgetOpening();},true);
+  for(const evt of ['visibilitychange','yt-navigate-start','pointercancel','keydown','tubelens-shorts-seek'])
+    document.addEventListener(evt,forgetOpening,true);
+  for(const evt of ['pagehide','blur'])window.addEventListener(evt,forgetOpening);
   function autoModal(){
     return !!pending||[...document.querySelectorAll(modals)].some(el=>
       shown(el)&&el.getBoundingClientRect().height>0);
@@ -287,6 +334,7 @@
     if(!button||button.disabled||button.getAttribute('aria-disabled')==='true')return true;
     if(job.id!==shortId())return true;
     job.clicked=true;
+    rememberOpening(button);
     expectUntil=now+1600;
     button.click();
     return true;
@@ -364,6 +412,7 @@
     if(!frame)frame=requestAnimationFrame(measure);
   }
   function reset(){
+    forgetOpening();
     replyChanges.disconnect();
     previousRows=new WeakSet();leaving=false;
     stopCarry();closed=false;current='';expectUntil=0;
@@ -457,6 +506,7 @@
       measure(performance.now());
       if(opening)TubeLens.send('shortsComments',{open:true});
     }
+    checkOpening(next);
     follow(changed?260:0);
   }
   function schedule(){
@@ -465,6 +515,7 @@
   document.addEventListener('click',e=>{
     if(!isShort())return;
     const b=e.target.closest?.('button,[role=button]');
+    if(e.isTrusted&&openingReel?.button!==b)rememberOpening(b);
     if(panel&&panel.contains(b)&&b.closest('.close-button,ytw-scrim,button[aria-label="닫기"],button[aria-label="Close"]')){
       closed=true;stopCarry();
     }
@@ -485,6 +536,7 @@
   window.visualViewport?.addEventListener('resize',schedule);
   TubeLens.on(m=>{
     if(m.op==='config'||m.op==='uiLanguage'){refreshReplies();if(autoButton)paintAutoButton();}
+    if(['silence','dismissShorts','hide'].includes(m.op))forgetOpening();
     if(m.op==='dismissShorts'&&isShort()&&panel){
       closed=true;
       stopCarry();

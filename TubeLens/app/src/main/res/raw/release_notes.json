@@ -1,56 +1,56 @@
 {
-  "tag": "android-v0.1.61",
+  "tag": "android-v0.1.64",
   "notes": {
     "ko": [
-      "음성 번역에서 연결된 모델만 선택할 수 있어요. 설정이 부족하면 음성 번역 항목에서 확인할 내용을 안내해요."
+      "일반 영상의 첫 화면이 더 빨리 나타나도록 로딩 화면과 자동 화질·자막 처리 시점을 조정했어요."
     ],
     "en": [
-      "Speech translation now lists only connected options and takes you to the relevant settings if a connection is missing."
+      "Adjusted the loading screen, automatic quality changes and caption timing to show the first video frame sooner."
     ],
     "ja": [
-      "音声翻訳では接続済みのモデルのみを選択できます。設定が不足しているときは音声翻訳の設定を開きます。"
+      "動画の最初のフレームを早く表示できるよう、読み込み画面と画質・字幕の自動設定のタイミングを調整しました。"
     ],
     "zh-Hans": [
-      "语音翻译只列出已连接的模型。缺少连接时会打开相关设置。"
+      "调整加载画面以及自动画质和字幕设置的时机，让视频首帧更快显示。"
     ],
     "zh-Hant": [
-      "語音翻譯只列出已連線的模型。缺少連線時會開啟相關設定。"
+      "調整載入畫面與自動畫質和字幕設定的時機，讓影片第一幀更快顯示。"
     ],
     "es": [
-      "La traducción de voz solo muestra modelos conectados y abre los ajustes correspondientes si falta una conexión."
+      "Ajustamos la pantalla de carga y la activación automática de la calidad y los subtítulos para mostrar antes el primer fotograma."
     ],
     "pt": [
-      "A tradução de voz lista apenas os modelos conectados e abre as configurações se faltar uma conexão."
+      "Ajustamos a tela de carregamento e o momento das mudanças automáticas de qualidade e legendas para exibir o primeiro quadro mais cedo."
     ],
     "de": [
-      "Die Sprachübersetzung zeigt nur verbundene Modelle an und öffnet bei fehlender Verbindung die passenden Einstellungen."
+      "Ladebildschirm und automatische Einstellungen für Qualität und Untertitel wurden angepasst, damit das erste Videobild früher erscheint."
     ],
     "fr": [
-      "La traduction vocale affiche uniquement les modèles connectés et ouvre les réglages si une connexion manque."
+      "L’écran de chargement et les réglages automatiques de qualité et de sous-titres ont été ajustés pour afficher la première image plus tôt."
     ],
     "ru": [
-      "В списке перевода речи теперь только подключённые модели. При нехватке подключения откроются нужные настройки."
+      "Изменили экран загрузки и время автоматического выбора качества и субтитров, чтобы первый кадр появлялся быстрее."
     ],
     "it": [
-      "La traduzione vocale mostra solo i modelli collegati e apre le impostazioni se manca una connessione."
+      "Abbiamo regolato la schermata di caricamento e i tempi di selezione automatica di qualità e sottotitoli per mostrare prima il primo fotogramma."
     ],
     "tr": [
-      "Sesli çeviride yalnızca bağlı modeller listelenir. Eksik bağlantı varsa ilgili ayarlar açılır."
+      "İlk kareyi daha erken göstermek için yükleme ekranını ve otomatik kalite ve altyazı ayarlarının zamanlamasını düzenledik."
     ],
     "ar": [
-      "تعرض الترجمة الصوتية النماذج المتصلة فقط وتفتح الإعدادات المناسبة عند فقدان اتصال."
+      "عدّلنا شاشة التحميل وتوقيت ضبط الجودة والترجمة تلقائيًا لعرض أول إطار للفيديو في وقت أبكر."
     ],
     "vi": [
-      "Dịch giọng nói chỉ hiển thị các mô hình đã kết nối và mở mục cài đặt phù hợp nếu thiếu kết nối."
+      "Đã điều chỉnh màn hình tải và thời điểm tự động chọn chất lượng và phụ đề để hiện khung hình đầu tiên sớm hơn."
     ],
     "id": [
-      "Terjemahan suara hanya menampilkan model terhubung dan membuka setelan terkait jika ada koneksi yang belum tersedia."
+      "Layar pemuatan dan waktu pengaturan kualitas dan subtitel otomatis disesuaikan agar bingkai pertama muncul lebih cepat."
     ],
     "hi": [
-      "आवाज़ के अनुवाद में सिर्फ़ जुड़े हुए मॉडल दिखते हैं। कोई कनेक्शन न होने पर संबंधित सेटिंग खुलती है।"
+      "पहला फ़्रेम जल्दी दिखाने के लिए लोडिंग स्क्रीन और क्वालिटी व सबटाइटल के अपने आप बदलने का समय सुधारा गया।"
     ],
     "th": [
-      "การแปลเสียงจะแสดงเฉพาะโมเดลที่เชื่อมต่อแล้ว และเปิดการตั้งค่าที่เกี่ยวข้องหากยังไม่ได้เชื่อมต่อ"
+      "ปรับหน้าจอโหลดและเวลาเปลี่ยนคุณภาพกับคำบรรยายอัตโนมัติเพื่อให้เห็นเฟรมแรกเร็วขึ้น"
     ]
   }
 }

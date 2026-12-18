@@ -14,7 +14,9 @@
     <string name="speech_active_model">Mô hình dịch hiện tại</string>
     <string name="speech_uncompressed_audio">Gửi âm thanh không nén (WAV)</string>
     <string name="speech_prefer_creator">Ưu tiên phụ đề của nhà sáng tạo</string>
-    <string name="speech_prefer_creator_hint">Bỏ qua tính năng nhận dạng giọng nói khi có phụ đề của nhà sáng tạo. Phụ đề tự động không được tính.</string>
+    <string name="speech_prefer_creator_hint">Khi có phụ đề của nhà sáng tạo, bạn có thể nhấn TL để chọn dịch lời nói chỉ cho video này.</string>
+    <string name="voice_creator_choice">Có phụ đề của nhà sáng tạo. Dịch lời nói trong video này?</string>
+    <string name="voice_keep_captions">Giữ phụ đề</string>
     <string name="speech_delay_video">Trì hoãn video để chờ bản dịch lời nói</string>
     <string name="speech_delay_chat">Đồng bộ cuộc trò chuyện với video bị trì hoãn</string>
     <string name="voice_confirm_title">Bắt đầu dịch lời nói?</string>

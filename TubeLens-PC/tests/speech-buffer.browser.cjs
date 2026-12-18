@@ -147,6 +147,10 @@ test('in-memory speech playback delays, pauses, rewinds, drains and restores a n
 
 async function mediaFixture(browser){
     const page=await browser.newPage({offline:true});
+    // WebCodecs is only exposed in secure contexts. Serve the fixture
+    // locally through Playwright, with all network access still disabled.
+    await page.route('http://localhost/delay',route=>route.fulfill({contentType:'text/html',body:'<html></html>'}));
+    await page.goto('http://localhost/delay');
     await page.setContent(`
       <div id="movie_player" style="position:relative;width:320px;height:180px">
         <div class="html5-video-container" style="position:absolute;inset:0">
@@ -203,6 +207,9 @@ async function mediaFixture(browser){
         };
       };
     });
+    // Finish the same capability probe as hovering TL before generating
+    // the timed signal. No fixed sleeps or software-only GPU flags.
+    await page.evaluate(()=>globalThis.prepareTubeLensEncoder?.());
     await page.click('#fixture');
     await page.waitForFunction(()=>window.fixture.context);
     return page;

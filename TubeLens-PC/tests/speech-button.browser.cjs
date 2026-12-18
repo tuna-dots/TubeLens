@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const {chromium}=require('playwright');
 
-test('speech control survives hidden controls, respects uploaded captions and stops on late metadata',async t=>{
+test('speech control survives hidden controls, offers a choice and continues on late metadata',async t=>{
  const browser=await chromium.launch({executablePath:process.env.TL_BROWSER,headless:true,
    args:['--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND']});
  t.after(()=>browser.close());
@@ -20,7 +20,7 @@ test('speech control survives hidden controls, respects uploaded captions and st
    const player=document.querySelector('#movie_player');
    window.tracks=[{languageCode:'en',kind:'asr'},{languageCode:'ja'}];
    player.getPlayerResponse=()=>({videoDetails:{videoId:'fixture'},captions:{playerCaptionsTracklistRenderer:{captionTracks:tracks}}});
-   window.calls=[];window.confirm=()=>{calls.push('confirm');return true;};
+   window.calls=[];window.confirm=message=>{window.dialog=message;calls.push('confirm');return calls.filter(c=>c==='confirm').length>1;};
    window.prefs={rolePlan:{roles:{speech:{provider:'local',model:'speech'},caption:{provider:'local',model:'text'}}},consent:true,provider:'chatgpt'};
    globalThis.browser={runtime:{id:'fixture',onMessage:{addListener(){}},sendMessage:async m=>{
     calls.push(m.type);return {ok:['speechStart','speechStop'].includes(m.type)};
@@ -36,11 +36,16 @@ test('speech control survives hidden controls, respects uploaded captions and st
   await btn.waitFor({timeout:3000});
   assert.match(await btn.innerText(),/음성 번역/);
   await btn.click({timeout:2000});
-  assert.equal(await p.evaluate(()=>calls.includes('confirm')||calls.includes('capture')),false);
+  assert.match(await p.evaluate(()=>window.dialog),/제작자 자막/);
+  assert.equal(await p.evaluate(()=>calls.includes('speechStart')||calls.includes('capture')),false);
   await p.evaluate(()=>tracks.pop());
   await btn.click({timeout:2000});
   await p.waitForFunction(()=>calls.includes('speechStart'),null,{timeout:3000});
   await p.evaluate(()=>tracks.push({languageCode:'fr'}));
+  await p.waitForTimeout(850);
+  assert.equal(await btn.getAttribute('aria-pressed'),'true');
+  assert.equal(await p.evaluate(()=>calls.includes('speechStop')),false);
+  await btn.click({timeout:2000});
   await p.waitForFunction(()=>calls.includes('speechStop'),null,{timeout:3000});
   assert.equal(await btn.getAttribute('aria-pressed'),'false');
   await p.evaluate(()=>{const oldValue=prefs;prefs={...prefs,preferCreatorCaptions:false};change({settings:{oldValue,newValue:prefs}},'local');});
@@ -85,6 +90,7 @@ test('speech continues through tab changes, pipelines recognition, and remembers
  await p.goto('https://www.youtube.com/watch?v=test');
  const errors=[];p.on('pageerror',e=>errors.push(e.message));
  const dir=path.join(__dirname,'..','extension');
+ await p.addScriptTag({path:path.join(dir,'speech-buffer.js')});
  await p.addScriptTag({path:path.join(dir,'speech-capture.js')});
  await p.addStyleTag({path:path.join(dir,'content.css')});
  await p.evaluate(()=>{
@@ -92,6 +98,12 @@ test('speech continues through tab changes, pipelines recognition, and remembers
   const dest=new AudioContext().createMediaStreamDestination();
   video.captureStream=()=>dest.stream.clone();
   Object.defineProperty(video,'paused',{value:false});
+  window.probes=0;
+  window.VideoEncoder={isConfigSupported:async config=>{
+    if(config.codec==='vp8')window.probes++;
+    await new Promise(resolve=>{window.finishProbe=resolve;});
+    throw Error('optional hardware probe failed');
+  }};
   window.hidden=false;window.requests=0;window.warnings=0;
   window.now=-1;window.stops=0;window.confirm=()=>{window.warnings++;return true;};
   Object.defineProperty(document,'hidden',{get:()=>window.hidden});
@@ -148,7 +160,19 @@ test('speech continues through tab changes, pipelines recognition, and remembers
   speech.sync(prefs,'test');
  });
  const btn=p.locator('.tubelens-speech-toggle');
+ assert.equal(await p.evaluate(()=>window.probes),0);
+ await btn.hover();
+ await btn.focus();
+ assert.deepEqual(await p.evaluate(()=>[probes,warnings,requests]),[1,0,0]);
  await btn.click({timeout:2500});
+ assert.equal(await btn.getAttribute('aria-busy'),'true');
+ assert.deepEqual(await p.evaluate(()=>[probes,warnings,requests]),[1,0,0]);
+ await btn.click();
+ await p.evaluate(()=>finishProbe());
+ await p.waitForFunction(()=>!document.querySelector('[aria-busy="true"]'));
+ assert.deepEqual(await p.evaluate(()=>[probes,warnings,requests]),[1,0,0]);
+ await btn.click();
+ assert.equal(await p.evaluate(()=>window.probes),1);
  assert.deepEqual(errors,[]);
  await p.waitForSelector('.tubelens-speech-active',{timeout:2500});
  await p.evaluate(()=>{cover(true);feed();});

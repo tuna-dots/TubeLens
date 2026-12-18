@@ -12,14 +12,15 @@ function fixture(short=false){
   const raw={video:'abcdefghijk',levels:['tiny','hd720','auto','medium','hd1080','hd1080'],actual:'medium',
     getVideoData(){return {video_id:this.video}},getAvailableQualityLevels(){return this.levels},
     getPlaybackQuality(){return this.actual},setPlaybackQualityRange(a,b){assert.equal(a,b);calls.push(a);this.actual=a}};
-  const player={wrappedJSObject:raw,matches:()=>ad};
+  const video={readyState:2,videoHeight:480,videoWidth:852};
+  const player={wrappedJSObject:raw,matches:()=>ad,querySelector:()=>video};
   events.getElementById=()=>player;
   events.querySelectorAll=()=>[player];
   const context={window:new EventTarget(),document:events,location,URL,
-    TubeLens:{watch:!short,on:fn=>notify=fn,log(){},ready:fn=>fn(),video:()=>({videoHeight:480,videoWidth:852})},
+    TubeLens:{watch:!short,on:fn=>notify=fn,log(){},ready:fn=>fn(),video:()=>video},
     setTimeout:fn=>{timers.set(++tick,fn);return tick},clearTimeout:t=>timers.delete(t)};
   const q=vm.runInNewContext(labels+'\n'+source+'\nLensQuality',context);
-  return {q,raw,calls,location,configure:(network,choice)=>notify({op:'quality',network,choice}),
+  return {q,raw,calls,location,video,emit:name=>events.dispatchEvent(new Event(name)),configure:(network,choice)=>notify({op:'quality',network,choice}),
     ad:value=>ad=value,timers,advance(){const e=timers.entries().next().value;if(e){timers.delete(e[0]);e[1]()}}};
 }
 test('automatic start leaves ABR alone and real playback is reported',()=>{
@@ -68,6 +69,24 @@ test('late metadata retries, avoids ad playback and resumes the chosen profile',
   ad(true);q.apply();configure('mobile','medium');assert.deepEqual(calls,['hd1080']);
   ad(false);q.apply();assert.deepEqual(calls,['hd1080','medium']);
   assert.equal(timers.size,0);
+});
+test('first-frame wait applies only to automatic high quality upgrades on Wi-Fi watch pages',()=>{
+  const {q,configure,raw,video,emit,calls,location}=fixture();
+  video.readyState=1;
+  configure('wifi','best');
+  emit('loadedmetadata');q.apply();
+  assert.deepEqual(calls,[]);
+  video.readyState=2;emit('loadeddata');q.apply();
+  assert.deepEqual(calls,['hd1080']);
+
+  location.search='?v=01234567890';raw.video='01234567890';
+  video.readyState=1;raw.actual='medium';q.apply();
+  assert.equal(calls.length,1);
+  assert.equal(q.select('hd1080'),true);
+  configure('wifi','auto');
+  configure('mobile','hd1080');
+  configure('wifi','medium');
+  assert.deepEqual(calls,['hd1080','hd1080','auto','hd1080','medium']);
 });
 test('Shorts only affect the matching active video, and fallback player methods work',()=>{
   const {raw,configure,calls,q}=fixture(true);

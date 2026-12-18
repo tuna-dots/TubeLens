@@ -119,6 +119,9 @@ test('delayed playback keeps a continuous tone across recording pause and resume
       };
     });
 
+    // Finish the same capability probe as hovering TL before generating
+    // the timed signal. No fixed sleeps or software-only GPU flags.
+    await page.evaluate(()=>globalThis.prepareTubeLensEncoder?.());
     await page.click('#fixture');
     await page.waitForFunction(()=>window.fixture.ready);
     await page.click('#start');

@@ -10,7 +10,7 @@ test.before(async()=>{
 });
 test.after(async()=>{await browser?.close()});
 
-async function fixture(t,{shorts=false,ahead=true,local=false,captions=false,reorder=false,collapsed=false,geometry=false,many=false,chat=false,heldChat=false,noInterval=false}={}){
+async function fixture(t,{shorts=false,ahead=true,local=false,captions=false,reorder=false,collapsed=false,geometry=false,many=false,chat=false,heldChat=false,noInterval=false,startup=false}={}){
   const page=await browser.newPage({viewport:{width:400,height:700},offline:true});
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
@@ -65,7 +65,7 @@ async function fixture(t,{shorts=false,ahead=true,local=false,captions=false,reo
     return r.fulfill({contentType:'text/html; charset=utf-8',body});
   });
   await page.goto('https://example.invalid/'+(shorts?'shorts/abcdefghij1':'watch?v=abcdefghij1'));
-  await page.evaluate(({shorts,ahead,local,captions,chat,noInterval})=>{
+  await page.evaluate(({shorts,ahead,local,captions,chat,noInterval,startup})=>{
     if(noInterval)window.setInterval=()=>0;
     window.nativePartial=(request,index,value,epoch=1)=>{
       receive({op:'resultPartial',epoch,batch:requests[request].batch,index,value});
@@ -77,6 +77,13 @@ async function fixture(t,{shorts=false,ahead=true,local=false,captions=false,reo
       receive({op:'result',epoch:1,batch:m.batch,wait,note,items:items??m.items.map(text=>'Translated '+text)});
     };
     const clip=document.querySelector('video');
+    if(startup){
+      window.testReadyState=1;
+      Object.defineProperties(clip,{
+        currentSrc:{value:'blob:https://example.invalid/watch-fixture'},
+        readyState:{get:()=>window.testReadyState}
+      });
+    }
     const app={watch:!shorts,debug:true,log(){},rect(){},on(fn){window.receive=fn},video:()=>clip,
       send(kind,m){
         if(kind==='translate')requests.push(m);
@@ -86,7 +93,7 @@ async function fixture(t,{shorts=false,ahead=true,local=false,captions=false,reo
     window.TubeLens=window.Ink=app;
     window.options=app.options;
     window.track={languageCode:'en'};
-  },{shorts,ahead,local,captions,chat,noInterval});
+  },{shorts,ahead,local,captions,chat,noInterval,startup});
   for(const file of ['track.js','captions.js','translate.js'])await page.addScriptTag({path:asset(file)});
   await page.evaluate(captions=>{
     const translation=typeof TubeLensTranslate==='undefined'?InkTranslate:TubeLensTranslate;
@@ -98,6 +105,26 @@ async function fixture(t,{shorts=false,ahead=true,local=false,captions=false,reo
   return page;
 }
 const requests=page=>page.evaluate(()=>window.requests.map(({category,items})=>[category,items]));
+
+test('watch comment work starts on loadeddata and keeps working during later buffering',async t=>{
+  const page=await fixture(t,{startup:true,noInterval:true});
+  await page.locator('#pane').evaluate(pane=>pane.insertAdjacentHTML('beforeend',
+    '<ytd-comment-view-model><div id="content-text">A new comment</div></ytd-comment-view-model>'));
+  await page.waitForTimeout(180);
+  assert.deepEqual(await requests(page),[]);
+  await page.evaluate(()=>{
+    window.testReadyState=2;
+    document.querySelector('video').dispatchEvent(new Event('loadeddata'));
+  });
+  await page.waitForFunction(()=>window.requests.some(r=>r.category==='comments'));
+  await page.evaluate(()=>{
+    window.nativeReply(0);
+    window.testReadyState=1;
+    document.querySelector('#pane').insertAdjacentHTML('afterbegin',
+      '<ytd-comment-view-model><div id="content-text">Visible during buffering</div></ytd-comment-view-model>');
+  });
+  await page.waitForFunction(()=>window.requests.some(r=>r.items.includes('Visible during buffering')),null,{timeout:5500});
+});
 const visible=['Visible first','Visible second'];
 const next=Array.from({length:6},(_,i)=>'Upcoming comment '+(i+1));
 const waitForBatch=(page,count)=>page.waitForFunction(n=>window.requests.length>=n,count,{timeout:5500});
@@ -446,8 +473,8 @@ test('held chat is sent only from the visible enabled reader and paints after re
   assert.equal((await requests(p)).length,1);
 });
 
-test('completed caption rows paint current cues before later cues or the final reply',async t=>{
-  const p=await fixture(t,{captions:true,noInterval:true,ahead:false});
+test('timed text captured before the first frame paints completed cues before the final reply',async t=>{
+  const p=await fixture(t,{captions:true,noInterval:true,ahead:false,startup:true});
   await p.evaluate(()=>{
     const v=document.querySelector('video');
     Object.defineProperty(v,'currentTime',{value:1});
@@ -459,6 +486,11 @@ test('completed caption rows paint current cues before later cues or the final r
       ]})
     })}));
     v.dispatchEvent(new Event('seeked'));
+  });
+  assert.equal((await requests(p)).some(([category])=>category==='captions'),false);
+  await p.evaluate(()=>{
+    window.testReadyState=2;
+    document.querySelector('video').dispatchEvent(new Event('loadeddata'));
   });
   await p.waitForFunction(()=>requests.some(m=>m.category==='captions'));
   const [index,items]=await p.evaluate(()=>{

@@ -14,7 +14,9 @@
     <string name="speech_active_model">Текущая модель перевода</string>
     <string name="speech_uncompressed_audio">Отправлять звук без сжатия (WAV)</string>
     <string name="speech_prefer_creator">Предпочитать субтитры автора</string>
-    <string name="speech_prefer_creator_hint">Если есть субтитры автора, распознавание речи пропускается. Автоматические субтитры не учитываются.</string>
+    <string name="speech_prefer_creator_hint">Если есть авторские субтитры, нажмите TL, чтобы выбрать перевод речи только для этого видео.</string>
+    <string name="voice_creator_choice">Есть авторские субтитры. Перевести речь в этом видео?</string>
+    <string name="voice_keep_captions">Оставить субтитры</string>
     <string name="speech_delay_video">Задерживать видео для перевода речи</string>
     <string name="speech_delay_chat">Синхронизировать чат с задержанным видео</string>
     <string name="voice_confirm_title">Начать перевод речи?</string>

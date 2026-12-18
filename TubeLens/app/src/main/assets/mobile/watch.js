@@ -16,16 +16,47 @@
     if(away){cancelAutoplay();nextEnd=null;}
     return !away;
   }
-  function reportPaint(){
-    if(reported||pendingPaint||document.hidden||!ui||!onWatchPage())return;
+  // A decoded frame can precede the watch controls, sidebar and even DOMContentLoaded.
+  // Release the native cover only for a presented frame of the selected video.
+  let frameTicket;
+  function firstFrame(v){
     const id=new URL(location.href).searchParams.get('v');
-    if(!id)return;
+    if(!id||!v||document.hidden||!onWatchPage()||reported===id||
+       (frameTicket?.video===v&&frameTicket.id===id))return;
+    const ticket=frameTicket={id,video:v};
+    const presented=()=>{
+      if(frameTicket!==ticket)return;
+      frameTicket=null;
+      if(reported===id||document.hidden||!onWatchPage()||v!==TubeLens.video()||
+         id!==new URL(location.href).searchParams.get('v')||!v.isConnected||v.readyState<2||
+         !v.videoWidth||!v.videoHeight||v.seeking||v.ended)return;
+      const el=document.querySelector('#movie_player');
+      if(!el?.contains(v)||el.matches('.ad-showing,.ad-interrupting,.ytp-player-minimized'))return;
+      try{
+        const raw=el.wrappedJSObject||el;
+        const playing=raw.getVideoData?.()?.video_id;
+        const expected=raw.getPlayerResponse?.()?.videoDetails?.videoId;
+        if((playing||expected)!==id||expected&&expected!==id)return;
+      }catch{return;}
+      const box=v.getBoundingClientRect();
+      if(box.width<=0||box.height<=0||box.bottom<=0||box.top>=innerHeight)return;
+      reported=id;
+      TubeLens.send('watchReady',{id,frame:true});
+    };
+    if(typeof v.requestVideoFrameCallback==='function')v.requestVideoFrameCallback(presented);
+    else requestAnimationFrame(presented);
+  }
+  function reportPaint(){
+    if(pendingPaint||document.hidden||!ui||!onWatchPage())return;
+    const id=new URL(location.href).searchParams.get('v');
+    if(!id||reported===id)return;
+    if(hooked?.videoWidth&&hooked.readyState>=2)firstFrame(hooked);
     pendingPaint=true;
     // Allow the new player geometry and controls to reach the compositor
     // before releasing the native preview. Network completion is unrelated.
     requestAnimationFrame(()=>requestAnimationFrame(()=>{
       pendingPaint=false;
-      if(document.hidden||!player?.isConnected||!hooked?.isConnected||
+      if(reported===id||document.hidden||!player?.isConnected||!hooked?.isConnected||
          id!==new URL(location.href).searchParams.get('v'))return;
       // The initial skeleton can have a sized but empty player. A decoded
       // frame, the real title or an error UI distinguishes the watch page.
@@ -375,7 +406,7 @@
     try{mounted=enable();}catch(e){TubeLens.log('mount '+e.name+' '+e.lineNumber);return;}
     if(!ui)return;
     if(!mounted){metadata();ui.layout();}
-    cc.update();LensQuality.apply();ui.render();
+    cc.update();LensQuality.apply();ui.render(false,hooked.readyState<2);
   }
   let resizeTask,settledRefresh,routeRefresh,resizeQueued=false;
   function resize(){
@@ -456,6 +487,13 @@
       case 'dismiss':ui?.dismiss();break;
     }
   });
+  document.addEventListener('loadeddata',e=>{
+    if(!document.hidden&&onWatchPage()&&e.target===TubeLens.video()){
+      firstFrame(e.target);
+      // A paused start may have no playing event.
+      if(e.target.paused)refresh();
+    }
+  },true);
   document.addEventListener('timeupdate',e=>{
     if(e.target!==hooked||!onWatchPage())return;
     syncEnded(hooked);
@@ -472,7 +510,7 @@
       if(!document.hidden){
         if(evt==='loadedmetadata'||evt==='playing'){
           refresh();clearTimeout(settledRefresh);settledRefresh=setTimeout(refresh,640);
-        }else{enable();ui?.render();}
+        }else{enable();ui?.render(false,evt!=='pause'&&evt!=='ended'&&e.target.readyState<2);}
         if(evt==='playing'||evt==='pause'||evt==='ended')ui?.show();
       }
       if(evt==='ended')startAutoplay(e.target);
@@ -482,7 +520,7 @@
   for(const evt of ['emptied','loadstart','seeking'])document.addEventListener(evt,e=>{
     if(e.target!==TubeLens.video())return;
     cancelAutoplay();
-    if(evt!=='seeking'){nextEnd=null;syncEnded(e.target);}
+    if(evt!=='seeking'){frameTicket=null;nextEnd=null;syncEnded(e.target);}
   },true);
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden)cancelAutoplay();

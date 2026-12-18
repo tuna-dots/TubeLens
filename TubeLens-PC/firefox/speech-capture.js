@@ -21,18 +21,27 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
   const messages=bufferMessages[clientLanguage(bufferMessages)]||bufferMessages.en;
   const listeners=new AbortController();
   let button,player,video,active,settings={},id,caption,timer;
-  const creatorLabels={
-    ko:'제작자 자막이 있어 음성 인식을 건너뜁니다.',en:'Speech recognition skipped because creator captions are available.',
-    ja:'投稿者の字幕があるため、音声認識をスキップします。',es:'Hay subtítulos del creador. Se omite el reconocimiento de voz.',
-    'zh-Hans':'已有创作者字幕，跳过语音识别。','zh-Hant':'已有創作者字幕，略過語音辨識。',
-    pt:'Há legendas do criador. O reconhecimento de voz foi ignorado.',fr:'Sous-titres du créateur disponibles. Reconnaissance vocale désactivée.',
-    de:'Untertitel des Kanals verfügbar. Spracherkennung übersprungen.',it:'Sottotitoli del creator disponibili. Riconoscimento vocale disattivato.',
-    ru:'Доступны авторские субтитры. Распознавание речи отключено.',hi:'क्रिएटर के सबटाइटल उपलब्ध हैं। आवाज़ पहचानने का चरण छोड़ दिया गया है।',
-    id:'Subtitel kreator tersedia. Pengenalan suara dilewati.',vi:'Có phụ đề từ nhà sáng tạo nên bỏ qua nhận dạng giọng nói.',
-    ar:'تتوفّر ترجمة من منشئ المحتوى، لذا تم تخطّي التعرّف على الكلام.',th:'มีคำบรรยายจากครีเอเตอร์ จึงข้ามการรู้จำเสียงพูด',tr:'Üretici altyazıları mevcut. Konuşma tanıma atlandı.'
+  const creatorChoices={
+    "ko":"제작자 자막이 있습니다. 이 영상에서 음성 번역 자막을 사용하려면 확인을 누르세요. 제작자 자막을 계속 사용하려면 취소를 누르세요.",
+    "en":"Creator captions are available. Select OK to use speech translation for this video, or Cancel to keep creator captions.",
+    "ja":"投稿者の字幕があります。この動画で音声翻訳を使うには「OK」を、投稿者の字幕を使い続けるには「キャンセル」を選んでください。",
+    "es":"Hay subtítulos del creador. Elige Aceptar para usar la traducción de voz en este vídeo o Cancelar para mantener esos subtítulos.",
+    "zh-Hans":"此视频有创作者字幕。选择“确定”可使用语音翻译，选择“取消”可保留创作者字幕。",
+    "zh-Hant":"此影片有創作者字幕。選取「確定」即可使用語音翻譯，選取「取消」則保留創作者字幕。",
+    "pt":"Há legendas do criador. Selecione OK para usar a tradução de fala neste vídeo ou Cancelar para manter as legendas.",
+    "fr":"Les sous-titres du créateur sont disponibles. Choisissez OK pour traduire l’audio de cette vidéo ou Annuler pour garder les sous-titres.",
+    "de":"Untertitel des Videoerstellers sind verfügbar. Wähle OK für die Sprachübersetzung in diesem Video oder Abbrechen, um die Untertitel beizubehalten.",
+    "it":"Sono disponibili i sottotitoli del creator. Scegli OK per tradurre l’audio di questo video o Annulla per mantenere i sottotitoli.",
+    "ru":"Доступны субтитры автора. Нажмите «ОК», чтобы перевести речь в этом видео, или «Отмена», чтобы оставить субтитры автора.",
+    "hi":"क्रिएटर के कैप्शन उपलब्ध हैं। इस वीडियो के लिए आवाज़ का अनुवाद चालू करने के लिए ठीक चुनें। कैप्शन बनाए रखने के लिए रद्द करें चुनें।",
+    "id":"Subtitel kreator tersedia. Pilih OK untuk menerjemahkan audio video ini atau Batal untuk tetap memakai subtitel kreator.",
+    "vi":"Có phụ đề của nhà sáng tạo. Chọn OK để dịch giọng nói trong video này, hoặc chọn Hủy để giữ phụ đề.",
+    "ar":"تتوفر ترجمة نصية من منشئ الفيديو. اختر «موافق» لترجمة الصوت في هذا الفيديو، أو «إلغاء» للإبقاء على الترجمة النصية.",
+    "th":"มีคำบรรยายจากครีเอเตอร์ เลือกตกลงเพื่อแปลเสียงในวิดีโอนี้ หรือเลือกยกเลิกเพื่อใช้คำบรรยายเดิม",
+    "tr":"İçerik üreticisinin altyazıları mevcut. Bu videoda konuşmayı çevirmek için Tamam’ı, altyazıları korumak için İptal’i seçin.",
   };
-  const creatorNotice=creatorLabels[clientLanguage(creatorLabels)]||creatorLabels.en;
-  function preferCaptions(){
+  const creatorChoice=creatorChoices[clientLanguage(creatorChoices)]||creatorChoices.en;
+  function usesCreatorCaptions(){
     return settings.preferCreatorCaptions!==false&&
       !player.dispatchEvent(new Event('tubelens-pc-check-creator-cc',{cancelable:true}));
   }
@@ -241,6 +250,7 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
   }
   let retained;
   function stop(reason,preserve=false){
+    preparing?.cancel();
     const a=active;
     // On manual stop or terminal failures restore a seekable recording at the frame the
     // viewer was watching, not at the capture head. Never undo a user's seek.
@@ -352,7 +362,6 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
       }
       return;
     }
-    if(preferCaptions())return stop(creatorNotice);
     const hold=getHold?.(a.providers);
     if(hold){
       if(!defer(a,hold))stop(reasonFor(hold));
@@ -650,18 +659,48 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
   // Consent lives only in this document, for this video and billing route.
   let accepted;
   const scopeKey=(prefs,watch)=>JSON.stringify([watch,prefs.binding,prefs.roleRevision,prefs.provider,
-    prefs.target,prefs.consent,prefs.speech?.provider,prefs.speech?.model,prefs.textRoute?.provider,prefs.textRoute?.model]);
-  function toggle(event){
+    prefs.target,prefs.consent,prefs.preferCreatorCaptions!==false,prefs.speech?.provider,prefs.speech?.model,prefs.textRoute?.provider,prefs.textRoute?.model]);
+  let preparing;
+  async function toggle(event){
     if(!event.isTrusted||!available())return;
     event.preventDefault();event.stopPropagation();
     if(active){stop(null,true);return;}
+    if(preparing){
+      preparing.cancel();
+      return;
+    }
     if(document.hidden||id!==here()||ad()||!video)return;
     if(onShort()&&shortVideo?.()!==video)return;
-    if(preferCaptions())return draw(creatorNotice);
     const speech=settings.speech,cc=settings.textRoute;
     if(!speech||!cc||!settings.consent){
       if(confirm(t[7])&&available())void sendToHost({type:'openDraftSettings'}).catch(()=>{});
       return;
+    }
+    // A very fast click may beat encoder discovery. Do not split the
+    // beginning of the audio and video timelines by starting one early.
+    // Wait before showing consent, while the original player remains live.
+    if(settings.delayVideo&&typeof prepareTubeLensEncoder==='function'){
+      const control=button,media=video,route=scopeKey(settings,id);
+      const label=control.textContent;
+      let timeout,resolveWait;
+      const interrupted=new Promise(resolve=>{resolveWait=resolve;});
+      const pending=preparing={cancel(){preparing=null;resolveWait();}};
+      control.setAttribute('aria-busy','true');
+      control.textContent=label+' …';
+      try{
+        timeout=setTimeout(resolveWait,3500);
+        await Promise.race([prepareTubeLensEncoder(),interrupted]);
+      }finally{
+        clearTimeout(timeout);
+        control.removeAttribute('aria-busy');
+        control.textContent=label;
+      }
+      if(preparing!==pending)return;
+      preparing=null;
+      if(!available()||active||button!==control||!control.isConnected||video!==media||
+         !media.isConnected||media.ended||document.hidden||ad()||id!==here()||
+         !settings.delayVideo||scopeKey(settings,id)!==route||
+         (onShort()&&shortVideo?.()!==video))return;
     }
     const providers=[...new Set([speech.provider,cc.provider])];
     const hold=getHold?.(providers);
@@ -669,7 +708,11 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
     const describe=entry=>({api:'OpenAI API',gemini:'Google Gemini API',local:'Local',chatgpt:'ChatGPT',
       xai:'xAI',openrouter:'OpenRouter',groq:'Groq',deepseek:'DeepSeek',qwen:'Qwen (Singapore)',glm:'Z.ai GLM',minimax:'MiniMax'}[entry.provider]||entry.provider)+' · '+entry.model;
     const consentKey=scopeKey(settings,id);
-    if(accepted!==consentKey&&!confirm([t[3],t[4]+' → '+describe(speech),t[5]+' → '+describe(cc)+' → '+settings.target,t[6]].join('\n')))return;
+    if(accepted!==consentKey){
+      const introduction=usesCreatorCaptions()?creatorChoice:t[3];
+      const warning=[introduction,t[4]+' → '+describe(speech),t[5]+' → '+describe(cc)+' → '+settings.target,t[6]];
+      if(!confirm(warning.join('\n')))return;
+    }
     if(!available()||video.ended||document.hidden||here()!==id||!video.isConnected||ad())return;
     accepted=consentKey;
     const a=active={pending:0,sequence:0,lastShown:0,scope:{token:crypto.randomUUID(),binding:settings.binding,provider:settings.provider,
@@ -855,7 +898,7 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
     if(!media||movie!==player||media!==video||videoId!==id||
        next.roleRevision!==settings.roleRevision||next.binding!==settings.binding||next.target!==settings.target||
        next.consent!==settings.consent||next.delayVideo!==settings.delayVideo||ad()){
-      if(active||caption)stop();
+      if(active||caption||preparing)stop();
       button?.remove();button=null;
     }
     settings=next;player=movie||null;video=media;id=videoId;
@@ -864,11 +907,15 @@ function tubeLensSpeech({contextAlive,sendToHost,clientLanguage,page,requestTran
       for(const stale of document.querySelectorAll('.tubelens-speech-toggle'))if(stale!==button)stale.remove();
     }
     if(!media||ad())return;
-    if(active&&preferCaptions())stop(creatorNotice);
     if(!button){
       button=document.createElement('button');
       button.type='button';button.textContent='TL · '+buttonText;
       button.className='tubelens-speech-toggle';
+      const prepareDelay=event=>{
+        if(event.isTrusted&&!active&&settings.delayVideo&&settings.speech&&settings.textRoute&&
+           settings.consent&&typeof prepareTubeLensEncoder==='function')void prepareTubeLensEncoder();
+      };
+      for(const name of ['pointerenter','focus','pointerdown'])button.addEventListener(name,prepareDelay);
       button.addEventListener('click',toggle,true);
       for(const name of ['mousedown','pointerdown','dblclick'])button.addEventListener(name,e=>e.stopPropagation());
       state();

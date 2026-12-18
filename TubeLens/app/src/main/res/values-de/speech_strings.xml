@@ -14,7 +14,9 @@
     <string name="speech_active_model">Aktuelles Übersetzungsmodell</string>
     <string name="speech_uncompressed_audio">Unkomprimiertes Audio senden (WAV)</string>
     <string name="speech_prefer_creator">Untertitel des Videoerstellers bevorzugen</string>
-    <string name="speech_prefer_creator_hint">Bei Untertiteln des Videoerstellers wird die Spracherkennung übersprungen. Automatisch erzeugte Untertitel zählen dabei nicht.</string>
+    <string name="speech_prefer_creator_hint">Auch bei Untertiteln vom Kanal kannst du mit TL die Sprachübersetzung nur für dieses Video wählen.</string>
+    <string name="voice_creator_choice">Es gibt Untertitel vom Kanal. Ton dieses Videos übersetzen?</string>
+    <string name="voice_keep_captions">Untertitel behalten</string>
     <string name="speech_delay_video">Video für die Sprachübersetzung verzögern</string>
     <string name="speech_delay_chat">Chat mit verzögertem Video synchronisieren</string>
     <string name="voice_confirm_title">Sprachübersetzung starten?</string>

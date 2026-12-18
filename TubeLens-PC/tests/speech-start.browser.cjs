@@ -81,6 +81,9 @@ test('Chrome starts delayed voice translation from a watch page and after same-t
         await page.waitForTimeout(600);
       }
       await button.click({timeout:3000});
+      // A cold GPU capability query can outlast the normal 500 ms startup
+      // check. Bound that phase separately; a missing button is a failure.
+      await page.locator('.tubelens-speech-toggle:not([aria-busy="true"])').waitFor({timeout:4000});
       await page.waitForTimeout(500);
       const status=await page.evaluate(()=>({
         active:!!document.querySelector('.tubelens-speech-active'),

@@ -14,7 +14,7 @@ const kinds=new Map([
  ['chat','Independent live chat messages. Keep them short and conversational. Use natural target-language equivalents for chat slang and reactions, and preserve source emoji in context.']
 ]);
 const progressiveKinds=new Set(['captions','comments','chat']);
-export const desktopVersion='0.1.44';
+export const desktopVersion='0.1.46';
 const releaseRepo="tuna-dots/TubeLens";
 const openAI='https://api.openai.com/v1/';
 const anthropic='https://api.anthropic.com/v1/';

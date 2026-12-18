@@ -26,7 +26,7 @@ test('a black or unavailable video surface keeps the original playback visible a
   }
 });
 
-function fixture(){
+function fixture(tracks=[],id='abcdefghijk'){
   let clock=0,click,message,tick,context,processor,layer;
   const sent=[],events=[];
   const video=Object.assign(new EventTarget(),{currentSrc:'blob:video',currentTime:3975,readyState:4,playbackRate:1,isConnected:true,
@@ -45,8 +45,9 @@ function fixture(){
     TubeLens:{watch:true,video:()=>video,live:()=>false,send:(kind,body)=>sent.push({kind,...body}),log(){},on:f=>message=f},
     document:{querySelector(){},documentElement:{setAttribute(){},removeAttribute(){}},createElement:make,createTextNode:x=>x,body:{append:x=>layer=x}},
     addEventListener(){},setInterval:f=>tick=f,clearInterval(){},setTimeout(){},performance:{now:()=>clock}};
+  scope.Captions={manual:t=>t.kind!=='asr'};
   vm.runInNewContext(source,scope);
-  scope.TLSpeech.attach({setAttribute(){},addEventListener:(_,fn)=>click=fn},null);
+  scope.TLSpeech.attach({setAttribute(){},addEventListener:(_,fn)=>click=fn},{state:()=>({video:id,tracks})});
   return {sent,events,video,scope,get context(){return context},get layer(){return layer},
     press:(isTrusted=true)=>click({isTrusted,preventDefault(){},stopPropagation(){}}),
     wait:ms=>{clock+=ms;tick()},receive:(op,body)=>message({op,ticket:1,...body}),
@@ -125,3 +126,33 @@ for(const mode of ['realtime','balanced','quality']){
     assert.equal(f.context.state,'closed');assert.equal(f.sent.at(-1).kind,'speechStop');
   });
 }
+
+test('only current authored captions trigger the choice; declining never connects audio',()=>{
+  for(const [tracks,id,offer] of [[[{}],'abcdefghijk',true],[[{kind:'asr'}],'abcdefghijk',false],
+      [[{}],'abcdefghij2',false],[[],'abcdefghijk',false]]){
+    const f=fixture(tracks,id);
+    f.press();
+    assert.equal(f.sent[0].hasCreator,offer);
+    f.receive('speechEnd',{code:'cancel'});
+    assert.equal(f.context.state,'closed');
+    assert.ok(!f.events.includes('connected'));
+    assert.ok(!f.sent.some(x=>x.kind==='speechClip'));
+  }
+});
+
+test('a confirmed TL session continues with authored captions at start or discovered later',()=>{
+  for(const early of [true,false]){
+    const tracks=early?[{}]:[];
+    const f=fixture(tracks);
+    f.press();
+    assert.equal(f.sent[0].hasCreator,early);
+    assert.ok(!f.events.includes('connected'));
+    f.receive('speechBegin',{config:{mode:'balanced',preferCreator:true}});
+    if(!early)tracks.push({});
+    f.wait(100);f.chunk(7);f.wait(100);
+    assert.equal(f.sent.filter(m=>m.kind==='speechClip').length,1);
+    assert.equal(f.scope.TLSpeech.active(),true);
+    f.press();
+    assert.equal(f.scope.TLSpeech.active(),false);
+  }
+});

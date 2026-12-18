@@ -40,6 +40,16 @@ const TubeLensTranslate=(()=>{
   let socialRoot=null,visibleCommentsWaiting=false,commentBatch=12;
   let firstSocial=true,starterBatch=0,starterReady=false,rowsTimer=0,rowsDue=0;
   let navigating=false;
+  let decodedWatchVideo;
+  function watchVideo(){
+    return TubeLens.watch&&document.getElementById('movie_player')?.querySelector('video.html5-main-video,video');
+  }
+  function waitingForFirstFrame(){
+    const video=watchVideo();
+    if(!video||video===decodedWatchVideo)return false;
+    if(video.readyState>=2)decodedWatchVideo=video;
+    return video.readyState<2&&!video.error&&!!(video.currentSrc||video.src||video.srcObject);
+  }
   const chatFrame='ytd-live-chat-frame iframe,#chat-container iframe,iframe#chatframe';
   const ownResult='.tubelens-result';
   const readerAttribute='data-tubelens-reader';
@@ -729,10 +739,12 @@ const TubeLensTranslate=(()=>{
     try{
       const id=pathId();
       if(id!==identity){
-        identity=id;activeTrack=0;original();restoreAll();forget();nextRows=0;
+        identity=id;decodedWatchVideo=null;activeTrack=0;original();restoreAll();forget();nextRows=0;
         if(timeline?.id!==id)timeline=null;
       }
-      if(!id)return;
+      // Timed text interception continues independently. Delay the
+      // automatic DOM scans until the watch player can show its first frame.
+      if(!id||waitingForFirstFrame())return;
       const nextCaption=captions(now);
       if(!opts.localModel)nextCaption?.request();
       if(now>=nextRows){
@@ -798,6 +810,9 @@ const TubeLensTranslate=(()=>{
   },{capture:true,passive:true});
   document.addEventListener('seeking',original,true);
   document.addEventListener('seeked',tick,true);
+  for(const event of ['loadeddata','playing','error']){
+    document.addEventListener(event,e=>{if(e.target===watchVideo())tick();},true);
+  }
   return {observeProtection,chatRowsChanged:()=>scheduleRows(0),bind(controller){
     cc=controller;
     cc.onSelection?.(state=>document.dispatchEvent(new CustomEvent('tubelens-caption-select',{

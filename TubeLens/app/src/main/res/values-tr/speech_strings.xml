@@ -14,7 +14,9 @@
     <string name="speech_active_model">Geçerli çeviri modeli</string>
     <string name="speech_uncompressed_audio">Sıkıştırılmamış ses gönder (WAV)</string>
     <string name="speech_prefer_creator">İçerik üreticisinin altyazılarını tercih et</string>
-    <string name="speech_prefer_creator_hint">İçerik üreticisi altyazı eklediyse konuşma tanıma atlanır. Otomatik oluşturulan altyazılar bu kapsama girmez.</string>
+    <string name="speech_prefer_creator_hint">İçerik üreticisinin altyazıları olsa bile TL düğmesiyle yalnızca bu video için sesli çeviriyi seçebilirsiniz.</string>
+    <string name="voice_creator_choice">İçerik üreticisinin altyazıları var. Bu videonun sesi çevrilsin mi?</string>
+    <string name="voice_keep_captions">Altyazıları koru</string>
     <string name="speech_delay_video">Konuşma çevirisi için videoyu geciktir</string>
     <string name="speech_delay_chat">Sohbeti gecikmeli videoyla eşitle</string>
     <string name="voice_confirm_title">Konuşma çevirisi başlatılsın mı?</string>

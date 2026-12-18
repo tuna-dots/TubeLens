@@ -210,7 +210,7 @@
 
   const eligible = item => item && (!item.auto || allowAuto);
   // Read-only probe, including while caption translation is off. A page can
-  // veto capture, never authorize it. No track URLs or titles cross worlds.
+  // signal that creator captions are available. No track URLs or titles cross worlds.
   document.addEventListener('tubelens-pc-check-creator-cc',event=>{
     const player=event.target;
     try{
@@ -346,6 +346,10 @@
         resetSelection();
       }
       if (player) {
+        // Never activate or change CC while the watch player is attaching
+        // media. Passive timed-text interception remains in place.
+        const movie = location.pathname === '/watch' && player.querySelector('video');
+        if (movie && movie.readyState < 2 && (movie.currentSrc || movie.src || movie.srcObject)) return;
         let on = subtitlesOn(player);
         if (on === null) return;
         const response = player.getPlayerResponse();
@@ -408,6 +412,11 @@
     activationUsed = true;
     activatingUntil = 0;
     clearTimeout(reloadTimer);
+  }, true);
+
+  document.addEventListener('loadeddata', event => {
+    if (active && location.pathname === '/watch' && event.target?.matches?.('video') &&
+        event.target.closest(playerSelector)) choose();
   }, true);
 
   document.addEventListener('tubelens-pc-caption-loaded', event => {

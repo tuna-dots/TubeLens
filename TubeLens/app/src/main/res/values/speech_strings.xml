@@ -15,7 +15,9 @@
     <string name="speech_choice" translatable="false">%1$s · %2$s</string>
     <string name="speech_uncompressed_audio">Send uncompressed audio (WAV)</string>
     <string name="speech_prefer_creator">Prefer creator captions</string>
-    <string name="speech_prefer_creator_hint">Skip speech recognition when creator captions are available. Auto-generated captions are excluded.</string>
+    <string name="speech_prefer_creator_hint">When creator captions are available, tap TL to choose speech translation for this video only.</string>
+    <string name="voice_creator_choice">Creator captions are available. Translate this video’s audio?</string>
+    <string name="voice_keep_captions">Keep captions</string>
     <string name="speech_delay_video">Delay video for speech translation</string>
     <string name="speech_delay_chat">Sync chat with delayed video</string>
     <string name="voice_confirm_title">Start speech translation?</string>

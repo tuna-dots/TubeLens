@@ -14,7 +14,9 @@
     <string name="speech_active_model">현재 번역 모델</string>
     <string name="speech_uncompressed_audio">무압축 오디오 전송(WAV)</string>
     <string name="speech_prefer_creator">제작자 자막 우선</string>
-    <string name="speech_prefer_creator_hint">제작자 자막이 있으면 음성 인식을 건너뜁니다. 자동 생성 자막은 제외합니다.</string>
+    <string name="speech_prefer_creator_hint">제작자 자막이 있는 영상에서도 TL을 누르면 해당 영상만 음성 번역으로 전환할 수 있어요.</string>
+    <string name="voice_creator_choice">제작자 자막이 있어요. 이번 영상은 음성으로 번역할까요?</string>
+    <string name="voice_keep_captions">기존 자막 유지</string>
     <string name="speech_delay_video">음성 번역에 맞춰 영상 지연</string>
     <string name="speech_delay_chat">지연된 영상에 채팅 동기화</string>
     <string name="voice_confirm_title">음성 번역을 시작할까요?</string>
