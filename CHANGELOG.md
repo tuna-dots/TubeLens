@@ -1,5 +1,20 @@
 # 변경 이력
 
+## 0.1.64 · 빌드 75
+
+- 일반 영상에서 첫 화면이 준비되면 로딩 화면을 더 빨리 걷습니다. Wi-Fi 고화질 전환과 자동 자막 변경, 댓글 검사가 재생 시작에 주는 부담을 줄였습니다. 수동 화질 선택과 모바일 데이터 화질 제한은 유지됩니다.
+- The loading screen can now clear as soon as the first frame is ready. Automatic Wi-Fi quality upgrades, caption changes and comment scans wait for playback to start. Manual quality selection and mobile data limits still apply.
+
+## 0.1.63 · 빌드 74
+
+- 제작자 자막이 있어도 TL을 눌러 현재 영상에만 음성 번역을 사용할 수 있습니다.
+- Tap TL to choose speech translation for the current video even when creator captions are available.
+
+## 0.1.62 · 빌드 73
+
+- 쇼츠 댓글을 열어도 재생 상태가 유지됩니다. 직접 일시정지한 영상은 멈춘 채로 남습니다.
+- Opening Shorts comments keeps the video playing or paused as you left it.
+
 ## 0.1.61 · 빌드 72
 
 - 음성 번역 모델 목록에는 이 기기에서 연결된 모델만 표시합니다. 기존에 고른 모델의 연결이 끊기면 설정에 **연결 안 됨**으로 표시합니다.
