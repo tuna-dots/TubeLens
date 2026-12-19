@@ -1,5 +1,15 @@
 # 변경 이력
 
+## 0.1.66 · 빌드 77
+
+- 여유 메모리가 있으면 목록 화면에서 빈 재생 세션을 잠시 준비합니다. 영상을 미리 내려받지 않습니다. 추천 목록 표시와 번역 버튼 배치 작업이 재생 시작과 겹치지 않도록 조정했습니다.
+- When memory permits, TubeLens briefly prepares an empty player session while you browse. No video is prefetched. Recommendation layout and translation button placement give the first frame priority.
+
+## 0.1.65 · 빌드 76 (0.1.66에 포함)
+
+- 재생 시작 직후 Wi-Fi 자동 화질 전환으로 같은 구간을 다시 불러오면서 검은 화면이 길어지던 현상을 줄였습니다. 수동 화질 선택과 모바일 데이터 화질 제한은 유지됩니다. 준비 중에는 Android에 버퍼링 상태를 표시합니다.
+- Automatic Wi-Fi quality changes are less likely to reload the starting segment and leave the screen black. Manual quality choices and mobile data limits still apply. Android shows buffering while playback is getting ready.
+
 ## 0.1.64 · 빌드 75
 
 - 일반 영상에서 첫 화면이 준비되면 로딩 화면을 더 빨리 걷습니다. Wi-Fi 고화질 전환과 자동 자막 변경, 댓글 검사가 재생 시작에 주는 부담을 줄였습니다. 수동 화질 선택과 모바일 데이터 화질 제한은 유지됩니다.
