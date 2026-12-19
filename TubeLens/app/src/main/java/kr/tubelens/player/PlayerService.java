@@ -221,9 +221,11 @@ public final class PlayerService extends Service {
             state.addCustomAction(BACK,getString(R.string.system_rewind),R.drawable.back10)
                  .addCustomAction(AHEAD,getString(R.string.system_forward),R.drawable.ahead10);
         }
+        int status=!playing?PlaybackState.STATE_PAUSED:
+                app.buffering?PlaybackState.STATE_BUFFERING:PlaybackState.STATE_PLAYING;
         session.setPlaybackState(state.setActions(actions)
-            .setState(playing?PlaybackState.STATE_PLAYING:PlaybackState.STATE_PAUSED,app.position,
-                       playing?app.rate:0,SystemClock.elapsedRealtime()).build());
+            .setState(status,app.position,status==PlaybackState.STATE_PLAYING?app.rate:0,
+                    SystemClock.elapsedRealtime()).build());
         if(session.isActive()!=playable)session.setActive(playable);
         if(meta || changed)updateMediaNotification();
     }

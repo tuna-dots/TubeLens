@@ -42,6 +42,7 @@
       if(box.width<=0||box.height<=0||box.bottom<=0||box.top>=innerHeight)return;
       reported=id;
       TubeLens.send('watchReady',{id,frame:true});
+      requestAnimationFrame(revealRelated);
     };
     if(typeof v.requestVideoFrameCallback==='function')v.requestVideoFrameCallback(presented);
     else requestAnimationFrame(presented);
@@ -70,6 +71,7 @@
         if(controls?.clientWidth&&controls.clientHeight&&bounds.height>0&&bounds.top>=-2&&bounds.top<innerHeight){
           reported=id;
           TubeLens.send('watchReady',{id});
+          requestAnimationFrame(revealRelated);
           return;
         }
       }
@@ -94,6 +96,21 @@
   }
   const html=()=>document.documentElement;
   html()?.toggleAttribute('data-tubelens-full',fullscreen);
+  // Keep the recommendation list out of the initial layout. Never block
+  // the player, captions, chat, title, or an interaction during a slow load.
+  let openingTimer;
+  function revealRelated(){
+    clearTimeout(openingTimer);
+    document.removeEventListener('pointerdown',revealRelated,true);
+    document.removeEventListener('keydown',revealRelated,true);
+    html()?.removeAttribute('data-tl-opening');
+  }
+  if(onWatchPage()&&html()){
+    html().setAttribute('data-tl-opening','');
+    openingTimer=setTimeout(revealRelated,5500);
+    document.addEventListener('pointerdown',revealRelated,true);
+    document.addEventListener('keydown',revealRelated,true);
+  }
   const autoplaySeconds=8;
   const nativeCancelSelector='.ytp-autonav-endscreen-cancel-button,.ytp-autonav-endscreen-upnext-cancel-button';
   let nextEnd,autoplayTimer;
@@ -357,6 +374,7 @@
       muted:delay?.muted??v.muted,repeat:v.loop,t:Math.round((delay?.time()??v.currentTime)*1000),
       d:!TubeLens.live()&&Number.isFinite(v.duration)?Math.round(v.duration*1000):0,
       playing:delay?!delay.paused:!v.paused&&!v.ended,ready:v.readyState,
+      buffering:!delay&&(v.seeking||v.readyState<3),
       hidden:document.hidden,w:v.videoWidth,h:v.videoHeight,rate:v.playbackRate});
   }
   function diagnose(){
@@ -407,6 +425,11 @@
     if(!ui)return;
     if(!mounted){metadata();ui.layout();}
     cc.update();LensQuality.apply();ui.render(false,hooked.readyState<2);
+  }
+  // Media events and page-data changes mount the UI immediately. Timers
+  // only recover missed mounts; don't force layout at every startup tick.
+  function recoverMount(){
+    if(!ui||!player?.isConnected||!hooked?.isConnected||hooked!==TubeLens.video())refresh();
   }
   let resizeTask,settledRefresh,routeRefresh,resizeQueued=false;
   function resize(){
@@ -517,10 +540,14 @@
       sample();
     },true);
   }
+  document.addEventListener('waiting',e=>{
+    if(e.target===TubeLens.video())sample();
+  },true);
   for(const evt of ['emptied','loadstart','seeking'])document.addEventListener(evt,e=>{
     if(e.target!==TubeLens.video())return;
     cancelAutoplay();
     if(evt!=='seeking'){frameTicket=null;nextEnd=null;syncEnded(e.target);}
+    if(!e.target.paused)sample();
   },true);
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden)cancelAutoplay();
@@ -544,7 +571,7 @@
   },true);
   TubeLens.ready(()=>{
     viewport();dimensions();refresh();sample();
-    for(const t of [300,900,1800,3000,5600,9100])setTimeout(refresh,t);
+    for(const t of [350,1200,2600])setTimeout(recoverMount,t);
     setInterval(refresh,4100);
     setTimeout(diagnose,3200);setTimeout(diagnose,6700);
   });

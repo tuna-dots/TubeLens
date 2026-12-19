@@ -7,12 +7,12 @@ const source=fs.readFileSync(path.join(__dirname,'../app/src/main/assets/mobile/
 const labels=fs.readFileSync(path.join(__dirname,'../app/src/main/assets/mobile/player-labels.js'),'utf8');
 function fixture(short=false){
   let notify,ad=false,tick=0;
-  const timers=new Map(),calls=[],events=new EventTarget();
+  const timers=new Map(),calls=[],soft=[],events=new EventTarget();
   const location=new URL(short?'https://m.youtube.com/shorts/abcdefghijk':'https://www.youtube.com/watch?v=abcdefghijk');
   const raw={video:'abcdefghijk',levels:['tiny','hd720','auto','medium','hd1080','hd1080'],actual:'medium',
     getVideoData(){return {video_id:this.video}},getAvailableQualityLevels(){return this.levels},
-    getPlaybackQuality(){return this.actual},setPlaybackQualityRange(a,b){assert.equal(a,b);calls.push(a);this.actual=a}};
-  const video={readyState:2,videoHeight:480,videoWidth:852};
+    getPlaybackQuality(){return this.actual},setPlaybackQuality(a){calls.push(a);soft.push(a);},setPlaybackQualityRange(a,b){assert.equal(a,b);calls.push(a);this.actual=a}};
+  const video={readyState:4,videoHeight:480,videoWidth:852};
   const player={wrappedJSObject:raw,matches:()=>ad,querySelector:()=>video};
   events.getElementById=()=>player;
   events.querySelectorAll=()=>[player];
@@ -20,7 +20,7 @@ function fixture(short=false){
     TubeLens:{watch:!short,on:fn=>notify=fn,log(){},ready:fn=>fn(),video:()=>video},
     setTimeout:fn=>{timers.set(++tick,fn);return tick},clearTimeout:t=>timers.delete(t)};
   const q=vm.runInNewContext(labels+'\n'+source+'\nLensQuality',context);
-  return {q,raw,calls,location,video,emit:name=>events.dispatchEvent(new Event(name)),configure:(network,choice)=>notify({op:'quality',network,choice}),
+  return {q,raw,calls,soft,location,video,emit:name=>events.dispatchEvent(new Event(name)),configure:(network,choice)=>notify({op:'quality',network,choice}),
     ad:value=>ad=value,timers,advance(){const e=timers.entries().next().value;if(e){timers.delete(e[0]);e[1]()}}};
 }
 test('automatic start leaves ABR alone and real playback is reported',()=>{
@@ -77,6 +77,10 @@ test('first-frame wait applies only to automatic high quality upgrades on Wi-Fi 
   emit('loadedmetadata');q.apply();
   assert.deepEqual(calls,[]);
   video.readyState=2;emit('loadeddata');q.apply();
+  assert.deepEqual(calls,[]);
+  video.readyState=4;video.seeking=true;emit('loadeddata');
+  assert.deepEqual(calls,[]);
+  video.seeking=false;emit('playing');
   assert.deepEqual(calls,['hd1080']);
 
   location.search='?v=01234567890';raw.video='01234567890';
@@ -96,4 +100,36 @@ test('Shorts only affect the matching active video, and fallback player methods 
   raw.setPlaybackQuality=v=>calls.push(v);
   raw.video='abcdefghijk';q.apply();
   assert.deepEqual(calls,['hd720']);
+});
+
+test('a Wi-Fi HD preference never discards the first buffer or a seek target',()=>{
+  const {q,raw,video,calls,soft,configure,emit}=fixture();
+  video.readyState=0;
+  configure('wifi','hd1080');
+  video.currentTime=3975;video.readyState=4;video.seeking=true;emit('loadeddata');
+  assert.deepEqual(calls,[]);
+  video.seeking=false;video.paused=true;emit('seeked');q.apply();
+  assert.deepEqual(calls,[]);
+  video.paused=false;emit('playing');emit('playing');q.apply();
+  assert.deepEqual(soft,['hd1080']);assert.deepEqual(calls,soft);
+  assert.equal(q.status().actual,'360p');
+  assert.equal(q.select('hd1080'),true);
+  assert.deepEqual(calls,['hd1080','hd1080']);assert.equal(soft.length,1);
+  assert.equal(raw.actual,'hd1080');
+});
+test('an adaptive player exceeding a saved cap is constrained and mobile limits stay immediate',()=>{
+  const {raw,video,configure,q,calls,soft}=fixture();
+  configure('wifi','hd720');
+  raw.actual='hd1080';q.apply();
+  assert.deepEqual(soft,['hd720']);assert.equal(raw.actual,'hd720');
+  video.readyState=0;configure('mobile','medium');
+  assert.deepEqual(calls,['hd720','hd720','medium']);assert.equal(soft.length,1);
+});
+test('a range-only player preserves its initial stream but accepts explicit quality choices',()=>{
+  const {raw,configure,q,calls}=fixture();
+  delete raw.setPlaybackQuality;
+  configure('wifi','best');q.apply();
+  assert.deepEqual(calls,[]);
+  assert.equal(q.select('hd1080'),true);
+  assert.deepEqual(calls,['hd1080']);
 });

@@ -13,7 +13,8 @@ function startWatch(){
     isConnected:true,
     style:{setProperty(...args){writes.push(args);}},
     clientWidth:400,clientHeight:800,
-    matches:()=>false,hasAttribute:()=>false,toggleAttribute(){},setAttribute(){}
+    attrs:new Set(),matches:()=>false,hasAttribute(name){return this.attrs.has(name);},toggleAttribute(){},
+    setAttribute(name){this.attrs.add(name);},removeAttribute(name){this.attrs.delete(name);}
   });
   const root=element(),controls=element(),sheet={hidden:true},seek={hidden:false};
   controls.querySelector=()=>seek;
@@ -27,11 +28,12 @@ function startWatch(){
       if(!events.has(name))events.set(name,[]);
       events.get(name).push(handler);
     },
+    removeEventListener(name,handler){events.set(name,(events.get(name)||[]).filter(fn=>fn!==handler));},
     querySelector:selector=>selector==='#movie_player'?player:null,
     getElementById:id=>id==='tubelens-controls'?controls:sheet
   };
   const ui={
-    layout(){calls.layout++;},
+    show(){},layout(){calls.layout++;},
     render(){calls.render++;},
     onFull(value,renderNow=true){if(renderNow)this.render();}
   };
@@ -135,5 +137,36 @@ test('the first presented frame bypasses pending geometry retries only for the i
     assert.deepEqual(events(),[{kind:'watchReady',id:'abcdefghij1',frame:true}]);
     runTimers(85);paint();
     assert.equal(events().length,1);
+  }
+});
+
+test('play intent, waiting and seeks do not publish a running media clock before playback',()=>{
+  const {video,messages,fire}=startWatch();
+  const last=()=>messages.filter(m=>m.kind==='media').at(-1);
+  Object.assign(video,{paused:false,readyState:0,currentTime:0});
+  fire('play');
+  assert.equal(last().playing,true);
+  assert.equal(last().buffering,true);
+  Object.assign(video,{readyState:4,currentTime:3975,seeking:true});
+  fire('seeking');
+  assert.equal(last().buffering,true);
+  video.seeking=false;
+  fire('playing');
+  assert.equal(last().buffering,false);
+  video.readyState=2;
+  fire('waiting');
+  assert.equal(last().buffering,true);
+});
+
+test('startup probes skip mounted controls and recommendations resume after paint, interaction or timeout',()=>{
+  for(const path of ['paint','pointerdown','keydown','timeout']){
+    const {root,video,calls,runTimers,fire,paint}=startWatch();
+    assert.equal(root.hasAttribute('data-tl-opening'),true);
+    for(const delay of [350,1200,2600])runTimers(delay);
+    assert.equal(calls.layout,1);
+    if(path==='paint'){video.readyState=2;paint();}
+    else if(path==='timeout')runTimers(5500);
+    else fire(path);
+    assert.equal(root.hasAttribute('data-tl-opening'),false,path);
   }
 });

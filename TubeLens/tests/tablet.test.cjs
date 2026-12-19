@@ -388,7 +388,9 @@ test('phone always shows quality, refreshes late levels, displays actual resolut
     const player=document.querySelector('#movie_player').wrappedJSObject;
     window.selected=[];
     player.getAvailableQualityLevels=()=>[];
-    player.getPlaybackQuality=()=>selected.at(-1)||'medium';
+    window.preferred=[];
+    player.getPlaybackQuality=()=>selected.at(-1)||window.measuredQuality||'medium';
+    player.setPlaybackQuality=quality=>preferred.push(quality);
     player.setPlaybackQualityRange=quality=>selected.push(quality);
     native({op:'quality',network:'wifi',choice:'hd1080'});
   });
@@ -397,10 +399,17 @@ test('phone always shows quality, refreshes late levels, displays actual resolut
   await btn('화질').tap();
   assert.equal(await btn('기본 화질 설정').isVisible(),true);
   await p.evaluate(()=>{
+    const video=document.querySelector('#movie_player video');
+    Object.defineProperties(video,{readyState:{value:4},paused:{value:false}});
     document.querySelector('#movie_player').wrappedJSObject.getAvailableQualityLevels=()=>['hd720','medium','auto'];
     document.dispatchEvent(new Event('playing'));
   });
   await btn('720p').waitFor();
+  assert.deepEqual(await p.evaluate(()=>({preferred,selected})),{preferred:['hd720'],selected:[]});
+  // A quality request is not an actual resolution change.
+  assert.equal(await p.locator('#tubelens-sheet .tubelens-quality-note').first().textContent(),'현재 재생 360p');
+  await p.evaluate(()=>{window.measuredQuality='hd720';});
+  await p.waitForFunction(()=>document.querySelector('#tubelens-sheet .tubelens-quality-note')?.textContent==='현재 재생 720p',null,{timeout:4000});
   assert.equal(await p.locator('#tubelens-sheet .tubelens-quality-note').first().textContent(),'현재 재생 720p');
   assert.match(await btn('기본 화질 설정').textContent(),/Wi-Fi.*1080p/);
   await btn('360p').tap();

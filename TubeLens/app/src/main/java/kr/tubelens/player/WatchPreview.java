@@ -4,13 +4,15 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
-import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.ProgressBar;
 
 // An opaque sibling above Gecko's surface while the new watch document is
 // being laid out. It uses no screenshots, remote thumbnails or account data.
 @android.annotation.SuppressLint("ViewConstructor") // Created by BrowserPane for a live Activity only.
-final class WatchPreview extends View {
+final class WatchPreview extends FrameLayout {
     private final MainActivity host;
+    private final ProgressBar spinner;
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Rect frame=new Rect();
     private String target;
@@ -19,6 +21,11 @@ final class WatchPreview extends View {
     WatchPreview(MainActivity host){
         super(host);
         this.host=host;
+        setWillNotDraw(false);
+        spinner=new ProgressBar(host);
+        spinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(0xffed2142));
+        int size=host.dp(32);
+        addView(spinner,new LayoutParams(size,size));
         setVisibility(GONE);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         setClickable(true);
@@ -65,6 +72,12 @@ final class WatchPreview extends View {
         if(!isShown()){setVisibility(GONE);return;}
         setClickable(false);
         animate().alpha(0f).setDuration(85).withEndAction(()->setVisibility(GONE)).start();
+    }
+    @Override protected void onLayout(boolean changed,int left,int top,int right,int bottom){
+        MiniMotion.bounds(host,right-left,bottom-top,frame);
+        int size=spinner.getMeasuredWidth();
+        int x=(frame.width()-size)/2,y=(frame.height()-size)/2;
+        spinner.layout(x,y,x+size,y+size);
     }
     @Override protected void onDraw(Canvas canvas){
         super.onDraw(canvas);

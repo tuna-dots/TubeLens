@@ -36,6 +36,9 @@ function fixture({initialFull=false}={}){
     documentElement:root,body:{},hidden:false,
     getElementById:id=>id==='movie_player'?movie:element(),
     querySelector:selector=>selector==='#movie_player'?movie:null,querySelectorAll:()=>[],
+    removeEventListener(type,fn){
+      events.set(type,(events.get(type)||[]).filter(listener=>listener!==fn));
+    },
     addEventListener(type,fn){
       if(!events.has(type))events.set(type,[]);
       events.get(type).push(fn);

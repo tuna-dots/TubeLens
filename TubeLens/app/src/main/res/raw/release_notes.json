@@ -1,56 +1,56 @@
 {
-  "tag": "android-v0.1.64",
+  "tag": "android-v0.1.66",
   "notes": {
     "ko": [
-      "일반 영상의 첫 화면이 더 빨리 나타나도록 로딩 화면과 자동 화질·자막 처리 시점을 조정했어요."
+      "일반 동영상의 첫 화면이 더 빨리 표시되도록 플레이어 초기화 과정을 개선했습니다."
     ],
     "en": [
-      "Adjusted the loading screen, automatic quality changes and caption timing to show the first video frame sooner."
+      "Optimized player startup to show the first frame of regular videos sooner."
     ],
     "ja": [
-      "動画の最初のフレームを早く表示できるよう、読み込み画面と画質・字幕の自動設定のタイミングを調整しました。"
+      "通常動画の最初のフレームをより早く表示できるよう、プレーヤーの起動処理を改善しました。"
     ],
     "zh-Hans": [
-      "调整加载画面以及自动画质和字幕设置的时机，让视频首帧更快显示。"
+      "优化了播放器启动流程，让普通视频更快显示首帧。"
     ],
     "zh-Hant": [
-      "調整載入畫面與自動畫質和字幕設定的時機，讓影片第一幀更快顯示。"
+      "改善播放器啟動流程，讓一般影片更快顯示第一個畫面。"
     ],
     "es": [
-      "Ajustamos la pantalla de carga y la activación automática de la calidad y los subtítulos para mostrar antes el primer fotograma."
+      "Optimizamos el inicio del reproductor para mostrar antes el primer fotograma de los vídeos normales."
     ],
     "pt": [
-      "Ajustamos a tela de carregamento e o momento das mudanças automáticas de qualidade e legendas para exibir o primeiro quadro mais cedo."
+      "Otimizamos a inicialização do player para exibir o primeiro quadro dos vídeos comuns mais cedo."
     ],
     "de": [
-      "Ladebildschirm und automatische Einstellungen für Qualität und Untertitel wurden angepasst, damit das erste Videobild früher erscheint."
+      "Der Player startet effizienter, damit das erste Bild normaler Videos schneller erscheint."
     ],
     "fr": [
-      "L’écran de chargement et les réglages automatiques de qualité et de sous-titres ont été ajustés pour afficher la première image plus tôt."
+      "Le lecteur démarre plus vite pour afficher plus tôt la première image des vidéos classiques."
     ],
     "ru": [
-      "Изменили экран загрузки и время автоматического выбора качества и субтитров, чтобы первый кадр появлялся быстрее."
+      "Оптимизирован запуск проигрывателя, чтобы первый кадр обычных видео появлялся быстрее."
     ],
     "it": [
-      "Abbiamo regolato la schermata di caricamento e i tempi di selezione automatica di qualità e sottotitoli per mostrare prima il primo fotogramma."
+      "Abbiamo ottimizzato l’avvio del lettore per mostrare prima il primo fotogramma dei video normali."
     ],
     "tr": [
-      "İlk kareyi daha erken göstermek için yükleme ekranını ve otomatik kalite ve altyazı ayarlarının zamanlamasını düzenledik."
+      "Normal videoların ilk karesini daha erken göstermek için oynatıcı başlangıcını iyileştirdik."
     ],
     "ar": [
-      "عدّلنا شاشة التحميل وتوقيت ضبط الجودة والترجمة تلقائيًا لعرض أول إطار للفيديو في وقت أبكر."
+      "حسّنا بدء تشغيل المشغّل لعرض الإطار الأول من مقاطع الفيديو العادية بشكل أسرع."
     ],
     "vi": [
-      "Đã điều chỉnh màn hình tải và thời điểm tự động chọn chất lượng và phụ đề để hiện khung hình đầu tiên sớm hơn."
+      "Tối ưu quá trình khởi động trình phát để hiện khung hình đầu tiên của video thông thường sớm hơn."
     ],
     "id": [
-      "Layar pemuatan dan waktu pengaturan kualitas dan subtitel otomatis disesuaikan agar bingkai pertama muncul lebih cepat."
+      "Pengaktifan pemutar dioptimalkan agar bingkai pertama video biasa muncul lebih cepat."
     ],
     "hi": [
-      "पहला फ़्रेम जल्दी दिखाने के लिए लोडिंग स्क्रीन और क्वालिटी व सबटाइटल के अपने आप बदलने का समय सुधारा गया।"
+      "सामान्य वीडियो का पहला फ़्रेम जल्दी दिखाने के लिए प्लेयर के शुरू होने की प्रक्रिया में सुधार किया गया है।"
     ],
     "th": [
-      "ปรับหน้าจอโหลดและเวลาเปลี่ยนคุณภาพกับคำบรรยายอัตโนมัติเพื่อให้เห็นเฟรมแรกเร็วขึ้น"
+      "ปรับปรุงการเริ่มทำงานของโปรแกรมเล่นเพื่อให้เห็นเฟรมแรกของวิดีโอทั่วไปเร็วขึ้น"
     ]
   }
 }

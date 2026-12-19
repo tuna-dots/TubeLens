@@ -60,6 +60,14 @@ final class BrowserPane extends FrameLayout {
     volatile String address="";
     org.mozilla.geckoview.MediaSession media;
 
+    static GeckoSession newSession(boolean watch){
+        GeckoSessionSettings.Builder cfg=new GeckoSessionSettings.Builder()
+            .suspendMediaWhenInactive(!watch)
+            .viewportMode(GeckoSessionSettings.VIEWPORT_MODE_MOBILE);
+        if(watch)cfg.userAgentMode(GeckoSessionSettings.USER_AGENT_MODE_DESKTOP);
+        return new GeckoSession(cfg.build());
+    }
+
     BrowserPane(MainActivity host,boolean player){
         super(host);
         this.host=host;watch=player;
@@ -77,13 +85,10 @@ final class BrowserPane extends FrameLayout {
         progress.setProgress(8);
         progress.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         addView(progress,new LayoutParams(-1,host.dp(3),Gravity.TOP));
-        GeckoSessionSettings.Builder cfg=new GeckoSessionSettings.Builder()
-            .suspendMediaWhenInactive(!watch)
-            .viewportMode(GeckoSessionSettings.VIEWPORT_MODE_MOBILE);
-        if(watch)cfg.userAgentMode(GeckoSessionSettings.USER_AGENT_MODE_DESKTOP);
-        web=new GeckoSession(cfg.build());
+        web=watch?host.takePlayerSession():newSession(false);
         configure();
-        web.open(MainActivity.engine);
+        if(!web.isOpen())web.open(MainActivity.engine);
+        if(watch)web.setPriorityHint(GeckoSession.PRIORITY_HIGH);
         browser.setSession(web);
         browser.coverUntilFirstPaint(host.bg());
         preview=watch?new WatchPreview(host):null;
@@ -313,6 +318,7 @@ final class BrowserPane extends FrameLayout {
             @Override public void onFirstContentfulPaint(GeckoSession s){
                 if(disposed)return;
                 login.painted();
+                if(!watch)host.preparePlayer();
                 if(preview!=null)preview.contentPainted();
             }
             @Override public void onFullScreen(GeckoSession s,boolean on){

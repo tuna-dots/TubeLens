@@ -36,6 +36,9 @@ public final class MainActivity extends Activity {
     private boolean minimized,closing,overlay,feedFull;
     volatile boolean visible;
     boolean fullscreen,playing,ad,mediaReady;
+    // Gecko can signal play before metadata arrives. Keep transport intent
+    // (focus, wake locks and pause controls) separate from clock progress.
+    boolean buffering=true;
     LensApplication app;
     PlaybackQuality quality;
     private AppSettings settings;
@@ -158,6 +161,53 @@ public final class MainActivity extends Activity {
               .setPositiveButton(R.string.lens_close,(d,k)->finish()).setOnCancelListener(d->finish()).show();
         });
     }
+    // Only an unused, empty session can be handed to the next player.
+    // No URL, media, messaging port or video history is loaded speculatively.
+    private GeckoSession spare;
+    private final Runnable prepareBlank=this::openBlank;
+    private final Runnable expireBlank=this::discardBlank;
+    void preparePlayer(){
+        if(!visible||closing||player!=null||feed==null||spare!=null)return;
+        main.removeCallbacks(prepareBlank);
+        main.postDelayed(prepareBlank,450);
+    }
+    private void openBlank(){
+        if(!visible||closing||player!=null||feed==null||spare!=null||feedFull||settings!=null)return;
+        ActivityManager manager=getSystemService(ActivityManager.class);
+        if(manager==null||manager.isLowRamDevice())return;
+        ActivityManager.MemoryInfo info=new ActivityManager.MemoryInfo();
+        manager.getMemoryInfo(info);
+        if(info.lowMemory||info.availMem<info.threshold+160L*1024*1024)return;
+        GeckoSession empty=BrowserPane.newSession(true);
+        empty.setContentDelegate(new GeckoSession.ContentDelegate(){
+            @Override public void onCrash(GeckoSession s){if(spare==s)discardBlank();}
+            @Override public void onKill(GeckoSession s){if(spare==s)discardBlank();}
+        });
+        spare=empty;
+        try{
+            empty.open(engine);
+            main.postDelayed(expireBlank,45000);
+        }catch(IllegalStateException unavailable){discardBlank();}
+    }
+    private GeckoSession dropReservation(){
+        main.removeCallbacks(prepareBlank);
+        main.removeCallbacks(expireBlank);
+        GeckoSession session=spare;
+        spare=null;
+        return session;
+    }
+    GeckoSession takePlayerSession(){
+        GeckoSession session=dropReservation();
+        return session!=null&&session.isOpen()?session:BrowserPane.newSession(true);
+    }
+    private void discardBlank(){
+        GeckoSession session=dropReservation();
+        if(session!=null&&session.isOpen())session.close();
+    }
+    @Override public void onTrimMemory(int level){
+        super.onTrimMemory(level);
+        discardBlank();
+    }
     private BrowserPane ensureFeed(){
         if(feed==null){
             feed=new BrowserPane(this,false);
@@ -221,7 +271,7 @@ public final class MainActivity extends Activity {
             player.send("pause",0);
         }
         cover=null;
-        title="";artist="";duration=0;position=0;rate=1;ad=false;playing=false;mediaReady=false;
+        title="";artist="";duration=0;position=0;rate=1;ad=false;playing=false;mediaReady=false;buffering=true;
         // Keep the last orientation until the next video's dimensions arrive.
         if(!fullscreen){sourceWidth=0;sourceHeight=0;}
         overlay=false;
@@ -414,6 +464,7 @@ public final class MainActivity extends Activity {
         former.destroy();stack.removeView(former);
         mini.setVisibility(View.GONE);
         if(!closing){revealFeed();feed.send("reserve",0);feed.browser.requestFocus();}
+        preparePlayer();
         trace("closed");
     }
     private void refreshBar(){if(minimized)mini.update(title,artist,playing,position,duration);}
@@ -546,6 +597,7 @@ public final class MainActivity extends Activity {
                     sourceWidth=w;sourceHeight=h;
                     if(fullscreen && before!=(h>w))orientation();
                 }
+                buffering=msg.optBoolean("buffering",msg.optInt("ready")<3);
                 boolean active=msg.optBoolean("playing");
                 if(active!=playing)playState(active);
                 else {refreshBar();PlayerService.publishFrom(this);}
@@ -783,7 +835,7 @@ public final class MainActivity extends Activity {
         if(focused&&root!=null)bars();
     }
     @Override protected void onStart(){
-        super.onStart();visible=true;startPoll();trace("start");
+        super.onStart();visible=true;preparePlayer();startPoll();trace("start");
         tools.checkTimer();tools.update();
         syncRing();
         ReleaseCheck.onOpen(this);
@@ -811,6 +863,7 @@ public final class MainActivity extends Activity {
     @Override protected void onPause(){app.auth.foreground(false);super.onPause();}
     @Override protected void onStop(){
         visible=false;
+        discardBlank();
         syncRing();
         ReleaseCheck.stopped(this);
         abortScreenMotion();
@@ -823,7 +876,7 @@ public final class MainActivity extends Activity {
         trace("background");super.onStop();
     }
     @Override protected void onDestroy(){
-        closing=true;main.removeCallbacksAndMessages(null);
+        closing=true;discardBlank();main.removeCallbacksAndMessages(null);
         if(app.translator.activityObserver==translationActivity)app.translator.activityObserver=null;
         syncRing();
         motion.release();

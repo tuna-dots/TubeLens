@@ -225,6 +225,7 @@
         mount(sheet.querySelector('ytm-expandable-video-description-body-renderer .expandable-video-description-container'),'description');
       }
     }else{
+      if(TubeLens.watch&&document.documentElement.hasAttribute('data-tl-opening'))return;
       // Finish geometry reads before button insertion can invalidate the next row's layout.
       const pendingCards=[];
       for(const card of document.querySelectorAll(listSelector)){

@@ -458,3 +458,8 @@ html[data-tubelens-ready] #above-the-fold :is(#title,#title h1){box-sizing:borde
 html[data-tubelens-ready] #above-the-fold #title h1{padding-bottom:4px!important}
 html[data-tubelens-ready] [data-tubelens-teaser]{display:none!important}
 html[data-tubelens-reader=chat] #chat-container ytd-live-chat-frame#chat{border-radius:0!important;border-inline:0!important}
+
+/* The first frame takes priority over off-player recommendation cards. */
+html[data-tubelens-mode=watch][data-tl-opening] #related #items.ytd-watch-next-secondary-results-renderer{
+  content-visibility:hidden!important
+}

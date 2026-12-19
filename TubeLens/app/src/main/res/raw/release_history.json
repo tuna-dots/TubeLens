@@ -1,5 +1,117 @@
 [
   {
+    "tag": "android-v0.1.65",
+    "notes": {
+      "ko": [
+        "영상 시작 시 자동 화질 전환으로 같은 구간이 다시 로드되는 문제를 줄이고, 재생 준비 중에는 시스템에 버퍼링 상태를 표시합니다."
+      ],
+      "en": [
+        "Reduced repeated loading during automatic quality changes at startup. Android now shows buffering while playback is getting ready."
+      ],
+      "ja": [
+        "再生開始時の自動画質切り替えによる再読み込みを減らし、再生準備中は Android にバッファリング状態を表示します。"
+      ],
+      "zh-Hans": [
+        "减少了播放开始时自动切换画质导致的重复加载。播放准备期间，Android 会显示缓冲状态。"
+      ],
+      "zh-Hant": [
+        "減少播放開始時自動切換畫質造成的重複載入。播放準備期間，Android 會顯示緩衝狀態。"
+      ],
+      "es": [
+        "Se redujeron las recargas al cambiar la calidad automáticamente al inicio. Android indica cuándo se está cargando el vídeo."
+      ],
+      "pt": [
+        "Reduzimos os recarregamentos ao ajustar a qualidade no início. O Android indica quando o vídeo está carregando."
+      ],
+      "de": [
+        "Automatische Qualitätswechsel beim Start führen seltener zum Neuladen. Android zeigt die Pufferung an, bis die Wiedergabe bereit ist."
+      ],
+      "fr": [
+        "Les changements automatiques de qualité au démarrage entraînent moins de rechargements. Android indique la mise en mémoire tampon."
+      ],
+      "ru": [
+        "При автоматическом выборе качества в начале видео реже загружается повторно. До начала воспроизведения Android показывает буферизацию."
+      ],
+      "it": [
+        "Ridotti i ricaricamenti durante la selezione automatica della qualità all’avvio. Android indica quando il video è in fase di caricamento."
+      ],
+      "tr": [
+        "Başlangıçta otomatik kalite değişiminden kaynaklanan yeniden yüklemeler azaltıldı. Android, oynatma hazır olana kadar arabelleğe alma durumunu gösterir."
+      ],
+      "ar": [
+        "قلّلنا إعادة التحميل عند تغيير الجودة تلقائيًا في البداية. يعرض Android حالة التخزين المؤقت حتى يصبح الفيديو جاهزًا."
+      ],
+      "vi": [
+        "Giảm tình trạng tải lại khi tự động đổi chất lượng lúc bắt đầu. Android hiển thị trạng thái đệm khi video chưa sẵn sàng."
+      ],
+      "id": [
+        "Mengurangi pemuatan ulang saat kualitas berubah otomatis di awal. Android menampilkan status buffering hingga video siap diputar."
+      ],
+      "hi": [
+        "शुरुआत में क्वालिटी अपने आप बदलने से वीडियो बार-बार लोड होने की समस्या कम हुई है। वीडियो तैयार होने तक Android पर बफ़रिंग दिखाई देती है।"
+      ],
+      "th": [
+        "ลดการโหลดซ้ำเมื่อปรับคุณภาพอัตโนมัติตอนเริ่มวิดีโอ และแสดงสถานะบัฟเฟอร์ใน Android ระหว่างเตรียมเล่น"
+      ]
+    }
+  },
+  {
+    "tag": "android-v0.1.64",
+    "notes": {
+      "ko": [
+        "일반 영상의 첫 화면이 더 빨리 나타나도록 로딩 화면과 자동 화질·자막 처리 시점을 조정했어요."
+      ],
+      "en": [
+        "Adjusted the loading screen, automatic quality changes and caption timing to show the first video frame sooner."
+      ],
+      "ja": [
+        "動画の最初のフレームを早く表示できるよう、読み込み画面と画質・字幕の自動設定のタイミングを調整しました。"
+      ],
+      "zh-Hans": [
+        "调整加载画面以及自动画质和字幕设置的时机，让视频首帧更快显示。"
+      ],
+      "zh-Hant": [
+        "調整載入畫面與自動畫質和字幕設定的時機，讓影片第一幀更快顯示。"
+      ],
+      "es": [
+        "Ajustamos la pantalla de carga y la activación automática de la calidad y los subtítulos para mostrar antes el primer fotograma."
+      ],
+      "pt": [
+        "Ajustamos a tela de carregamento e o momento das mudanças automáticas de qualidade e legendas para exibir o primeiro quadro mais cedo."
+      ],
+      "de": [
+        "Ladebildschirm und automatische Einstellungen für Qualität und Untertitel wurden angepasst, damit das erste Videobild früher erscheint."
+      ],
+      "fr": [
+        "L’écran de chargement et les réglages automatiques de qualité et de sous-titres ont été ajustés pour afficher la première image plus tôt."
+      ],
+      "ru": [
+        "Изменили экран загрузки и время автоматического выбора качества и субтитров, чтобы первый кадр появлялся быстрее."
+      ],
+      "it": [
+        "Abbiamo regolato la schermata di caricamento e i tempi di selezione automatica di qualità e sottotitoli per mostrare prima il primo fotogramma."
+      ],
+      "tr": [
+        "İlk kareyi daha erken göstermek için yükleme ekranını ve otomatik kalite ve altyazı ayarlarının zamanlamasını düzenledik."
+      ],
+      "ar": [
+        "عدّلنا شاشة التحميل وتوقيت ضبط الجودة والترجمة تلقائيًا لعرض أول إطار للفيديو في وقت أبكر."
+      ],
+      "vi": [
+        "Đã điều chỉnh màn hình tải và thời điểm tự động chọn chất lượng và phụ đề để hiện khung hình đầu tiên sớm hơn."
+      ],
+      "id": [
+        "Layar pemuatan dan waktu pengaturan kualitas dan subtitel otomatis disesuaikan agar bingkai pertama muncul lebih cepat."
+      ],
+      "hi": [
+        "पहला फ़्रेम जल्दी दिखाने के लिए लोडिंग स्क्रीन और क्वालिटी व सबटाइटल के अपने आप बदलने का समय सुधारा गया।"
+      ],
+      "th": [
+        "ปรับหน้าจอโหลดและเวลาเปลี่ยนคุณภาพกับคำบรรยายอัตโนมัติเพื่อให้เห็นเฟรมแรกเร็วขึ้น"
+      ]
+    }
+  },
+  {
     "tag": "android-v0.1.63",
     "notes": {
       "ko": [

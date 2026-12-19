@@ -19,7 +19,7 @@ const LensQuality=(()=>{
   }
   let network='other',choice='auto',override='',id='',player=null,applied='',attempts=0,timer=0;
   let forceAuto=false,ad=false,lastRequest=0;
-  let startedVideo;
+  let preferred=false;
   function pageId(){
     const url=new URL(location.href);
     return TubeLens.watch?url.searchParams.get('v')||'':url.pathname.match(/^\/shorts\/([\w-]{11})/)?.[1]||'';
@@ -70,13 +70,14 @@ const LensQuality=(()=>{
     return pixels>0?pixels+'p':'';
   }
   function reset(){
+    preferred=false;
     clearTimeout(timer);timer=0;applied='';attempts=0;lastRequest=0;
   }
   function inspect(){
     const key=pageId(),state=key&&find(key);
     if(id!==key){
-      if(applied&&applied!=='auto')forceAuto=true;
-      id=key;override='';player=null;startedVideo=null;ad=false;reset();
+      if(applied&&applied!=='auto'&&!preferred)forceAuto=true;
+      id=key;override='';player=null;ad=false;reset();
     }
     if(state?.ad){ad=true;return null;}
     if(!state)return null;
@@ -98,30 +99,33 @@ const LensQuality=(()=>{
       return false;
     }
     const {target,p,actual}=info;
-    if(target===applied)return true;
-    // An untouched automatic profile should leave the player's initial ABR alone.
-    if(target==='auto'&&!forceAuto&&!override){applied=target;return true;}
-    // Let automatic bitrate selection produce the first frame before a
-    // high-resolution Wi-Fi upgrade can replace the initial stream. Apply
-    // bandwidth caps, explicit choices and an automatic reset immediately.
     const rank=order.indexOf(target);
-    const highUpgrade=rank>=0&&rank<=order.indexOf('hd1080')&&(!actual||order.indexOf(actual)>rank);
-    if(TubeLens.watch&&network==='wifi'&&highUpgrade&&manual!==true){
+    const overCap=actual&&rank>=0&&order.indexOf(actual)<rank;
+    if(target===applied&&!(preferred&&overCap))return true;
+    // An untouched automatic profile should leave the player's initial ABR alone.
+    if(target==='auto'&&!forceAuto&&!override){applied=target;preferred=false;return true;}
+    // On Wi-Fi a forced HD upgrade can empty the decoded buffer and repeat
+    // the initial seek. Request the target without locking the range. A
+    // manual selection, a downgrade or a mobile data limit still takes priority.
+    const prefer=TubeLens.watch&&network==='wifi'&&!override&&manual!==true&&
+      rank>=0&&rank<=order.indexOf('hd720')&&!overCap&&!forceAuto;
+    if(prefer){
       const video=player.querySelector?.('video.html5-main-video,video');
-      if(video&&video!==startedVideo){
-        if(video.readyState<2&&!video.error)return false;
-        startedVideo=video;
-      }
+      if(!video||video.readyState<3||video.seeking||video.paused||video.ended)return false;
     }
-    if(lastRequest&&Date.now()-lastRequest<600){retry();return false;}
+    if(!overCap&&lastRequest&&Date.now()-lastRequest<600){retry();return false;}
     lastRequest=Date.now();
     try{
-      if(typeof p.setPlaybackQualityRange==='function')p.setPlaybackQualityRange(target,target);
+      if(prefer){
+        // Range-only players stay adaptive until an explicit choice or cap.
+        p.setPlaybackQuality?.(target);
+      }else if(typeof p.setPlaybackQualityRange==='function')p.setPlaybackQualityRange(target,target);
       else p.setPlaybackQuality(target);
     }catch{
+      if(prefer){retry();return false;}
       try{p.setPlaybackQuality(target);}catch{retry();return false;}
     }
-    applied=target;forceAuto=target!=='auto';
+    applied=target;preferred=prefer;forceAuto=!prefer&&target!=='auto';
     attempts=0;clearTimeout(timer);timer=0;
     TubeLens.log('quality '+network+' '+(override||choice)+' selected='+target);
     return true;
@@ -149,6 +153,9 @@ const LensQuality=(()=>{
   for(const event of ['loadedmetadata','loadeddata','playing','yt-navigate-finish','yt-page-data-updated']){
     document.addEventListener(event,apply,true);
   }
+  document.addEventListener('resize',e=>{
+    if(preferred&&e.target===TubeLens.video())apply();
+  },true);
   window.addEventListener('pagehide',()=>{clearTimeout(timer);timer=0;});
   TubeLens.ready(apply);
   return {status,select,apply,resolve,name};

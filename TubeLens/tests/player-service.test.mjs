@@ -161,7 +161,7 @@ const stubs = {
     }`,
   'android.media.session.PlaybackState': `
     public record PlaybackState(int state) {
-      public static final int STATE_NONE = 0, STATE_PAUSED = 2, STATE_PLAYING = 3;
+      public static final int STATE_NONE = 0, STATE_PAUSED = 2, STATE_PLAYING = 3, STATE_BUFFERING = 6;
       public static final long ACTION_STOP = 1, ACTION_PAUSE = 2, ACTION_PLAY = 4, ACTION_REWIND = 8,
           ACTION_FAST_FORWARD = 64, ACTION_SEEK_TO = 256, ACTION_PLAY_PAUSE = 512;
       public static class Builder {
@@ -310,7 +310,7 @@ const stubs = {
     import android.app.Service;
     import android.content.Intent;
     class MainActivity {
-      boolean playing, visible = true, ad, mediaReady = true;
+      boolean playing, visible = true, ad, mediaReady = true, buffering;
       long position, duration = 90_000;
       float rate = 1;
       String title = "Video", artist = "Channel";
@@ -350,7 +350,12 @@ const stubs = {
         MediaSession session = MediaSession.latest;
         paused(service, session, "A ready video at 0 ms");
 
+        player.buffering = true;
         player.reportPlaying(true);
+        check(session.state.state() == PlaybackState.STATE_BUFFERING, "Unready playback must not advance the clock");
+        player.buffering = false;
+        player.reportPlaying(true);
+        check(session.state.state() == PlaybackState.STATE_PLAYING, "Ready media starts the clock");
         check(service.audio.held && service.power.lock.isHeld(), "Playback needs focus and wake lock");
         player.position = 30_000;
         player.reportPlaying(false);
