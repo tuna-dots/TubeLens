@@ -1,6 +1,6 @@
 # TubeLens Android 외부 구성 요소 재배포 기록
 
-2026-12-19 · 커뮤니티 0.1.66 ARM64
+2026-12-20 · 커뮤니티 0.1.70 ARM64
 
 ## 적용 범위
 
@@ -15,6 +15,7 @@ TubeLens 자체 코드에는 GNU GPL 버전 3만 적용한다. Mozilla 파일과
 | `app/community-gecko.gradle` | Mozilla 원본 AAR SHA-256 확인, 인증 구현 두 클래스와 관련 중첩 클래스 제외, 변경 소스 컴파일용 AAR 구성, LGPL 파일 교체 |
 | `app/src/main/java/org/mozilla/gecko/util/WebAuthnUtils.java` | FIDO 전용 전송 형식 변환 제거. Mozilla의 원래 MPL 고지를 유지 |
 | `app/src/main/java/org/mozilla/geckoview/WebAuthnTokenManager.java` | JNI 세 진입점 유지, Google FIDO 전용 처리를 빼고 Android 14 이상에서 플랫폼 인증 호출 및 지원 불가 처리 |
+| `app/src/main/java/org/mozilla/geckoview/PlaylistProcessLimit.java` | TubeLens에서 작성한 재생목록용 보조 클래스. 화면을 끈 상태에서 다음 곡을 준비할 때만 런타임의 웹 프로세스 설정을 조정하며, 원본 AAR의 클래스를 교체하지 않음 |
 
 입력 AAR은 `org.mozilla.geckoview:geckoview:162.0.20261204170453`이며 SHA-256은 `5ce783e36c790be586759716aa1813050b786710875a880bc2d3e0af4a18ee91`이다. Mozilla Java 수정본에는 MPL 2.0을 유지한다. 원본은 [Mozilla 리비전](https://github.com/mozilla-firefox/firefox/tree/28eab01ab96ba4885f9f693a946bf027b7d15658/mobile/android/geckoview/src/main/java/org/mozilla)과 동봉된 전체 아카이브에서 확인할 수 있다. [MPL 전문](licenses/GeckoView-about-license.html#mpl) · [MPL 2.0 제3조](https://www.mozilla.org/en-US/MPL/2.0/)
 

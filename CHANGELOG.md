@@ -1,5 +1,14 @@
 # 변경 이력
 
+## 0.1.70 · 빌드 81
+
+- 화면을 끄고 재생목록이나 믹스를 들을 때 순서가 확인된 다음 한 곡을 미리 준비해 곡 사이 대기 시간을 줄였습니다. 자동 재생과 광고 차단이 켜져 있고 메모리가 충분할 때 동작합니다.
+- 첫 곡이 끝난 뒤 다음 곡으로 넘어가는 시점에도 재생 전 광고 필터를 적용하도록 개선했습니다. 다른 형식의 광고가 남을 수 있습니다.
+- 곡이 바뀌면 이전 재생 화면을 정리하고, 웹 프로세스가 종료된 것을 확인한 경우 불필요한 재시작을 줄입니다. 화면을 다시 켜면 저장한 화질 설정을 사용합니다.
+- With the screen off, TubeLens can prepare the next verified playlist or Mix track to reduce gaps when autoplay and ad blocking are on and enough memory is available.
+- Improved pre-play ad filtering at the end of the first track. Some ad formats may still appear.
+- TubeLens releases the previous player on each transition and avoids unnecessary restarts when the previous web process has exited. Saved quality settings still apply when you turn the screen back on.
+
 ## 0.1.66 · 빌드 77
 
 - 여유 메모리가 있으면 목록 화면에서 빈 재생 세션을 잠시 준비합니다. 영상을 미리 내려받지 않습니다. 추천 목록 표시와 번역 버튼 배치 작업이 재생 시작과 겹치지 않도록 조정했습니다.
