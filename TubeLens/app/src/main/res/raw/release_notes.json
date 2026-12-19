@@ -1,56 +1,56 @@
 {
-  "tag": "android-v0.1.66",
+  "tag": "android-v0.1.70",
   "notes": {
     "ko": [
-      "일반 동영상의 첫 화면이 더 빨리 표시되도록 플레이어 초기화 과정을 개선했습니다."
+      "화면을 끄고 재생목록이나 믹스를 들을 때 다음 곡이 더 빨리 시작되도록 준비 과정을 개선했습니다. 재생 전 광고 필터와 메모리 회수는 유지합니다."
     ],
     "en": [
-      "Optimized player startup to show the first frame of regular videos sooner."
+      "Improved preparation of the next track to reduce gaps in playlists and mixes with the screen off. Pre-play ad filtering and memory cleanup remain active."
     ],
     "ja": [
-      "通常動画の最初のフレームをより早く表示できるよう、プレーヤーの起動処理を改善しました。"
+      "画面消灯中に再生リストやミックスの曲間が短くなるよう、次の曲の準備を改善しました。再生前の広告フィルタリングとメモリ解放は引き続き行います。"
     ],
     "zh-Hans": [
-      "优化了播放器启动流程，让普通视频更快显示首帧。"
+      "优化了熄屏时播放列表和混合播放中下一首曲目的准备流程，缩短歌曲间隔。播放前广告过滤和内存回收仍然生效。"
     ],
     "zh-Hant": [
-      "改善播放器啟動流程，讓一般影片更快顯示第一個畫面。"
+      "改善關閉螢幕時播放清單和合輯的下一首曲目準備流程，縮短歌曲間的空檔。播放前的廣告過濾與記憶體回收仍會執行。"
     ],
     "es": [
-      "Optimizamos el inicio del reproductor para mostrar antes el primer fotograma de los vídeos normales."
+      "Mejoramos la preparación de la próxima pista para reducir las pausas en listas y mixes con la pantalla apagada. Se mantienen el filtrado previo de anuncios y la liberación de memoria."
     ],
     "pt": [
-      "Otimizamos a inicialização do player para exibir o primeiro quadro dos vídeos comuns mais cedo."
+      "Melhoramos a preparação da próxima faixa para reduzir as pausas em playlists e mixes com a tela desligada. Mantivemos o filtro de anúncios antes da reprodução e a liberação de memória."
     ],
     "de": [
-      "Der Player startet effizienter, damit das erste Bild normaler Videos schneller erscheint."
+      "Die Vorbereitung des nächsten Titels wurde verbessert, um Pausen in Playlists und Mixen bei ausgeschaltetem Bildschirm zu verkürzen. Werbefilterung vor der Wiedergabe und Speicherfreigabe bleiben aktiv."
     ],
     "fr": [
-      "Le lecteur démarre plus vite pour afficher plus tôt la première image des vidéos classiques."
+      "La préparation du titre suivant a été améliorée pour réduire les pauses dans les playlists et les mix lorsque l’écran est éteint. Le filtrage des publicités avant la lecture et la libération de mémoire restent actifs."
     ],
     "ru": [
-      "Оптимизирован запуск проигрывателя, чтобы первый кадр обычных видео появлялся быстрее."
+      "Улучшена подготовка следующего трека, чтобы сократить паузы в плейлистах и миксах при выключенном экране. Фильтрация рекламы перед воспроизведением и освобождение памяти по-прежнему работают."
     ],
     "it": [
-      "Abbiamo ottimizzato l’avvio del lettore per mostrare prima il primo fotogramma dei video normali."
+      "Abbiamo migliorato la preparazione del brano successivo per ridurre le pause nelle playlist e nei mix a schermo spento. Il filtro degli annunci prima della riproduzione e la liberazione della memoria restano attivi."
     ],
     "tr": [
-      "Normal videoların ilk karesini daha erken göstermek için oynatıcı başlangıcını iyileştirdik."
+      "Ekran kapalıyken çalma listeleri ve mikslerde parçalar arasındaki beklemeyi azaltmak için sonraki parçanın hazırlığını iyileştirdik. Oynatma öncesi reklam filtreleme ve bellek temizliği devam ediyor."
     ],
     "ar": [
-      "حسّنا بدء تشغيل المشغّل لعرض الإطار الأول من مقاطع الفيديو العادية بشكل أسرع."
+      "حسّنا تجهيز المقطع التالي لتقليل الفواصل بين المقاطع في قوائم التشغيل والمزيج عند إطفاء الشاشة. لا تزال تصفية الإعلانات قبل التشغيل وتحرير الذاكرة مفعّلتين."
     ],
     "vi": [
-      "Tối ưu quá trình khởi động trình phát để hiện khung hình đầu tiên của video thông thường sớm hơn."
+      "Cải thiện việc chuẩn bị bài tiếp theo để rút ngắn khoảng chờ giữa các bài trong danh sách phát và bản phối khi tắt màn hình. Vẫn lọc quảng cáo trước khi phát và giải phóng bộ nhớ."
     ],
     "id": [
-      "Pengaktifan pemutar dioptimalkan agar bingkai pertama video biasa muncul lebih cepat."
+      "Persiapan lagu berikutnya ditingkatkan agar jeda di playlist dan mix lebih singkat saat layar mati. Iklan tetap difilter sebelum pemutaran dan memori tetap dibersihkan."
     ],
     "hi": [
-      "सामान्य वीडियो का पहला फ़्रेम जल्दी दिखाने के लिए प्लेयर के शुरू होने की प्रक्रिया में सुधार किया गया है।"
+      "स्क्रीन बंद होने पर प्लेलिस्ट और मिक्स के गानों के बीच का अंतर घटाने के लिए अगले गाने की तैयारी बेहतर की गई है। चलाने से पहले विज्ञापन फ़िल्टर करना और मेमोरी खाली करना जारी रहेगा।"
     ],
     "th": [
-      "ปรับปรุงการเริ่มทำงานของโปรแกรมเล่นเพื่อให้เห็นเฟรมแรกของวิดีโอทั่วไปเร็วขึ้น"
+      "ปรับปรุงการเตรียมเพลงถัดไปเพื่อลดช่วงรอระหว่างเพลงในเพลย์ลิสต์และมิกซ์ขณะปิดหน้าจอ ยังคงกรองโฆษณาก่อนเล่นและคืนหน่วยความจำเช่นเดิม"
     ]
   }
 }

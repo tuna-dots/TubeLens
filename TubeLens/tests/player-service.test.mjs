@@ -78,6 +78,8 @@ const stubs = {
     public class PowerManager {
       public static final int PARTIAL_WAKE_LOCK = 1;
       public final WakeLock lock = new WakeLock();
+      public boolean interactive = true;
+      public boolean isInteractive() { return interactive; }
       public WakeLock newWakeLock(int type, String tag) { return lock; }
       public static class WakeLock {
         private long expires;
@@ -122,12 +124,18 @@ const stubs = {
     import android.os.Handler;
     import java.util.function.IntConsumer;
     public class AudioFocusRequest {
+      IntConsumer listener;
+      public void change(int value) { listener.accept(value); }
       public static class Builder {
         public Builder(int gain) {}
         public Builder setAudioAttributes(AudioAttributes attributes) { return this; }
         public Builder setWillPauseWhenDucked(boolean pause) { return this; }
-        public Builder setOnAudioFocusChangeListener(IntConsumer listener, Handler handler) { return this; }
-        public AudioFocusRequest build() { return new AudioFocusRequest(); }
+        private final AudioFocusRequest request = new AudioFocusRequest();
+        public Builder setOnAudioFocusChangeListener(IntConsumer listener, Handler handler) {
+          request.listener = listener;
+          return this;
+        }
+        public AudioFocusRequest build() { return request; }
       }
     }`,
   'android.media.AudioManager': `
@@ -136,8 +144,11 @@ const stubs = {
       public static final int AUDIOFOCUS_REQUEST_GRANTED = 1, AUDIOFOCUS_REQUEST_FAILED = 0;
       public int requests, releases;
       public boolean allow = true, held;
+      public AudioFocusRequest current;
+      public void loseFocus() { current.change(AUDIOFOCUS_LOSS_TRANSIENT); }
       public int requestAudioFocus(AudioFocusRequest request) {
         requests++;
+        current = request;
         held = allow;
         return allow ? AUDIOFOCUS_REQUEST_GRANTED : AUDIOFOCUS_REQUEST_FAILED;
       }
@@ -390,8 +401,64 @@ const stubs = {
         check(service.audio.releases == releases + 1, "A resume with no confirmation releases focus within 10 seconds");
         paused(service, session, "After an unconfirmed resume");
 
-        session.callback.onPlay();
         player.reportPlaying(true);
+        PlayerService.beginPlaylistTransition(player);
+        player.reportPlaying(false);
+        paused(service, session, "A different visible app does not prove screen lock");
+
+        service.power.interactive = false;
+        player.reportPlaying(true);
+        requests = service.audio.requests;
+        PlayerService.beginPlaylistTransition(player);
+        player.reportPlaying(true);
+        Handler.advance(1500L);
+        player.reportPlaying(false);
+        check(session.state.state() == PlaybackState.STATE_BUFFERING, "Handoff publishes buffering");
+        check(service.audio.held && service.power.lock.isHeld(), "Handoff retains playback resources");
+        player.reportPlaying(true);
+        check(service.audio.requests == requests && service.power.lock.isHeld(), "The next track reuses focus");
+        player.mediaReady = false;
+        player.reportPlaying(false);
+        Handler.advance(12900L);
+        check(session.state.state() == PlaybackState.STATE_BUFFERING, "Transient play and metadata gaps do not end a handoff");
+        check(service.audio.held && service.power.lock.isHeld(), "Playback resources survive the original six-second deadline");
+        player.mediaReady = true;
+        player.reportPlaying(true);
+        PlayerService.confirmPlaylistTransition(player);
+        check(service.audio.requests == requests, "Confirming the next track preserves existing focus");
+        Handler.advance(5000L);
+        check(service.audio.held, "Expired handoff leaves confirmed playback active");
+
+        PlayerService.beginPlaylistTransition(player);
+        Handler.advance(16500L);
+        PlayerService.beginPlaylistTransition(player);
+        player.reportPlaying(false);
+        Handler.advance(1499L);
+        check(service.audio.held && service.power.lock.isHeld(), "Hold remains active just before its deadline");
+        Handler.advance(1L);
+        paused(service, session, "An unconfirmed handoff times out without extension");
+
+        player.reportPlaying(true);
+        PlayerService.beginPlaylistTransition(player);
+        player.reportPlaying(false);
+        session.callback.onPause();
+        paused(service, session, "Media button pause cancels the handoff immediately");
+
+        player.reportPlaying(true);
+        PlayerService.beginPlaylistTransition(player);
+        player.reportPlaying(false);
+        service.audio.loseFocus();
+        paused(service, session, "Focus loss cancels the handoff immediately");
+
+        player.reportPlaying(true);
+        PlayerService.beginPlaylistTransition(player);
+        player.reportPlaying(false);
+        PlayerService.cancelPlaylistTransition(player);
+        paused(service, session, "Explicit cancellation clears the handoff immediately");
+
+        player.reportPlaying(true);
+        PlayerService.beginPlaylistTransition(player);
+        player.reportPlaying(false);
         session.callback.onStop();
         check(Service.running == null && !service.foreground, "Stop ends foreground service");
         check(session.released && !session.isActive(), "Stop releases the session");

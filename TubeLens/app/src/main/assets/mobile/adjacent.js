@@ -283,6 +283,116 @@
     return {title:title.slice(0,220),channel:channel.slice(0,100),
       thumbnail:thumbnail||'https://i.ytimg.com/vi/'+id+'/hqdefault.jpg'};
   }
+  // Use the active player's ordered list. Guessing from recommendation
+  // links can skip songs, especially when a Mix is refreshed or shuffled.
+  // An offscreen player may not mount its playlist until the screen wakes.
+  // Carry only the ordered ID suffix, scoped to this exact list and row.
+  let carried=null;
+  function acceptOrder(order){
+    sync();
+    carried=null;
+    if(!current?.list||order?.list!==current.list||order.index!==current.index||
+       !Array.isArray(order.ids)||order.ids.length>64||order.ids[0]!==current.id||
+       !order.ids.every(id=>typeof id==='string'&&videoId.test(id)))return;
+    carried={source:current,ids:order.ids.slice()};
+  }
+  function suffix(source,index,videos,offset){
+    const ids=[];
+    for(let n=offset;n<videos.length&&ids.length<64;n++){
+      const id=videos[n];
+      if(typeof id!=='string'||!videoId.test(id))break;
+      ids.push(id);
+    }
+    return {list:source.list,index,ids};
+  }
+  function preparedOrder(player){
+    const liveId=player.getPlaylistId?.();
+    if(liveId&&liveId!==current.list)return null;
+    const info=player.getVideoData?.();
+    if(info?.isAd||info?.video_id!==current.id)return null;
+    return documentedOrder();
+  }
+  // A post-roll can clear getPlaylist() before the trusted song end. The
+  // page's own list is an independent check, not a recommendation.
+  function documentedOrder(allowCarried=true){
+    const source=current;
+    const page=window.wrappedJSObject?.ytInitialData?.contents?.twoColumnWatchNextResults?.playlist?.playlist;
+    let order;
+    if(page?.playlistId===source.list&&Number.isInteger(page.currentIndex)&&page.currentIndex>=0&&
+       page.contents?.[page.currentIndex]?.playlistPanelVideoRenderer?.videoId===source.id){
+      const videos=[];
+      for(let i=page.currentIndex+1;i<page.contents.length&&videos.length<64;i++){
+        const row=page.contents[i]?.playlistPanelVideoRenderer;
+        if(!row||row.isPlayable===false)break;
+        videos.push(row.videoId);
+      }
+      order=suffix(source,(source.index||page.currentIndex+1)+1,videos,0);
+    }else if(allowCarried&&carried?.source===source){
+      order=suffix(source,source.index+1,carried.ids,1);
+    }
+    const next=order?.ids[0];
+    if(!next||next===source.id||order.index>99999)return null;
+    return {key:source.list+'/'+(order.index-2)+'/'+source.id+'/'+next,
+      id:source.id,next,index:order.index,order,play:()=>false};
+  }
+  // The player can switch its active video metadata to a post-roll before
+  // dispatching ended for the song. Validate the live row independently,
+  // never inferring a new destination from an ad or stale cached order.
+  function stillNext(expected,recent=false){
+    sync();
+    if(!autoplay||!current?.list||!expected||current.id!==expected.id)return false;
+    const node=document.getElementById('movie_player');
+    if(!node||node.matches('.ytp-player-minimized'))return false;
+    try{
+      const player=node.wrappedJSObject||node;
+      const list=player.getPlaylistId?.();
+      if(list&&list!==current.list)return false;
+      const ids=player.getPlaylist?.(),index=player.getPlaylistIndex?.();
+      if(Array.isArray(ids)&&ids.length){
+        // A real change, a missing next row or a rearrangement wins.
+        return list===current.list&&Number.isInteger(index)&&index>=0&&ids[index]===current.id&&
+          index+2===expected.index&&ids[index+1]===expected.next;
+      }
+      if(ids!=null&&!Array.isArray(ids))return false;
+      const page=documentedOrder(false);
+      if(page)return page.key===expected.key&&page.index===expected.index&&page.next===expected.next;
+      // Only the post-roll's missing data may fall back to a very recent
+      // match from the same playing source, never an explicit clear/change.
+      const snapshot=window.wrappedJSObject?.ytInitialData?.contents?.twoColumnWatchNextResults?.playlist?.playlist;
+      return !!recent&&!snapshot&&ids==null&&node.matches('.ad-showing,.ad-interrupting');
+    }catch{return false;}
+  }
+  function playlistHandoff(){
+    if(!autoplay)return null;
+    sync();
+    if(!current?.list)return null;
+    const context=watchContext();
+    if(!context)return null;
+    const {node,player}=context;
+    try{
+      const playlist=player.getPlaylistId?.()===current.list?playerPlaylist(player):null;
+      if(!playlist)return TubeLens.options?.ads&&TubeLens.options.epoch?preparedOrder(player):null;
+      const target=playlist?.videos[playlist.index+1];
+      if(typeof target!=='string'||!videoId.test(target)||typeof player.nextVideo!=='function')return null;
+      const source=current;
+      const index=playlist.index;
+      const key=source.list+'/'+index+'/'+source.id+'/'+target;
+      let played=false;
+      return {key,id:source.id,next:target,index:index+2,order:suffix(source,index+2,playlist.videos,index+1),play(){
+        if(played||!autoplay)return false;
+        sync();
+        if(current!==source||document.getElementById('movie_player')!==node||
+           node.matches('.ad-showing,.ad-interrupting,.ytp-player-minimized')||activePlayer(node)!==player)return false;
+        try{
+          const latest=playerPlaylist(player);
+          if(player.getPlaylistId?.()!==source.list||latest?.index!==index||latest.videos[index+1]!==target)return false;
+          played=true;
+          player.nextVideo();
+          return true;
+        }catch{return false;}
+      }};
+    }catch{return null;}
+  }
   function autoplayTarget(){
     if(!autoplay)return null;
     sync();
@@ -313,6 +423,7 @@
       document.dispatchEvent(new Event('tubelens-autoplay-change'));
     },
     autoplayTarget,
+    playlistHandoff,acceptOrder,stillNext,
     available(delta){return choices(delta,false).length>0;},
     go(delta){return choices(delta,true).some(action=>action.play());}
   };

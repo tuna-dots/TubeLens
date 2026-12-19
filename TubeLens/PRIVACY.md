@@ -6,11 +6,13 @@
 
 **계정 보호** — 이 앱의 번역 기능은 동일한 인증 정보에 대해 보호 상태를 공유합니다. 최근 오류 한 건을 7일간 표시합니다. 기기에 오류 시각·분류, 모델, 인증 방식, 임의의 요청 ID, 재시도 횟수와 중단 상태를 기록합니다. 원문·음성·키·토큰은 보호 기록에 보관하지 않습니다. 이미 거절된 요청은 기기별 비밀값으로 만든 지문으로 최대 30일간 재전송을 방지합니다. 설정에서 진단 기록을 지워도 중단 상태와 재전송 방지는 유지됩니다. 다른 기기와 동기화하지 않습니다.
 
-시행일 **2026-12-16**
+시행일 **2026-12-20**
 
 API 번역과 연결 시험의 요청 횟수 및 제공자가 응답에 포함한 토큰 수를 앱 세션의 메모리에 집계합니다. 이 통계에는 API 키와 번역 원문을 저장하지 않습니다. 시험은 선택한 서비스에 예문을 보내며 비용이 발생할 수 있습니다.
 
 ### YouTube 이용
+
+화면을 끄고 재생목록이나 믹스를 들을 때 자동 재생과 광고 차단이 켜져 있으면 다음 한 곡의 페이지와 미디어 데이터를 재생 전에 YouTube에서 불러올 수 있습니다. 해당 곡을 듣기 전에 재생을 종료해도 데이터 사용량이 발생할 수 있습니다. 데이터 사용량을 줄이려면 자동 재생을 끄세요.
 
 쇼츠 댓글에 GIF 미지원 안내가 있으면 같은 댓글 목록의 페이지 정보와 클라이언트 버전으로 YouTube에 이미지 정보를 추가 요청합니다. 이 조회에는 로그인 쿠키나 인증 헤더를 포함하지 않습니다. 일치하는 이미지는 YouTube 이미지 서버에서 불러옵니다. GIF 데이터는 번역 서비스로 전송하지 않습니다.
 
@@ -63,11 +65,13 @@ API 번역과 연결 시험의 요청 횟수 및 제공자가 응답에 포함�
 
 **Account protection** — Translation features within this app share protection for the same credential. The app displays the most recent error for seven days. Local records include the time, error category, model, authentication method, random request ID, retry count and hold status. Protection records exclude source text, audio, keys and tokens. Locally keyed fingerprints prevent resending rejected inputs for up to 30 days. Clearing diagnostic history in settings preserves holds and duplicate protection. No cross-device sync.
 
-Effective date **2026-12-16**
+Effective date **2026-12-20**
 
 TubeLens counts API translation and sample requests and records token counts supplied by the provider in memory for the app session. These counters contain no API keys or source text. A connection test sends a sample to your selected provider and may incur charges.
 
 ### Using YouTube
+
+When you listen to a playlist or Mix with the screen off and both autoplay and ad blocking enabled, TubeLens may load the next track’s page and media from YouTube before playback. This can use data even if you stop before the next track starts. Turn off autoplay to avoid this preloading.
 
 When YouTube marks a GIF as unsupported in Shorts comments, TubeLens requests image details from YouTube using the comment page identifier and client version. This lookup omits login cookies and authentication headers. TubeLens loads matching images from YouTube’s image server. It does not send GIF data to the translation provider.
 

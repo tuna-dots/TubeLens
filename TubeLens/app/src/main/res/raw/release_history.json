@@ -1,5 +1,173 @@
 [
   {
+    "tag": "android-v0.1.69",
+    "notes": {
+      "ko": [
+        "화면을 끄고 재생목록이나 믹스를 들을 때 다음 곡을 미리 준비하는 방식을 개선했습니다. 재생 전 광고 필터링은 계속 적용됩니다."
+      ],
+      "en": [
+        "Improved how the next track is prepared in playlists and mixes with the screen off. Pre-play ad filtering remains active."
+      ],
+      "ja": [
+        "画面消灯中に再生リストやミックスを聴く際、次の曲を事前に準備する処理を改善しました。再生前の広告フィルタリングは引き続き適用されます。"
+      ],
+      "zh-Hans": [
+        "改进了熄屏时播放列表和混合播放中下一首曲目的预先准备流程。播放前广告过滤仍然生效。"
+      ],
+      "zh-Hant": [
+        "改善了關閉螢幕時播放清單和合輯的下一首曲目準備流程。播放前的廣告過濾仍會套用。"
+      ],
+      "es": [
+        "Mejoramos la preparación de la siguiente pista en listas y mixes con la pantalla apagada. El filtrado de anuncios antes de la reproducción sigue activo."
+      ],
+      "pt": [
+        "Melhoramos a preparação da próxima faixa em playlists e mixes com a tela apagada. A filtragem de anúncios antes da reprodução continua ativa."
+      ],
+      "de": [
+        "Die Vorbereitung des nächsten Titels in Playlists und Mixen bei ausgeschaltetem Bildschirm wurde verbessert. Die Werbefilterung vor der Wiedergabe bleibt aktiv."
+      ],
+      "fr": [
+        "La préparation du titre suivant dans les playlists et les mix a été améliorée lorsque l’écran est éteint. Le filtrage des publicités avant la lecture reste actif."
+      ],
+      "ru": [
+        "Улучшена подготовка следующего трека в плейлистах и миксах при выключенном экране. Фильтрация рекламы перед воспроизведением по-прежнему действует."
+      ],
+      "it": [
+        "Migliorata la preparazione della traccia successiva nelle playlist e nei mix a schermo spento. Il filtro degli annunci prima della riproduzione resta attivo."
+      ],
+      "tr": [
+        "Ekran kapalıyken çalma listeleri ve mikslerde sıradaki parçanın hazırlanması iyileştirildi. Oynatma öncesi reklam filtreleme etkin kalır."
+      ],
+      "ar": [
+        "حسّنا طريقة تجهيز المقطع التالي في قوائم التشغيل والمزيج عند إطفاء الشاشة. تظل تصفية الإعلانات قبل التشغيل مفعّلة."
+      ],
+      "vi": [
+        "Cải thiện cách chuẩn bị bài tiếp theo trong danh sách phát và bản phối khi màn hình tắt. Bộ lọc quảng cáo trước khi phát vẫn hoạt động."
+      ],
+      "id": [
+        "Persiapan lagu berikutnya dalam playlist dan mix saat layar mati telah ditingkatkan. Filter iklan sebelum pemutaran tetap aktif."
+      ],
+      "hi": [
+        "स्क्रीन बंद होने पर प्लेलिस्ट और मिक्स में अगला गाना तैयार करने का तरीका बेहतर किया गया है। प्लेबैक से पहले विज्ञापन फ़िल्टरिंग सक्रिय रहती है।"
+      ],
+      "th": [
+        "ปรับปรุงการเตรียมเพลงถัดไปในเพลย์ลิสต์และมิกซ์ขณะปิดหน้าจอ การกรองโฆษณาก่อนเล่นยังคงทำงาน"
+      ]
+    }
+  },
+  {
+    "tag": "android-v0.1.68",
+    "notes": {
+      "ko": [
+        "화면을 끈 상태로 재생목록이나 믹스를 들을 때, 다음 곡을 재생하기 전에 광고를 거르는 방식과 곡 전환 중 재생을 유지하는 처리를 개선했습니다."
+      ],
+      "en": [
+        "Improved pre-play ad filtering for playlists and mixes with the screen off, and updated how playback stays active while switching tracks."
+      ],
+      "ja": [
+        "画面消灯中に再生リストやミックスを聴く際、次の曲の再生前に広告を除外する処理と、曲の切り替え中に再生を維持する処理を改善しました。"
+      ],
+      "zh-Hans": [
+        "改进了熄屏时播放列表和混合播放的广告预过滤，以及切换曲目时维持播放的处理方式。"
+      ],
+      "zh-Hant": [
+        "改善了關閉螢幕時播放清單和合輯的播放前廣告過濾，以及切換曲目時維持播放的處理方式。"
+      ],
+      "es": [
+        "Mejoramos el filtrado de anuncios antes de reproducir cada pista con la pantalla apagada y el manejo de la transición entre pistas en listas y mixes."
+      ],
+      "pt": [
+        "Melhoramos a filtragem de anúncios antes de cada faixa com a tela apagada e o modo como a reprodução é mantida entre faixas em playlists e mixes."
+      ],
+      "de": [
+        "Bei ausgeschaltetem Bildschirm wurde die Werbefilterung vor dem Start des nächsten Titels sowie die Aufrechterhaltung der Wiedergabe beim Titelwechsel in Playlists und Mixen verbessert."
+      ],
+      "fr": [
+        "Amélioration du filtrage des publicités avant le titre suivant et du maintien de la lecture entre les titres des playlists et des mix lorsque l’écran est éteint."
+      ],
+      "ru": [
+        "Улучшена фильтрация рекламы перед началом следующего трека и поддержание воспроизведения при смене треков в плейлистах и миксах с выключенным экраном."
+      ],
+      "it": [
+        "Migliorata la gestione del filtro degli annunci prima della traccia successiva e della riproduzione durante il passaggio tra brani nelle playlist e nei mix a schermo spento."
+      ],
+      "tr": [
+        "Ekran kapalıyken çalma listeleri ve mikslerde bir sonraki parçadan önce reklam filtreleme ve parça geçişi sırasında oynatmayı sürdürme iyileştirildi."
+      ],
+      "ar": [
+        "حسّنا تصفية الإعلانات قبل تشغيل المقطع التالي وآلية استمرار التشغيل عند الانتقال بين المقاطع في قوائم التشغيل والمزيج والشاشة مطفأة."
+      ],
+      "vi": [
+        "Cải thiện việc lọc quảng cáo trước khi phát bài tiếp theo và duy trì phát khi chuyển bài trong danh sách phát và bản phối lúc màn hình tắt."
+      ],
+      "id": [
+        "Penyaringan iklan sebelum lagu berikutnya dan pemeliharaan pemutaran saat berganti lagu dalam playlist dan mix dengan layar mati telah ditingkatkan."
+      ],
+      "hi": [
+        "स्क्रीन बंद होने पर प्लेलिस्ट और मिक्स में अगला गाना चलने से पहले विज्ञापन फ़िल्टर करने और गाने बदलते समय प्लेबैक बनाए रखने की प्रक्रिया बेहतर की गई है।"
+      ],
+      "th": [
+        "ปรับปรุงการกรองโฆษณาก่อนเล่นเพลงถัดไปและการรักษาการเล่นขณะเปลี่ยนเพลงในเพลย์ลิสต์และมิกซ์เมื่อปิดหน้าจอ"
+      ]
+    }
+  },
+  {
+    "tag": "android-v0.1.66",
+    "notes": {
+      "ko": [
+        "일반 동영상의 첫 화면이 더 빨리 표시되도록 플레이어 초기화 과정을 개선했습니다."
+      ],
+      "en": [
+        "Optimized player startup to show the first frame of regular videos sooner."
+      ],
+      "ja": [
+        "通常動画の最初のフレームをより早く表示できるよう、プレーヤーの起動処理を改善しました。"
+      ],
+      "zh-Hans": [
+        "优化了播放器启动流程，让普通视频更快显示首帧。"
+      ],
+      "zh-Hant": [
+        "改善播放器啟動流程，讓一般影片更快顯示第一個畫面。"
+      ],
+      "es": [
+        "Optimizamos el inicio del reproductor para mostrar antes el primer fotograma de los vídeos normales."
+      ],
+      "pt": [
+        "Otimizamos a inicialização do player para exibir o primeiro quadro dos vídeos comuns mais cedo."
+      ],
+      "de": [
+        "Der Player startet effizienter, damit das erste Bild normaler Videos schneller erscheint."
+      ],
+      "fr": [
+        "Le lecteur démarre plus vite pour afficher plus tôt la première image des vidéos classiques."
+      ],
+      "ru": [
+        "Оптимизирован запуск проигрывателя, чтобы первый кадр обычных видео появлялся быстрее."
+      ],
+      "it": [
+        "Abbiamo ottimizzato l’avvio del lettore per mostrare prima il primo fotogramma dei video normali."
+      ],
+      "tr": [
+        "Normal videoların ilk karesini daha erken göstermek için oynatıcı başlangıcını iyileştirdik."
+      ],
+      "ar": [
+        "حسّنا بدء تشغيل المشغّل لعرض الإطار الأول من مقاطع الفيديو العادية بشكل أسرع."
+      ],
+      "vi": [
+        "Tối ưu quá trình khởi động trình phát để hiện khung hình đầu tiên của video thông thường sớm hơn."
+      ],
+      "id": [
+        "Pengaktifan pemutar dioptimalkan agar bingkai pertama video biasa muncul lebih cepat."
+      ],
+      "hi": [
+        "सामान्य वीडियो का पहला फ़्रेम जल्दी दिखाने के लिए प्लेयर के शुरू होने की प्रक्रिया में सुधार किया गया है।"
+      ],
+      "th": [
+        "ปรับปรุงการเริ่มทำงานของโปรแกรมเล่นเพื่อให้เห็นเฟรมแรกของวิดีโอทั่วไปเร็วขึ้น"
+      ]
+    }
+  },
+  {
     "tag": "android-v0.1.65",
     "notes": {
       "ko": [

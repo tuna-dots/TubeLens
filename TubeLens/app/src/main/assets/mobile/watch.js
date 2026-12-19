@@ -114,6 +114,176 @@
   const autoplaySeconds=8;
   const nativeCancelSelector='.ytp-autonav-endscreen-cancel-button,.ytp-autonav-endscreen-upnext-cancel-button';
   let nextEnd,autoplayTimer;
+  let background=false,playlistPlan,playlistTimer,playlistEnding=false,playlistStopped=false;
+  const prepareLead=22;
+  let warm=null;
+  function sameRoute(href){
+    if(href===location.href)return true;
+    try{
+      const a=new URL(href),b=new URL(location.href);
+      // The player removes its start timestamp during some handoffs.
+      // Changes to the watch destination, row or playlist are significant.
+      if(a.origin!==b.origin||a.pathname!==b.pathname||a.pathname!=='/watch')return false;
+      for(const u of [a,b]){u.searchParams.delete('t');u.searchParams.delete('start');u.searchParams.sort();}
+      return a.href===b.href;
+    }catch{return false;}
+  }
+  function keepForSeek(video,target){
+    return video&&warm&&background&&!playlistStopped&&TubeLens.options.ads&&warm.video===video&&
+      sameRoute(warm.href)&&warm.src===video.currentSrc&&target<video.duration&&
+      (video.duration-target)/(video.playbackRate||1)<=prepareLead;
+  }
+  function discardWarm(){
+    if(warm)TubeLens.send('discardTrack');
+    warm=null;
+  }
+  function cancelPlaylist(keep=false){
+    if(!keep)discardWarm();
+    clearTimeout(playlistTimer);
+    if(playlistPlan)TubeLens.send('playlistTransition',{id:playlistPlan.next.id,next:''});
+    playlistPlan=null;
+    playlistEnding=false;
+  }
+  function canHandoff(video){
+    const sleepUntil=TubeLens.options.sleepUntil;
+    return background&&!playlistStopped&&!!video&&!video.loop&&!video.seeking&&
+      !(sleepUntil>Date.now()&&sleepUntil-Date.now()<2500)&&
+      !delayFor(video)&&!TubeLens.live()&&onWatchPage()&&
+      !!window.TubeLensAdjacent?.autoplayEnabled()&&/[?&]list=/.test(location.search);
+  }
+  function preparePlaylist(video,ahead=false){
+    if(playlistEnding||video.ended&&playlistPlan?.video===video)return;
+    const remaining=(video.duration-video.currentTime)/(video.playbackRate||1);
+    if(video.seeking&&keepForSeek(video,video.currentTime))return;
+    const eligible=canHandoff(video)&&Number.isFinite(remaining);
+    // After a forward skip into the tail of a track, unmetered Wi-Fi may
+    // prepare the next verified row sooner. Do not hold it for a whole song.
+    if(warm?.early&&remaining<=prepareLead)warm.early=false;
+    if(warm&&(!eligible||(warm.early?Date.now()-warm.at>18000:remaining>prepareLead+1)||
+        !sameRoute(warm.href)||warm.src!==video.currentSrc||
+        warm.video!==video||!TubeLens.options.ads))discardWarm();
+    if(!warm&&eligible&&(remaining<=prepareLead||ahead)&&remaining>2&&!video.paused&&!video.ended&&
+       TubeLens.options.ads&&TubeLens.options.epoch&&video.duration>30&&
+       !(TubeLens.options.sleepUntil>Date.now()&&TubeLens.options.sleepUntil-Date.now()<(remaining+3)*1000)){
+      const candidate=window.TubeLensAdjacent.playlistHandoff?.();
+      if(candidate&&candidate.next!==candidate.id&&Number.isInteger(candidate.index)){
+        const early=ahead&&remaining>prepareLead;
+        warm={video,href:location.href,src:video.currentSrc,key:candidate.key,ready:false,early,at:Date.now()};
+        TubeLens.send('prepareTrack',{id:candidate.id,next:candidate.next,index:candidate.index,ahead:early});
+      }
+    }
+    if(!eligible||remaining>1.5){
+      if(playlistPlan?.video===video)cancelPlaylist(!!warm&&eligible);
+      return;
+    }
+    // Gecko can dispatch the last timeupdate with paused or ended set before
+    // dispatching ended. Keep an existing reservation through that boundary.
+    if(video.paused||video.ended||remaining<0)return;
+    if(playlistPlan?.video===video&&sameRoute(playlistPlan.href)&&
+       playlistPlan.src===video.currentSrc)return;
+    const next=window.TubeLensAdjacent.playlistHandoff?.();
+    if(!next)return;
+    if(playlistPlan)cancelPlaylist();
+    if(warm&&warm.key!==next.key)discardWarm();
+    playlistPlan={video,href:location.href,src:video.currentSrc,next,at:Date.now(),
+      duration:video.duration,matched:contentId(video,false)===next.id};
+    TubeLens.send('playlistTransition',{id:next.id,next:next.next});
+    TubeLens.send('musicTrace',{event:'prepared'});
+  }
+  // Only a fresh watch document gets the early response filter before the
+  // player can consume a previously prepared ad. Never derive this URL from
+  // a recommendation, a DOM link or an ad clip.
+  // Only detach a finished source after validating the exact playlist
+  // successor. load() aborts pending decoder and MediaSource operations.
+  function releaseEndedSource(video){
+    if(!video?.ended||video.seeking||video.loop||video!==TubeLens.video())return;
+    try{
+      if(video.srcObject)video.srcObject=null;
+      video.removeAttribute('src');
+      for(const source of video.querySelectorAll('source'))source.removeAttribute('src');
+      video.load();
+      TubeLens.send('musicTrace',{event:'sourceReleased'});
+    }catch{}
+  }
+  function filteredHandoff(next,video){
+    if(!TubeLens.options.ads||!TubeLens.options.epoch||!Number.isInteger(next.index)||
+       next.index<2||next.index>99999||!/^[-\w]{11}$/.test(next.next))return false;
+    try{
+      const source=new URL(location.href),list=source.searchParams.get('list');
+      if(source.origin!=='https://www.youtube.com'||source.pathname!=='/watch'||
+         !list||!/^[-\w]{2,100}$/.test(list)||source.searchParams.get('v')!==next.id)return false;
+      const dest=new URL('/watch',source.origin);
+      dest.searchParams.set('v',next.next);
+      dest.searchParams.set('list',list);
+      dest.searchParams.set('index',String(next.index));
+      for(const key of ['hl','gl']){
+        const value=source.searchParams.get(key);
+        if(value&&/^[-\w]{2,16}$/.test(value))dest.searchParams.set(key,value);
+      }
+      if((warm?.ready||warm?.renew)&&warm.key===next.key&&sameRoute(warm.href)&&
+         warm.video===video&&warm.src===video.currentSrc){
+        const renew=!!warm.renew;
+        releaseEndedSource(video);
+        TubeLens.send('activateTrack',{id:next.id,next:next.next,index:next.index,order:next.order,renew});
+        return true;
+      }
+      discardWarm();
+      dest.hash='tl-shield';
+      location.replace(dest.href);
+      releaseEndedSource(video);
+      return true;
+    }catch{return false;}
+  }
+  function endPlaylist(video,movie,event,early=false){
+    if(playlistEnding||!canHandoff(video)){
+      TubeLens.send('musicTrace',{event:playlistStopped?'listStopped':'listOff'});
+      return;
+    }
+    const planned=playlistPlan;
+    const href=location.href,src=video.currentSrc;
+    const verified=event?.isTrusted&&planned?.video===video&&sameRoute(planned.href)&&planned.src===src;
+    // A synthetic end or a pre-end observation must not consume the later
+    // browser event. Do not advance based on a timer or a partial last frame.
+    if(early&&!verified)return false;
+    let next=window.TubeLensAdjacent.playlistHandoff?.();
+    if(!next&&verified&&TubeLens.options.ads&&TubeLens.options.epoch&&
+       Date.now()-planned.at<=2500&&Date.now()>=planned.at){
+      const recent=planned.matched&&video.duration===planned.duration&&
+        Math.abs(video.duration-video.currentTime)<.2&&warm?.ready&&warm.key===planned.next.key;
+      if(window.TubeLensAdjacent.stillNext?.(planned.next,recent))next=planned.next;
+    }
+    if(!next||planned&&planned.next.key!==next.key){
+      if(early)return false;
+      const reason=!event?.isTrusted?'syntheticEnd':!planned?'noPlan':planned.video!==video?'differentVideo':
+        !sameRoute(planned.href)?'routeChanged':planned.src!==src?'sourceChanged':next?'rowChange':'rowGone';
+      TubeLens.send('musicTrace',{event:reason});
+      TubeLens.send('musicTrace',{event:'listMissing'});
+      return;
+    }
+    if(early&&(!warm?.ready&&!warm?.renew||next.key!==warm.key))return false;
+    playlistEnding=true;
+    if(!planned){
+      playlistPlan={video,href,src,next};
+      TubeLens.send('playlistTransition',{id:next.id,next:next.next});
+    }
+    TubeLens.send('musicTrace',{event:'boundary'});
+    TubeLens.send('musicTrace',{event:'ended'});
+    if(verified&&filteredHandoff(next,video)){
+      // Do not let a competing SPA transition start a queued clip on the old player.
+      event.stopImmediatePropagation();
+      TubeLens.send('musicTrace',{event:'filteredRoute'});
+      return true;
+    }
+    if(early){playlistEnding=false;return false;}
+    // Give YouTube its own first chance to advance. The action checks the
+    // current playlist index again even when the URL hasn't changed yet.
+    playlistTimer=setTimeout(()=>{
+      if(!canHandoff(video)||location.href!==href||video!==TubeLens.video()||
+         src!==video.currentSrc||!video.ended||!movie.isConnected||!movie.contains(video)||
+         nativeCountdown(movie)||visibleNativeCancel(movie))return;
+      if(next.play())TubeLens.send('musicTrace',{event:'advance'});
+    },550);
+  }
   function cancelAutoplay(){
     clearTimeout(autoplayTimer);
     if(!nextEnd||nextEnd.done)return;
@@ -141,7 +311,7 @@
     const adjacent=window.TubeLensAdjacent;
     if(location.href!==end.href||TubeLens.video()!==video||video.currentSrc!==end.src||!video.ended||video.seeking||
        video.loop||!movie.isConnected||!movie.contains(video)||movie.matches('.ad-showing,.ad-interrupting,.ytp-player-minimized')||
-       document.hidden||html().matches('[data-tubelens-mini],[data-tl-pip]')||TubeLens.live()||!adjacent){
+       background||document.hidden||html().matches('[data-tubelens-mini],[data-tl-pip]')||TubeLens.live()||!adjacent){
       cancelAutoplay();return;
     }
     const nativeCancel=visibleNativeCancel(movie);
@@ -190,25 +360,47 @@
     }
     autoplayTimer=setTimeout(updateAutoplay,250);
   }
-  function startAutoplay(video){
+  function startAutoplay(video,event){
     const movie=document.getElementById('movie_player');
-    if(!video.ended||!movie?.contains(video))return;
+    if(playlistEnding||!video.ended||!movie?.contains(video))return;
     if(nextEnd?.video===video&&nextEnd.href===location.href&&nextEnd.src===video.currentSrc)return;
     cancelAutoplay();
     nextEnd={video,movie,href:location.href,src:video.currentSrc};
-    updateAutoplay();
+    if(background){
+      endPlaylist(video,movie,event);
+      if(!playlistEnding)nextEnd=null;
+    }else updateAutoplay();
   }
+  // Gecko can mark the *song* ended on its last timeupdate or pause,
+  // before the player replaces the active video for a post-roll. Take
+  // that first trusted terminal event, while the exact source still exists.
+  function terminal(event){
+    const video=event.target;
+    if(!playlistPlan||playlistEnding||!background||!event.isTrusted||!video.ended||
+       !TubeLens.options.ads||!TubeLens.options.epoch||playlistPlan.video!==video||
+       !onWatchPage()||video!==TubeLens.video()||!canHandoff(video))return;
+    const movie=document.getElementById('movie_player');
+    if(!movie?.contains(video))return;
+    if(event.type==='ended')startAutoplay(video,event);
+    else if(endPlaylist(video,movie,event,true))
+      TubeLens.send('musicTrace',{event:'terminalClaim'});
+  }
+  for(const name of ['timeupdate','pause','ended'])window.addEventListener(name,terminal,true);
   document.addEventListener('tubelens-autoplay-change',()=>{
+    if(!window.TubeLensAdjacent?.autoplayEnabled())cancelPlaylist();
     if(nextEnd?.done&&!window.TubeLensAdjacent?.autoplayEnabled()){
       nextEnd.done=false;
       nextEnd.disabledAt=Date.now();
     }
     updateAutoplay();
   });
-  document.addEventListener('tubelens-watch-leave',cancelAutoplay);
+  document.addEventListener('tubelens-watch-leave',()=>{cancelPlaylist();cancelAutoplay();});
+  document.addEventListener('yt-navigate-start',()=>clearTimeout(playlistTimer));
   document.addEventListener('click',e=>{
-    if(e.target.closest?.(nativeCancelSelector+',.ytp-autonav-endscreen-upnext-play-button,.ytp-next-button,.ytp-prev-button'))
+    if(e.target.closest?.(nativeCancelSelector+',.ytp-autonav-endscreen-upnext-play-button,.ytp-next-button,.ytp-prev-button')){
+      cancelPlaylist();
       cancelAutoplay();
+    }
   },true);
   let delayedEndCheck;
   function syncEnded(video){
@@ -364,13 +556,27 @@
       prevMeta=title+'|'+artist;TubeLens.send('meta',{title,artist});
     }
   }
+  // MediaSession PLAYING also covers pre-rolls. Check the actual clip
+  // against the watch response before reporting progress to the native side.
+  function contentId(video,ad){
+    if(!background||ad||video.paused||video.ended||video.seeking||video.readyState<2||
+       !Number.isFinite(video.duration)||!/[?&]list=/.test(location.search))return '';
+    try{
+      const node=document.getElementById('movie_player'),api=node.wrappedJSObject||node;
+      const data=api.getVideoData(),info=api.getPlayerResponse().videoDetails;
+      const id=new URL(location.href).searchParams.get('v');
+      if(!data.isAd&&id&&info.videoId===id&&data.video_id===id&&
+         Math.abs(Number(info.lengthSeconds)-video.duration)<2)return id;
+    }catch{}
+    return '';
+  }
   function sample(){
     if(!onWatchPage())return;
     const v=TubeLens.video();
     if(!v||v.closest('.ytp-player-minimized,ytd-miniplayer'))return;
     const ad=!!document.querySelector('#movie_player.ad-showing,#movie_player.ad-interrupting');
     const delay=ad?null:delayFor(v);
-    TubeLens.send('media',{ad,id:new URL(location.href).searchParams.get('v'),
+    TubeLens.send('media',{ad,contentId:contentId(v,ad),id:new URL(location.href).searchParams.get('v'),
       muted:delay?.muted??v.muted,repeat:v.loop,t:Math.round((delay?.time()??v.currentTime)*1000),
       d:!TubeLens.live()&&Number.isFinite(v.duration)?Math.round(v.duration*1000):0,
       playing:delay?!delay.paused:!v.paused&&!v.ended,ready:v.readyState,
@@ -456,12 +662,56 @@
     const v=TubeLens.video();
     const delay=delayFor(v);
     switch(m.op){
+      case 'prepareAhead':
+        if(background&&v&&v.currentTime<8&&contentId(v,false))preparePlaylist(v,true);
+        break;
+      case 'reserveTrack':{
+        let held=false;
+        document.addEventListener('tubelens-held',()=>{held=true;},{once:true});
+        document.dispatchEvent(new CustomEvent('tubelens-reserve-check'));
+        if(held)TubeLens.send('trackHeld');
+        break;
+      }
+      case 'resumeTrack':{
+        if(playlistStopped||!background||!v||!v.paused||v.ended||v.seeking)break;
+        const node=document.getElementById('movie_player');
+        if(!node||node.matches('.ad-showing,.ad-interrupting'))break;
+        try{
+          const api=node.wrappedJSObject||node,data=api.getVideoData();
+          if(!data.isAd&&data.video_id===new URL(location.href).searchParams.get('v')){
+            TubeLens.send('musicTrace',{event:'resumeReady'});
+            api.playVideo();
+          }
+        }catch{}
+        break;
+      }
+      case 'trackReady':if(!m.value)warm=null;else if(warm)warm.ready=true;break;
+      case 'renewTrack':if(warm)warm.renew=true;break;
+      case 'playlistOrder':window.TubeLensAdjacent?.acceptOrder?.(m.order);break;
+      case 'activateTrack':
+        window.TubeLensAdjacent?.acceptOrder?.(m.order);
+        document.addEventListener('tubelens-activated',()=>TubeLens.send('musicTrace',{event:'activated'}),{once:true});
+        document.dispatchEvent(new CustomEvent('tubelens-activate'));
+        prevMeta='';
+        metadata();
+        sample();
+        break;
       case 'init':
         if('full' in m)setFull(!!m.full);
         dimensions();
         if(TubeLens.debug)setInterval(diagnose,9000);
         break;
-      case 'sample':sample();break;
+      case 'background':
+        background=!!m.value;
+        if(background){
+          cancelAutoplay();
+          if(v)preparePlaylist(v);
+        }else cancelPlaylist();
+        break;
+      case 'sample':
+        if(background&&v)preparePlaylist(v);
+        sample();
+        break;
       case 'restore':
         resumeOnce={...m,until:Date.now()+90000};restore();
         break;
@@ -489,17 +739,26 @@
       case 'full':
         setFull(!!m.value);
         break;
+      case 'cancelHandoff':
+      case 'timerDone':
+        playlistStopped=true;
+        cancelPlaylist();
+        cancelAutoplay();
+        break;
       case 'play':
+        playlistStopped=false;
         (delay||v)?.play().catch(()=>{});
         if(delay&&v.ended)sample();
         break;
       case 'pause':
+        playlistStopped=true;
+        cancelPlaylist();
         cancelAutoplay();
         (delay||v)?.pause();
         if(delay&&v.ended)sample();
         break;
-      case 'silence':cancelAutoplay();delay?.pause();break;
-      case 'seek':if(v)v.currentTime=m.value/1000;break;
+      case 'silence':cancelPlaylist();cancelAutoplay();delay?.pause();break;
+      case 'seek':cancelPlaylist(keepForSeek(v,m.value/1000));if(v)v.currentTime=m.value/1000;break;
       case 'jump':
         if(v&&Number.isFinite(v.duration)&&!TubeLens.live()&&Math.abs(m.value)===10&&
            !document.querySelector('#movie_player.ad-showing,#movie_player.ad-interrupting')){
@@ -511,6 +770,8 @@
     }
   });
   document.addEventListener('loadeddata',e=>{
+    if(background&&e.target===TubeLens.video()&&/[?&]list=/.test(location.search))
+      TubeLens.send('musicTrace',{event:'loadedData'});
     if(!document.hidden&&onWatchPage()&&e.target===TubeLens.video()){
       firstFrame(e.target);
       // A paused start may have no playing event.
@@ -518,6 +779,7 @@
     }
   },true);
   document.addEventListener('timeupdate',e=>{
+    if(background&&e.target.tagName==='VIDEO'&&e.target===TubeLens.video())preparePlaylist(e.target);
     if(e.target!==hooked||!onWatchPage())return;
     syncEnded(hooked);
     if(document.hidden)return;
@@ -529,6 +791,23 @@
     document.addEventListener(evt,e=>{
       if(e.target!==TubeLens.video()||!onWatchPage())return;
       if(nextEnd&&!e.target.ended){cancelAutoplay();nextEnd=null;}
+      if(evt==='loadedmetadata'&&background&&/[?&]list=/.test(location.search))
+        TubeLens.send('musicTrace',{event:'metadata'});
+      if(evt==='playing')playlistStopped=false;
+      if(evt==='playing'&&background){
+        if(playlistEnding||/[?&]list=/.test(location.search)){
+          const isAd=!!document.querySelector('#movie_player.ad-showing,#movie_player.ad-interrupting');
+          TubeLens.send('musicTrace',{event:isAd?'adPlaying':'playing'});
+        }
+        if(playlistEnding||playlistPlan?.href&&playlistPlan.href!==location.href){
+          clearTimeout(playlistTimer);
+          playlistEnding=false;
+          playlistPlan=null;
+        }
+      }
+      // The normal end boundary can emit pause before ended. Preserve the
+      // verified transition unless the media stopped short of its ending.
+      if(evt==='pause'&&!e.target.ended&&e.target.duration-e.target.currentTime>.18)cancelPlaylist();
       syncEnded(e.target);
       if(!document.hidden){
         if(evt==='loadedmetadata'||evt==='playing'){
@@ -536,7 +815,7 @@
         }else{enable();ui?.render(false,evt!=='pause'&&evt!=='ended'&&e.target.readyState<2);}
         if(evt==='playing'||evt==='pause'||evt==='ended')ui?.show();
       }
-      if(evt==='ended')startAutoplay(e.target);
+      if(evt==='ended')startAutoplay(e.target,e);
       sample();
     },true);
   }
@@ -546,6 +825,8 @@
   for(const evt of ['emptied','loadstart','seeking'])document.addEventListener(evt,e=>{
     if(e.target!==TubeLens.video())return;
     cancelAutoplay();
+    if(evt==='seeking')cancelPlaylist(keepForSeek(e.target,e.target.currentTime));
+    else clearTimeout(playlistTimer);
     if(evt!=='seeking'){frameTicket=null;nextEnd=null;syncEnded(e.target);}
     if(!e.target.paused)sample();
   },true);

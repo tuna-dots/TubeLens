@@ -19,7 +19,7 @@ const LensQuality=(()=>{
   }
   let network='other',choice='auto',override='',id='',player=null,applied='',attempts=0,timer=0;
   let forceAuto=false,ad=false,lastRequest=0;
-  let preferred=false;
+  let preferred=false,musicCap=false;
   function pageId(){
     const url=new URL(location.href);
     return TubeLens.watch?url.searchParams.get('v')||'':url.pathname.match(/^\/shorts\/([\w-]{11})/)?.[1]||'';
@@ -101,6 +101,14 @@ const LensQuality=(()=>{
     const {target,p,actual}=info;
     const rank=order.indexOf(target);
     const overCap=actual&&rank>=0&&order.indexOf(actual)<rank;
+    // An offscreen playlist has an upper bound only. Forcing the player
+    // to switch upward can throw away an already decoded start. Never
+    // relax explicit choices or the lower mobile data settings.
+    if(musicCap&&target!=='auto'&&!override&&manual!==true&&!overCap){
+      if(!actual){retry();return false;}
+      preferred=true;
+      return true;
+    }
     if(target===applied&&!(preferred&&overCap))return true;
     // An untouched automatic profile should leave the player's initial ABR alone.
     if(target==='auto'&&!forceAuto&&!override){applied=target;preferred=false;return true;}
@@ -146,7 +154,9 @@ const LensQuality=(()=>{
   function configure(m){
     const next=Object.hasOwn(profiles,m.network)?m.network:'other';
     const value=m.choice==='best'||valid(m.choice)?m.choice:'auto';
-    if(next===network&&choice===value)return;
+    const cap=m.musicCap===true&&TubeLens.watch&&value==='medium';
+    if(next===network&&choice===value&&musicCap===cap)return;
+    musicCap=cap;
     network=next;choice=value;override='';reset();apply();
   }
   TubeLens.on(m=>{if(m.op==='quality')configure(m);});
@@ -154,7 +164,7 @@ const LensQuality=(()=>{
     document.addEventListener(event,apply,true);
   }
   document.addEventListener('resize',e=>{
-    if(preferred&&e.target===TubeLens.video())apply();
+    if((preferred||musicCap)&&e.target===TubeLens.video())apply();
   },true);
   window.addEventListener('pagehide',()=>{clearTimeout(timer);timer=0;});
   TubeLens.ready(apply);

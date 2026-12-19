@@ -68,8 +68,59 @@ final class BrowserPane extends FrameLayout {
         return new GeckoSession(cfg.build());
     }
 
-    BrowserPane(MainActivity host,boolean player){
+    // Only a feed session can be parked. The state stays inside the
+    // activity; it must never be serialized to disk or sent to the page.
+    private GeckoSession.SessionState feedState;
+    private long parkRequest;
+    private String checkedAddress;
+    private boolean feedLoaded;
+    private boolean idleFeed(){
+        return !watch&&!disposed&&feedLoaded&&web.isOpen()&&port!=null&&getVisibility()==GONE&&
+            !blocked&&!contentFullscreen&&!shorts&&!shortsComments&&!modal&&!pendingComments&&
+            !login.active()&&error==null&&address.startsWith("https://m.youtube.com/");
+    }
+    void checkFeedPark(){
+        checkedAddress=null;
+        if(!idleFeed())return;
+        web.flushSessionState();
+        send("checkFeedPark",++parkRequest);
+    }
+    GeckoSession.SessionState restorableFeed(){
+        if(!idleFeed()||!address.equals(checkedAddress)||feedState==null)return null;
+        checkedAddress=null;
+        try{
+            int index=feedState.getCurrentIndex();
+            if(index<0||index>=feedState.size()||!address.equals(feedState.get(index).getUri()))return null;
+            return new GeckoSession.SessionState(feedState);
+        }catch(RuntimeException incomplete){return null;}
+    }
+    boolean restoreFeed(GeckoSession.SessionState state){
+        if(watch||disposed||state==null)return false;
+        try{
+            String url=state.get(state.getCurrentIndex()).getUri();
+            if(url==null||!url.startsWith("https://m.youtube.com/")||Routes.loginDocument(Routes.navigation(url)))return false;
+            updateAddress(url);
+            web.restoreState(state);
+            return true;
+        }catch(RuntimeException invalid){return false;}
+    }
+
+    private boolean reservedTrack;
+    private boolean held,filtered,retryQueued,decoded;
+    private int pendingSources;
+    // Gecko caches an autoplay denial for the document. Resolve its requests
+    // at promotion instead of permanently disabling the prepared player.
+    private final List<GeckoResult<Integer>> pendingAutoplay=new java.util.ArrayList<>();
+    private void resolveAutoplay(int value){
+        for(GeckoResult<Integer> result:pendingAutoplay)result.complete(value);
+        pendingAutoplay.clear();
+    }
+    private String queuedTitle="",queuedArtist="";
+    private JSONObject initialOrder;
+    BrowserPane(MainActivity host,boolean player){this(host,player,false);}
+    BrowserPane(MainActivity host,boolean player,boolean reserve){
         super(host);
+        this.reservedTrack=reserve;
         this.host=host;watch=player;
         speech=new SpeechSession(host,player);
         setBackgroundColor(host.bg());
@@ -88,7 +139,8 @@ final class BrowserPane extends FrameLayout {
         web=watch?host.takePlayerSession():newSession(false);
         configure();
         if(!web.isOpen())web.open(MainActivity.engine);
-        if(watch)web.setPriorityHint(GeckoSession.PRIORITY_HIGH);
+        // Keep the audible session ahead of speculative media under memory pressure.
+        if(watch&&!reserve)web.setPriorityHint(GeckoSession.PRIORITY_HIGH);
         browser.setSession(web);
         browser.coverUntilFirstPaint(host.bg());
         preview=watch?new WatchPreview(host):null;
@@ -102,11 +154,32 @@ final class BrowserPane extends FrameLayout {
                     p.disconnect();return;
                 }
                 commentPending(false);
+                if(reservedTrack)host.reservationEvent(BrowserPane.this,"warmPort");
+                held=false;filtered=false;decoded=false;pendingSources=0;
+                checkedAddress=null;
                 port=p;reserved=-1;leaveDocument();lastRevision=-1;lastQuality="";shortsComments=false;
                 if(watch&&!java.util.Objects.equals(readyVideo,Routes.id(origin,false)))dragBottom=0;
                 p.setDelegate(new WebExtension.PortDelegate(){
                     @Override public void onPortMessage(Object msg,WebExtension.Port from){
                         if(disposed||port!=from||displaced||!(msg instanceof JSONObject data))return;
+                        if(reservedTrack){
+                            switch(data.optString("kind")){
+                                case "musicTrace":
+                                    String event=data.optString("event");
+                                    if("filtered".equals(event))filtered=true;
+                                    if("metadata".equals(event)){pendingSources++;decoded=false;}
+                                    if("loadedData".equals(event))decoded=true;
+                                    host.reservationEvent(BrowserPane.this,event);
+                                    break;
+                                case "trackHeld":held=true;break;
+                                case "meta":
+                                    queuedTitle=data.optString("title");queuedArtist=data.optString("artist");break;
+                                case "watchReady":break;
+                                default:return;
+                            }
+                            if(held&&filtered)host.reservationReady(BrowserPane.this);
+                            if(!"watchReady".equals(data.optString("kind")))return;
+                        }
                         if(watch&&"media".equals(data.optString("kind"))){
                             if(!data.optString("id").equals(Routes.id(Routes.parse(address),false)))return;
                             if(!data.optBoolean("ad")&&data.optInt("ready")>=1)watchSample=data;
@@ -137,6 +210,10 @@ final class BrowserPane extends FrameLayout {
                             }
                             return;
                         }
+                        if(!watch&&"feedParkReady".equals(data.optString("kind"))){
+                            if(parkRequest>0&&parkRequest==data.optLong("value")&&idleFeed())checkedAddress=address;
+                            return;
+                        }
                         if(!watch&&"navigation".equals(data.optString("kind"))){
                             navHeight=Math.max(0,Math.min(136,data.optInt("height",54)));
                             modal=data.optBoolean("modal");
@@ -156,8 +233,18 @@ final class BrowserPane extends FrameLayout {
                     }
                 });
                 send("init",BuildConfig.DEBUG?1:0);
-                if(watch&&!host.visible)send("background",1);
+                if(watch&&!host.visible){
+                    send("reading",0);
+                    send("background",1);
+                }
+                if(initialOrder!=null){
+                    try{p.postMessage(new JSONObject().put("op","playlistOrder").put("order",initialOrder));}
+                    catch(org.json.JSONException ignored){}
+                    initialOrder=null;
+                }
+                if(reservedTrack)send("reserveTrack",1);
                 sync();
+                if(reservedTrack)return;
                 if(watch){
                     host.tools.resetTouch();
                     if(host.tools.pip)send("pip",1);
@@ -196,7 +283,12 @@ final class BrowserPane extends FrameLayout {
         web.setPermissionDelegate(new GeckoSession.PermissionDelegate(){
             @Override public GeckoResult<Integer> onContentPermissionRequest(GeckoSession s,ContentPermission p){
                 boolean auto=(p.permission==PERMISSION_AUTOPLAY_AUDIBLE||p.permission==PERMISSION_AUTOPLAY_INAUDIBLE);
-                return GeckoResult.fromValue(auto&&(watch||p.permission==PERMISSION_AUTOPLAY_INAUDIBLE)?
+                if(auto&&reservedTrack&&!disposed&&pendingAutoplay.size()<4){
+                    GeckoResult<Integer> result=new GeckoResult<>();
+                    pendingAutoplay.add(result);
+                    return result;
+                }
+                return GeckoResult.fromValue(auto&&!disposed&&!reservedTrack&&(watch||p.permission==PERMISSION_AUTOPLAY_INAUDIBLE)?
                     ContentPermission.VALUE_ALLOW:ContentPermission.VALUE_DENY);
             }
         });
@@ -206,6 +298,12 @@ final class BrowserPane extends FrameLayout {
                 if(BuildConfig.DEBUG)MainActivity.trace("nav request "+pageKind(req.uri)+" redirect="+req.isRedirect+" gesture="+req.hasUserGesture+" target="+req.target);
                 if("about:blank".equals(req.uri))return GeckoResult.fromValue(AllowOrDeny.ALLOW);
                 URI u=Routes.navigation(req.uri);
+                if(reservedTrack){
+                    String id=Routes.id(Routes.parse(address),false);
+                    boolean match=id!=null&&Routes.youtube(u)&&"www.youtube.com".equals(u.getHost())&&id.equals(Routes.id(u,false));
+                    if(!match)host.reservationEvent(BrowserPane.this,"warmRedirect");
+                    return GeckoResult.fromValue(match?AllowOrDeny.ALLOW:AllowOrDeny.DENY);
+                }
                 // A redirect to the account host must stay in this browser with
                 // its cookies, even when it lands on www.youtube.com/signin.
                 if(Routes.loginDocument(u)){
@@ -242,6 +340,7 @@ final class BrowserPane extends FrameLayout {
                     if(account!=login.active())login.start(account);
                     if(account)detachContent();
                 }
+                if(reservedTrack){host.reservationEvent(BrowserPane.this,"warmLocation");return;}
                 if(!watch){
                     shorts=Routes.youtube(u)&&u.getPath().startsWith("/shorts");
                     modal=false;
@@ -281,6 +380,7 @@ final class BrowserPane extends FrameLayout {
             }
             @Override public void onCanGoBack(GeckoSession s,boolean value){canBack=value;}
             @Override public GeckoResult<GeckoSession> onNewSession(GeckoSession s,String url){
+                if(reservedTrack)return null;
                 if(BuildConfig.DEBUG)MainActivity.trace("nav new "+pageKind(url));
                 URI u=Routes.navigation(url);
                 if(!disposed&&Routes.loginDocument(u))openLoginInTab(u);
@@ -290,6 +390,7 @@ final class BrowserPane extends FrameLayout {
             @Override public GeckoResult<String> onLoadError(GeckoSession s,String url,WebRequestError e){
                 if(BuildConfig.DEBUG)MainActivity.trace("nav error "+pageKind(url)+" category="+e.category+" code="+e.code);
                 if(disposed)return null;
+                if(reservedTrack){host.reservationEvent(BrowserPane.this,"warmError");return null;}
                 URI failed=Routes.navigation(url);
                 if(login.active()){
                     if(e.code==WebRequestError.ERROR_UNKNOWN)login.unknownFailure();
@@ -328,11 +429,15 @@ final class BrowserPane extends FrameLayout {
             @Override public void onKill(GeckoSession s){if(!disposed)host.crashed(BrowserPane.this);}
         });
         web.setProgressDelegate(new GeckoSession.ProgressDelegate(){
+            @Override public void onSessionStateChange(GeckoSession s,GeckoSession.SessionState state){
+                if(!watch&&!disposed&&!login.active())feedState=state;
+            }
             @Override public void onPageStart(GeckoSession s,String url){
                 if(disposed)return;
                 if(BuildConfig.DEBUG)MainActivity.trace("nav start "+pageKind(url));
                 cancelRepair();
                 navigation++;
+                feedLoaded=false;feedState=null;checkedAddress=null;
                 shortsComments=false;
                 boolean signingIn=Routes.loginDocument(Routes.navigation(url));
                 login.start(signingIn);
@@ -357,22 +462,34 @@ final class BrowserPane extends FrameLayout {
             }
             @Override public void onPageStop(GeckoSession s,boolean ok){
                 if(disposed)return;
+                if(reservedTrack&&port==null&&web.isOpen()&&!retryQueued){
+                    // Some devices cancel the first navigation while attaching a new display.
+                    retryQueued=true;
+                    host.main.postDelayed(()->{
+                        if(disposed||!reservedTrack||port!=null||!web.isOpen())return;
+                        host.reservationEvent(BrowserPane.this,"warmRetry");
+                        String retry=Routes.watch(Routes.parse(address));
+                        if(retry!=null)web.loadUri(Routes.displayUrl(retry,host.uiLanguage())+"&app=desktop#tl-reserve");
+                    },400);
+                }
                 progress.setVisibility(GONE);
                 MainActivity.trace("page watch="+watch+" ok="+ok);
                 if(preview!=null&&ok)preview.pageFinished();
                 login.stopped(ok);
+                if(!watch)feedLoaded=ok;
             }
         });
         if(watch)web.setMediaSessionDelegate(new org.mozilla.geckoview.MediaSession.Delegate(){
             @Override public void onActivated(GeckoSession s,org.mozilla.geckoview.MediaSession m){if(!disposed)media=m;}
             @Override public void onDeactivated(GeckoSession s,org.mozilla.geckoview.MediaSession m){if(media==m)media=null;}
             @Override public void onPlay(GeckoSession s,org.mozilla.geckoview.MediaSession m){
+                if(!disposed&&reservedTrack){m.pause();host.reservationEvent(BrowserPane.this,"unexpectedPlay");return;}
                 if(!disposed){media=m;host.playState(true);}
             }
-            @Override public void onPause(GeckoSession s,org.mozilla.geckoview.MediaSession m){if(!disposed)host.playState(false);}
-            @Override public void onStop(GeckoSession s,org.mozilla.geckoview.MediaSession m){if(!disposed)host.playState(false);}
+            @Override public void onPause(GeckoSession s,org.mozilla.geckoview.MediaSession m){if(!disposed&&!reservedTrack)host.playState(false);}
+            @Override public void onStop(GeckoSession s,org.mozilla.geckoview.MediaSession m){if(!disposed&&!reservedTrack)host.playState(false);}
             @Override public void onMetadata(GeckoSession s,org.mozilla.geckoview.MediaSession m,org.mozilla.geckoview.MediaSession.Metadata md){
-                if(disposed||md==null||host.ad)return;
+                if(disposed||reservedTrack||md==null||host.ad)return;
                 host.metadata(md.title,md.artist);
                 if(md.artwork!=null){
                     String url=address;
@@ -386,10 +503,16 @@ final class BrowserPane extends FrameLayout {
     void syncQuality(){
         if(port==null||disposed)return;
         String network=host.quality.network(),choice=host.quality.preference(network);
-        String key=network+"/"+choice;
+        // Limit hidden video decoding during music handoff. Do not change
+        // saved quality, low data profiles or on-screen playback.
+        boolean music=watch&&!host.visible&&!"tiny".equals(choice)&&!"small".equals(choice)&&
+           !Routes.param(Routes.parse(address),"list").isEmpty()&&
+           !host.getSystemService(android.os.PowerManager.class).isInteractive();
+        if(music)choice="medium";
+        String key=network+"/"+choice+"/"+music;
         if(lastQuality.equals(key))return;
         try{
-            port.postMessage(new JSONObject().put("op","quality").put("network",network).put("choice",choice));
+            port.postMessage(new JSONObject().put("op","quality").put("network",network).put("choice",choice).put("musicCap",music));
             lastQuality=key;
         }catch(Exception ignored){}
     }
@@ -442,6 +565,7 @@ final class BrowserPane extends FrameLayout {
     }
     private void updateAddress(String url){
         String previous=Routes.id(Routes.parse(address),true);
+        if(!address.equals(url))checkedAddress=null;
         address=url;
         if(!java.util.Objects.equals(previous,Routes.id(Routes.parse(url),true)))leaveDocument();
     }
@@ -668,6 +792,11 @@ final class BrowserPane extends FrameLayout {
         if(preview!=null)preview.begin(Routes.id(current,false));
         web.reload();
     }
+    void loadFreshTrack(String url,JSONObject order){
+        initialOrder=order!=null&&order.toString().length()<=1400?order:null;
+        web.setActive(true);
+        load(Routes.displayUrl(url,host.uiLanguage())+"&app=desktop");
+    }
     void load(String url){
         if(disposed||url==null)return;
         cancelRepair();
@@ -692,17 +821,44 @@ final class BrowserPane extends FrameLayout {
         // response synchronously, even before the native port connects.
         boolean earlyShield=watch&&url.startsWith("https://www.youtube.com/watch?")
             &&url.indexOf('#')<0&&host.app.prefs.flag("ads",true);
-        web.loadUri(earlyShield?url+"#tl-shield":url);
+        web.loadUri(earlyShield?url+(reservedTrack?"&app=desktop#tl-reserve":"#tl-shield"):url);
+        if(reservedTrack)web.setActive(true);
+    }
+    boolean canActivate(){
+        // Repeated metadata without decoded data means the player is
+        // replacing the source. Do not transfer a stale play promise.
+        return reservedTrack&&held&&filtered&&(pendingSources<2||decoded)&&
+            !disposed&&port!=null&&error==null&&web.isOpen();
+    }
+    void activateTrack(JSONObject order){
+        web.setPriorityHint(GeckoSession.PRIORITY_HIGH);
+        reservedTrack=false;
+        resolveAutoplay(GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW);
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        host.metadata(queuedTitle,queuedArtist);
+        try{
+            JSONObject message=new JSONObject().put("op","activateTrack").put("value",1);
+            if(order!=null&&order.toString().length()<=1400)message.put("order",order);
+            port.postMessage(message);
+        }catch(Exception e){send("activateTrack",1);}
+        send("resize",0);
     }
     void destroy(){
         if(disposed)return;
-        disposed=true;
+        disposed=true;feedState=null;checkedAddress=null;
+        resolveAutoplay(GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY);
         cancelRepair();
         commentPending(false);
         login.start(false);
         if(preview!=null)preview.clear();
         detachContent();
         browser.setKeepScreenOn(false);
+        if(watch&&web.isOpen()){
+            web.getSettings().setSuspendMediaWhenInactive(true);
+            web.stop();
+            web.setPriorityHint(GeckoSession.PRIORITY_DEFAULT);
+            web.setActive(false);
+        }
         browser.releaseSession();
         if(web.isOpen())web.close();
         media=null;

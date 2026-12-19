@@ -20,7 +20,7 @@ function fixture(short=false){
     TubeLens:{watch:!short,on:fn=>notify=fn,log(){},ready:fn=>fn(),video:()=>video},
     setTimeout:fn=>{timers.set(++tick,fn);return tick},clearTimeout:t=>timers.delete(t)};
   const q=vm.runInNewContext(labels+'\n'+source+'\nLensQuality',context);
-  return {q,raw,calls,soft,location,video,emit:name=>events.dispatchEvent(new Event(name)),configure:(network,choice)=>notify({op:'quality',network,choice}),
+  return {q,raw,calls,soft,location,video,emit:name=>events.dispatchEvent(new Event(name)),configure:(network,choice,musicCap=false)=>notify({op:'quality',network,choice,musicCap}),
     ad:value=>ad=value,timers,advance(){const e=timers.entries().next().value;if(e){timers.delete(e[0]);e[1]()}}};
 }
 test('automatic start leaves ABR alone and real playback is reported',()=>{
@@ -132,4 +132,18 @@ test('a range-only player preserves its initial stream but accepts explicit qual
   assert.deepEqual(calls,[]);
   assert.equal(q.select('hd1080'),true);
   assert.deepEqual(calls,['hd1080']);
+});
+
+test('screen-off music caps high quality without forcing a reload at or below the cap',()=>{
+  const {configure,raw,calls,emit}=fixture();
+  raw.actual='tiny';
+  configure('wifi','medium',true);
+  emit('playing');
+  assert.deepEqual(calls,[]);
+  raw.actual='medium';emit('loadeddata');
+  assert.deepEqual(calls,[]);
+  raw.actual='hd1080';emit('playing');
+  assert.deepEqual(calls,['medium']);
+  raw.actual='tiny';configure('wifi','medium',false);
+  assert.deepEqual(calls,['medium','medium']);
 });

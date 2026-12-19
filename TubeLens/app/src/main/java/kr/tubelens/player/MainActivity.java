@@ -23,6 +23,7 @@ public final class MainActivity extends Activity {
     private LinearLayout root;
     private PlayerStack stack;
     private BrowserPane feed,player;
+    private GeckoSession.SessionState parkedFeed;
     private MiniBar mini;
     private TranslationRing ring;
     private final Runnable translationActivity=this::syncRing;
@@ -206,10 +207,16 @@ public final class MainActivity extends Activity {
     }
     @Override public void onTrimMemory(int level){
         super.onTrimMemory(level);
+        if(level!=TRIM_MEMORY_UI_HIDDEN){
+            prefetchAfter=SystemClock.elapsedRealtime()+60000;
+            discardTrack();
+            activeRenderer=0;quickUntil=0;
+        }
         discardBlank();
     }
     private BrowserPane ensureFeed(){
         if(feed==null){
+            parkedFeed=null;
             feed=new BrowserPane(this,false);
             stack.addView(feed,0,new FrameLayout.LayoutParams(-1,-1));
         }
@@ -238,6 +245,7 @@ public final class MainActivity extends Activity {
     void route(URI uri){route(uri,false);}
     private void route(URI uri,boolean keepFull){
         if(closing || extension==null || !Routes.youtube(uri))return;
+        discardTrack();
         abortScreenMotion();
         if(motion.departing())closeVideo();
         String video=Routes.watch(uri);
@@ -275,6 +283,7 @@ public final class MainActivity extends Activity {
         // Keep the last orientation until the next video's dimensions arrive.
         if(!fullscreen){sourceWidth=0;sourceHeight=0;}
         overlay=false;
+        PlayerService.cancelPlaylistTransition(this);
         player.load(video);
         expand(false);
         PlayerService.connect(this);
@@ -341,7 +350,11 @@ public final class MainActivity extends Activity {
     };
     private void revealFeed(){
         main.removeCallbacks(retireFeed);
-        if(feed==null)ensureFeed().load(Routes.HOME);
+        if(feed==null){
+            GeckoSession.SessionState state=parkedFeed;
+            if(!ensureFeed().restoreFeed(state))feed.load(Routes.HOME);
+            else rememberPlayback("feedRestored");
+        }
         feed.blockContent(false);
         feed.setVisibility(View.VISIBLE);
         feed.send("show",1);
@@ -450,6 +463,8 @@ public final class MainActivity extends Activity {
     }
     void pauseForShorts(){if(minimized && playing)transport(false);}
     void closeVideo(){
+        activeRenderer=reservationsSinceClose=0;quickUntil=0;
+        discardTrack();
         if(player==null)return;
         abortScreenMotion();
         motion.release();
@@ -457,6 +472,7 @@ public final class MainActivity extends Activity {
         main.removeCallbacks(poll);
         BrowserPane former=player;
         player=null;
+        playbackEvents.clear();expectedTrack="";
         tools.close();
         playing=false;mediaReady=false;minimized=false;overlay=false;cover=null;
         syncRing();
@@ -509,6 +525,12 @@ public final class MainActivity extends Activity {
     void toggle(){transport(!playing);}
     void transport(boolean play){
         if(player==null||closing)return;
+        if(!play){
+            expectedTrack="";
+            discardTrack();
+            PlayerService.cancelPlaylistTransition(this);
+            player.send("cancelHandoff",0);
+        }
         if(play && minimized)feed.send("silence",0);
         if(player.media!=null){if(play)player.media.play();else player.media.pause();}
         else player.send(play?"play":"pause",0);
@@ -517,12 +539,20 @@ public final class MainActivity extends Activity {
     void seek(long at){
         if(player==null||ad||duration<=0)return;
         long time=Math.max(0,Math.min(at,duration));
+        boolean forward=!visible&&time>position&&time<duration&&duration-time<=TAIL_MS*rate&&
+            !getSystemService(PowerManager.class).isInteractive();
+        quickUntil=forward?SystemClock.elapsedRealtime()+45000:0;
+        expectedTrack="";
+        if(!forward||queued==null)discardTrack();
+        PlayerService.cancelPlaylistTransition(this);
         if(player.media!=null)player.media.seekTo(time/1000d,false);
         else player.send("seek",time);
     }
     void jump(int seconds){
         if(player==null||ad||duration<=0||closing)return;
         // Use the current media time, not the last sampled position while asleep.
+        expectedTrack="";discardTrack();
+        PlayerService.cancelPlaylistTransition(this);
         player.send("jump",seconds);
     }
     private boolean shareLink(String link){
@@ -542,6 +572,259 @@ public final class MainActivity extends Activity {
     }
     boolean canStartSpeech(BrowserPane from){
         return visible&&!closing&&settings==null&&from==(player!=null&&!minimized?player:feed);
+    }
+    // Bounded in-memory timing markers, no titles, media IDs or audio.
+    // These are visible only in an explicit Android activity diagnostic dump.
+    private final java.util.ArrayDeque<String> playbackEvents=new java.util.ArrayDeque<>();
+    // Reserve at most one watch pane. It cannot send playback, translation
+    // or navigation commands to the activity until the natural track boundary.
+    private BrowserPane queued;
+    private String queuedUrl="",renewUrl="";
+    private boolean acknowledged;
+    // Overlapping watch documents can keep one content process alive
+    // even across long tracks. Count reservations including cancelled ones.
+    private int reservationsSinceClose,activeRenderer,trackEpoch;
+    private boolean overlap,earlyTrack;
+    private int measuredEpoch=-1;
+    private long quickUntil;
+    private static final long TAIL_MS=22000L;
+    private void allowOverlap(boolean enabled){
+        if(overlap==enabled||engine==null)return;
+        PlaylistProcessLimit.overlap(engine,enabled);
+        overlap=enabled;
+    }
+    private boolean sameTransition(BrowserPane pane,String url,int generation){
+        return generation==trackEpoch&&!closing&&!visible&&pane==player&&
+            url.equals(pane.address)&&!ad&&!minimized&&app.prefs.flag("ads",true)&&
+            !getSystemService(PowerManager.class).isInteractive();
+    }
+    private void afterStart(){
+        BrowserPane pane=player;
+        String url=pane.address;
+        int generation=trackEpoch;
+        // The first matching play event can be followed by a media reset.
+        // Observe once after that, before another pane can be prepared.
+        if(measuredEpoch==generation)return;
+        main.postDelayed(()->{
+            if(measuredEpoch==generation||!sameTransition(pane,url,generation)||!playing||queued!=null)return;
+            measuredEpoch=generation;
+            int previous=activeRenderer;
+            boolean sample=reservationsSinceClose>0&&feed==null;
+            ActivityManager manager=getSystemService(ActivityManager.class);
+            app.io.execute(()->{
+                int observed=sample&&previous==0?PlaylistRenderer.identify(manager,app.getPackageName()):0;
+                boolean retired=sample&&previous>0&&PlaylistRenderer.gone(manager,app.getPackageName(),previous);
+                main.post(()->{
+                    if(!sameTransition(pane,url,generation)||queued!=null)return;
+                    if(observed!=0){activeRenderer=observed;rememberPlayback("singleRenderer");}
+                    else if(retired){
+                        main.postDelayed(()->verifyRetired(pane,url,generation,previous),650);
+                    }
+                    if(SystemClock.elapsedRealtime()<quickUntil&&quality.unmeteredWifi()&&
+                       !expectedTrack.isEmpty()&&firstTrackPosition>=0&&playing){
+                        pane.send("prepareAhead",1);
+                    }
+                });
+            });
+        },300);
+    }
+    private void verifyRetired(BrowserPane pane,String url,int generation,int previous){
+        if(!sameTransition(pane,url,generation))return;
+        ActivityManager manager=getSystemService(ActivityManager.class);
+        app.io.execute(()->{
+            boolean gone=PlaylistRenderer.gone(manager,app.getPackageName(),previous);
+            main.post(()->{
+                if(gone&&sameTransition(pane,url,generation)&&activeRenderer==previous){
+                    activeRenderer=0;
+                    // A new reservation may have started while checking.
+                    reservationsSinceClose=queued!=null?1:0;
+                    rememberPlayback("rendererRetired");
+                }
+            });
+        });
+    }
+    private long prefetchAfter,lastRendererRetry;
+    private final Runnable expireTrack=this::discardTrack;
+    private void discardTrack(){
+        trackEpoch++;allowOverlap(false);
+        main.removeCallbacks(expireTrack);
+        BrowserPane old=queued;
+        queued=null;queuedUrl="";renewUrl="";earlyTrack=false;
+        if(old!=null&&player!=null)player.send("trackReady",0);
+        acknowledged=false;
+        if(old!=null){old.destroy();stack.removeView(old);rememberPlayback("warmDiscard");}
+    }
+    private String nextWatch(JSONObject msg){
+        if(player==null||closing)return null;
+        URI source=Routes.parse(player.address);
+        String id=Routes.id(source,false),next=msg.optString("next");
+        int index=msg.optInt("index");
+        if(id==null||!id.equals(msg.optString("id"))||id.equals(next)||index<2||index>99999||
+           !next.matches("[a-zA-Z0-9_-]{11}"))return null;
+        String list=Routes.param(source,"list");
+        if(!list.matches("[a-zA-Z0-9_-]{2,100}"))return null;
+        return Routes.watch(Routes.parse("https://www.youtube.com/watch?v="+next+"&list="+list+"&index="+index));
+    }
+    private void prepareTrack(JSONObject msg){
+        if(visible||closing||minimized||overlay||queued!=null||!playing||ad||!app.prefs.flag("ads",true)||
+            getSystemService(PowerManager.class).isInteractive())return;
+        String url=nextWatch(msg);
+        ActivityManager manager=getSystemService(ActivityManager.class);
+        if(url==null||manager==null||manager.isLowRamDevice())return;
+        boolean early=msg.optBoolean("ahead");
+        if(early&&(SystemClock.elapsedRealtime()>=quickUntil||!quality.unmeteredWifi()))return;
+        ActivityManager.MemoryInfo info=new ActivityManager.MemoryInfo();
+        manager.getMemoryInfo(info);
+        long now=SystemClock.elapsedRealtime();
+        if(now<prefetchAfter||reservationsSinceClose>=4||info.lowMemory||info.availMem<info.threshold+768L*1024*1024){
+            // Overlapping documents keep the same site process alive.
+            // At the next verified end, close the last watch first.
+            if(early){player.send("trackReady",0);return;}
+            renewUrl=url;
+            if(feed!=null&&!feedFull&&settings==null)feed.checkFeedPark();
+            player.send("renewTrack",1);
+            rememberPlayback("warmDeferred");
+            return;
+        }
+        boolean enough=info.totalMem>=6L*1024*1024*1024&&info.availMem>info.threshold+1220L*1024*1024;
+        if(early&&!enough){player.send("trackReady",0);return;}
+        if(feed!=null&&!feedFull&&settings==null)feed.checkFeedPark();
+        // With enough memory, permit the waiting document to have its
+        // own renderer. Unconfirmed retirements still count towards renewal.
+        reservationsSinceClose++;
+        try{
+            allowOverlap(enough);
+            queuedUrl=url;earlyTrack=early;
+            queued=new BrowserPane(this,true,true);
+            queued.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            stack.addView(queued,stack.indexOfChild(player),new FrameLayout.LayoutParams(-1,-1));
+            main.postDelayed(expireTrack,early?45000:29000);
+            rememberPlayback(early?"ahead":"warm");
+            BrowserPane pane=queued;
+            main.post(()->{if(pane==queued&&!closing&&!visible)pane.load(url);});
+        }catch(RuntimeException error){discardTrack();}
+    }
+    void reservationReady(BrowserPane pane){
+        if(queued!=pane||acknowledged||player==null||!pane.canActivate())return;
+        acknowledged=true;
+        player.send("trackReady",1);
+        rememberPlayback("warmReady");
+    }
+    void reservationEvent(BrowserPane pane,String event){
+        if(queued!=pane)return;
+        switch(event){
+
+            case "warmLocation":case "warmRetry":case "warmPort":case "warmRedirect":case "warmError":
+                rememberPlayback(event);break;
+            case "filtered":rememberPlayback("warmFiltered");break;
+            case "metadata":rememberPlayback("warmMeta");break;
+            case "loadedData":rememberPlayback("warmData");break;
+            case "adVisible":case "adPlaying":case "playing":case "unexpectedPlay":
+                rememberPlayback("warmRejected");
+                main.post(()->{if(queued==pane)discardTrack();});break;
+        }
+    }
+    // A hidden YouTube feed can keep the same site process alive after
+    // the last player closes. Park it only at a confirmed screen-off end.
+    private void parkHiddenFeed(){
+        if(feed==null||feedFull||settings!=null||overlay||tools.pip||visible||minimized||closing)return;
+        GeckoSession.SessionState state=feed.restorableFeed();
+        if(state==null){rememberPlayback("feedKept");return;}
+        main.removeCallbacks(retireFeed);
+        BrowserPane old=feed;
+        parkedFeed=state;
+        feed=null;
+        old.destroy();
+        stack.removeView(old);
+        rememberPlayback("feedParked");
+    }
+    private void activateTrack(JSONObject msg){
+        String url=nextWatch(msg);
+        if(url==null)return;
+        if(!msg.optString("next").equals(expectedTrack)){
+            discardTrack();
+            player.load(url);
+            return;
+        }
+        if(msg.optBoolean("renew")&&url.equals(renewUrl)&&queued==null&&!visible&&!minimized&&
+           !ad&&app.prefs.flag("ads",true)&&SystemClock.elapsedRealtime()<=expectedUntil&&
+           !getSystemService(PowerManager.class).isInteractive()){
+            parkHiddenFeed();
+            int index=stack.indexOfChild(player);
+            if(index>=0){
+                if(!replaceWatch(player,index,url,msg.optJSONObject("order"),"rendererRenew"))closeVideo();
+                return;
+            }
+        }
+        if(queued==null||!url.equals(queuedUrl)||!queued.canActivate()||visible||minimized||
+            !app.prefs.flag("ads",true)||SystemClock.elapsedRealtime()>expectedUntil){
+            discardTrack();
+            player.load(Routes.displayUrl(url,uiLanguage())+"&app=desktop");
+            rememberPlayback("filteredRoute");
+            return;
+        }
+        if(!getSystemService(PowerManager.class).isInteractive())parkHiddenFeed();
+        trackEpoch++;allowOverlap(false);
+        main.removeCallbacks(expireTrack);
+        motion.release();
+        BrowserPane old=player;
+        player=queued;queued=null;queuedUrl="";acknowledged=false;earlyTrack=false;
+        old.destroy();
+        stack.removeView(old);
+        player.web.setActive(true);
+        cover=null;title="";artist="";ad=false;position=duration=0;buffering=true;
+        firstTrackPosition=-1;
+        rememberPlayback("warmSwap");
+        BrowserPane incoming=player;
+        String expected=expectedTrack;
+        main.postDelayed(()->{
+            if(!closing&&!visible&&!ad&&player==incoming&&expected.equals(expectedTrack)&&firstTrackPosition<0&&
+               expected.equals(Routes.id(Routes.parse(incoming.address),false)))incoming.send("resumeTrack",1);
+        },350);
+        // A stalled decoder can report playing at position zero. Retry
+        // only the unstarted, explicitly expected track, at most once.
+        main.postDelayed(()->{
+            if(!closing&&!visible&&!ad&&player==incoming&&expected.equals(expectedTrack)&&
+                firstTrackPosition<0&&position<1000&&SystemClock.elapsedRealtime()<expectedUntil&&
+                app.prefs.flag("ads",true)&&!getSystemService(PowerManager.class).isInteractive()&&
+                expected.equals(Routes.id(Routes.parse(incoming.address),false))){
+                rememberPlayback("warmRecovery");
+                prefetchAfter=SystemClock.elapsedRealtime()+60000;
+                incoming.load(Routes.displayUrl(url,uiLanguage())+"&app=desktop");
+            }
+        },11000);
+        player.activateTrack(msg.optJSONObject("order"));
+        startPoll();
+    }
+    private String expectedTrack="";
+    private long firstTrackPosition=-1,expectedUntil;
+    private void checkTrack(JSONObject msg){
+        if(expectedTrack.isEmpty())return;
+        if(visible||SystemClock.elapsedRealtime()>expectedUntil){expectedTrack="";return;}
+        if(msg.optBoolean("ad")||!msg.optBoolean("playing")||
+           !expectedTrack.equals(msg.optString("contentId"))){
+            firstTrackPosition=-1;
+            return;
+        }
+        long pos=msg.optLong("t");
+        if(firstTrackPosition<0){
+            rememberPlayback("trackMatched");
+            firstTrackPosition=pos;
+            afterStart();
+        }else if(pos-firstTrackPosition>=1500){
+            PlayerService.confirmPlaylistTransition(this);
+            rememberPlayback("trackProgress");
+            expectedTrack="";
+        }
+    }
+    private void rememberPlayback(String event){
+        if(playbackEvents.size()>=48)playbackEvents.removeFirst();
+        playbackEvents.addLast(SystemClock.elapsedRealtime()+" "+event);
+    }
+    @Override public void dump(String prefix,java.io.FileDescriptor fd,java.io.PrintWriter writer,String[] args){
+        if(args!=null&&args.length==1&&"tl-playback".equals(args[0])){
+            for(String event:playbackEvents)writer.println("TLPlayback "+event);
+        }else super.dump(prefix,fd,writer,args);
     }
     void message(BrowserPane from,JSONObject msg){
         if(closing || (from!=player&&from!=feed))return;
@@ -582,12 +865,44 @@ public final class MainActivity extends Activity {
             return;
         }
         switch(kind){
+            case "prepareTrack":prepareTrack(msg);return;
+            case "discardTrack":discardTrack();return;
+            case "activateTrack":activateTrack(msg);return;
+            case "playlistTransition":{
+                URI activeUri=Routes.parse(player.address);
+                String currentId=Routes.id(activeUri,false),nextId=msg.optString("next");
+                if(currentId==null||!currentId.equals(msg.optString("id")))return;
+                if(nextId.isEmpty()){expectedTrack="";PlayerService.cancelPlaylistTransition(this);}
+                else if(!visible&&!ad&&playing&&nextId.matches("[A-Za-z0-9_-]{11}")&&
+                        Routes.param(activeUri,"list").matches("[A-Za-z0-9_-]{2,100}"))
+                {
+                    expectedTrack=nextId;
+                    expectedUntil=SystemClock.elapsedRealtime()+45000;
+                    firstTrackPosition=-1;
+                    PlayerService.beginPlaylistTransition(this);
+                }
+                return;
+            }
+            case "musicTrace":{
+                String event=msg.optString("event");
+                switch(event){
+
+                    case "syntheticEnd":case "noPlan":case "differentVideo":case "routeChanged":case "sourceChanged":case "terminalClaim":
+                    case "rowChange":case "rowGone":case "sourceReleased":case "activated":case "resumeReady":case "listStopped":case "listOff":
+                    case "filteredRoute":case "adPlaying":case "loadedData":case "metadata":
+                    case "prepared":case "playing":case "ended":case "advance":
+                    case "filtered":case "adVisible":case "boundary":case "listMissing":
+                        rememberPlayback(event);break;
+                }
+                return;
+            }
             case "media":
                 long t=msg.optLong("t"),d=msg.optLong("d");
                 position=Math.max(0,t);duration=Math.max(0,d);
                 rate=(float)msg.optDouble("rate",1);
                 if(!(rate>0&&rate<=16))rate=1;
                 ad=msg.optBoolean("ad");
+                checkTrack(msg);
                 // Metadata is available even for a video paused at position zero.
                 // A temporary buffering/seek transition must not revoke readiness.
                 if(!ad&&msg.optInt("ready")>=1)mediaReady=true;
@@ -645,6 +960,7 @@ public final class MainActivity extends Activity {
     }
     private void qualityChanged(){
         if(closing)return;
+        if(earlyTrack&&!quality.unmeteredWifi())discardTrack();
         if(feed!=null)feed.syncQuality();
         if(player!=null)player.syncQuality();
         if(settings!=null)settings.updateQuality();
@@ -790,11 +1106,45 @@ public final class MainActivity extends Activity {
                 catch(ActivityNotFoundException e){Toast.makeText(this,R.string.lens_browser_unavailable,Toast.LENGTH_SHORT).show();}
             }).show();
     }
+    // A killed web content process closes its session. Retry only the
+    // already verified next song, never a recommendation or paused track.
+    private boolean recoverHandoff(BrowserPane pane){
+        long now=SystemClock.elapsedRealtime();
+        if(visible||closing||minimized||ad||expectedTrack.isEmpty()||now>=expectedUntil||
+            (lastRendererRetry!=0&&now-lastRendererRetry<90000)||!app.prefs.flag("ads",true)||
+            getSystemService(PowerManager.class).isInteractive())return false;
+        URI current=Routes.parse(pane.address);
+        String url=Routes.watch(current);
+        int index=stack.indexOfChild(pane);
+        if(index<0||url==null||!expectedTrack.equals(Routes.id(current,false))||
+            !Routes.param(current,"list").matches("[a-zA-Z0-9_-]{2,100}"))return false;
+        lastRendererRetry=now;
+        prefetchAfter=now+60000;
+        return replaceWatch(pane,index,url,null,"rendererRetry");
+    }
+    private boolean replaceWatch(BrowserPane pane,int index,String url,JSONObject order,String reason){
+        discardTrack();
+        motion.release();
+        pane.destroy();
+        stack.removeView(pane);
+        try{
+            player=new BrowserPane(this,true);
+            stack.addView(player,Math.min(index,stack.getChildCount()),new FrameLayout.LayoutParams(-1,-1));
+            firstTrackPosition=-1;
+            cover=null;title="";artist="";ad=false;position=duration=0;buffering=true;
+            rememberPlayback(reason);
+            activeRenderer=reservationsSinceClose=0;
+            player.loadFreshTrack(url,order);
+            startPoll();
+            return true;
+        }catch(RuntimeException failed){return false;}
+    }
     void crashed(BrowserPane pane){
         if(closing)return;
         main.post(()->{
             if(closing)return;
-            if(pane==player){closeVideo();Toast.makeText(this,R.string.system_load,Toast.LENGTH_LONG).show();}
+            if(pane==queued){prefetchAfter=SystemClock.elapsedRealtime()+60000;discardTrack();return;}
+            if(pane==player){if(recoverHandoff(pane))return;closeVideo();Toast.makeText(this,R.string.system_load,Toast.LENGTH_LONG).show();}
             else if(pane==feed){
                 feed.destroy();stack.removeView(feed);feed=null;feedFull=false;
                 if(player==null||minimized)ensureFeed().load(Routes.HOME);
@@ -835,7 +1185,8 @@ public final class MainActivity extends Activity {
         if(focused&&root!=null)bars();
     }
     @Override protected void onStart(){
-        super.onStart();visible=true;preparePlayer();startPoll();trace("start");
+        activeRenderer=0;quickUntil=0;
+        super.onStart();visible=true;expectedTrack="";discardTrack();PlayerService.cancelPlaylistTransition(this);preparePlayer();startPoll();trace("start");
         tools.checkTimer();tools.update();
         syncRing();
         ReleaseCheck.onOpen(this);
@@ -876,7 +1227,7 @@ public final class MainActivity extends Activity {
         trace("background");super.onStop();
     }
     @Override protected void onDestroy(){
-        closing=true;discardBlank();main.removeCallbacksAndMessages(null);
+        closing=true;allowOverlap(false);discardBlank();main.removeCallbacksAndMessages(null);
         if(app.translator.activityObserver==translationActivity)app.translator.activityObserver=null;
         syncRing();
         motion.release();

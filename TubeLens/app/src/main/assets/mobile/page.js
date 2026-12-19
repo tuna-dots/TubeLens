@@ -1,8 +1,55 @@
 'use strict';
 // MAIN world. No native messaging, login state, extension resources or cross-origin requests.
 (()=>{
-  let on=location.hostname==='www.youtube.com'&&location.pathname==='/watch'&&location.hash==='#tl-shield';
+  const watch=location.hostname==='www.youtube.com'&&location.pathname==='/watch';
+  const reserved=watch&&location.hash==='#tl-reserve';
+  let on=watch&&(reserved||location.hash==='#tl-shield');
   if(on)try{history.replaceState(history.state,'',location.pathname+location.search);}catch{}
+  // A reserved document may fetch and decode its initial buffer, but it
+  // must not advance its clock or play audio until the current song ends.
+  // The native pane independently denies autoplay while it is reserved.
+  if(reserved){
+    const proto=HTMLMediaElement.prototype,play=proto.play;
+    const pending=new Map();
+    let released=false;
+    function hold(){
+      if(released)return play.call(this);
+      if(!pending.has(this)){
+        let resolve,reject;
+        const promise=new Promise((ok,no)=>{resolve=ok;reject=no;});
+        pending.set(this,{promise,resolve,reject});
+      }
+      return pending.get(this).promise;
+    }
+    function block(e){
+      const v=e.target;
+      if(v instanceof HTMLMediaElement){
+        v.autoplay=false;
+        if(!v.paused)v.pause();
+      }
+    }
+    const events=['loadstart','play','playing'];
+    for(const type of events)document.addEventListener(type,block,true);
+    proto.play=hold;
+    const announce=()=>document.dispatchEvent(new CustomEvent('tubelens-held'));
+    document.addEventListener('tubelens-reserve-check',announce);
+    document.addEventListener('tubelens-activate',()=>{
+      released=true;
+      document.removeEventListener('tubelens-reserve-check',announce);
+      for(const type of events)document.removeEventListener(type,block,true);
+      if(proto.play===hold)proto.play=play;
+      const movie=document.getElementById('movie_player');
+      const v=movie?.querySelector('video.html5-main-video');
+      const safe=!!v&&!movie.matches('.ad-showing,.ad-interrupting');
+      for(const [item,req] of pending){
+        if(!safe||item!==v)req.reject(new DOMException('Inactive clip','AbortError'));
+        else req.resolve(play.call(v));
+      }
+      if(safe&&!pending.has(v)&&v.paused&&v.currentSrc)play.call(v).catch(()=>{});
+      pending.clear();
+      document.dispatchEvent(new CustomEvent('tubelens-activated'));
+    },{once:true});
+  }
   const removed=()=>document.dispatchEvent(new CustomEvent('tubelens-slot-filtered'));
   const mobile=location.hostname==='m.youtube.com';
   const ads=new Set();
@@ -24,22 +71,39 @@
   function playerPayload(value,inPlace=false){
     return typeof value==='string'?cleanText(value,cleanPlayer):cleanPlayer(value,inPlace);
   }
-  function cleanWatchEntry(entry){
-    if(!entry||typeof entry!=='object')return entry;
-    const direct=entry.playerResponse,nested=entry.player?.response;
-    const cleanDirect=playerPayload(direct),cleanNested=playerPayload(nested);
-    const raw=playerPayload(entry.raw_player_response);
-    if(cleanDirect===direct&&cleanNested===nested&&raw===entry.raw_player_response)return entry;
-    const result={...entry};
-    if(raw!==entry.raw_player_response)result.raw_player_response=raw;
-    if(cleanDirect!==direct)result.playerResponse=cleanDirect;
-    if(cleanNested!==nested)result.player={...entry.player,response:cleanNested};
+  const playerResponseFields=['playerResponse','player_response','raw_player_response'];
+  function replacePayloads(owner,fields,inPlace,filter){
+    if(!owner||typeof owner!=='object')return owner;
+    let result=owner;
+    for(const key of fields){
+      if(!Object.hasOwn(owner,key))continue;
+      const before=owner[key],after=filter(before,key);
+      if(after===before)continue;
+      if(result===owner&&!inPlace)result={...owner};
+      result[key]=after;
+    }
     return result;
   }
-  function cleanWatch(value){
+  function cleanWatchEntry(entry,inPlace=false){
+    // These are playback response slots. Leave recommendation rows, autoplay
+    // navigation and arbitrary user-facing data untouched.
+    return replacePayloads(entry,[...playerResponseFields,'player'],inPlace,(value,key)=>{
+      if(key!=='player')return playerPayload(value,inPlace);
+      return replacePayloads(value,['response'],inPlace,payload=>playerPayload(payload,inPlace));
+    });
+  }
+  function cleanWatch(value,inPlace=false){
     if(!on)return value;
-    if(!Array.isArray(value))return cleanWatchEntry(value);
-    const result=value.map(cleanWatchEntry);
+    const cleanEntry=entry=>{
+      const result=cleanWatchEntry(entry,inPlace);
+      return replacePayloads(result,['pageData'],inPlace,data=>cleanWatchEntry(data,inPlace));
+    };
+    if(!Array.isArray(value))return cleanEntry(value);
+    if(inPlace){
+      for(const entry of value)cleanEntry(entry);
+      return value;
+    }
+    const result=value.map(cleanEntry);
     return result.some((entry,index)=>entry!==value[index])?result:value;
   }
   // A reel sequence describes the NEXT items, not the short on screen.
@@ -70,7 +134,7 @@
   function cleanText(raw,filter){
     if(!on||typeof raw!=='string'||raw.length>8*1024*1024)return raw;
     const marker=filter===cleanSequence?/"entries"\s*:/:/"(?:playerAds|adPlacements|adSlots|adBreakHeartbeatParams)"\s*:/;
-    if(!marker.test(raw)&&!(filter===cleanWatch&&/"(?:playerResponse|raw_player_response|player)"\s*:/.test(raw)))return raw;
+    if(!marker.test(raw)&&!(filter===cleanWatch&&/"(?:playerResponse|player_response|raw_player_response|player)"\s*:/.test(raw)))return raw;
     const prefix=raw.match(/^\)\]\}'(?:\r?\n)?/)?.[0]||'';
     try{
       const obj=JSON.parse(raw.slice(prefix.length));
@@ -120,21 +184,15 @@
   // fetching the response again. Clean only the named playback payloads.
   function scrubPrefetch(event){
     if(!on||mobile)return;
-    const scrub=(obj,key)=>{
-      try{
-        const original=obj?.[key],clean=playerPayload(original,true);
-        if(clean!==original)obj[key]=clean;
-      }catch{}
-    };
-    const args=window.ytplayer?.config?.args;
-    scrub(args,'raw_player_response');
-    scrub(args,'player_response');
-    for(const data of [event?.detail,event?.detail?.pageData]){
-      scrub(data,'playerResponse');
-      scrub(data?.player,'response');
-    }
+    // An already parsed playlist or Mix can hand these off without another
+    // network response. Preserve the page objects the player already holds.
+    try{
+      cleanWatch(window.ytplayer?.config?.args,true);
+      cleanWatch(window.ytInitialData,true);
+      cleanWatch(event?.detail,true);
+    }catch{}
   }
-  for(const name of ['yt-page-data-fetched','yt-page-data-updated','yt-navigate-finish'])
+  for(const name of ['yt-page-data-fetched','yt-page-data-updated','yt-navigate-finish','ytd-watch-player-data-changed'])
     document.addEventListener(name,scrubPrefetch,true);
   document.addEventListener('tubelens-shield',event=>{
     on=event.detail==='on';

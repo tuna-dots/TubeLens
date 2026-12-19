@@ -16,6 +16,7 @@ import java.lang.ref.WeakReference;
 /** Publishes only the active player to Android's media controls. All calls are on the UI thread. */
 public final class PlayerService extends Service {
     private static final int ID=105;
+    private static final long PLAYLIST_TRANSITION_MS=18000L;
     private static final String CHANNEL="playback";
     private static final String BACK="kr.tubelens.community.BACK_10";
     private static final String AHEAD="kr.tubelens.community.AHEAD_10";
@@ -28,10 +29,12 @@ public final class PlayerService extends Service {
     private AudioFocusRequest focus;
     private PowerManager.WakeLock lock;
     private boolean focused,playing,waitingForMedia;
+    private long playlistTransitionUntil;
     private String title="",artist="",language="";
     private long duration;
     private android.graphics.Bitmap cover;
     private boolean hasMeta;
+    private int lastStatus;
     private final Runnable renew=new Runnable(){
         @Override public void run(){
             if(!playing || owner.get()==null)return;
@@ -49,6 +52,43 @@ public final class PlayerService extends Service {
     private final Runnable resumeTimeout=()->{
         if(!playing)releaseAudio();
     };
+    private final Runnable playlistTransitionExpired=()->{
+        clearPlaylistTransition();
+        if(!playing){
+            releaseAudio();
+            MainActivity client=owner.get();
+            if(client!=null)publish(client);
+        }
+    };
+    static void beginPlaylistTransition(MainActivity client){
+        PlayerService service=current;
+        if(service==null||owner.get()!=client||client.visible||client.ad||
+           !service.playing||!service.focused||!service.lock.isHeld()||
+           service.playlistTransitionUntil!=0)return;
+        PowerManager power=service.getSystemService(PowerManager.class);
+        if(power==null||power.isInteractive())return;
+        // Keep the resources already owned by this player through a short
+        // track handoff. Repeated status samples cannot prolong the deadline.
+        service.playlistTransitionUntil=SystemClock.elapsedRealtime()+PLAYLIST_TRANSITION_MS;
+        service.loop.postDelayed(service.playlistTransitionExpired,PLAYLIST_TRANSITION_MS);
+    }
+    static void cancelPlaylistTransition(MainActivity client){
+        PlayerService service=current;
+        if(service==null||owner.get()!=client||service.playlistTransitionUntil==0)return;
+        service.playlistTransitionExpired.run();
+    }
+    static void confirmPlaylistTransition(MainActivity client){
+        PlayerService service=current;
+        if(service!=null&&owner.get()==client&&service.playlistTransitionUntil!=0)
+            service.clearPlaylistTransition();
+    }
+    private boolean holdingPlaylistAudio(){
+        return playlistTransitionUntil>SystemClock.elapsedRealtime();
+    }
+    private void clearPlaylistTransition(){
+        playlistTransitionUntil=0;
+        loop.removeCallbacks(playlistTransitionExpired);
+    }
     static void connect(MainActivity client) {
         owner=new WeakReference<>(client);
         if(current!=null){current.publish(client);return;}
@@ -85,7 +125,10 @@ public final class PlayerService extends Service {
             }
             m.transport(true);
         }else if("pause".equals(cmd)){
-            if(current!=null&&!current.playing)current.releaseAudio();
+            if(current!=null&&(!current.playing||current.playlistTransitionUntil!=0)){
+                current.releaseAudio();
+                current.publish(m);
+            }
             m.transport(false);
         }
     }
@@ -147,14 +190,15 @@ public final class PlayerService extends Service {
     private String displayTitle(){return title.isEmpty()?getString(R.string.app_name):title;}
     private String displayArtist(){return artist.isEmpty()?getString(R.string.app_name):artist;}
     private Notification notification(){
+        boolean activeAudio=playing||holdingPlaylistAudio();
         // One media notification for the Android player and Samsung Now bar. Let
         // the system decide visibility according to the user's lock-screen settings.
         Notification.Builder b=new Notification.Builder(this,CHANNEL)
             .setSmallIcon(R.drawable.ic_stat).setContentTitle(displayTitle()).setContentText(displayArtist())
-            .setContentIntent(open()).setOnlyAlertOnce(true).setShowWhen(false).setOngoing(playing)
+            .setContentIntent(open()).setOnlyAlertOnce(true).setShowWhen(false).setOngoing(activeAudio)
             .setCategory(Notification.CATEGORY_TRANSPORT)
-            .addAction(new Notification.Action.Builder(playing?android.R.drawable.ic_media_pause:android.R.drawable.ic_media_play,
-                       playing?getString(R.string.system_pause):getString(R.string.system_play),action(playing?"pause":"play")).build())
+            .addAction(new Notification.Action.Builder(activeAudio?android.R.drawable.ic_media_pause:android.R.drawable.ic_media_play,
+                       activeAudio?getString(R.string.system_pause):getString(R.string.system_play),action(activeAudio?"pause":"play")).build())
             .addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel,
                        getString(R.string.system_closeplayer),action("stop")).build())
             .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0,1));
@@ -170,6 +214,7 @@ public final class PlayerService extends Service {
         return focused;
     }
     private void releaseAudio(){
+        clearPlaylistTransition();
         loop.removeCallbacks(resumeTimeout);
         loop.removeCallbacks(renew);
         if(lock.isHeld())lock.release();
@@ -185,7 +230,16 @@ public final class PlayerService extends Service {
         boolean changed=next!=playing;
         boolean meta=languageChanged || !hasMeta || cover!=app.cover || duration!=app.duration || !title.equals(app.title) || !artist.equals(app.artist);
         playing=next;
-        boolean playable=playing||app.mediaReady;
+        // Gecko's first play callback can precede playable media and be
+        // followed by a pause or an empty metadata sample. The activity
+        // confirms the expected track only after its playback progresses.
+        if(app.ad||app.visible){
+            if(!playing&&playlistTransitionUntil!=0)releaseAudio();
+            else clearPlaylistTransition();
+        }
+        boolean handoff=!playing&&holdingPlaylistAudio();
+        if(!playing&&!handoff&&playlistTransitionUntil!=0)releaseAudio();
+        boolean playable=playing||app.mediaReady||handoff;
         if(playable){
             if(waitingForMedia)loop.removeCallbacks(loadTimeout);
             waitingForMedia=false;
@@ -198,7 +252,12 @@ public final class PlayerService extends Service {
             if(playing){
                 loop.removeCallbacks(resumeTimeout);
                 if(!acquireFocus()){command("pause",0);}
-                else renew.run();
+                else{
+                    loop.removeCallbacks(renew);
+                    renew.run();
+                }
+            }else if(handoff){
+                loop.removeCallbacks(renew);
             }else{
                 releaseAudio();
             }
@@ -221,13 +280,14 @@ public final class PlayerService extends Service {
             state.addCustomAction(BACK,getString(R.string.system_rewind),R.drawable.back10)
                  .addCustomAction(AHEAD,getString(R.string.system_forward),R.drawable.ahead10);
         }
-        int status=!playing?PlaybackState.STATE_PAUSED:
-                app.buffering?PlaybackState.STATE_BUFFERING:PlaybackState.STATE_PLAYING;
+        int status=handoff||playing&&app.buffering?PlaybackState.STATE_BUFFERING:
+                playing?PlaybackState.STATE_PLAYING:PlaybackState.STATE_PAUSED;
         session.setPlaybackState(state.setActions(actions)
             .setState(status,app.position,status==PlaybackState.STATE_PLAYING?app.rate:0,
                     SystemClock.elapsedRealtime()).build());
         if(session.isActive()!=playable)session.setActive(playable);
-        if(meta || changed)updateMediaNotification();
+        if(meta||changed||status!=lastStatus)updateMediaNotification();
+        lastStatus=status;
     }
     // Only our MediaStyle notification with an active MediaSession token. Android exempts
     // media session notifications from POST_NOTIFICATIONS. No general notifications are sent.

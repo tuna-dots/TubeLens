@@ -39,8 +39,25 @@ const TubeLens=(()=>{
     de.style.setProperty('--tubelens-ui',String(font>1?1+(font-1)*.55:font));
     de.toggleAttribute('data-tubelens-large',font>=1.3);
   }
+  // The native host only asks about a covered browse page on screen-off
+  // music playback. Never pass field contents, the URL or any history to it.
+  function feedCanRest(){
+    if(watch||location.hostname!=='m.youtube.com'||document.readyState!=='complete'||
+       !/^\/(?:$|feed(?:\/|$)|playlist$|results$|@|channel\/|user\/)/.test(location.pathname))return false;
+    if(document.activeElement?.matches('input,textarea,[contenteditable],[role="textbox"]'))return false;
+    if(document.querySelector('dialog[open],[role="dialog"]:not([aria-hidden="true"]):not([hidden]),[aria-modal="true"]:not([hidden])'))return false;
+    for(const field of document.querySelectorAll('textarea,input:not([type="hidden"]),[contenteditable]:not([contenteditable="false"]),[role="textbox"]')){
+      if(field.matches('input[type="button"],input[type="submit"],input[type="checkbox"],input[type="radio"],input[type="range"]'))continue;
+      if(field.value||field.textContent?.trim())return false;
+    }
+    return true;
+  }
   port.onMessage.addListener(msg=>{
     if(!msg?.op)return;
+    if(msg.op==='checkFeedPark'){
+      if(Number.isSafeInteger(msg.value)&&msg.value>0&&feedCanRest())send('feedParkReady',{value:msg.value});
+      return;
+    }
     if(msg.op==='screenFrame'){screenFrame?.(msg);return;}
     if(watch&&(msg.op==='full'||msg.op==='init'&&'full' in msg)){
       options.full=!!(msg.op==='full'?msg.value:msg.full);

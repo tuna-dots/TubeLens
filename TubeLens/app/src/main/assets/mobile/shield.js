@@ -10,7 +10,10 @@
     send(TubeLens.options.captions?'caption-read':'caption-off',TubeLens.options.allowAutoCaptions===true?'asr':'');
   }
   document.addEventListener('tubelens-page-ready',()=>{main=true;applyPageSettings();});
-  document.addEventListener('tubelens-slot-filtered',()=>{slots++;});
+  document.addEventListener('tubelens-slot-filtered',()=>{
+    slots++;
+    if(TubeLens.watch&&slots<=32)TubeLens.send('musicTrace',{event:'filtered'});
+  });
   function configure(){
     const opts=TubeLens.options;
     if(!opts.epoch)return;
@@ -55,6 +58,7 @@
   function trackAd(player){
     if(active===player)return;
     countdown.disconnect();
+    if(player&&TubeLens.watch)TubeLens.send('musicTrace',{event:'adVisible'});
     active=player;lastButton=null;clickedAt=calledAt=-Infinity;
     if(player)countdown.observe(player,{subtree:true,childList:true,attributes:true,
       attributeFilter:['disabled','aria-disabled','hidden','aria-hidden','class']});

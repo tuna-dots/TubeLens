@@ -49,6 +49,10 @@ final class PlaybackQuality {
         if(info.hasTransport(NetworkCapabilities.TRANSPORT_WIFI))return WIFI;
         return OTHER;
     }
+    boolean unmeteredWifi(){
+        try{return manager!=null&&WIFI.equals(transport)&&!manager.isActiveNetworkMetered();}
+        catch(RuntimeException unavailable){return false;}
+    }
     void refresh(){
         if(manager==null||closed)return;
         try{
